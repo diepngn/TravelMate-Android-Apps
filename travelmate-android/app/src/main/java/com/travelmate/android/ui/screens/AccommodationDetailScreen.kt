@@ -35,7 +35,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -58,13 +57,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
 import com.travelmate.android.data.local.SessionManager
 import com.travelmate.android.data.model.AccommodationDetail
 import com.travelmate.android.data.model.RoomDto
 import com.travelmate.android.data.remote.ApiClient
 import com.travelmate.android.data.remote.TravelMateApi
+import com.travelmate.android.ui.components.WorkspaceModal
+import com.travelmate.android.ui.components.formatRating5
 import com.travelmate.android.ui.components.formatVnd
 import com.travelmate.android.ui.theme.TmBlue
 import com.travelmate.android.ui.theme.TmGreen
@@ -81,7 +81,7 @@ fun AccommodationDetailScreen(
     api: TravelMateApi,
     sessionManager: SessionManager,
     onBack: () -> Unit,
-    onBookRoom: (RoomDto, String, String, String) -> Unit
+    onBookRoom: (RoomDto, String, String, String, String) -> Unit
 ) {
     var detail by remember { mutableStateOf<AccommodationDetail?>(null) }
     var checkIn by remember { mutableStateOf(LocalDate.now().plusDays(1).toString()) }
@@ -178,14 +178,29 @@ fun AccommodationDetailScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Surface(color = Color(0xFFEFF6FF), shape = RoundedCornerShape(50)) {
-                            Text(
-                                acc.propertyType ?: "HOTEL",
-                                color = TmBlue,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(color = Color(0xFFEFF6FF), shape = RoundedCornerShape(50)) {
+                                Text(
+                                    acc.propertyType ?: "HOTEL",
+                                    color = TmBlue,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                            acc.rating?.takeIf { it > 0.0 }?.let { r ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Star, null, tint = TmYellow, modifier = Modifier.size(16.dp))
+                                    Text(" ${formatRating5(r)}/5.0", fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                                    if ((acc.reviewCount ?: 0) > 0) {
+                                        Text(" (${acc.reviewCount})", color = TmMuted, fontSize = 12.sp)
+                                    }
+                                }
+                            }
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(acc.name, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
@@ -330,7 +345,7 @@ fun AccommodationDetailScreen(
                                 fontSize = 16.sp
                             )
                             Button(
-                                onClick = { onBookRoom(room, acc.name, checkIn, checkOut) },
+                                onClick = { onBookRoom(room, acc.name, acc.propertyType ?: "HOTEL", checkIn, checkOut) },
                                 enabled = room.availableForBooking && !isFull,
                                 colors = ButtonDefaults.buttonColors(containerColor = TmBlue)
                             ) {
@@ -364,7 +379,7 @@ fun AccommodationDetailScreen(
                             Text(rev.authorName, fontWeight = FontWeight.Bold)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Star, null, tint = TmYellow, modifier = Modifier.size(16.dp))
-                                Text(" ${rev.rating}/5", fontWeight = FontWeight.Bold)
+                                Text(" ${formatRating5(rev.rating)}/5.0", fontWeight = FontWeight.Bold)
                             }
                         }
                         Spacer(Modifier.height(4.dp))
@@ -375,46 +390,44 @@ fun AccommodationDetailScreen(
         }
     }
 
-    // 3-Photo Room Detail Modal
-    roomModal?.let { room ->
+    // 3-Photo Room Detail Modal (với WorkspaceModal + Backdrop Blur)
+    var lastRoomModal by remember { mutableStateOf<RoomDto?>(null) }
+    roomModal?.let { lastRoomModal = it }
+    lastRoomModal?.let { room ->
         val photos = room.images.take(3).map { it.imageUrl }.ifEmpty {
             listOfNotNull(room.imageUrl)
         }
-        Dialog(onDismissRequest = { roomModal = null }) {
-            Surface(shape = RoundedCornerShape(20.dp), color = Color.White) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(room.roomName, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Spacer(Modifier.height(10.dp))
-                    if (photos.isNotEmpty()) {
+        WorkspaceModal(
+            visible = roomModal != null,
+            title = room.roomName,
+            subtitle = "Hình ảnh & thông tin chi tiết phòng",
+            onDismissRequest = { roomModal = null },
+            footer = {
+                TextButton(onClick = { roomModal = null }) { Text("Đóng") }
+            }
+        ) {
+            if (photos.isNotEmpty()) {
+                AsyncImage(
+                    model = ApiClient.resolveImageUrl(sessionManager, photos.getOrNull(roomModalPhotoIdx)),
+                    contentDescription = room.roomName,
+                    modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(12.dp)),
+                    contentScale = ContentScale.Crop
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    photos.forEachIndexed { idx, p ->
                         AsyncImage(
-                            model = ApiClient.resolveImageUrl(sessionManager, photos.getOrNull(roomModalPhotoIdx)),
-                            contentDescription = room.roomName,
-                            modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(12.dp)),
+                            model = ApiClient.resolveImageUrl(sessionManager, p),
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { roomModalPhotoIdx = idx },
                             contentScale = ContentScale.Crop
                         )
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            photos.forEachIndexed { idx, p ->
-                                AsyncImage(
-                                    model = ApiClient.resolveImageUrl(sessionManager, p),
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .size(64.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable { roomModalPhotoIdx = idx },
-                                    contentScale = ContentScale.Crop
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Text(room.description ?: "", fontSize = 13.sp, color = TmMuted)
-                    Spacer(Modifier.height(8.dp))
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { roomModal = null }) { Text("Đóng") }
                     }
                 }
             }
+            Text(room.description ?: "", fontSize = 13.sp, color = TmMuted)
         }
     }
 }

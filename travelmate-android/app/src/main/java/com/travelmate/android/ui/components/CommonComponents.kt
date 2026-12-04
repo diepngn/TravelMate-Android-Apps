@@ -19,22 +19,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Apartment
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +47,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.travelmate.android.data.local.SessionManager
 import com.travelmate.android.data.model.ChatbotRequest
 import com.travelmate.android.data.remote.TravelMateApi
@@ -57,6 +55,8 @@ import com.travelmate.android.ui.theme.TmBlueDark
 import com.travelmate.android.ui.theme.TmSlate
 import com.travelmate.android.ui.theme.TmYellow
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -64,6 +64,17 @@ fun formatVnd(amount: Double?): String {
     val valNum = amount ?: 0.0
     val formatted = NumberFormat.getNumberInstance(Locale("vi", "VN")).format(valNum.toLong())
     return "$formatted VND"
+}
+
+/**
+ * Quy đổi điểm đánh giá thang 10 từ hệ thống sang thang chuẩn 5.0 (làm tròn 1 chữ số thập phân).
+ * Ví dụ: 10 -> "5.0", 9.3 -> "4.7", 8 -> "4.0", 7.5 -> "3.8".
+ */
+fun formatRating5(rawScoreOn10: Number?): String {
+    val raw = (rawScoreOn10?.toDouble() ?: 0.0).coerceIn(0.0, 10.0)
+    return BigDecimal.valueOf(raw)
+        .divide(BigDecimal.valueOf(2), 1, RoundingMode.HALF_UP)
+        .toPlainString()
 }
 
 @Composable
@@ -86,53 +97,56 @@ fun TravelMateLogo(modifier: Modifier = Modifier) {
 
 @Composable
 fun ServerConfigDialog(
+    visible: Boolean = true,
     sessionManager: SessionManager,
     onDismiss: () -> Unit,
     onSaved: () -> Unit
 ) {
     var url by remember { mutableStateOf(sessionManager.getServerUrl()) }
+    LaunchedEffect(visible) {
+        if (visible) url = sessionManager.getServerUrl()
+    }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-        title = { Text("Kết nối Backend Spring Boot") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Chọn chế độ kết nối phù hợp với thiết bị của bạn:", fontSize = 13.sp)
-                OutlinedButton(
-                    onClick = { url = SessionManager.DEFAULT_USB_URL },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Điện thoại cắm USB (127.0.0.1:8080)") }
-
-                OutlinedButton(
-                    onClick = { url = SessionManager.DEFAULT_LAN_URL },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Wi-Fi LAN (10.18.250.68:8080)") }
-
-                OutlinedButton(
-                    onClick = { url = SessionManager.DEFAULT_EMULATOR_URL },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Máy ảo Emulator (10.0.2.2:8080)") }
-
-                OutlinedTextField(
-                    value = url,
-                    onValueChange = { url = it },
-                    label = { Text("URL tùy chỉnh") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+    WorkspaceModal(
+        visible = visible,
+        title = "Kết nối Backend Spring Boot",
+        subtitle = "Chọn chế độ kết nối phù hợp với thiết bị của bạn",
+        headerIcon = {
+            Icon(Icons.Default.Settings, contentDescription = null, tint = TmBlue)
         },
-        confirmButton = {
+        closeOnOutsideClick = false,
+        onDismissRequest = onDismiss,
+        footer = {
+            TextButton(onClick = onDismiss) { Text("Đóng") }
             Button(onClick = {
                 sessionManager.setServerUrl(url.trim())
                 onSaved()
             }) { Text("Lưu & Kết nối lại") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Đóng") }
         }
-    )
+    ) {
+        OutlinedButton(
+            onClick = { url = SessionManager.DEFAULT_USB_URL },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Điện thoại cắm USB (127.0.0.1:8080)") }
+
+        OutlinedButton(
+            onClick = { url = SessionManager.DEFAULT_LAN_URL },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Wi-Fi LAN (10.18.250.68:8080)") }
+
+        OutlinedButton(
+            onClick = { url = SessionManager.DEFAULT_EMULATOR_URL },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Máy ảo Emulator (10.0.2.2:8080)") }
+
+        OutlinedTextField(
+            value = url,
+            onValueChange = { url = it },
+            label = { Text("URL tùy chỉnh") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
 }
 
 data class ChatMsg(val fromUser: Boolean, val text: String, val quickReplies: List<String> = emptyList())
@@ -140,6 +154,7 @@ data class ChatMsg(val fromUser: Boolean, val text: String, val quickReplies: Li
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChatbotDialog(
+    visible: Boolean = true,
     api: TravelMateApi,
     onDismiss: () -> Unit
 ) {
@@ -187,78 +202,68 @@ fun ChatbotDialog(
         }
     }
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            tonalElevation = 6.dp,
-            modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp)
-        ) {
-            Column {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(TmBlueDark)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("Trợ lý TravelMate AI", color = Color.White, fontWeight = FontWeight.Bold)
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Đóng", tint = Color.White)
-                    }
+    WorkspaceModal(
+        visible = visible,
+        title = "Trợ lý TravelMate AI",
+        subtitle = "Hỗ trợ gợi ý phòng, lịch trình & voucher",
+        headerIcon = {
+            Icon(Icons.Default.SmartToy, contentDescription = null, tint = TmBlue)
+        },
+        scrollableBody = false,
+        onDismissRequest = onDismiss,
+        footer = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    placeholder = { Text("Hỏi phòng, voucher, du lịch...") },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true
+                )
+                IconButton(onClick = { send(input) }, enabled = !sending) {
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Gửi", tint = TmBlue)
                 }
-
-                LazyColumn(
-                    modifier = Modifier.weight(1f).padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+            }
+        }
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 380.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(messages) { m ->
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = if (m.fromUser) Alignment.End else Alignment.Start
                 ) {
-                    items(messages) { m ->
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = if (m.fromUser) Alignment.End else Alignment.Start
+                    Surface(
+                        color = if (m.fromUser) TmBlue else Color(0xFFF1F5F9),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(
+                            m.text,
+                            color = if (m.fromUser) Color.White else TmSlate,
+                            modifier = Modifier.padding(10.dp),
+                            fontSize = 13.sp
+                        )
+                    }
+                    if (!m.fromUser && m.quickReplies.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(top = 4.dp)
                         ) {
-                            Surface(
-                                color = if (m.fromUser) TmBlue else Color(0xFFF1F5F9),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Text(
-                                    m.text,
-                                    color = if (m.fromUser) Color.White else TmSlate,
-                                    modifier = Modifier.padding(10.dp),
-                                    fontSize = 13.sp
+                            m.quickReplies.forEach { qr ->
+                                AssistChip(
+                                    onClick = { send(qr) },
+                                    label = { Text(qr, fontSize = 11.sp) }
                                 )
                             }
-                            if (!m.fromUser && m.quickReplies.isNotEmpty()) {
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    modifier = Modifier.padding(top = 4.dp)
-                                ) {
-                                    m.quickReplies.forEach { qr ->
-                                        AssistChip(
-                                            onClick = { send(qr) },
-                                            label = { Text(qr, fontSize = 11.sp) }
-                                        )
-                                    }
-                                }
-                            }
                         }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutlinedTextField(
-                        value = input,
-                        onValueChange = { input = it },
-                        placeholder = { Text("Hỏi phòng, voucher, du lịch...") },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true
-                    )
-                    IconButton(onClick = { send(input) }, enabled = !sending) {
-                        Icon(Icons.Default.Send, contentDescription = "Gửi", tint = TmBlue)
                     }
                 }
             }

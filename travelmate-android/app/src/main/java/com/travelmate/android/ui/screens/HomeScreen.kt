@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -72,6 +73,7 @@ import com.travelmate.android.data.remote.ApiClient
 import com.travelmate.android.data.remote.TravelMateApi
 import com.travelmate.android.ui.components.ServerConfigDialog
 import com.travelmate.android.ui.components.TravelMateLogo
+import com.travelmate.android.ui.components.formatRating5
 import com.travelmate.android.ui.components.formatVnd
 import com.travelmate.android.ui.theme.TmBlue
 import com.travelmate.android.ui.theme.TmBlueDark
@@ -249,7 +251,7 @@ fun HomeScreen(
                             OutlinedTextField(
                                 value = keyword,
                                 onValueChange = { keyword = it },
-                                placeholder = { Text("VD: Đà Lạt, Nha Trang, Hội An...") },
+                                placeholder = { Text("VD: Đà Lạt, Hội An...") },
                                 leadingIcon = { Icon(Icons.Default.LocationOn, null, tint = TmBlue) },
                                 singleLine = true,
                                 shape = RoundedCornerShape(12.dp),
@@ -305,30 +307,53 @@ fun HomeScreen(
         // Promo Voucher Banner
         homeData?.heroVoucher?.let { hv ->
             item {
+                val heroBannerUrl = ApiClient.resolveImageUrl(sessionManager, hv.imageUrl)
                 Card(
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = TmBlueDark),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp)
+                        .clip(RoundedCornerShape(18.dp))
                         .clickable { onOpenVouchers() }
                 ) {
-                    Row(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("DEAL CÓ HẠN", color = TmYellow, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            Text(hv.name ?: "Ưu đãi TravelMate", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                            Text("Nhập mã: ${hv.code}", color = Color(0xFFBAE6FD), fontSize = 13.sp)
+                    Column {
+                        if (!heroBannerUrl.isNullOrBlank()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Color(0xFFFCF8EE)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                AsyncImage(
+                                    model = heroBannerUrl,
+                                    contentDescription = hv.code,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(2.84f)
+                                )
+                            }
                         }
-                        Surface(color = TmYellow, shape = RoundedCornerShape(12.dp)) {
-                            Text(
-                                "Nhận deal",
-                                color = Color(0xFF0F172A),
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 12.sp,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                            )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("DEAL CÓ HẠN", color = TmYellow, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(hv.name ?: "Ưu đãi TravelMate", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text("Nhập mã: ${hv.code}", color = Color(0xFFBAE6FD), fontSize = 12.5.sp)
+                            }
+                            Surface(color = TmYellow, shape = RoundedCornerShape(12.dp)) {
+                                Text(
+                                    "Nhận deal",
+                                    color = Color(0xFF0F172A),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -360,28 +385,53 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(vouchers) { v ->
+                            val voucherImgUrl = ApiClient.resolveImageUrl(sessionManager, v.imageUrl)
                             Card(
                                 shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                                modifier = Modifier.width(235.dp).border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
+                                modifier = Modifier
+                                    .width(272.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
                             ) {
-                                Column(modifier = Modifier.padding(14.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Default.ConfirmationNumber, null, tint = TmYellow, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(v.code, fontWeight = FontWeight.ExtraBold, color = TmBlue)
+                                Column {
+                                    if (!voucherImgUrl.isNullOrBlank()) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .background(Color(0xFFFCF8EE)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            AsyncImage(
+                                                model = voucherImgUrl,
+                                                contentDescription = v.code,
+                                                contentScale = ContentScale.Fit,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .aspectRatio(2.84f)
+                                            )
+                                        }
                                     }
-                                    Spacer(Modifier.height(6.dp))
-                                    Text(v.name ?: "", fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(v.description ?: "", fontSize = 12.sp, color = TmMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    Spacer(Modifier.height(8.dp))
-                                    OutlinedButton(
-                                        onClick = {
-                                            clipboard.setText(AnnotatedString(v.code))
-                                            Toast.makeText(context, "Đã copy mã ${v.code}", Toast.LENGTH_SHORT).show()
-                                        },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) { Text("Copy mã", fontSize = 12.sp) }
+                                    Column(modifier = Modifier.padding(12.dp)) {
+                                        if (voucherImgUrl.isNullOrBlank()) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Icon(Icons.Default.ConfirmationNumber, null, tint = TmYellow, modifier = Modifier.size(18.dp))
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(v.code, fontWeight = FontWeight.ExtraBold, color = TmBlue)
+                                            }
+                                            Spacer(Modifier.height(6.dp))
+                                        }
+                                        Text(v.name ?: v.code, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(v.description ?: "", fontSize = 12.sp, color = TmMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                        Spacer(Modifier.height(8.dp))
+                                        OutlinedButton(
+                                            onClick = {
+                                                clipboard.setText(AnnotatedString(v.code))
+                                                Toast.makeText(context, "Đã copy mã ${v.code}", Toast.LENGTH_SHORT).show()
+                                            },
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) { Text("Copy mã ${v.code}", fontSize = 12.sp) }
+                                    }
                                 }
                             }
                         }
@@ -481,7 +531,7 @@ fun HomeScreen(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                 )
                             }
-                            acc.rating?.let { r ->
+                            acc.rating?.takeIf { it > 0.0 }?.let { r ->
                                 Surface(
                                     color = Color(0xFF0F172A).copy(alpha = 0.85f),
                                     shape = RoundedCornerShape(10.dp),
@@ -493,7 +543,7 @@ fun HomeScreen(
                                     ) {
                                         Icon(Icons.Default.Star, null, tint = TmYellow, modifier = Modifier.size(14.dp))
                                         Spacer(Modifier.width(4.dp))
-                                        Text(r.toString(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text("${formatRating5(r)}/5.0", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
                                 }
                             }
@@ -529,14 +579,13 @@ fun HomeScreen(
         }
     }
 
-    if (showServerDialog) {
-        ServerConfigDialog(
-            sessionManager = sessionManager,
-            onDismiss = { showServerDialog = false },
-            onSaved = {
-                showServerDialog = false
-                onServerChanged()
-            }
-        )
-    }
+    ServerConfigDialog(
+        visible = showServerDialog,
+        sessionManager = sessionManager,
+        onDismiss = { showServerDialog = false },
+        onSaved = {
+            showServerDialog = false
+            onServerChanged()
+        }
+    )
 }

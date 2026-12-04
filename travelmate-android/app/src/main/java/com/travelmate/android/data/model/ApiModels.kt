@@ -55,7 +55,8 @@ data class VoucherDto(
     val discountValue: Double?,
     val minOrderAmount: Double?,
     val startDate: String?,
-    val endDate: String?
+    val endDate: String?,
+    val imageUrl: String? = null
 )
 
 data class AccommodationSummary(
@@ -155,6 +156,51 @@ data class VoucherCheckResult(
     val errorMsg: String? = null
 )
 
+data class BookingVoucherOption(
+    val id: Long,
+    val code: String,
+    val name: String? = null,
+    val description: String? = null,
+    val discountType: String? = null,
+    val discountValue: Double? = null,
+    val maxDiscountAmount: Double? = null,
+    val minOrderAmount: Double? = null,
+    val startDate: String? = null,
+    val endDate: String? = null,
+    val voucherScope: String? = null,
+    val costBearer: String? = null,
+    val imageUrl: String? = null,
+    val estimatedDiscount: Long = 0,
+    val eligible: Boolean = true,
+    val ineligibleReason: String? = null,
+    val depositAllowed: Boolean = true,
+    val depositBlockMessage: String? = null
+)
+
+data class BookingVoucherOptionsResponse(
+    val accommodationId: Long? = null,
+    val accommodationName: String? = null,
+    val propertyType: String? = null,
+    val accommodationVouchers: List<BookingVoucherOption> = emptyList(),
+    val systemVouchers: List<BookingVoucherOption> = emptyList()
+)
+
+data class StackedVoucherCheckResult(
+    val valid: Boolean = false,
+    val partnerDiscount: Long = 0,
+    val systemDiscount: Long = 0,
+    val partnerDesc: String? = null,
+    val systemDesc: String? = null,
+    val discountAmount: Long = 0,
+    val newTotal: Long = 0,
+    val newFull: Long = 0,
+    val newDeposit: Long = 0,
+    val newRemainingDeposit: Long = 0,
+    val depositAllowed: Boolean = true,
+    val depositBlockMessage: String? = null,
+    val errorMsg: String? = null
+)
+
 data class CreateBookingRequest(
     val roomId: Long,
     val checkIn: String,
@@ -166,7 +212,8 @@ data class CreateBookingRequest(
     val customerName: String,
     val customerPhone: String,
     val customerEmail: String,
-    val voucherCode: String? = null
+    val voucherCode: String? = null,
+    val partnerVoucherCode: String? = null
 )
 
 data class CreateReviewRequest(val rating: Int, val comment: String)

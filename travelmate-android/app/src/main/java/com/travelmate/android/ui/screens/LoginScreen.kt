@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -58,6 +57,7 @@ import com.travelmate.android.data.remote.ApiClient
 import com.travelmate.android.data.remote.TravelMateApi
 import com.travelmate.android.ui.components.ServerConfigDialog
 import com.travelmate.android.ui.components.TravelMateLogo
+import com.travelmate.android.ui.components.WorkspaceModal
 import com.travelmate.android.ui.theme.TmBlue
 import com.travelmate.android.ui.theme.TmYellow
 import kotlinx.coroutines.launch
@@ -286,35 +286,30 @@ fun LoginScreen(
         }
     }
 
-    if (showServerDialog) {
-        ServerConfigDialog(
-            sessionManager = sessionManager,
-            onDismiss = { showServerDialog = false },
-            onSaved = {
-                showServerDialog = false
-                onServerChanged()
-            }
-        )
-    }
+    ServerConfigDialog(
+        visible = showServerDialog,
+        sessionManager = sessionManager,
+        onDismiss = { showServerDialog = false },
+        onSaved = {
+            showServerDialog = false
+            onServerChanged()
+        }
+    )
 
-    if (showForgotDialog) {
-        var resetEmail by remember { mutableStateOf(email) }
-        var resetResult by remember { mutableStateOf<String?>(null) }
-        AlertDialog(
-            onDismissRequest = { showForgotDialog = false },
-            title = { Text("Khôi phục mật khẩu") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = resetEmail,
-                        onValueChange = { resetEmail = it },
-                        label = { Text("Email đã đăng ký") },
-                        singleLine = true
-                    )
-                    resetResult?.let { Text(it, fontSize = 13.sp, color = TmBlue) }
-                }
+    run {
+        var resetEmail by remember(showForgotDialog) { mutableStateOf(email) }
+        var resetResult by remember(showForgotDialog) { mutableStateOf<String?>(null) }
+        WorkspaceModal(
+            visible = showForgotDialog,
+            title = "Khôi phục mật khẩu",
+            subtitle = "Nhập email đã đăng ký để nhận hướng dẫn đặt lại",
+            headerIcon = {
+                Icon(Icons.Default.Lock, contentDescription = null, tint = TmBlue)
             },
-            confirmButton = {
+            closeOnOutsideClick = false,
+            onDismissRequest = { showForgotDialog = false },
+            footer = {
+                TextButton(onClick = { showForgotDialog = false }) { Text("Đóng") }
                 Button(onClick = {
                     scope.launch {
                         runCatching { api.forgotPassword(ForgotPasswordRequest(resetEmail.trim())) }
@@ -322,10 +317,16 @@ fun LoginScreen(
                             .onFailure { resetResult = it.message }
                     }
                 }) { Text("Gửi yêu cầu") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showForgotDialog = false }) { Text("Đóng") }
             }
-        )
+        ) {
+            OutlinedTextField(
+                value = resetEmail,
+                onValueChange = { resetEmail = it },
+                label = { Text("Email đã đăng ký") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            resetResult?.let { Text(it, fontSize = 13.sp, color = TmBlue) }
+        }
     }
 }

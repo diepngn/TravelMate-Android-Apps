@@ -52,6 +52,7 @@ import com.travelmate.android.data.local.SessionManager
 import com.travelmate.android.data.model.AccommodationSummary
 import com.travelmate.android.data.remote.ApiClient
 import com.travelmate.android.data.remote.TravelMateApi
+import com.travelmate.android.ui.components.formatRating5
 import com.travelmate.android.ui.components.formatVnd
 import com.travelmate.android.ui.theme.TmBlue
 import com.travelmate.android.ui.theme.TmMuted
@@ -118,7 +119,7 @@ fun AccommodationsScreen(
                 OutlinedTextField(
                     value = keyword,
                     onValueChange = { keyword = it },
-                    placeholder = { Text("Đà Lạt, Nha Trang, Đà Nẵng...") },
+                    placeholder = { Text("Đà Lạt, Đà Nẵng...") },
                     leadingIcon = { Icon(Icons.Default.LocationOn, null, tint = TmBlue) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
@@ -206,10 +207,17 @@ fun AccommodationsScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(acc.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                                    acc.rating?.let { r ->
+                                    acc.rating?.takeIf { it > 0.0 }?.let { r ->
+                                        Spacer(Modifier.width(8.dp))
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Icon(Icons.Default.Star, null, tint = TmYellow, modifier = Modifier.size(16.dp))
-                                            Text(" $r", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                            Text(
+                                                " ${formatRating5(r)}/5.0",
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 13.sp,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
                                         }
                                     }
                                 }

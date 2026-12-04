@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,7 +26,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SupportAgent
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -59,6 +60,7 @@ import com.travelmate.android.data.model.VoucherDto
 import com.travelmate.android.data.remote.ApiClient
 import com.travelmate.android.data.remote.TravelMateApi
 import com.travelmate.android.ui.components.ServerConfigDialog
+import com.travelmate.android.ui.components.WorkspaceModal
 import com.travelmate.android.ui.theme.TmBlue
 import com.travelmate.android.ui.theme.TmGreen
 import com.travelmate.android.ui.theme.TmMuted
@@ -229,64 +231,96 @@ fun ProfileScreen(
         }
     }
 
-    if (showServerDialog) {
-        ServerConfigDialog(
-            sessionManager = sessionManager,
-            onDismiss = { showServerDialog = false },
-            onSaved = {
-                showServerDialog = false
-                onServerChanged()
-            }
-        )
-    }
+    ServerConfigDialog(
+        visible = showServerDialog,
+        sessionManager = sessionManager,
+        onDismiss = { showServerDialog = false },
+        onSaved = {
+            showServerDialog = false
+            onServerChanged()
+        }
+    )
 
-    if (showVouchersDialog) {
-        AlertDialog(
-            onDismissRequest = { showVouchersDialog = false },
-            title = { Text("Kho Voucher TravelMate") },
-            text = {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(vouchers) { v ->
-                        Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC))) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Text(v.code, fontWeight = FontWeight.ExtraBold, color = TmBlue)
-                                Text(v.name ?: "", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                Text(v.description ?: "", fontSize = 12.sp, color = TmMuted)
-                                TextButton(onClick = {
-                                    clipboard.setText(AnnotatedString(v.code))
-                                    Toast.makeText(context, "Đã copy ${v.code}", Toast.LENGTH_SHORT).show()
-                                }) { Text("Copy mã") }
+    WorkspaceModal(
+        visible = showVouchersDialog,
+        title = "Kho Voucher TravelMate",
+        subtitle = "Chạm để copy mã giảm giá áp dụng khi đặt phòng",
+        headerIcon = {
+            Icon(Icons.Default.ConfirmationNumber, contentDescription = null, tint = TmYellow)
+        },
+        scrollableBody = false,
+        onDismissRequest = { showVouchersDialog = false },
+        footer = {
+            TextButton(onClick = { showVouchersDialog = false }) { Text("Đóng") }
+        }
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 420.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(vouchers) { v ->
+                val vImg = ApiClient.resolveImageUrl(sessionManager, v.imageUrl)
+                Card(
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column {
+                        if (!vImg.isNullOrBlank()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                                    .background(Color(0xFFFCF8EE)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                AsyncImage(
+                                    model = vImg,
+                                    contentDescription = v.code,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .aspectRatio(2.84f)
+                                )
                             }
+                        }
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            if (vImg.isNullOrBlank()) {
+                                Text(v.code, fontWeight = FontWeight.ExtraBold, color = TmBlue)
+                            }
+                            Text(v.name ?: v.code, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(v.description ?: "", fontSize = 12.sp, color = TmMuted)
+                            TextButton(onClick = {
+                                clipboard.setText(AnnotatedString(v.code))
+                                Toast.makeText(context, "Đã copy ${v.code}", Toast.LENGTH_SHORT).show()
+                            }) { Text("Copy mã ${v.code}") }
                         }
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showVouchersDialog = false }) { Text("Đóng") }
             }
-        )
+        }
     }
 
-    if (showSupportDialog) {
-        var name by remember { mutableStateOf(user?.fullName ?: "") }
-        var email by remember { mutableStateOf(user?.email ?: "") }
+    run {
+        var name by remember(user?.fullName, showSupportDialog) { mutableStateOf(user?.fullName ?: "") }
+        var email by remember(user?.email, showSupportDialog) { mutableStateOf(user?.email ?: "") }
         var subject by remember { mutableStateOf("") }
         var content by remember { mutableStateOf("") }
         var feedback by remember { mutableStateOf<String?>(null) }
 
-        AlertDialog(
-            onDismissRequest = { showSupportDialog = false },
-            title = { Text("Gửi hỗ trợ TravelMate") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Họ tên") }, singleLine = true)
-                    OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, singleLine = true)
-                    OutlinedTextField(value = subject, onValueChange = { subject = it }, label = { Text("Tiêu đề") }, singleLine = true)
-                    OutlinedTextField(value = content, onValueChange = { content = it }, label = { Text("Nội dung") }, minLines = 3)
-                    feedback?.let { Text(it, color = TmGreen, fontSize = 12.sp) }
-                }
+        WorkspaceModal(
+            visible = showSupportDialog,
+            title = "Gửi hỗ trợ TravelMate",
+            subtitle = "Phản hồi của bạn sẽ được đội ngũ CSKH tiếp nhận",
+            headerIcon = {
+                Icon(Icons.Default.SupportAgent, contentDescription = null, tint = TmBlue)
             },
-            confirmButton = {
+            closeOnOutsideClick = false,
+            onDismissRequest = { showSupportDialog = false },
+            footer = {
+                TextButton(onClick = { showSupportDialog = false }) { Text("Đóng") }
                 Button(onClick = {
                     scope.launch {
                         runCatching {
@@ -300,10 +334,13 @@ fun ProfileScreen(
                         }.onFailure { feedback = it.message }
                     }
                 }) { Text("Gửi") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showSupportDialog = false }) { Text("Đóng") }
             }
-        )
+        ) {
+            OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Họ tên") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = subject, onValueChange = { subject = it }, label = { Text("Tiêu đề") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = content, onValueChange = { content = it }, label = { Text("Nội dung") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+            feedback?.let { Text(it, color = TmGreen, fontSize = 12.sp) }
+        }
     }
 }

@@ -5,6 +5,7 @@ import com.travelmate.android.data.model.AccommodationSummary
 import com.travelmate.android.data.model.ApiResponse
 import com.travelmate.android.data.model.AuthResponse
 import com.travelmate.android.data.model.BookingSummary
+import com.travelmate.android.data.model.BookingVoucherOptionsResponse
 import com.travelmate.android.data.model.ChatbotRequest
 import com.travelmate.android.data.model.ChatbotResponse
 import com.travelmate.android.data.model.ContactRequest
@@ -15,6 +16,7 @@ import com.travelmate.android.data.model.ForgotPasswordRequest
 import com.travelmate.android.data.model.HomeResponse
 import com.travelmate.android.data.model.LoginRequest
 import com.travelmate.android.data.model.RegisterRequest
+import com.travelmate.android.data.model.StackedVoucherCheckResult
 import com.travelmate.android.data.model.TravelPageResponse
 import com.travelmate.android.data.model.UpdateProfileRequest
 import com.travelmate.android.data.model.UserSummary
@@ -69,6 +71,20 @@ interface TravelMateApi {
         @Query("roomId") roomId: Long,
         @Query("totalAmount") totalAmount: Long
     ): VoucherCheckResult
+
+    @GET("api/voucher/options")
+    suspend fun getBookingVoucherOptions(
+        @Query("roomId") roomId: Long,
+        @Query("totalAmount") totalAmount: Long
+    ): BookingVoucherOptionsResponse
+
+    @GET("api/voucher/check-stack")
+    suspend fun checkStackedVouchers(
+        @Query("roomId") roomId: Long,
+        @Query("totalAmount") totalAmount: Long,
+        @Query("partnerCode") partnerCode: String? = null,
+        @Query("systemCode") systemCode: String? = null
+    ): StackedVoucherCheckResult
 
     @GET("api/v1/bookings")
     suspend fun getMyBookings(): ApiResponse<List<BookingSummary>>

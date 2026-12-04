@@ -35,6 +35,15 @@ import com.travelmate.partner.data.remote.PartnerApi
 import com.travelmate.partner.ui.components.*
 import com.travelmate.partner.ui.theme.*
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
+import java.math.RoundingMode
+
+private fun formatPartnerStar5(rawScoreOn10: Number?): String {
+    val raw = (rawScoreOn10?.toDouble() ?: 0.0).coerceIn(0.0, 10.0)
+    return BigDecimal.valueOf(raw)
+        .divide(BigDecimal.valueOf(2), 1, RoundingMode.HALF_UP)
+        .toPlainString()
+}
 
 @Composable
 fun PartnerAccountScreen(
@@ -832,7 +841,7 @@ private fun PartnerReviewsDialog(api: PartnerApi, onDismiss: () -> Unit) {
                     ) {
                         Text("★", color = ratingColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "${avg}/10",
+                            "${formatPartnerStar5(avg)}/5.0",
                             color = ratingColor,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 14.sp
@@ -915,7 +924,7 @@ private fun PartnerReviewsDialog(api: PartnerApi, onDismiss: () -> Unit) {
                                             shape = RoundedCornerShape(8.dp)
                                         ) {
                                             Text(
-                                                "★ ${item.rating}/10",
+                                                "★ ${formatPartnerStar5(item.rating)}/5.0",
                                                 color = ratingColor,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 fontSize = 12.sp,

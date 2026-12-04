@@ -37,6 +37,7 @@ import androidx.navigation.navArgument
 import com.travelmate.android.data.local.SessionManager
 import com.travelmate.android.data.remote.ApiClient
 import com.travelmate.android.ui.components.ChatbotDialog
+import com.travelmate.android.ui.components.WorkspaceModalHost
 import com.travelmate.android.ui.screens.AccommodationDetailScreen
 import com.travelmate.android.ui.screens.AccommodationsScreen
 import com.travelmate.android.ui.screens.BookingScreen
@@ -83,193 +84,201 @@ class MainActivity : ComponentActivity() {
                     "home", "search?type={type}&keyword={keyword}", "travel", "my-bookings", "profile"
                 )
 
-                Scaffold(
-                    bottomBar = {
-                        if (showBottomBar) {
-                            NavigationBar(containerColor = Color.White) {
-                                NavigationBarItem(
-                                    selected = currentRoute == "home",
-                                    onClick = { navController.navigate("home") { launchSingleTop = true } },
-                                    icon = { Icon(Icons.Default.Home, null) },
-                                    label = { Text("Trang chủ", fontSize = 10.sp) }
-                                )
-                                NavigationBarItem(
-                                    selected = currentRoute.startsWith("search"),
-                                    onClick = { navController.navigate("search?type=ALL&keyword=") { launchSingleTop = true } },
-                                    icon = { Icon(Icons.Default.Hotel, null) },
-                                    label = { Text("Lưu trú", fontSize = 10.sp) }
-                                )
-                                NavigationBarItem(
-                                    selected = currentRoute == "travel",
-                                    onClick = { navController.navigate("travel") { launchSingleTop = true } },
-                                    icon = { Icon(Icons.Default.Explore, null) },
-                                    label = { Text("Cẩm nang", fontSize = 10.sp) }
-                                )
-                                NavigationBarItem(
-                                    selected = currentRoute == "my-bookings",
-                                    onClick = { navController.navigate("my-bookings") { launchSingleTop = true } },
-                                    icon = { Icon(Icons.Default.Luggage, null) },
-                                    label = { Text("Đơn đặt", fontSize = 10.sp) }
-                                )
-                                NavigationBarItem(
-                                    selected = currentRoute == "profile",
-                                    onClick = { navController.navigate("profile") { launchSingleTop = true } },
-                                    icon = { Icon(Icons.Default.Person, null) },
-                                    label = { Text("Tài khoản", fontSize = 10.sp) }
-                                )
+                WorkspaceModalHost {
+                    Scaffold(
+                        bottomBar = {
+                            if (showBottomBar) {
+                                NavigationBar(containerColor = Color.White) {
+                                    NavigationBarItem(
+                                        selected = currentRoute == "home",
+                                        onClick = { navController.navigate("home") { launchSingleTop = true } },
+                                        icon = { Icon(Icons.Default.Home, null) },
+                                        label = { Text("Trang chủ", fontSize = 10.sp) }
+                                    )
+                                    NavigationBarItem(
+                                        selected = currentRoute.startsWith("search"),
+                                        onClick = { navController.navigate("search?type=ALL&keyword=") { launchSingleTop = true } },
+                                        icon = { Icon(Icons.Default.Hotel, null) },
+                                        label = { Text("Lưu trú", fontSize = 10.sp) }
+                                    )
+                                    NavigationBarItem(
+                                        selected = currentRoute == "travel",
+                                        onClick = { navController.navigate("travel") { launchSingleTop = true } },
+                                        icon = { Icon(Icons.Default.Explore, null) },
+                                        label = { Text("Cẩm nang", fontSize = 10.sp) }
+                                    )
+                                    NavigationBarItem(
+                                        selected = currentRoute == "my-bookings",
+                                        onClick = { navController.navigate("my-bookings") { launchSingleTop = true } },
+                                        icon = { Icon(Icons.Default.Luggage, null) },
+                                        label = { Text("Đơn đặt", fontSize = 10.sp) }
+                                    )
+                                    NavigationBarItem(
+                                        selected = currentRoute == "profile",
+                                        onClick = { navController.navigate("profile") { launchSingleTop = true } },
+                                        icon = { Icon(Icons.Default.Person, null) },
+                                        label = { Text("Tài khoản", fontSize = 10.sp) }
+                                    )
+                                }
+                            }
+                        },
+                        floatingActionButton = {
+                            if (showBottomBar) {
+                                FloatingActionButton(
+                                    onClick = { showChatbot = true },
+                                    containerColor = TmBlue,
+                                    contentColor = Color.White
+                                ) {
+                                    Icon(Icons.Default.SmartToy, contentDescription = "TravelMate AI")
+                                }
                             }
                         }
-                    },
-                    floatingActionButton = {
-                        if (showBottomBar) {
-                            FloatingActionButton(
-                                onClick = { showChatbot = true },
-                                containerColor = TmBlue,
-                                contentColor = Color.White
-                            ) {
-                                Icon(Icons.Default.SmartToy, contentDescription = "TravelMate AI")
+                    ) { padding ->
+                        Box(modifier = Modifier.padding(padding)) {
+                            NavHost(navController = navController, startDestination = "home") {
+                                composable("login") {
+                                    LoginScreen(
+                                        api = api,
+                                        sessionManager = sessionManager,
+                                        onLoginSuccess = {
+                                            navController.navigate("home") {
+                                                popUpTo("login") { inclusive = true }
+                                            }
+                                        },
+                                        onSkip = { navController.navigate("home") },
+                                        onServerChanged = { apiVersion++ }
+                                    )
+                                }
+
+                                composable("home") {
+                                    HomeScreen(
+                                        api = api,
+                                        sessionManager = sessionManager,
+                                        onSearch = { type, kw ->
+                                            navController.navigate("search?type=${Uri.encode(type)}&keyword=${Uri.encode(kw)}")
+                                        },
+                                        onOpenDetail = { id -> navController.navigate("detail/$id") },
+                                        onOpenVouchers = { navController.navigate("profile") },
+                                        onOpenLogin = { navController.navigate("login") },
+                                        onServerChanged = { apiVersion++ }
+                                    )
+                                }
+
+                                composable(
+                                    route = "search?type={type}&keyword={keyword}",
+                                    arguments = listOf(
+                                        navArgument("type") { defaultValue = "ALL" },
+                                        navArgument("keyword") { defaultValue = "" }
+                                    )
+                                ) { backStackEntry ->
+                                    val t = backStackEntry.arguments?.getString("type") ?: "ALL"
+                                    val kw = backStackEntry.arguments?.getString("keyword") ?: ""
+                                    AccommodationsScreen(
+                                        api = api,
+                                        sessionManager = sessionManager,
+                                        initialType = t,
+                                        initialKeyword = kw,
+                                        onOpenDetail = { id -> navController.navigate("detail/$id") }
+                                    )
+                                }
+
+                                composable("travel") {
+                                    TravelScreen(
+                                        api = api,
+                                        sessionManager = sessionManager,
+                                        onSearchDestination = { dest ->
+                                            navController.navigate("search?type=HOTEL&keyword=${Uri.encode(dest)}")
+                                        }
+                                    )
+                                }
+
+                                composable("my-bookings") {
+                                    MyBookingsScreen(
+                                        api = api,
+                                        sessionManager = sessionManager,
+                                        onOpenLogin = { navController.navigate("login") }
+                                    )
+                                }
+
+                                composable("profile") {
+                                    ProfileScreen(
+                                        api = api,
+                                        sessionManager = sessionManager,
+                                        onOpenLogin = { navController.navigate("login") },
+                                        onLoggedOut = { navController.navigate("home") },
+                                        onServerChanged = { apiVersion++ }
+                                    )
+                                }
+
+                                composable(
+                                    route = "detail/{id}",
+                                    arguments = listOf(navArgument("id") { type = NavType.LongType })
+                                ) { backStackEntry ->
+                                    val id = backStackEntry.arguments?.getLong("id") ?: 0L
+                                    AccommodationDetailScreen(
+                                        accommodationId = id,
+                                        api = api,
+                                        sessionManager = sessionManager,
+                                        onBack = { navController.popBackStack() },
+                                        onBookRoom = { room, accName, propertyType, checkIn, checkOut ->
+                                            if (sessionManager.getToken() == null) {
+                                                navController.navigate("login")
+                                            } else {
+                                                navController.navigate(
+                                                    "booking/${room.id}/${Uri.encode(room.roomName)}/${Uri.encode(accName)}/${Uri.encode(propertyType)}/${room.pricePerNight.toLong()}/${Uri.encode(checkIn)}/${Uri.encode(checkOut)}"
+                                                )
+                                            }
+                                        }
+                                    )
+                                }
+
+                                composable(
+                                    route = "booking/{roomId}/{roomName}/{accName}/{propertyType}/{price}/{checkIn}/{checkOut}",
+                                    arguments = listOf(
+                                        navArgument("roomId") { type = NavType.LongType },
+                                        navArgument("roomName") { type = NavType.StringType },
+                                        navArgument("accName") { type = NavType.StringType },
+                                        navArgument("propertyType") { type = NavType.StringType },
+                                        navArgument("price") { type = NavType.LongType },
+                                        navArgument("checkIn") { type = NavType.StringType },
+                                        navArgument("checkOut") { type = NavType.StringType }
+                                    )
+                                ) { backStackEntry ->
+                                    val roomId = backStackEntry.arguments?.getLong("roomId") ?: 0L
+                                    val roomName = backStackEntry.arguments?.getString("roomName") ?: ""
+                                    val accName = backStackEntry.arguments?.getString("accName") ?: ""
+                                    val propertyType = backStackEntry.arguments?.getString("propertyType") ?: "HOTEL"
+                                    val price = (backStackEntry.arguments?.getLong("price") ?: 0L).toDouble()
+                                    val checkIn = backStackEntry.arguments?.getString("checkIn") ?: ""
+                                    val checkOut = backStackEntry.arguments?.getString("checkOut") ?: ""
+                                    BookingScreen(
+                                        roomId = roomId,
+                                        roomName = roomName,
+                                        accommodationName = accName,
+                                        accommodationPropertyType = propertyType,
+                                        pricePerNight = price,
+                                        initialCheckIn = checkIn,
+                                        initialCheckOut = checkOut,
+                                        api = api,
+                                        sessionManager = sessionManager,
+                                        onBack = { navController.popBackStack() },
+                                        onOpenProfile = { navController.navigate("profile") },
+                                        onBooked = {
+                                            navController.navigate("my-bookings") {
+                                                popUpTo("home")
+                                            }
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
-                ) { padding ->
-                    Box(modifier = Modifier.padding(padding)) {
-                        NavHost(navController = navController, startDestination = "home") {
-                            composable("login") {
-                                LoginScreen(
-                                    api = api,
-                                    sessionManager = sessionManager,
-                                    onLoginSuccess = {
-                                        navController.navigate("home") {
-                                            popUpTo("login") { inclusive = true }
-                                        }
-                                    },
-                                    onSkip = { navController.navigate("home") },
-                                    onServerChanged = { apiVersion++ }
-                                )
-                            }
 
-                            composable("home") {
-                                HomeScreen(
-                                    api = api,
-                                    sessionManager = sessionManager,
-                                    onSearch = { type, kw ->
-                                        navController.navigate("search?type=${Uri.encode(type)}&keyword=${Uri.encode(kw)}")
-                                    },
-                                    onOpenDetail = { id -> navController.navigate("detail/$id") },
-                                    onOpenVouchers = { navController.navigate("profile") },
-                                    onOpenLogin = { navController.navigate("login") },
-                                    onServerChanged = { apiVersion++ }
-                                )
-                            }
-
-                            composable(
-                                route = "search?type={type}&keyword={keyword}",
-                                arguments = listOf(
-                                    navArgument("type") { defaultValue = "ALL" },
-                                    navArgument("keyword") { defaultValue = "" }
-                                )
-                            ) { backStackEntry ->
-                                val t = backStackEntry.arguments?.getString("type") ?: "ALL"
-                                val kw = backStackEntry.arguments?.getString("keyword") ?: ""
-                                AccommodationsScreen(
-                                    api = api,
-                                    sessionManager = sessionManager,
-                                    initialType = t,
-                                    initialKeyword = kw,
-                                    onOpenDetail = { id -> navController.navigate("detail/$id") }
-                                )
-                            }
-
-                            composable("travel") {
-                                TravelScreen(
-                                    api = api,
-                                    sessionManager = sessionManager,
-                                    onSearchDestination = { dest ->
-                                        navController.navigate("search?type=HOTEL&keyword=${Uri.encode(dest)}")
-                                    }
-                                )
-                            }
-
-                            composable("my-bookings") {
-                                MyBookingsScreen(
-                                    api = api,
-                                    sessionManager = sessionManager,
-                                    onOpenLogin = { navController.navigate("login") }
-                                )
-                            }
-
-                            composable("profile") {
-                                ProfileScreen(
-                                    api = api,
-                                    sessionManager = sessionManager,
-                                    onOpenLogin = { navController.navigate("login") },
-                                    onLoggedOut = { navController.navigate("home") },
-                                    onServerChanged = { apiVersion++ }
-                                )
-                            }
-
-                            composable(
-                                route = "detail/{id}",
-                                arguments = listOf(navArgument("id") { type = NavType.LongType })
-                            ) { backStackEntry ->
-                                val id = backStackEntry.arguments?.getLong("id") ?: 0L
-                                AccommodationDetailScreen(
-                                    accommodationId = id,
-                                    api = api,
-                                    sessionManager = sessionManager,
-                                    onBack = { navController.popBackStack() },
-                                    onBookRoom = { room, accName, checkIn, checkOut ->
-                                        if (sessionManager.getToken() == null) {
-                                            navController.navigate("login")
-                                        } else {
-                                            navController.navigate(
-                                                "booking/${room.id}/${Uri.encode(room.roomName)}/${Uri.encode(accName)}/${room.pricePerNight.toLong()}/${Uri.encode(checkIn)}/${Uri.encode(checkOut)}"
-                                            )
-                                        }
-                                    }
-                                )
-                            }
-
-                            composable(
-                                route = "booking/{roomId}/{roomName}/{accName}/{price}/{checkIn}/{checkOut}",
-                                arguments = listOf(
-                                    navArgument("roomId") { type = NavType.LongType },
-                                    navArgument("roomName") { type = NavType.StringType },
-                                    navArgument("accName") { type = NavType.StringType },
-                                    navArgument("price") { type = NavType.LongType },
-                                    navArgument("checkIn") { type = NavType.StringType },
-                                    navArgument("checkOut") { type = NavType.StringType }
-                                )
-                            ) { backStackEntry ->
-                                val roomId = backStackEntry.arguments?.getLong("roomId") ?: 0L
-                                val roomName = backStackEntry.arguments?.getString("roomName") ?: ""
-                                val accName = backStackEntry.arguments?.getString("accName") ?: ""
-                                val price = (backStackEntry.arguments?.getLong("price") ?: 0L).toDouble()
-                                val checkIn = backStackEntry.arguments?.getString("checkIn") ?: ""
-                                val checkOut = backStackEntry.arguments?.getString("checkOut") ?: ""
-                                BookingScreen(
-                                    roomId = roomId,
-                                    roomName = roomName,
-                                    accommodationName = accName,
-                                    pricePerNight = price,
-                                    initialCheckIn = checkIn,
-                                    initialCheckOut = checkOut,
-                                    api = api,
-                                    sessionManager = sessionManager,
-                                    onBack = { navController.popBackStack() },
-                                    onBooked = {
-                                        navController.navigate("my-bookings") {
-                                            popUpTo("home")
-                                        }
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                if (showChatbot) {
-                    ChatbotDialog(api = api, onDismiss = { showChatbot = false })
+                    ChatbotDialog(
+                        visible = showChatbot,
+                        api = api,
+                        onDismiss = { showChatbot = false }
+                    )
                 }
             }
         }

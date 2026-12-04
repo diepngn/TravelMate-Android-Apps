@@ -16,10 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -53,6 +50,7 @@ import com.travelmate.android.data.model.TravelPageResponse
 import com.travelmate.android.data.model.TravelPostDto
 import com.travelmate.android.data.remote.ApiClient
 import com.travelmate.android.data.remote.TravelMateApi
+import com.travelmate.android.ui.components.WorkspaceModal
 import com.travelmate.android.ui.theme.TmBlue
 import com.travelmate.android.ui.theme.TmMuted
 import kotlinx.coroutines.launch
@@ -95,7 +93,7 @@ fun TravelScreen(
                 OutlinedTextField(
                     value = keyword,
                     onValueChange = { keyword = it },
-                    placeholder = { Text("Đà Lạt, Sa Pa, Nha Trang...") },
+                    placeholder = { Text("Đà Lạt, Nha Trang...") },
                     modifier = Modifier.weight(1f),
                     singleLine = true
                 )
@@ -155,44 +153,40 @@ fun TravelScreen(
         }
     }
 
-    selectedPost?.let { post ->
-        AlertDialog(
+    var lastPost by remember { mutableStateOf<TravelPostDto?>(null) }
+    selectedPost?.let { lastPost = it }
+    lastPost?.let { post ->
+        WorkspaceModal(
+            visible = selectedPost != null,
+            title = post.title,
+            subtitle = post.destinationName?.let { "Điểm đến: $it" } ?: (post.categoryDisplay ?: "Cẩm nang du lịch"),
             onDismissRequest = { selectedPost = null },
-            title = { Text(post.title, fontSize = 17.sp, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(
-                    modifier = Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    AsyncImage(
-                        model = ApiClient.resolveImageUrl(sessionManager, post.thumbnailUrl ?: "/assets/images/travel-posts/da-lat-guide.jpg"),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(12.dp)),
-                        contentScale = ContentScale.Crop
-                    )
-                    post.summary?.let { Text(it, fontWeight = FontWeight.SemiBold, fontSize = 13.sp) }
-                    post.content?.let { Text(it, fontSize = 13.sp, color = Color(0xFF475569)) }
-                    post.destinationName?.let { dest ->
-                        OutlinedButton(
-                            onClick = {
-                                selectedPost = null
-                                onSearchDestination(dest)
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Tìm phòng tại $dest") }
-                    }
-                }
-            },
-            confirmButton = {
+            footer = {
+                TextButton(onClick = { selectedPost = null }) { Text("Đóng") }
                 if (!post.sourceUrl.isNullOrBlank()) {
                     Button(onClick = {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(post.sourceUrl)))
                     }) { Text("Đọc nguồn") }
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { selectedPost = null }) { Text("Đóng") }
             }
-        )
+        ) {
+            AsyncImage(
+                model = ApiClient.resolveImageUrl(sessionManager, post.thumbnailUrl ?: "/assets/images/travel-posts/da-lat-guide.jpg"),
+                contentDescription = null,
+                modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(12.dp)),
+                contentScale = ContentScale.Crop
+            )
+            post.summary?.let { Text(it, fontWeight = FontWeight.SemiBold, fontSize = 13.sp) }
+            post.content?.let { Text(it, fontSize = 13.sp, color = Color(0xFF475569)) }
+            post.destinationName?.let { dest ->
+                OutlinedButton(
+                    onClick = {
+                        selectedPost = null
+                        onSearchDestination(dest)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Tìm phòng tại $dest") }
+            }
+        }
     }
 }

@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -54,6 +53,7 @@ import com.travelmate.android.data.local.SessionManager
 import com.travelmate.android.data.model.BookingSummary
 import com.travelmate.android.data.model.CreateReviewRequest
 import com.travelmate.android.data.remote.TravelMateApi
+import com.travelmate.android.ui.components.WorkspaceModal
 import com.travelmate.android.ui.components.formatVnd
 import com.travelmate.android.ui.theme.TmBlue
 import com.travelmate.android.ui.theme.TmMuted
@@ -254,44 +254,54 @@ fun MyBookingsScreen(
         }
     }
 
-    reviewTarget?.let { target ->
-        AlertDialog(
-            onDismissRequest = { reviewTarget = null },
-            title = { Text("Đánh giá ${target.accommodationName ?: ""}") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row {
-                        (1..5).forEach { s ->
-                            IconButton(onClick = { rating = s }) {
-                                Icon(
-                                    Icons.Default.Star,
-                                    contentDescription = null,
-                                    tint = if (s <= rating) TmYellow else Color(0xFFCBD5E1)
-                                )
-                            }
-                        }
-                    }
-                    OutlinedTextField(
-                        value = comment,
-                        onValueChange = { comment = it },
-                        label = { Text("Nhận xét trải nghiệm") },
-                        minLines = 3,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
+    var lastReviewTarget by remember { mutableStateOf<BookingSummary?>(null) }
+    reviewTarget?.let { lastReviewTarget = it }
+    lastReviewTarget?.let { target ->
+        WorkspaceModal(
+            visible = reviewTarget != null,
+            title = "Đánh giá ${target.accommodationName ?: ""}",
+            subtitle = "Chọn mức độ hài lòng trên thang chuẩn 5.0",
+            headerIcon = {
+                Icon(Icons.Default.Star, contentDescription = null, tint = TmYellow)
             },
-            confirmButton = {
+            closeOnOutsideClick = false,
+            onDismissRequest = { reviewTarget = null },
+            footer = {
+                TextButton(onClick = { reviewTarget = null }) { Text("Đóng") }
                 Button(onClick = {
                     scope.launch {
-                        runCatching { api.createReview(target.id, CreateReviewRequest(rating, comment)) }
+                        runCatching { api.createReview(target.id, CreateReviewRequest((rating * 2).coerceIn(2, 10), comment)) }
                         reviewTarget = null
                         refresh()
                     }
                 }) { Text("Gửi đánh giá") }
-            },
-            dismissButton = {
-                TextButton(onClick = { reviewTarget = null }) { Text("Đóng") }
             }
-        )
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                (1..5).forEach { s ->
+                    IconButton(onClick = { rating = s }) {
+                        Icon(
+                            Icons.Default.Star,
+                            contentDescription = null,
+                            tint = if (s <= rating) TmYellow else Color(0xFFCBD5E1)
+                        )
+                    }
+                }
+                Text(
+                    "${rating}.0/5.0",
+                    fontWeight = FontWeight.Bold,
+                    color = TmBlue,
+                    fontSize = 14.sp,
+                    modifier = Modifier.padding(start = 4.dp)
+                )
+            }
+            OutlinedTextField(
+                value = comment,
+                onValueChange = { comment = it },
+                label = { Text("Nhận xét trải nghiệm") },
+                minLines = 3,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }
