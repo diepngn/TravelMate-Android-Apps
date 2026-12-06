@@ -2,6 +2,7 @@ package com.travelmate.repository;
 
 import com.travelmate.entity.Booking;
 import com.travelmate.entity.Payment;
+import com.travelmate.entity.TripOrder;
 import com.travelmate.entity.User;
 import com.travelmate.entity.enums.PaymentStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -18,6 +19,10 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     /** Tìm payment theo booking */
     Optional<Payment> findByBooking(Booking booking);
+
+    Optional<Payment> findByTripOrder(TripOrder tripOrder);
+
+    Optional<Payment> findByTripOrder_Id(Long tripOrderId);
 
     /**
      * Tìm payment theo mã tham chiếu VNPAY (vnp_TxnRef).

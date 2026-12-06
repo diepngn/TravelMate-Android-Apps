@@ -8,6 +8,7 @@ import com.travelmate.entity.User;
 import com.travelmate.entity.Voucher;
 import com.travelmate.entity.enums.ApprovalStatus;
 import com.travelmate.entity.enums.PaymentOption;
+import com.travelmate.rmi.RoomSoldOutException;
 import com.travelmate.repository.UserRepository;
 import com.travelmate.service.AccommodationService;
 import com.travelmate.service.AvailabilityService;
@@ -275,6 +276,14 @@ public class BookingPageController {
             // Redirect sang controller VNPAY để tạo URL và chuyển hướng sang cổng thanh toán
             return "redirect:/payment/vnpay/create/" + booking.getId();
 
+        } catch (RoomSoldOutException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+            return "redirect:/booking?roomId=" + roomId
+                    + "&checkIn=" + checkIn + "&checkOut=" + checkOut
+                    + "&adults=" + adults + "&children=" + children + "&rooms=" + rooms
+                    + ((voucherCode != null && !voucherCode.isBlank())
+                    ? "&voucherCode=" + voucherCode.trim().toUpperCase()
+                    : "");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("errorMessage",
                     "Lỗi đặt phòng: " + e.getMessage());

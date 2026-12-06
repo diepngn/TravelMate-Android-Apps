@@ -50,20 +50,23 @@ public class VnpayService {
         validateGatewayConfig();
 
         // Tất cả params phải sort theo key — dùng TreeMap để tự động sort
+        LocalDateTime effectiveExpireAt = expireAt != null
+                ? expireAt
+                : LocalDateTime.now().plusMinutes(Math.max(5, config.getExpireMinutes()));
         Map<String, String> params = new TreeMap<>();
         params.put("vnp_Version",    config.getVersion());
         params.put("vnp_Command",    config.getCommand());
-        params.put("vnp_TmnCode",    config.getTmnCode());
+        params.put("vnp_TmnCode",    config.getTmnCode().trim());
         params.put("vnp_Amount",     String.valueOf(amountVnd * 100L));
         params.put("vnp_CurrCode",   "VND");
         params.put("vnp_TxnRef",     vnpTxnRef);
         params.put("vnp_OrderInfo",  sanitizeOrderInfo(orderInfo));
         params.put("vnp_OrderType",  config.getOrderType());
         params.put("vnp_Locale",     "vn");
-        params.put("vnp_ReturnUrl",  config.getReturnUrl());
-        params.put("vnp_IpAddr",     ipAddr);
+        params.put("vnp_ReturnUrl",  config.getReturnUrl().trim());
+        params.put("vnp_IpAddr",     normalizeIpAddr(ipAddr));
         params.put("vnp_CreateDate", LocalDateTime.now().format(VNPAY_DATE_FMT));
-        params.put("vnp_ExpireDate", expireAt.format(VNPAY_DATE_FMT));
+        params.put("vnp_ExpireDate", effectiveExpireAt.format(VNPAY_DATE_FMT));
 
         // Build hash data và query string — cả hai đều dùng URL-encoded values (chuẩn VNPAY Java sample)
         StringBuilder hashData = new StringBuilder();
@@ -83,7 +86,7 @@ public class VnpayService {
             first = false;
         }
 
-        String secureHash = hmacSHA512(config.getHashSecret(), hashData.toString());
+        String secureHash = hmacSHA512(config.getHashSecret().trim(), hashData.toString());
         queryString.append("&vnp_SecureHash=").append(secureHash);
 
         String paymentUrl = config.getPayUrl() + "?" + queryString;
@@ -127,7 +130,7 @@ public class VnpayService {
             first = false;
         }
 
-        String computedHash = hmacSHA512(config.getHashSecret(), hashData.toString());
+        String computedHash = hmacSHA512(config.getHashSecret().trim(), hashData.toString());
         boolean valid = computedHash.equalsIgnoreCase(receivedHash);
 
         if (!valid) {
@@ -192,5 +195,17 @@ public class VnpayService {
         if (orderInfo == null) return "TravelMate Booking";
         // Giữ lại chữ, số, khoảng trắng, gạch ngang — loại bỏ ký tự đặc biệt
         return orderInfo.replaceAll("[^a-zA-Z0-9 \\-_]", "").trim();
+    }
+
+    /** Chuẩn hóa IPv6 loopback trên Windows/localhost về IPv4 127.0.0.1 theo chuẩn VNPAY. */
+    private String normalizeIpAddr(String ipAddr) {
+        if (ipAddr == null || ipAddr.isBlank()) {
+            return "127.0.0.1";
+        }
+        String first = ipAddr.split(",")[0].trim();
+        if (first.isBlank() || "0:0:0:0:0:0:0:1".equals(first) || "::1".equals(first)) {
+            return "127.0.0.1";
+        }
+        return first;
     }
 }

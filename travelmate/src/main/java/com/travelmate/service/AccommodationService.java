@@ -244,6 +244,25 @@ public class AccommodationService {
                 .collect(java.util.stream.Collectors.toList());
     }
 
+    /**
+     * Tìm kiếm tất cả loại hình lưu trú đã duyệt (HOTEL, RESORT, VILLA, HOMESTAY) theo từ khóa điểm đến.
+     */
+    public List<Accommodation> searchAllTypes(String keyword) {
+        java.util.Map<Long, Accommodation> byId = new java.util.LinkedHashMap<>();
+        for (PropertyType type : PropertyType.values()) {
+            for (Accommodation acc : searchByType(type, keyword)) {
+                if (acc.getId() != null) {
+                    byId.putIfAbsent(acc.getId(), acc);
+                }
+            }
+        }
+        return byId.values().stream()
+                .sorted(java.util.Comparator.comparing(
+                        Accommodation::getRating,
+                        java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder())))
+                .toList();
+    }
+
     public boolean hasUserVisibleRoom(Accommodation accommodation) {
         if (accommodation == null) {
             return false;
@@ -376,6 +395,78 @@ public class AccommodationService {
             room.setAmenities(amenities);
         }
 
+        return roomRepository.save(room);
+    }
+
+    /**
+     * Partner cập nhật cơ sở lưu trú khi đang PENDING hoặc REJECTED (tự chuyển lại PENDING nếu bị từ chối).
+     * Cơ sở đã APPROVED cần gửi yêu cầu qua Admin hỗ trợ để tránh sai lệch lịch sử booking.
+     */
+    @Transactional
+    public Accommodation updateAccommodationByPartner(User partner, Long accommodationId,
+                                                      String name, String address, String city,
+                                                      String description, String thumbnailUrl) {
+        Accommodation acc = accommodationRepository.findByIdAndOwner(accommodationId, partner)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy cơ sở lưu trú hoặc bạn không có quyền chỉnh sửa!"));
+        validateManagedAccommodation(partner, acc);
+        if (acc.getApprovalStatus() == ApprovalStatus.APPROVED) {
+            throw new RuntimeException("Cơ sở đã được Admin duyệt. Vui lòng gửi ticket Hỗ trợ nếu cần sửa thông tin cơ bản.");
+        }
+        if (name == null || name.isBlank()) {
+            throw new RuntimeException("Tên cơ sở lưu trú không được để trống.");
+        }
+        acc.setName(name.trim());
+        acc.setAddress(address != null ? address.trim() : "");
+        acc.setCity(city != null ? city.trim() : "");
+        acc.setDescription(description != null ? description.trim() : "");
+        if (thumbnailUrl != null && !thumbnailUrl.isBlank()) {
+            acc.setThumbnailUrl(thumbnailUrl.trim());
+        }
+        if (acc.getApprovalStatus() == ApprovalStatus.REJECTED) {
+            acc.setApprovalStatus(ApprovalStatus.PENDING);
+        }
+        return accommodationRepository.save(acc);
+    }
+
+    /**
+     * Partner cập nhật thông tin loại phòng / căn của mình (tên, giường, sức chứa, giá, số lượng, phân loại, mô tả).
+     */
+    @Transactional
+    public Room updateRoomByPartner(User partner, Long roomId,
+                                    String roomName, String bedType, Integer capacity,
+                                    BigDecimal pricePerNight, Integer availableQuantity,
+                                    RoomCategory roomCategory, String description, String imageUrl) {
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng/căn!"));
+        validateManagedAccommodation(partner, room.getAccommodation());
+        if (roomName == null || roomName.isBlank()) {
+            throw new RuntimeException("Tên phòng/căn không được để trống.");
+        }
+        if (capacity == null || capacity < 1) {
+            throw new RuntimeException("Sức chứa tối đa phải từ 1 người trở lên.");
+        }
+        if (pricePerNight == null || pricePerNight.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("Giá mỗi đêm phải lớn hơn 0.");
+        }
+        if (availableQuantity == null || availableQuantity < 0) {
+            throw new RuntimeException("Số lượng phòng trống không hợp lệ.");
+        }
+
+        room.setRoomName(roomName.trim());
+        room.setBedType(bedType != null ? bedType.trim() : "");
+        room.setCapacity(capacity);
+        room.setPricePerNight(pricePerNight);
+        room.setAvailableQuantity(availableQuantity);
+        if (roomCategory != null) {
+            room.setRoomCategory(roomCategory);
+        }
+        room.setDescription(description != null ? description.trim() : "");
+        if (imageUrl != null && !imageUrl.isBlank()) {
+            room.setImageUrl(imageUrl.trim());
+        }
+        if (room.getApprovalStatus() == ApprovalStatus.REJECTED) {
+            room.setApprovalStatus(ApprovalStatus.PENDING);
+        }
         return roomRepository.save(room);
     }
 

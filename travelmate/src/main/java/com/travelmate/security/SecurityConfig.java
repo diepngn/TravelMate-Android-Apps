@@ -1,11 +1,14 @@
 package com.travelmate.security;
 
 import com.travelmate.service.UserDetailsServiceImpl;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -13,6 +16,16 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * SecurityConfig — Cấu hình bảo mật Spring Security cho TravelMate.
@@ -38,17 +51,26 @@ public class SecurityConfig {
 
     // Inject handler redirect theo role sau khi login thành công
     private final CustomAuthSuccessHandler successHandler;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final ObjectProvider<ClientRegistrationRepository> clientRegistrationRepository;
     private final boolean googleOAuthEnabled;
+    private final List<String> allowedOrigins;
 
     public SecurityConfig(UserDetailsServiceImpl userDetailsService,
                           CustomAuthSuccessHandler successHandler,
+                          JwtAuthenticationFilter jwtAuthenticationFilter,
                           ObjectProvider<ClientRegistrationRepository> clientRegistrationRepository,
-                          @Value("${travelmate.oauth2.google.enabled:true}") boolean googleOAuthEnabled) {
+                          @Value("${travelmate.oauth2.google.enabled:true}") boolean googleOAuthEnabled,
+                          @Value("${travelmate.cors.allowed-origins:http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://10.0.2.2:8080}") String allowedOriginsCsv) {
         this.userDetailsService = userDetailsService;
         this.successHandler = successHandler;
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.clientRegistrationRepository = clientRegistrationRepository;
         this.googleOAuthEnabled = googleOAuthEnabled;
+        this.allowedOrigins = Arrays.stream(allowedOriginsCsv.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
     }
 
     /**
@@ -82,6 +104,23 @@ public class SecurityConfig {
         return provider;
     }
 
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
+        return config.getAuthenticationManager();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOriginPatterns(allowedOrigins);
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Origin", "X-Requested-With"));
+        configuration.setAllowCredentials(true);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", configuration);
+        return source;
+    }
+
     /**
      * SecurityFilterChain — Định nghĩa toàn bộ rule bảo mật.
      *
@@ -91,15 +130,28 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    OAuth2LoginSuccessHandler oauth2LoginSuccessHandler) throws Exception {
         http
+            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             // Tắt CSRF tạm thời để dễ test REST API.
             // Khi production: cần bật lại và thêm CSRF token vào form.
             .csrf(csrf -> csrf.disable())
 
             // Đăng ký AuthenticationProvider vừa tạo
             .authenticationProvider(authenticationProvider())
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
 
             // Cấu hình phân quyền route
             .authorizeHttpRequests(auth -> auth
+
+                // REST API v1 (React Web + Android Kotlin App)
+                .requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
+                .requestMatchers("/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/forgot-password").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/home/**", "/api/v1/accommodations/**", "/api/v1/tours/**", "/api/v1/vouchers/**", "/api/v1/travel/**", "/api/v1/news/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/contact/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/voucher/**").permitAll()
+                .requestMatchers("/api/v1/bookings/**", "/api/v1/trip-orders/**", "/api/v1/profile/**", "/api/v1/payments/**").hasRole("USER")
+                .requestMatchers("/api/v1/partner/**").hasRole("PARTNER")
+                .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/v1/**").authenticated()
 
                 // Static resources — CSS, JS, images phải public
                 // Nếu không permitAll thì CSS/JS sẽ bị chặn → trang trắng
@@ -172,9 +224,33 @@ public class SecurityConfig {
                 .permitAll()
             )
 
-            // Trang báo lỗi thân thiện khi user/partner truy cập nhầm khu vực Admin.
+            // Trang báo lỗi thân thiện khi user/partner truy cập nhầm khu vực Admin,
+            // và trả JSON 401/403 cho REST API v1 thay vì redirect HTML.
             .exceptionHandling(ex -> ex
-                .accessDeniedPage("/auth/access-denied")
+                .defaultAuthenticationEntryPointFor(
+                        (request, response, authException) -> {
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json;charset=UTF-8");
+                            response.getWriter().write("{\"success\":false,\"message\":\"Vui lòng đăng nhập để tiếp tục.\"}");
+                        },
+                        new AntPathRequestMatcher("/api/v1/**")
+                )
+                .defaultAuthenticationEntryPointFor(
+                        new LoginUrlAuthenticationEntryPoint("/auth/login"),
+                        new AntPathRequestMatcher("/**")
+                )
+                .defaultAccessDeniedHandlerFor(
+                        (request, response, accessDeniedException) -> {
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.setContentType("application/json;charset=UTF-8");
+                            response.getWriter().write("{\"success\":false,\"message\":\"Bạn không có quyền truy cập chức năng này.\"}");
+                        },
+                        new AntPathRequestMatcher("/api/v1/**")
+                )
+                .defaultAccessDeniedHandlerFor(
+                        webAccessDeniedHandler(),
+                        new AntPathRequestMatcher("/**")
+                )
             );
 
         // Google OAuth2 là tính năng optional cho demo.
@@ -188,5 +264,11 @@ public class SecurityConfig {
         }
 
         return http.build();
+    }
+
+    private AccessDeniedHandlerImpl webAccessDeniedHandler() {
+        AccessDeniedHandlerImpl handler = new AccessDeniedHandlerImpl();
+        handler.setErrorPage("/auth/access-denied");
+        return handler;
     }
 }

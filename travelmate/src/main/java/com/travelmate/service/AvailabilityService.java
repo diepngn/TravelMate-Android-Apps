@@ -300,16 +300,16 @@ public class AvailabilityService {
             int sumAllActive = bookingRepository.sumActiveQtyForRoom(room.getId(), ACTIVE_STATUSES);
             int platformQty = room.getAvailableQuantity() + sumAllActive;
 
-            // ONLINE đang PENDING/CONFIRMED (chờ check-in)
+            // ONLINE / TOUR / COMBO đang PENDING/CONFIRMED (chờ check-in)
             int heldOnline = todayActive.stream()
-                    .filter(b -> b.getBookingSource() == null || b.getBookingSource() == BookingSource.ONLINE)
+                    .filter(b -> b.getBookingSource() == null || b.getBookingSource().isPlatformOnline())
                     .filter(b -> b.getBookingStatus() == BookingStatus.CONFIRMED
                             || b.getBookingStatus() == BookingStatus.PENDING_ADMIN_APPROVAL)
                     .mapToInt(Booking::getRoomQuantity).sum();
 
-            // ONLINE đang CHECKED_IN (chỉ online, để không đếm trùng với directOccupied)
+            // ONLINE / TOUR / COMBO đang CHECKED_IN (chỉ online, để không đếm trùng với directOccupied)
             int checkedIn = todayActive.stream()
-                    .filter(b -> b.getBookingSource() == null || b.getBookingSource() == BookingSource.ONLINE)
+                    .filter(b -> b.getBookingSource() == null || b.getBookingSource().isPlatformOnline())
                     .filter(b -> b.getBookingStatus() == BookingStatus.CHECKED_IN)
                     .mapToInt(Booking::getRoomQuantity).sum();
 

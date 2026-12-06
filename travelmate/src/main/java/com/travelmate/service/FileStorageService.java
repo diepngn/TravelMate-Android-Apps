@@ -89,4 +89,16 @@ public class FileStorageService {
         file.transferTo(java.util.Objects.requireNonNull(uploadDir.resolve(fileName).toFile()));
         return "/uploads/rooms/" + fileName;
     }
+
+    public String storeVoucherImage(MultipartFile file) throws IOException {
+        if (file == null || file.isEmpty()) return null;
+
+        validateImageFile(file);
+        String extension = extractExtension(file.getOriginalFilename());
+
+        String fileName = UUID.randomUUID() + extension;
+        Path uploadDir = resolveUploadDir("vouchers");
+        file.transferTo(java.util.Objects.requireNonNull(uploadDir.resolve(fileName).toFile()));
+        return "/uploads/vouchers/" + fileName;
+    }
 }

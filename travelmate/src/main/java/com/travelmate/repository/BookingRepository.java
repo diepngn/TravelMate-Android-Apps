@@ -4,6 +4,7 @@ import com.travelmate.entity.Booking;
 import com.travelmate.entity.Room;
 import com.travelmate.entity.User;
 import com.travelmate.entity.enums.BookingStatus;
+import com.travelmate.entity.enums.PaymentStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -143,4 +144,33 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Booking> findExpiredPendingPaymentBookings(
             @Param("status") BookingStatus status,
             @Param("now") LocalDateTime now);
+
+    List<Booking> findByTripOrder_IdOrderByCheckInAsc(Long tripOrderId);
+
+    @Query("""
+        SELECT b FROM Booking b
+        JOIN FETCH b.accommodation a
+        LEFT JOIN FETCH a.owner
+        JOIN FETCH b.room
+        LEFT JOIN FETCH b.tripOrder
+        WHERE b.tripOrder IS NOT NULL
+          AND b.paymentStatus IN :statuses
+        ORDER BY b.createdAt DESC
+    """)
+    List<Booking> findTripOrderComponentBookingsByPaymentStatuses(
+            @Param("statuses") List<PaymentStatus> statuses);
+
+    @Query("""
+        SELECT b FROM Booking b
+        JOIN FETCH b.accommodation a
+        JOIN FETCH b.room
+        LEFT JOIN FETCH b.tripOrder
+        WHERE b.tripOrder IS NOT NULL
+          AND a.owner = :owner
+          AND b.paymentStatus IN :statuses
+        ORDER BY b.createdAt DESC
+    """)
+    List<Booking> findTripOrderComponentBookingsForOwnerAndPaymentStatuses(
+            @Param("owner") User owner,
+            @Param("statuses") List<PaymentStatus> statuses);
 }

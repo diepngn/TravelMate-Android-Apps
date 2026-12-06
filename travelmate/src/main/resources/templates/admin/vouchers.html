@@ -154,7 +154,7 @@
             <!-- Create Form -->
             <div class="create-form">
                 <div class="create-form__title"><i class="fa-solid fa-plus-circle"></i> Phát hành voucher vào kho TravelMate</div>
-                <form th:action="@{/admin/vouchers/create}" method="post" id="createVoucherForm">
+                <form th:action="@{/admin/vouchers/create}" method="post" enctype="multipart/form-data" id="createVoucherForm">
                     <div class="form-grid">
                         <div class="form-group">
                             <label for="vCode">Mã voucher *</label>
@@ -223,6 +223,10 @@
                         <label for="vDesc">Mô tả</label>
                         <input type="text" id="vDesc" name="description" placeholder="Mô tả ngắn về ưu đãi" style="width:100%;" />
                     </div>
+                    <div class="form-group" style="margin-top:12px;">
+                        <label for="vImage">Ảnh banner voucher (tùy chọn — JPG, PNG, WEBP)</label>
+                        <input type="file" id="vImage" name="imageFile" accept="image/png,image/jpeg,image/webp" />
+                    </div>
                     <div style="margin-top:16px;display:flex;gap:10px;">
                         <button type="submit" class="btn btn--primary" id="submitVoucher">
                             <i class="fa-solid fa-plus"></i> Tạo Voucher
@@ -272,7 +276,12 @@
                             <tr th:each="v, stat : ${vouchers}"
                                 th:attr="data-v-bearer=${v.costBearer.name()},data-v-active=${v.active}">
                                 <td th:text="${stat.index + 1}">1</td>
-                                <td><strong th:text="${v.code}">CODE</strong></td>
+                                <td>
+                                    <strong th:text="${v.code}">CODE</strong>
+                                    <div th:if="${v.resolveBannerUrl() != null}" style="margin-top:4px;">
+                                        <img th:src="${v.resolveBannerUrl()}" alt="Banner" style="width:96px;height:34px;object-fit:cover;border-radius:4px;border:1px solid #e2e8f0;" />
+                                    </div>
+                                </td>
                                 <td th:text="${v.name != null ? v.name : '—'}">Tên</td>
                                 <td>
                                     <span th:if="${v.discountType.name() == 'PERCENT'}">%</span>

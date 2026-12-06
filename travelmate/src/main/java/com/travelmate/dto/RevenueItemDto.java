@@ -22,6 +22,8 @@ public class RevenueItemDto {
 
     // ─── Booking info ────────────────────────────────────────
     private String bookingCode;
+    private String bookingSource;     // ONLINE / TOUR / COMBO
+    private String tripCode;          // TRP-... nếu phát sinh từ Tour/Combo
     private String partnerName;
     private String accommodationName;
     private String roomName;

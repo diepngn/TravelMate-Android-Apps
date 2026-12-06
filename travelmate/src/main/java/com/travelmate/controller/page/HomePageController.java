@@ -1,15 +1,21 @@
 package com.travelmate.controller.page;
 
+import com.travelmate.dto.api.TourDtos.TourSearchCriteria;
+import com.travelmate.dto.api.TourDtos.TourSummaryDto;
+import com.travelmate.entity.Accommodation;
 import com.travelmate.entity.TravelDestination;
 import com.travelmate.entity.TravelPost;
 import com.travelmate.entity.User;
 import com.travelmate.entity.Voucher;
 import com.travelmate.repository.UserRepository;
 import com.travelmate.security.CustomUserDetails;
+import com.travelmate.service.AccommodationService;
 import com.travelmate.service.SupportTicketService;
+import com.travelmate.service.TourService;
 import com.travelmate.service.TravelDestinationService;
 import com.travelmate.service.TravelPostService;
 import com.travelmate.service.VoucherService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -28,17 +34,32 @@ public class HomePageController {
     private final UserRepository userRepository;
     private final TravelPostService travelPostService;
     private final TravelDestinationService travelDestinationService;
+    private final TourService tourService;
+    private final AccommodationService accommodationService;
 
     public HomePageController(VoucherService voucherService,
                               SupportTicketService supportTicketService,
                               UserRepository userRepository,
                               TravelPostService travelPostService,
                               TravelDestinationService travelDestinationService) {
+        this(voucherService, supportTicketService, userRepository, travelPostService, travelDestinationService, null, null);
+    }
+
+    @Autowired
+    public HomePageController(VoucherService voucherService,
+                              SupportTicketService supportTicketService,
+                              UserRepository userRepository,
+                              TravelPostService travelPostService,
+                              TravelDestinationService travelDestinationService,
+                              TourService tourService,
+                              AccommodationService accommodationService) {
         this.voucherService = voucherService;
         this.supportTicketService = supportTicketService;
         this.userRepository = userRepository;
         this.travelPostService = travelPostService;
         this.travelDestinationService = travelDestinationService;
+        this.tourService = tourService;
+        this.accommodationService = accommodationService;
     }
 
     @GetMapping("/")
@@ -53,6 +74,12 @@ public class HomePageController {
                 travelDestinationService.getActiveByRegion(TravelDestination.Region.CENTRAL));
         model.addAttribute("southDestinations",
                 travelDestinationService.getActiveByRegion(TravelDestination.Region.SOUTH));
+        if (tourService != null) {
+            model.addAttribute("featuredTours",
+                    tourService.searchActiveTours(new TourSearchCriteria(
+                                    null, null, null, null, null, null, null, null, null, null, null, true, null, "FEATURED"))
+                            .stream().limit(6).toList());
+        }
 
         return "user/index";
     }
@@ -74,11 +101,12 @@ public class HomePageController {
         List<TravelPost> destinationPosts = destinationMode
                 ? travelPostService.getVisibleByDestination(requestedDestination)
                 : List.of();
+        String destinationLabel = travelPostService.getDestinationDisplayName(requestedDestination);
 
         model.addAttribute("isAdmin", isAdmin);
         model.addAttribute("destinationMode", destinationMode);
         model.addAttribute("destination", requestedDestination);
-        model.addAttribute("destinationLabel", travelPostService.getDestinationDisplayName(requestedDestination));
+        model.addAttribute("destinationLabel", destinationLabel);
         model.addAttribute("destinationSlug", travelPostService.normalizeDestination(requestedDestination));
         model.addAttribute("destinationPosts", destinationPosts);
         model.addAttribute("checkIn", checkIn);
@@ -89,6 +117,18 @@ public class HomePageController {
         model.addAttribute("guidePosts",      travelPostService.getVisibleByCategory(TravelPost.Category.GUIDE));
         model.addAttribute("attractionPosts", travelPostService.getVisibleByCategory(TravelPost.Category.ATTRACTION));
         model.addAttribute("essentialPosts",  travelPostService.getVisibleByCategory(TravelPost.Category.ESSENTIAL));
+
+        if (tourService != null) {
+            String tourDest = destinationMode ? (!destinationLabel.isBlank() ? destinationLabel : requestedDestination) : null;
+            List<TourSummaryDto> tours = tourService.searchActiveTours(new TourSearchCriteria(
+                    null, null, tourDest, null, null, null, null, null, null, null, null, true, null, "FEATURED"));
+            model.addAttribute("recommendedTours", tours.stream().limit(6).toList());
+        }
+        if (accommodationService != null) {
+            String searchKey = destinationMode && !destinationLabel.isBlank() ? destinationLabel : requestedDestination;
+            List<Accommodation> accs = accommodationService.searchAllTypes(searchKey == null ? "" : searchKey);
+            model.addAttribute("recommendedAccommodations", accs.stream().limit(6).toList());
+        }
         return "user/travel";
     }
 

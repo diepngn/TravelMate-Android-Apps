@@ -118,6 +118,8 @@ public class BusinessLabelUtil {
         if (source == null) return "🌐 TravelMate Online";
         return switch (source) {
             case ONLINE       -> "🌐 TravelMate Online";
+            case TOUR         -> "🗺️ Tour TravelMate";
+            case COMBO        -> "🎒 Combo Tour & Lưu trú";
             case DIRECT       -> "🏃 Trực tiếp tại cơ sở";
             case MANUAL_BLOCK -> "🔒 Chặn bán trên TravelMate";
         };

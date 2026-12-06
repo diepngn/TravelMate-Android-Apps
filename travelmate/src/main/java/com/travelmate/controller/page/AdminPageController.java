@@ -611,6 +611,7 @@ public class AdminPageController {
             @RequestParam(defaultValue = "USER_GLOBAL") String voucherScope,
             @RequestParam(defaultValue = "ADMIN") String costBearer,
             @RequestParam(required = false) String propertyType,
+            @RequestParam(value = "imageFile", required = false) org.springframework.web.multipart.MultipartFile imageFile,
             Authentication auth, RedirectAttributes ra) {
         try {
             LocalDate start = (startDate != null && !startDate.isBlank()) ? LocalDate.parse(startDate) : null;
@@ -620,9 +621,36 @@ public class AdminPageController {
                     maxDiscountAmount, minOrderAmount, start, end,
                     VoucherScope.valueOf(voucherScope), VoucherCostBearer.valueOf(costBearer),
                     propertyType != null && !propertyType.isBlank() ? PropertyType.valueOf(propertyType) : null);
+            if (imageFile != null && !imageFile.isEmpty()) {
+                String storedUrl = fileStorageService.storeVoucherImage(imageFile);
+                if (storedUrl != null) {
+                    voucherService.updateVoucherImage(v.getId(), storedUrl);
+                }
+            }
             logAction(auth, "CREATE_VOUCHER", "VOUCHER", v.getId(),
                     "Tạo voucher '" + code + "' (" + v.getVoucherScope() + ", " + v.getCostBearer() + " chịu)", null);
             ra.addFlashAttribute("successMessage", "✅ Tạo voucher '" + code + "' thành công!");
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/vouchers";
+    }
+
+    /** POST /admin/vouchers/{id}/image — Admin cập nhật ảnh banner cho voucher */
+    @PostMapping("/vouchers/{id}/image")
+    public String updateVoucherImage(
+            @PathVariable Long id,
+            @RequestParam("imageFile") org.springframework.web.multipart.MultipartFile imageFile,
+            Authentication auth, RedirectAttributes ra) {
+        try {
+            String storedUrl = fileStorageService.storeVoucherImage(imageFile);
+            if (storedUrl == null) {
+                throw new IllegalArgumentException("Vui lòng chọn file ảnh hợp lệ.");
+            }
+            Voucher v = voucherService.updateVoucherImage(id, storedUrl);
+            logAction(auth, "UPDATE_VOUCHER_IMAGE", "VOUCHER", id,
+                    "Cập nhật ảnh banner cho voucher '" + v.getCode() + "'", null);
+            ra.addFlashAttribute("successMessage", "✅ Đã cập nhật ảnh banner cho voucher '" + v.getCode() + "'!");
         } catch (Exception e) {
             ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
         }

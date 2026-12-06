@@ -32,8 +32,12 @@ public class Payment {
 
     /** Booking liên quan */
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "booking_id", nullable = false)
+    @JoinColumn(name = "booking_id", nullable = true)
     private Booking booking;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "trip_order_id")
+    private TripOrder tripOrder;
 
     /** Phương thức thanh toán */
     @Enumerated(EnumType.STRING)

@@ -10,8 +10,19 @@ import com.travelmate.repository.AccommodationRepository;
 import com.travelmate.repository.BookingRepository;
 import com.travelmate.repository.PaymentRepository;
 import com.travelmate.repository.RoomRepository;
+import com.travelmate.rmi.RmiBookingClient;
+import com.travelmate.rmi.RoomReservationOutcome;
+import com.travelmate.rmi.RoomReservationReleaseRequest;
+import com.travelmate.rmi.RoomReservationRequest;
+import com.travelmate.rmi.RoomReservationResult;
+import com.travelmate.rmi.RoomSoldOutException;
+import org.hibernate.Hibernate;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -50,6 +61,8 @@ public class BookingService {
     private final NotificationService notificationService;
     private final CommissionService commissionService;
     private final VnpayConfigProperties vnpayConfig;
+    private final RmiBookingClient rmiBookingClient;
+    private final TransactionTemplate transactionTemplate;
 
     public BookingService(BookingRepository bookingRepository,
                           PaymentRepository paymentRepository,
@@ -59,6 +72,21 @@ public class BookingService {
                           NotificationService notificationService,
                           CommissionService commissionService,
                           VnpayConfigProperties vnpayConfig) {
+        this(bookingRepository, paymentRepository, roomRepository, accommodationRepository,
+                voucherService, notificationService, commissionService, vnpayConfig, null, null);
+    }
+
+    @Autowired
+    public BookingService(BookingRepository bookingRepository,
+                          PaymentRepository paymentRepository,
+                          RoomRepository roomRepository,
+                          AccommodationRepository accommodationRepository,
+                          VoucherService voucherService,
+                          NotificationService notificationService,
+                          CommissionService commissionService,
+                          VnpayConfigProperties vnpayConfig,
+                          RmiBookingClient rmiBookingClient,
+                          PlatformTransactionManager transactionManager) {
         this.bookingRepository = bookingRepository;
         this.paymentRepository = paymentRepository;
         this.roomRepository = roomRepository;
@@ -67,6 +95,8 @@ public class BookingService {
         this.notificationService = notificationService;
         this.commissionService = commissionService;
         this.vnpayConfig = vnpayConfig;
+        this.rmiBookingClient = rmiBookingClient;
+        this.transactionTemplate = transactionManager != null ? new TransactionTemplate(transactionManager) : null;
     }
 
     /**
@@ -187,6 +217,39 @@ public class BookingService {
         }
     }
 
+    public boolean isStackedPayoutNonNegative(PaymentOption paymentOption,
+                                              Room room,
+                                              BigDecimal partnerCostBearerDiscount,
+                                              BigDecimal totalDiscountAmount,
+                                              BigDecimal totalBeforeDiscount) {
+        BigDecimal base = zeroIfNull(totalBeforeDiscount);
+        BigDecimal totalDisc = zeroIfNull(totalDiscountAmount);
+        BigDecimal partnerVoucher = zeroIfNull(partnerCostBearerDiscount);
+        BigDecimal netTotal = base.subtract(totalDisc).max(BigDecimal.ZERO);
+        BigDecimal onlinePaid = paymentOption == PaymentOption.DEPOSIT_30
+                ? calculatePaidAmount(base, PaymentOption.DEPOSIT_30).min(netTotal)
+                : netTotal;
+        BigDecimal commission = commissionService.calculateCommission(base, room);
+        return onlinePaid.subtract(commission).subtract(partnerVoucher).compareTo(BigDecimal.ZERO) >= 0;
+    }
+
+    public void validateStackedPartnerPayout(PaymentOption paymentOption,
+                                             Room room,
+                                             BigDecimal partnerCostBearerDiscount,
+                                             BigDecimal totalDiscountAmount,
+                                             BigDecimal totalBeforeDiscount) {
+        if (!isStackedPayoutNonNegative(paymentOption, room, partnerCostBearerDiscount, totalDiscountAmount, totalBeforeDiscount)) {
+            if (paymentOption == PaymentOption.DEPOSIT_30) {
+                throw new RuntimeException(
+                        "Khoản cọc 30% không đủ để đối soát hoa hồng và voucher này. "
+                        + "Vui lòng chọn thanh toán 100% hoặc chọn voucher nhỏ hơn.");
+            }
+            throw new RuntimeException(
+                    "Voucher này làm tiền quyết toán đối tác bị âm. "
+                    + "Vui lòng chọn voucher nhỏ hơn hoặc liên hệ TravelMate hỗ trợ.");
+        }
+    }
+
     /**
      * Sinh mã booking theo format: BK-<roomCode>-<sequence>.
      *
@@ -206,17 +269,15 @@ public class BookingService {
      * Tạo booking + payment VNPAY.
      *
      * Luồng:
-     *   1. Validate room còn đủ phòng
-     *   2. Tính tiền
-     *   3. Sinh booking code
-     *   4. Tạo Booking (status = PENDING_PAYMENT)
-     *   5. Tạo Payment VNPAY (status = PENDING_PAYMENT)
-     *   6. Giảm availableQuantity của room
+     *   1. Validate dữ liệu đặt phòng cơ bản
+     *   2. Điều phối tranh chấp phòng qua Java RMI Server + Serialization
+     *   3. Nếu giữ được phòng (PROCEED_TO_PAYMENT): tạo Booking + Payment (PENDING_PAYMENT), trừ quota & commit DB
+     *   4. Nếu hết phòng / thua tranh chấp (SOLD_OUT): ném RoomSoldOutException trả về đã hết phòng
      *
      * @return Booking vừa tạo
-     * @throws RuntimeException nếu hết phòng hoặc dữ liệu không hợp lệ
+     * @throws RoomSoldOutException nếu hết phòng hoặc thua tranh chấp phòng cuối
+     * @throws RuntimeException nếu dữ liệu không hợp lệ
      */
-    @Transactional
     public Booking createBooking(User user, Room room, Accommodation accommodation,
                                   String customerName, String customerPhone, String customerEmail,
                                   LocalDate checkIn, LocalDate checkOut,
@@ -226,41 +287,34 @@ public class BookingService {
                 checkIn, checkOut, adults, children, roomQuantity, paymentOption, null);
     }
 
-    /**
-     * Tạo booking + payment VNPAY (hỗ trợ voucher).
-     *
-     * Luồng:
-     *   1. Validate ngày nhận/trả phòng
-     *   2. Validate voucher (nếu có) và tính giảm giá
-     *   3. Tính tiền (sau giảm)
-     *   4. Sinh booking code
-     *   5. Tạo Booking (status = PENDING_PAYMENT)
-     *   6. Tạo Payment chờ kết quả VNPAY
-     *   7. Giảm availableQuantity của room
-     *
-     * @param voucherCode Mã voucher user nhập (có thể null)
-     * @return Booking vừa tạo
-     */
-    @Transactional
     public Booking createBooking(User user, Room room, Accommodation accommodation,
                                   String customerName, String customerPhone, String customerEmail,
                                   LocalDate checkIn, LocalDate checkOut,
                                   int adults, int children, int roomQuantity,
                                   PaymentOption paymentOption, String voucherCode) {
+        return createBooking(user, room, accommodation, customerName, customerPhone, customerEmail,
+                checkIn, checkOut, adults, children, roomQuantity, paymentOption, voucherCode, null);
+    }
+
+    /**
+     * Tạo booking + payment VNPAY (hỗ trợ áp dụng đồng thời Voucher Nơi lưu trú + TravelMate Voucher).
+     */
+    public Booking createBooking(User user, Room room, Accommodation accommodation,
+                                  String customerName, String customerPhone, String customerEmail,
+                                  LocalDate checkIn, LocalDate checkOut,
+                                  int adults, int children, int roomQuantity,
+                                  PaymentOption paymentOption, String voucherCode, String partnerVoucherCode) {
 
         String unitLabel = unitLabelFor(room);
         String unitLabelCap = unitLabelCapFor(room);
 
         // === 0. Validate ngày nhận/trả phòng ===
-        // checkIn và checkOut không được null
         if (checkIn == null || checkOut == null) {
             throw new RuntimeException("Vui lòng chọn ngày nhận và trả " + unitLabel + "!");
         }
-        // checkOut phải sau checkIn
         if (!checkOut.isAfter(checkIn)) {
             throw new RuntimeException("Ngày trả " + unitLabel + " phải sau ngày nhận " + unitLabel + "!");
         }
-        // checkIn không được là ngày trong quá khứ
         if (checkIn.isBefore(LocalDate.now())) {
             throw new RuntimeException("Ngày nhận " + unitLabel + " không được nhỏ hơn ngày hiện tại!");
         }
@@ -288,7 +342,6 @@ public class BookingService {
         if (customerPhone == null || customerPhone.isBlank()) {
             throw new RuntimeException("Số điện thoại không được để trống!");
         }
-        // Chuẩn hóa phone: bỏ khoảng trắng, dấu gạch ngang
         String cleanPhone = customerPhone.replaceAll("[\\s\\-\\.]", "");
         if (!cleanPhone.matches("^(0|\\+84)[0-9]{8,10}$")) {
             throw new RuntimeException("Số điện thoại không đúng định dạng (VD: 0901234567 hoặc +84901234567)!");
@@ -300,33 +353,20 @@ public class BookingService {
             throw new RuntimeException("Email không đúng định dạng!");
         }
 
-        // === 0.1. Validate accommodation phải được duyệt (APPROVED) ===
-        // Tránh trường hợp user hack URL đặt phòng ở listing chưa duyệt
+        if (accommodation == null || room == null || room.getId() == null) {
+            throw new RuntimeException(unitLabelCap + " không tồn tại!");
+        }
+
+        // === 0.1. Validate trạng thái duyệt & sở hữu cơ bản ===
         if (accommodation.getApprovalStatus() != ApprovalStatus.APPROVED) {
             throw new RuntimeException("Nơi lưu trú này chưa được duyệt để đặt!");
         }
-
-        // === 0.1b. Validate room phải được duyệt (APPROVED) ===
         if (room.getApprovalStatus() != ApprovalStatus.APPROVED) {
             throw new RuntimeException(unitLabelCap + " này chưa được Admin duyệt. Vui lòng chọn " + unitLabel + " khác!");
         }
-
-        // === 0.1c. Validate partner (owner) phải đang ACTIVE ===
-        // Ngăn đặt phòng khi partner bị khóa/vô hiệu hóa
-        User owner = accommodation.getOwner();
-        if (owner != null && !"ACTIVE".equals(owner.getStatus())) {
-            throw new RuntimeException("Nơi lưu trú này hiện tạm ngưng hoạt động. Vui lòng thử lại sau hoặc chọn cơ sở khác!");
-        }
-
-        // === 0.1c. Validate room PHẢI thuộc accommodation đã chỉ định ===
-        // Ngăn user can thiệp URL để đặt phòng của accommodation khác
-        if (room.getAccommodation() == null ||
-            !room.getAccommodation().getId().equals(accommodation.getId())) {
-            throw new RuntimeException(unitLabelCap + " này không thuộc nơi lưu trú đã chọn. Vui lòng đặt lại!");
-        }
+        validateOwnerAndOwnershipIfInitialized(accommodation, room, unitLabelCap);
 
         // === 0.2. Validate sức chứa phòng ===
-        // totalGuests = adults + children phải <= capacity * roomQuantity
         int totalGuests = adults + children;
         int maxGuests = room.getCapacity() * roomQuantity;
         if (totalGuests > maxGuests) {
@@ -336,13 +376,60 @@ public class BookingService {
             );
         }
 
+        return executeWithRmiReservation(
+                room,
+                unitLabel,
+                checkIn,
+                checkOut,
+                roomQuantity,
+                customerEmail,
+                "ONLINE",
+                () -> persistOnlineBookingInTx(
+                        user, room.getId(), accommodation.getId(),
+                        customerName, customerPhone, customerEmail,
+                        checkIn, checkOut, adults, children, roomQuantity,
+                        paymentOption, voucherCode, partnerVoucherCode)
+        );
+    }
+
+    private void validateOwnerAndOwnershipIfInitialized(Accommodation accommodation, Room room, String unitLabelCap) {
+        if (Hibernate.isInitialized(accommodation) && Hibernate.isInitialized(accommodation.getOwner())) {
+            User owner = accommodation.getOwner();
+            if (owner != null && !"ACTIVE".equals(owner.getStatus())) {
+                throw new RuntimeException("Nơi lưu trú này hiện tạm ngưng hoạt động. Vui lòng thử lại sau hoặc chọn cơ sở khác!");
+            }
+        }
+        if (Hibernate.isInitialized(room) && Hibernate.isInitialized(room.getAccommodation())) {
+            if (room.getAccommodation() == null ||
+                    !java.util.Objects.equals(room.getAccommodation().getId(), accommodation.getId())) {
+                throw new RuntimeException(unitLabelCap + " này không thuộc nơi lưu trú đã chọn. Vui lòng đặt lại!");
+            }
+        }
+    }
+
+    private Booking persistOnlineBookingInTx(User user, Long roomId, Long accommodationId,
+                                             String customerName, String customerPhone, String customerEmail,
+                                             LocalDate checkIn, LocalDate checkOut,
+                                             int adults, int children, int roomQuantity,
+                                             PaymentOption paymentOption, String voucherCode, String partnerVoucherCode) {
         // === 1. Validate phòng còn đủ theo khoảng ngày yêu cầu (anti-overbooking) ===
-        // Dùng PESSIMISTIC_WRITE lock để chặn 2 request cùng lúc vào cùng 1 phòng
-        String missingUnitLabelCap = unitLabelCap;
-        room = roomRepository.findByIdForUpdate(room.getId())
-                .orElseThrow(() -> new RuntimeException(missingUnitLabelCap + " không tồn tại!"));
-        unitLabel = unitLabelFor(room);
-        unitLabelCap = unitLabelCapFor(room);
+        // Dùng PESSIMISTIC_WRITE lock kết hợp với RMI Lock để bảo vệ tuyệt đối
+        Room room = roomRepository.findByIdForUpdate(roomId)
+                .orElseThrow(() -> new RuntimeException("Phòng không tồn tại!"));
+        Accommodation accommodation = room.getAccommodation() != null
+                ? room.getAccommodation()
+                : accommodationRepository.findById(accommodationId)
+                        .orElseThrow(() -> new RuntimeException("Nơi lưu trú không tồn tại!"));
+
+        String unitLabel = unitLabelFor(room);
+        String unitLabelCap = unitLabelCapFor(room);
+
+        if (accommodation.getOwner() != null && !"ACTIVE".equals(accommodation.getOwner().getStatus())) {
+            throw new RuntimeException("Nơi lưu trú này hiện tạm ngưng hoạt động. Vui lòng thử lại sau hoặc chọn cơ sở khác!");
+        }
+        if (!java.util.Objects.equals(accommodation.getId(), accommodationId)) {
+            throw new RuntimeException(unitLabelCap + " này không thuộc nơi lưu trú đã chọn. Vui lòng đặt lại!");
+        }
 
         List<BookingStatus> occupyStatuses = List.of(
                 BookingStatus.PENDING_PAYMENT,        // đang giữ phòng tạm khi user thanh toán VNPAY
@@ -361,13 +448,13 @@ public class BookingService {
             String ciStr = checkIn.format(fmt);
             String coStr = checkOut.format(fmt);
             if (availableForRange <= 0) {
-                throw new RuntimeException(
-                    "⚠️ Rất tiếc! " + unitLabelCap + " \"" + room.getRoomName() + "\" vừa hết chỗ cho khoảng ngày "
+                throw new RoomSoldOutException(
+                    "⚠️ Đã hết phòng! Rất tiếc, " + unitLabelCap + " \"" + room.getRoomName() + "\" vừa hết chỗ cho khoảng ngày "
                     + ciStr + " → " + coStr
                     + ". Vui lòng chọn ngày khác hoặc chọn " + unitLabel + " khác!");
             } else {
-                throw new RuntimeException(
-                    "⚠️ " + unitLabelCap + " \"" + room.getRoomName() + "\" chỉ còn " + availableForRange
+                throw new RoomSoldOutException(
+                    "⚠️ Đã hết phòng theo số lượng yêu cầu! " + unitLabelCap + " \"" + room.getRoomName() + "\" chỉ còn " + availableForRange
                     + " " + unitLabel + " trống cho khoảng ngày " + ciStr + " → " + coStr
                     + ". Bạn đang yêu cầu " + roomQuantity + " " + unitLabel + " — vui lòng giảm số lượng hoặc chọn ngày khác!");
             }
@@ -377,25 +464,77 @@ public class BookingService {
         long numberOfNights = calculateNights(checkIn, checkOut);
         BigDecimal totalBeforeDiscount = calculateTotalAmount(room, numberOfNights, roomQuantity);
 
-        // === 2.1. Apply voucher (nếu có) ===
-        BigDecimal discountAmount = BigDecimal.ZERO;
-        String appliedVoucherCode = null;
+        // === 2.1. Apply voucher (hỗ trợ tối đa 1 Voucher Nơi lưu trú + 1 TravelMate Voucher) ===
+        BigDecimal partnerCostBearerDiscount = BigDecimal.ZERO;
+        BigDecimal adminCostBearerDiscount = BigDecimal.ZERO;
+        String appliedSystemCode = null;
+        String appliedPartnerCode = null;
         com.travelmate.entity.enums.VoucherCostBearer costBearer = null;
 
-        if (voucherCode != null && !voucherCode.isBlank()) {
-            // Voucher sai → ném lỗi ra ngoài, không tạo booking
-            com.travelmate.entity.Voucher voucher =
-                    voucherService.validateVoucher(voucherCode, totalBeforeDiscount, room);
-            if (voucher != null) {
-                discountAmount = voucherService.calculateDiscount(voucher, totalBeforeDiscount);
-                appliedVoucherCode = voucher.getCode();
-                costBearer = voucher.getCostBearer();
+        String cleanSystemCode = voucherCode != null ? voucherCode.trim().toUpperCase() : "";
+        String cleanPartnerCode = partnerVoucherCode != null ? partnerVoucherCode.trim().toUpperCase() : "";
+        if (!cleanSystemCode.isEmpty() && cleanSystemCode.equals(cleanPartnerCode)) {
+            throw new IllegalArgumentException("Không thể áp dụng cùng một mã voucher hai lần.");
+        }
+
+        BigDecimal minVnpay = new BigDecimal("5000");
+        BigDecimal maxDiscountAllowed = totalBeforeDiscount.subtract(minVnpay).max(BigDecimal.ZERO);
+        BigDecimal remainingDiscountCap = maxDiscountAllowed;
+
+        if (!cleanPartnerCode.isEmpty()) {
+            Voucher partnerVoucher = voucherService.validateVoucher(cleanPartnerCode, totalBeforeDiscount, room);
+            if (partnerVoucher != null) {
+                if (partnerVoucher.getVoucherScope() == VoucherScope.USER_GLOBAL) {
+                    throw new IllegalArgumentException("Mã '" + cleanPartnerCode + "' là TravelMate Voucher toàn hệ thống, vui lòng chọn ở mục TravelMate Voucher.");
+                }
+                BigDecimal pDiscount = voucherService.calculateDiscount(partnerVoucher, totalBeforeDiscount)
+                        .min(remainingDiscountCap);
+                remainingDiscountCap = remainingDiscountCap.subtract(pDiscount).max(BigDecimal.ZERO);
+                appliedPartnerCode = partnerVoucher.getCode();
+                if (partnerVoucher.getCostBearer() == VoucherCostBearer.PARTNER) {
+                    partnerCostBearerDiscount = partnerCostBearerDiscount.add(pDiscount);
+                } else {
+                    adminCostBearerDiscount = adminCostBearerDiscount.add(pDiscount);
+                }
+                costBearer = partnerVoucher.getCostBearer();
             }
         }
 
-        validateDepositPartnerVoucher(paymentOption, costBearer, discountAmount, totalBeforeDiscount);
-        validateDepositPartnerPayout(paymentOption, room, costBearer, discountAmount, totalBeforeDiscount);
-        validatePartnerPayout(paymentOption, room, costBearer, discountAmount, totalBeforeDiscount);
+        if (!cleanSystemCode.isEmpty()) {
+            Voucher systemVoucher = voucherService.validateVoucher(cleanSystemCode, totalBeforeDiscount, room);
+            if (systemVoucher != null) {
+                if (appliedPartnerCode != null && systemVoucher.getVoucherScope() != VoucherScope.USER_GLOBAL) {
+                    throw new IllegalArgumentException("Chỉ được áp dụng tối đa 1 voucher của nơi lưu trú cho mỗi lần đặt phòng.");
+                }
+                BigDecimal sDiscount = voucherService.calculateDiscount(systemVoucher, totalBeforeDiscount)
+                        .min(remainingDiscountCap);
+                appliedSystemCode = systemVoucher.getCode();
+                if (systemVoucher.getCostBearer() == VoucherCostBearer.PARTNER) {
+                    partnerCostBearerDiscount = partnerCostBearerDiscount.add(sDiscount);
+                } else {
+                    adminCostBearerDiscount = adminCostBearerDiscount.add(sDiscount);
+                }
+                if (costBearer == null) {
+                    costBearer = systemVoucher.getCostBearer();
+                } else if (partnerCostBearerDiscount.compareTo(BigDecimal.ZERO) > 0) {
+                    costBearer = VoucherCostBearer.PARTNER;
+                }
+            }
+        }
+
+        BigDecimal discountAmount = partnerCostBearerDiscount.add(adminCostBearerDiscount);
+        String appliedVoucherCode;
+        if (appliedSystemCode != null && appliedPartnerCode != null) {
+            String combined = appliedSystemCode + " + " + appliedPartnerCode;
+            appliedVoucherCode = combined.length() > 50 ? combined.substring(0, 50) : combined;
+        } else {
+            appliedVoucherCode = appliedSystemCode != null ? appliedSystemCode : appliedPartnerCode;
+        }
+
+        VoucherCostBearer partnerCheckBearer = partnerCostBearerDiscount.compareTo(BigDecimal.ZERO) > 0
+                ? VoucherCostBearer.PARTNER : VoucherCostBearer.ADMIN;
+        validateDepositPartnerVoucher(paymentOption, partnerCheckBearer, partnerCostBearerDiscount, totalBeforeDiscount);
+        validateStackedPartnerPayout(paymentOption, room, partnerCostBearerDiscount, discountAmount, totalBeforeDiscount);
 
         BigDecimal totalAmount = totalBeforeDiscount.subtract(discountAmount);
         if (totalAmount.compareTo(BigDecimal.ZERO) < 0) totalAmount = BigDecimal.ZERO;
@@ -406,7 +545,6 @@ public class BookingService {
         BigDecimal remainingAmount = totalAmount.subtract(paidAmount).max(BigDecimal.ZERO);
 
         // Số tiền gửi sang VNPAY phải tối thiểu 5.000₫
-        BigDecimal minVnpay = new BigDecimal("5000");
         if (paidAmount.compareTo(minVnpay) < 0) {
             throw new RuntimeException(
                 "Số tiền thanh toán qua VNPAY phải tối thiểu 5.000₫. " +
@@ -438,7 +576,10 @@ public class BookingService {
         booking.setTotalBeforeDiscount(totalBeforeDiscount);
         booking.setDiscountAmount(discountAmount);
         booking.setVoucherCode(appliedVoucherCode);
+        booking.setPartnerVoucherCode(appliedPartnerCode);
         booking.setVoucherCostBearer(costBearer);
+        booking.setPartnerVoucherAmountSnapshot(partnerCostBearerDiscount);
+        booking.setAdminVoucherAmountSnapshot(adminCostBearerDiscount);
         // Trạng thái ban đầu: chờ user hoàn tất thanh toán VNPAY
         booking.setBookingStatus(BookingStatus.PENDING_PAYMENT);
         booking.setPaymentStatus(PaymentStatus.PENDING_PAYMENT);
@@ -492,7 +633,87 @@ public class BookingService {
         room.setAvailableQuantity(room.getAvailableQuantity() - roomQuantity);
         roomRepository.save(room);
 
+        // Hydrate tên cơ sở & tên phòng trước khi commit TX để controller dùng sau commit không bị lazy error
+        if (booking.getAccommodation() != null) {
+            booking.getAccommodation().getName();
+            booking.getAccommodation().getCity();
+            booking.getAccommodation().getThumbnailUrl();
+        }
+        if (booking.getRoom() != null) {
+            booking.getRoom().getRoomName();
+        }
+
         return booking;
+    }
+
+    private Booking executeWithRmiReservation(Room room,
+                                              String unitLabel,
+                                              LocalDate checkIn,
+                                              LocalDate checkOut,
+                                              int roomQuantity,
+                                              String requesterKey,
+                                              String bookingSource,
+                                              java.util.function.Supplier<Booking> txWork) {
+        if (rmiBookingClient == null || !rmiBookingClient.isEnabled() || transactionTemplate == null) {
+            return txWork.get();
+        }
+
+        boolean outerTxActive = TransactionSynchronizationManager.isActualTransactionActive();
+        Integer fallbackHint = outerTxActive ? computeAvailableInCurrentTx(room.getId(), checkIn, checkOut) : null;
+
+        RoomReservationRequest rmiRequest = new RoomReservationRequest(
+                room.getId(),
+                room.getRoomName(),
+                unitLabel,
+                checkIn,
+                checkOut,
+                roomQuantity,
+                requesterKey,
+                bookingSource,
+                fallbackHint,
+                outerTxActive
+        );
+
+        RoomReservationResult rmiResult = rmiBookingClient.acquireReservation(rmiRequest);
+        if (rmiResult.getOutcome() == RoomReservationOutcome.SOLD_OUT || !rmiResult.isAllowedToProceed()) {
+            throw new RoomSoldOutException(rmiResult.getMessage());
+        }
+
+        boolean committed = false;
+        String bookingCode = null;
+        try {
+            Booking created = transactionTemplate.execute(status -> txWork.get());
+            committed = created != null;
+            bookingCode = created != null ? created.getBookingCode() : null;
+            return created;
+        } finally {
+            rmiBookingClient.releaseReservation(
+                    new RoomReservationReleaseRequest(
+                            rmiResult.getReservationToken(),
+                            room.getId(),
+                            committed,
+                            bookingCode
+                    )
+            );
+        }
+    }
+
+    private int computeAvailableInCurrentTx(Long roomId, LocalDate checkIn, LocalDate checkOut) {
+        Room currentRoom = roomRepository.findById(roomId).orElse(null);
+        if (currentRoom == null) {
+            return 0;
+        }
+        List<BookingStatus> occupyStatuses = List.of(
+                BookingStatus.PENDING_PAYMENT,
+                BookingStatus.PENDING_ADMIN_APPROVAL,
+                BookingStatus.CONFIRMED,
+                BookingStatus.CHECKED_IN
+        );
+        int sumAllActive = bookingRepository.sumActiveQtyForRoom(roomId, occupyStatuses);
+        int currentAvail = currentRoom.getAvailableQuantity() != null ? currentRoom.getAvailableQuantity() : 0;
+        int totalRooms = currentAvail + sumAllActive;
+        int occupiedInRange = bookingRepository.sumOverlappingQtyForRoom(roomId, checkIn, checkOut, occupyStatuses);
+        return Math.max(0, totalRooms - occupiedInRange);
     }
 
     /**
@@ -595,6 +816,11 @@ public class BookingService {
 
         if (!booking.getUser().getId().equals(user.getId())) {
             throw new RuntimeException("Bạn không có quyền hủy đơn này!");
+        }
+        if (booking.getTripOrder() != null) {
+            throw new IllegalArgumentException(
+                    "Phòng này nằm trong đơn tổng hợp " + booking.getTripOrder().getTripCode()
+                            + ". Vui lòng thực hiện hủy toàn bộ đơn Tour/Combo để đảm bảo đồng bộ.");
         }
         // Chặn hủy booking sau khi đã check-in (khách đang lưu trú)
         if (booking.getBookingStatus() == BookingStatus.CHECKED_IN) {
@@ -863,8 +1089,8 @@ public class BookingService {
         appendNote(booking, "[Admin Override] Khách đã checkout. Đơn đặt phòng hoàn tất. Phòng đã được mở lại.");
         Booking saved = bookingRepository.save(booking);
 
-        // Chỉ tạo review reminder cho booking ONLINE của USER thực sự
-        if ((saved.getBookingSource() == null || saved.getBookingSource() == BookingSource.ONLINE)
+        // Chỉ tạo review reminder cho booking ONLINE/TOUR/COMBO của USER thực sự
+        if ((saved.getBookingSource() == null || saved.getBookingSource().isPlatformOnline())
                 && saved.getUser() != null
                 && saved.getUser().getRole() == User.Role.USER) {
             notificationService.createReviewReminder(saved.getUser(), saved.getAccommodation(), saved.getId());
@@ -1005,7 +1231,7 @@ public class BookingService {
         return paymentRepository.findByPaymentStatusIn(revenueStatuses).stream()
                 .filter(payment -> payment.getBooking() != null
                         && (payment.getBooking().getBookingSource() == null
-                        || payment.getBooking().getBookingSource() == BookingSource.ONLINE))
+                        || payment.getBooking().getBookingSource().isPlatformOnline()))
                 .map(Payment::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
@@ -1217,7 +1443,7 @@ public class BookingService {
         }
 
         // Chặn check-out nếu đơn cọc 30% chưa xác nhận thu phần còn lại tại cơ sở
-        if ((booking.getBookingSource() == null || booking.getBookingSource() == BookingSource.ONLINE)
+        if ((booking.getBookingSource() == null || booking.getBookingSource().isPlatformOnline())
                 && booking.getPaymentOption() == PaymentOption.DEPOSIT_30
                 && booking.getRemainingPaymentStatus() != RemainingPaymentStatus.PAID_AT_PROPERTY) {
             throw new RuntimeException(
@@ -1237,8 +1463,8 @@ public class BookingService {
                     java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy")));
 
         Booking saved = bookingRepository.save(booking);
-        // Chỉ tạo review reminder cho booking ONLINE của USER thực sự
-        if ((saved.getBookingSource() == null || saved.getBookingSource() == BookingSource.ONLINE)
+        // Chỉ tạo review reminder cho booking ONLINE/TOUR/COMBO của USER thực sự
+        if ((saved.getBookingSource() == null || saved.getBookingSource().isPlatformOnline())
                 && saved.getUser() != null
                 && saved.getUser().getRole() == User.Role.USER) {
             notificationService.createReviewReminder(saved.getUser(), saved.getAccommodation(), saved.getId());
@@ -1281,7 +1507,7 @@ public class BookingService {
     // ─── Direct Booking & Block Room (Partner) ───────────────────────────────
 
     /**
-     * Partner tạo booking trực tiếp cho khách đến tại cơ sở.
+     * Partner tạo booking trực tiếp cho khách đến tại cơ sở (có điều phối tranh chấp RMI).
      *
      * Nghiệp vụ:
      *   - Booking source = DIRECT
@@ -1290,15 +1516,19 @@ public class BookingService {
      *   - Ảnh hưởng availability quota TravelMate (giảm phòng trống)
      *   - Trạng thái: CONFIRMED ngay lập tức (partner đã xác nhận)
      */
-    @Transactional
     public Booking createDirectBooking(User partner, Room room, Accommodation accommodation,
                                        String customerName, String customerPhone, String customerEmail,
                                        LocalDate checkIn, LocalDate checkOut,
                                        int adults, int children, int roomQuantity,
                                        String note) {
         validatePartnerCanManageAccommodation(accommodation, partner);
-        if (room.getAccommodation() == null || !room.getAccommodation().getId().equals(accommodation.getId())) {
-            throw new RuntimeException("Phòng/căn này không thuộc cơ sở đã chọn!");
+        if (room == null || room.getId() == null) {
+            throw new RuntimeException("Phòng/căn không tồn tại!");
+        }
+        if (Hibernate.isInitialized(room) && Hibernate.isInitialized(room.getAccommodation())) {
+            if (room.getAccommodation() == null || !room.getAccommodation().getId().equals(accommodation.getId())) {
+                throw new RuntimeException("Phòng/căn này không thuộc cơ sở đã chọn!");
+            }
         }
         if (accommodation.getApprovalStatus() != ApprovalStatus.APPROVED) {
             throw new RuntimeException("Cơ sở chưa được Admin duyệt!");
@@ -1315,7 +1545,6 @@ public class BookingService {
         if (adults < 1) {
             throw new RuntimeException("Số người lớn phải ít nhất là 1!");
         }
-        // Validate sức chứa: tổng khách không vượt sức chứa tối đa * số phòng
         int maxGuests = room.getCapacity() * roomQuantity;
         if ((adults + children) > maxGuests) {
             throw new RuntimeException(
@@ -1323,9 +1552,36 @@ public class BookingService {
                 + roomQuantity + " phòng/căn (" + maxGuests + " người). Vui lòng tăng số lượng hoặc giảm số khách.");
         }
 
-        // Kiểm tra availability (chống overbooking)
-        room = roomRepository.findByIdForUpdate(room.getId())
+        String requesterKey = partner != null && partner.getEmail() != null ? partner.getEmail() : "partner";
+        return executeWithRmiReservation(
+                room,
+                unitLabelFor(room),
+                checkIn,
+                checkOut,
+                roomQuantity,
+                requesterKey,
+                "DIRECT",
+                () -> persistDirectBookingInTx(
+                        partner, room.getId(), accommodation.getId(),
+                        customerName, customerPhone, customerEmail,
+                        checkIn, checkOut, adults, children, roomQuantity, note)
+        );
+    }
+
+    private Booking persistDirectBookingInTx(User partner, Long roomId, Long accommodationId,
+                                             String customerName, String customerPhone, String customerEmail,
+                                             LocalDate checkIn, LocalDate checkOut,
+                                             int adults, int children, int roomQuantity,
+                                             String note) {
+        Room room = roomRepository.findByIdForUpdate(roomId)
                 .orElseThrow(() -> new RuntimeException("Phòng/căn không tồn tại!"));
+        Accommodation accommodation = room.getAccommodation() != null
+                ? room.getAccommodation()
+                : accommodationRepository.findById(accommodationId)
+                        .orElseThrow(() -> new RuntimeException("Cơ sở không tồn tại!"));
+        if (!java.util.Objects.equals(accommodation.getId(), accommodationId)) {
+            throw new RuntimeException("Phòng/căn này không thuộc cơ sở đã chọn!");
+        }
 
         List<BookingStatus> occupyStatuses = List.of(
                 BookingStatus.PENDING_PAYMENT,
@@ -1340,15 +1596,14 @@ public class BookingService {
         int availableForRange = Math.max(0, totalRooms - occupiedInRange);
 
         if (availableForRange < roomQuantity) {
-            throw new RuntimeException(
-                "⚠️ Không đủ số lượng còn trống trong khoảng ngày này! Còn trống: " + availableForRange
+            throw new RoomSoldOutException(
+                "⚠️ Đã hết phòng trong khoảng ngày này! Còn trống: " + availableForRange
                 + ", bạn cần " + roomQuantity + ".");
         }
 
-        // Tạo booking trực tiếp
         Booking booking = new Booking();
         booking.setBookingCode("BK-PENDING");
-        booking.setUser(partner); // Partner là người tạo
+        booking.setUser(partner);
         booking.setAccommodation(accommodation);
         booking.setRoom(room);
         booking.setCustomerName(customerName != null && !customerName.isBlank() ? customerName : "Khách trực tiếp");
@@ -1360,7 +1615,6 @@ public class BookingService {
         booking.setChildren(children >= 0 ? children : 0);
         booking.setRoomQuantity(roomQuantity);
 
-        // Tài chính: partner thu trực tiếp, không qua TravelMate
         long nights = Math.max(1, java.time.temporal.ChronoUnit.DAYS.between(checkIn, checkOut));
         BigDecimal total = room.getPricePerNight()
                 .multiply(BigDecimal.valueOf(nights))
@@ -1368,13 +1622,12 @@ public class BookingService {
         booking.setTotalAmount(total);
         booking.setTotalBeforeDiscount(total);
         booking.setDiscountAmount(BigDecimal.ZERO);
-        booking.setPaidAmount(total); // Thu trực tiếp tại cơ sở
+        booking.setPaidAmount(total);
         booking.setRemainingAmount(BigDecimal.ZERO);
         booking.setPaymentOption(PaymentOption.FULL_PAYMENT);
 
-        // Trạng thái
-        booking.setBookingStatus(BookingStatus.CONFIRMED);      // Xác nhận ngay
-        booking.setPaymentStatus(PaymentStatus.NOT_REQUIRED);   // Thu trực tiếp tại cơ sở, không qua TravelMate
+        booking.setBookingStatus(BookingStatus.CONFIRMED);
+        booking.setPaymentStatus(PaymentStatus.NOT_REQUIRED);
         booking.setPartnerStatus(PartnerBookingStatus.PARTNER_CONFIRMED);
         booking.setBookingSource(BookingSource.DIRECT);
         booking.setRemainingPaymentStatus(RemainingPaymentStatus.NOT_REQUIRED);
@@ -1387,15 +1640,20 @@ public class BookingService {
         booking.setBookingCode(code);
         booking = bookingRepository.save(booking);
 
-        // Giảm phòng trống
         room.setAvailableQuantity(room.getAvailableQuantity() - roomQuantity);
         roomRepository.save(room);
 
+        if (booking.getAccommodation() != null) {
+            booking.getAccommodation().getName();
+        }
+        if (booking.getRoom() != null) {
+            booking.getRoom().getRoomName();
+        }
         return booking;
     }
 
     /**
-     * Partner chặn phòng/căn (bảo trì, giữ nội bộ).
+     * Partner chặn phòng/căn (bảo trì, giữ nội bộ) có điều phối tranh chấp RMI.
      *
      * Nghiệp vụ:
      *   - Booking source = MANUAL_BLOCK
@@ -1403,15 +1661,18 @@ public class BookingService {
      *   - Không tính commission, không settlement
      *   - Ảnh hưởng availability (giảm quota TravelMate)
      */
-    @Transactional
     public Booking blockRoom(User partner, Room room, Accommodation accommodation,
                               LocalDate checkIn, LocalDate checkOut,
                               int roomQuantity, String blockReason) {
         validatePartnerCanManageAccommodation(accommodation, partner);
-        if (room.getAccommodation() == null || !room.getAccommodation().getId().equals(accommodation.getId())) {
-            throw new RuntimeException("Phòng/căn này không thuộc cơ sở đã chọn!");
+        if (room == null || room.getId() == null) {
+            throw new RuntimeException("Phòng/căn không tồn tại!");
         }
-        // Guard: cơ sở và phòng phải được Admin duyệt mới cho chặn phòng
+        if (Hibernate.isInitialized(room) && Hibernate.isInitialized(room.getAccommodation())) {
+            if (room.getAccommodation() == null || !room.getAccommodation().getId().equals(accommodation.getId())) {
+                throw new RuntimeException("Phòng/căn này không thuộc cơ sở đã chọn!");
+            }
+        }
         if (accommodation.getApprovalStatus() != ApprovalStatus.APPROVED) {
             throw new RuntimeException("⚠️ Cơ sở chưa được Admin duyệt! Chỉ cơ sở APPROVED mới có thể chặn bán nội bộ.");
         }
@@ -1425,8 +1686,33 @@ public class BookingService {
             throw new RuntimeException("Số lượng chặn phải ít nhất là 1!");
         }
 
-        room = roomRepository.findByIdForUpdate(room.getId())
+        String requesterKey = partner != null && partner.getEmail() != null ? partner.getEmail() : "partner";
+        return executeWithRmiReservation(
+                room,
+                unitLabelFor(room),
+                checkIn,
+                checkOut,
+                roomQuantity,
+                requesterKey,
+                "MANUAL_BLOCK",
+                () -> persistBlockRoomInTx(
+                        partner, room.getId(), accommodation.getId(),
+                        checkIn, checkOut, roomQuantity, blockReason)
+        );
+    }
+
+    private Booking persistBlockRoomInTx(User partner, Long roomId, Long accommodationId,
+                                         LocalDate checkIn, LocalDate checkOut,
+                                         int roomQuantity, String blockReason) {
+        Room room = roomRepository.findByIdForUpdate(roomId)
                 .orElseThrow(() -> new RuntimeException("Phòng/căn không tồn tại!"));
+        Accommodation accommodation = room.getAccommodation() != null
+                ? room.getAccommodation()
+                : accommodationRepository.findById(accommodationId)
+                        .orElseThrow(() -> new RuntimeException("Cơ sở không tồn tại!"));
+        if (!java.util.Objects.equals(accommodation.getId(), accommodationId)) {
+            throw new RuntimeException("Phòng/căn này không thuộc cơ sở đã chọn!");
+        }
 
         List<BookingStatus> occupyStatuses = List.of(
                 BookingStatus.PENDING_PAYMENT,
@@ -1441,8 +1727,8 @@ public class BookingService {
         int availableForRange = Math.max(0, totalRooms - occupiedInRange);
 
         if (availableForRange < roomQuantity) {
-            throw new RuntimeException(
-                "⚠️ Không đủ số lượng còn trống để chặn trong khoảng ngày này! Còn có thể chặn: "
+            throw new RoomSoldOutException(
+                "⚠️ Đã hết phòng để chặn trong khoảng ngày này! Còn có thể chặn: "
                 + availableForRange + ".");
         }
 
@@ -1466,7 +1752,7 @@ public class BookingService {
         block.setRemainingAmount(BigDecimal.ZERO);
         block.setPaymentOption(PaymentOption.FULL_PAYMENT);
         block.setBookingStatus(BookingStatus.CONFIRMED);
-        block.setPaymentStatus(PaymentStatus.NOT_REQUIRED);  // Không phát sinh thanh toán TravelMate
+        block.setPaymentStatus(PaymentStatus.NOT_REQUIRED);
         block.setPartnerStatus(PartnerBookingStatus.PARTNER_CONFIRMED);
         block.setBookingSource(BookingSource.MANUAL_BLOCK);
         block.setRemainingPaymentStatus(RemainingPaymentStatus.NOT_REQUIRED);
@@ -1481,6 +1767,12 @@ public class BookingService {
         room.setAvailableQuantity(room.getAvailableQuantity() - roomQuantity);
         roomRepository.save(room);
 
+        if (block.getAccommodation() != null) {
+            block.getAccommodation().getName();
+        }
+        if (block.getRoom() != null) {
+            block.getRoom().getRoomName();
+        }
         return block;
     }
 
@@ -1747,7 +2039,7 @@ public class BookingService {
         if (booking == null) {
             return false;
         }
-        if (booking.getBookingSource() == null || booking.getBookingSource() == BookingSource.ONLINE) {
+        if (booking.getBookingSource() == null || booking.getBookingSource().isPlatformOnline()) {
             return booking.getBookingStatus() != BookingStatus.PENDING_PAYMENT
                     && booking.getBookingStatus() != BookingStatus.PENDING_ADMIN_APPROVAL;
         }
@@ -1756,7 +2048,7 @@ public class BookingService {
 
     private boolean requiresRemainingPaymentConfirmation(Booking booking) {
         return booking != null
-                && (booking.getBookingSource() == null || booking.getBookingSource() == BookingSource.ONLINE)
+                && (booking.getBookingSource() == null || booking.getBookingSource().isPlatformOnline())
                 && booking.getPaymentOption() == PaymentOption.DEPOSIT_30;
     }
 
@@ -1767,7 +2059,7 @@ public class BookingService {
      */
     private void captureFinancialSnapshot(Booking booking, boolean depositForfeited) {
         if (booking == null || (booking.getBookingSource() != null
-                && booking.getBookingSource() != BookingSource.ONLINE)) {
+                && !booking.getBookingSource().isPlatformOnline())) {
             return;
         }
         BigDecimal onlinePaid = zeroIfNull(booking.getPaidAmount());
@@ -1783,10 +2075,16 @@ public class BookingService {
         BigDecimal base = resolveCommissionBase(booking, onlinePaid);
         BigDecimal commission = base.multiply(rate).setScale(0, RoundingMode.HALF_UP);
         BigDecimal discount = zeroIfNull(booking.getDiscountAmount());
-        BigDecimal partnerVoucher = booking.getVoucherCostBearer() == VoucherCostBearer.PARTNER
-                ? discount : BigDecimal.ZERO;
-        BigDecimal adminVoucher = booking.getVoucherCostBearer() == VoucherCostBearer.ADMIN
-                ? discount : BigDecimal.ZERO;
+        boolean hasSplitPartnerVoucher = booking.getPartnerVoucherCode() != null
+                && !booking.getPartnerVoucherCode().isBlank();
+        BigDecimal partnerVoucher = hasSplitPartnerVoucher
+                ? zeroIfNull(booking.getPartnerVoucherAmountSnapshot())
+                : (booking.getVoucherCostBearer() == VoucherCostBearer.PARTNER
+                        ? discount : BigDecimal.ZERO);
+        BigDecimal adminVoucher = hasSplitPartnerVoucher
+                ? zeroIfNull(booking.getAdminVoucherAmountSnapshot())
+                : (booking.getVoucherCostBearer() == VoucherCostBearer.ADMIN
+                        ? discount : BigDecimal.ZERO);
         BigDecimal payout = onlinePaid.subtract(commission).subtract(partnerVoucher);
 
         booking.setCommissionRateSnapshot(rate);

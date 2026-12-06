@@ -3,6 +3,7 @@ package com.travelmate.service;
 import com.travelmate.entity.Accommodation;
 import com.travelmate.entity.Notification;
 import com.travelmate.entity.Room;
+import com.travelmate.entity.Tour;
 import com.travelmate.entity.User;
 import com.travelmate.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
@@ -144,6 +145,84 @@ public class NotificationService {
         n.setTitle("Yêu cầu hỗ trợ của bạn đã được phản hồi");
         n.setMessage("Admin đã phản hồi ticket \"" + subject + "\". Vào mục Hỗ trợ để xem chi tiết.");
         n.setTargetUrl("/contact");
+        n.setIsRead(false);
+        return notificationRepository.save(n);
+    }
+
+    @Transactional
+    public Notification createTripOrderPaymentReceived(User user, String tripCode, String tourName, String paymentOptionLabel) {
+        if (user == null) {
+            return null;
+        }
+        Notification n = new Notification();
+        n.setUser(user);
+        n.setType(Notification.Type.BOOKING_CONFIRMED);
+        n.setTitle("Đã xác nhận " + paymentOptionLabel + " qua VNPAY - " + tripCode);
+        n.setMessage("TravelMate đã xác nhận đơn " + tripCode + " (" + tourName
+                + "). Suất tour và các chặng lưu trú liên kết đã được giữ thành công.");
+        n.setTargetUrl("/my-bookings?tab=TRIPS");
+        n.setIsRead(false);
+        return notificationRepository.save(n);
+    }
+
+    @Transactional
+    public Notification createTripOrderCancelled(User user, String tripCode, String note) {
+        if (user == null) {
+            return null;
+        }
+        Notification n = new Notification();
+        n.setUser(user);
+        n.setType(Notification.Type.SYSTEM);
+        n.setTitle("Cập nhật hủy đơn " + tripCode);
+        n.setMessage(note != null ? note : ("Đơn du lịch " + tripCode + " đã được hủy."));
+        n.setTargetUrl("/my-bookings?tab=TRIPS");
+        n.setIsRead(false);
+        return notificationRepository.save(n);
+    }
+
+    @Transactional
+    public Notification createTourReviewReminder(User user, Tour tour, Long tripOrderId) {
+        if (user == null || tour == null) {
+            return null;
+        }
+        Notification n = new Notification();
+        n.setUser(user);
+        n.setType(Notification.Type.REVIEW_REMINDER);
+        n.setTitle("Mời bạn đánh giá tour " + tour.getName());
+        n.setMessage("Chuyến đi " + tour.getName() + " đã hoàn tất. Chia sẻ trải nghiệm thực tế trên thang 5.0 sao!");
+        n.setTargetUrl("/tours/" + tour.getId() + "?reviewTripOrderId=" + tripOrderId);
+        n.setIsRead(false);
+        return notificationRepository.save(n);
+    }
+
+    @Transactional
+    public Notification createTourDepartureReminder(User user, String tripCode, String tourName, java.time.LocalDate departureDate) {
+        if (user == null) {
+            return null;
+        }
+        Notification n = new Notification();
+        n.setUser(user);
+        n.setType(Notification.Type.SYSTEM);
+        n.setTitle("Nhắc lịch khởi hành " + tripCode);
+        n.setMessage("Tour " + tourName + (departureDate != null ? (" sẽ khởi hành ngày " + departureDate) : "")
+                + ". Vui lòng kiểm tra điểm đón và hành lý.");
+        n.setTargetUrl("/my-bookings?tab=TRIPS");
+        n.setIsRead(false);
+        return notificationRepository.save(n);
+    }
+
+    @Transactional
+    public Notification createPartnerTourStayConfirmed(User partner, String bookingCode, String tripCode, Accommodation acc) {
+        if (partner == null) {
+            return null;
+        }
+        Notification n = new Notification();
+        n.setUser(partner);
+        n.setType(Notification.Type.BOOKING_CONFIRMED);
+        n.setTitle("Chặng lưu trú từ Tour/Combo " + tripCode);
+        n.setMessage("Đơn phòng " + bookingCode + " tại " + (acc != null ? acc.getName() : "cơ sở của bạn")
+                + " từ " + tripCode + " đã được thanh toán VNPAY và giữ phòng thành công.");
+        n.setTargetUrl("/partner/bookings?source=TOUR");
         n.setIsRead(false);
         return notificationRepository.save(n);
     }

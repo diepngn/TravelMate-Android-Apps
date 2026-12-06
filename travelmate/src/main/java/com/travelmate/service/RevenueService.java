@@ -1,24 +1,34 @@
 package com.travelmate.service;
 
 import com.travelmate.dto.AdminRevenueSummaryDto;
+import com.travelmate.dto.EcosystemRevenueSummaryDto;
 import com.travelmate.dto.PartnerRevenueSummaryDto;
 import com.travelmate.dto.RevenueItemDto;
 import com.travelmate.entity.Accommodation;
+import com.travelmate.entity.Booking;
 import com.travelmate.entity.Payment;
 import com.travelmate.entity.Room;
+import com.travelmate.entity.TripOrder;
 import com.travelmate.entity.User;
 import com.travelmate.entity.enums.BookingSource;
 import com.travelmate.entity.enums.PaymentOption;
 import com.travelmate.entity.enums.PaymentStatus;
 import com.travelmate.entity.enums.PropertyType;
 import com.travelmate.entity.enums.VoucherCostBearer;
+import com.travelmate.repository.BookingRepository;
 import com.travelmate.repository.PaymentRepository;
+import com.travelmate.repository.TripOrderRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * RevenueService — Tính doanh thu thật từ MySQL.
@@ -37,14 +47,26 @@ public class RevenueService {
 
     private final PaymentRepository paymentRepository;
     private final CommissionService commissionService;
+    private final BookingRepository bookingRepository;
+    private final TripOrderRepository tripOrderRepository;
 
     private static final List<PaymentStatus> REVENUE_STATUSES =
             List.of(PaymentStatus.APPROVED, PaymentStatus.DEPOSIT_FORFEITED);
 
     public RevenueService(PaymentRepository paymentRepository,
                           CommissionService commissionService) {
+        this(paymentRepository, commissionService, null, null);
+    }
+
+    @Autowired
+    public RevenueService(PaymentRepository paymentRepository,
+                          CommissionService commissionService,
+                          BookingRepository bookingRepository,
+                          TripOrderRepository tripOrderRepository) {
         this.paymentRepository = paymentRepository;
         this.commissionService = commissionService;
+        this.bookingRepository = bookingRepository;
+        this.tripOrderRepository = tripOrderRepository;
     }
 
     // ─── ADMIN ────────────────────────────────────────────────────────────────
@@ -157,22 +179,157 @@ public class RevenueService {
         return items;
     }
 
+    /**
+     * Báo cáo tổng hợp tách bạch 3 luồng doanh thu của hệ sinh thái:
+     * phòng đặt lẻ (STANDALONE), phòng thuộc Tour/Combo (TOUR/COMBO STAY), và dịch vụ Tour.
+     */
+    public EcosystemRevenueSummaryDto calculateEcosystemRevenueSummary() {
+        List<Payment> allStayPayments = findOnlineRevenuePayments();
+        EcosystemRevenueSummaryDto dto = new EcosystemRevenueSummaryDto();
+        Map<Long, BigDecimal> stayPaidByTripOrderId = new HashMap<>();
+
+        for (Payment p : allStayPayments) {
+            Booking b = p.getBooking();
+            BigDecimal gross = resolveOnlinePaid(p);
+            BigDecimal commission = resolveCommissionAmount(p);
+            BigDecimal payout = resolvePartnerPayout(p);
+
+            boolean isTourStay = b != null && (b.getTripOrder() != null
+                    || b.getBookingSource() == BookingSource.TOUR
+                    || b.getBookingSource() == BookingSource.COMBO);
+
+            if (isTourStay) {
+                dto.setTourStayGross(dto.getTourStayGross().add(gross));
+                dto.setTourStayCommission(dto.getTourStayCommission().add(commission));
+                dto.setTourStayPartnerPayout(dto.getTourStayPartnerPayout().add(payout));
+                dto.setTourStayCount(dto.getTourStayCount() + 1);
+                if (b.getTripOrder() != null && b.getTripOrder().getId() != null) {
+                    stayPaidByTripOrderId.merge(b.getTripOrder().getId(), gross, BigDecimal::add);
+                }
+            } else {
+                dto.setStandaloneRoomGross(dto.getStandaloneRoomGross().add(gross));
+                dto.setStandaloneRoomCommission(dto.getStandaloneRoomCommission().add(commission));
+                dto.setStandaloneRoomPartnerPayout(dto.getStandaloneRoomPartnerPayout().add(payout));
+                dto.setStandaloneRoomCount(dto.getStandaloneRoomCount() + 1);
+            }
+        }
+
+        if (tripOrderRepository != null) {
+            for (TripOrder order : tripOrderRepository.findAll()) {
+                if (order.getPaymentStatus() == null || !REVENUE_STATUSES.contains(order.getPaymentStatus())) {
+                    continue;
+                }
+                BigDecimal stayPaid = order.getId() != null
+                        ? stayPaidByTripOrderId.getOrDefault(order.getId(), BigDecimal.ZERO)
+                        : BigDecimal.ZERO;
+                BigDecimal orderPaid = zeroIfNull(order.getPaidAmount());
+                BigDecimal tourNet = orderPaid.subtract(stayPaid).max(BigDecimal.ZERO);
+
+                BigDecimal tourGross = tourNet;
+                BigDecimal adminVoucher = BigDecimal.ZERO;
+                BigDecimal discount = zeroIfNull(order.getDiscountAmount());
+                if (discount.compareTo(BigDecimal.ZERO) > 0
+                        && order.getVoucherCostBearer() != VoucherCostBearer.PARTNER) {
+                    BigDecimal tourSub = zeroIfNull(order.getTourSubtotal());
+                    BigDecimal expectedTourGross = order.getPaymentOption() == PaymentOption.DEPOSIT_30
+                            ? tourSub.multiply(new BigDecimal("0.30")).setScale(0, RoundingMode.HALF_UP)
+                            : tourSub;
+                    if (expectedTourGross.compareTo(tourNet) >= 0) {
+                        tourGross = expectedTourGross;
+                        adminVoucher = tourGross.subtract(tourNet).max(BigDecimal.ZERO);
+                    }
+                }
+
+                dto.setTourTicketGross(dto.getTourTicketGross().add(tourGross));
+                dto.setTourAdminVoucherCost(dto.getTourAdminVoucherCost().add(adminVoucher));
+                dto.setTourNetRevenue(dto.getTourNetRevenue().add(tourNet));
+                dto.setTourOrderCount(dto.getTourOrderCount() + 1);
+            }
+        }
+        return dto;
+    }
+
     // ─── HELPER ───────────────────────────────────────────────────────────────
 
     private List<Payment> findManagedRevenuePaymentsForPartner(User partner) {
-        return paymentRepository
+        List<Payment> direct = paymentRepository
                 .findByBookingAccommodationOwnerAndPaymentStatusIn(partner, REVENUE_STATUSES)
                 .stream()
                 .filter(this::isOnlineRevenuePayment)
                 .filter(payment -> payment.getBooking() != null
                         && isManagedByPartner(payment.getBooking().getAccommodation(), partner))
                 .toList();
+
+        if (bookingRepository == null || partner == null) {
+            return direct;
+        }
+
+        List<Payment> merged = new ArrayList<>(direct);
+        Set<Long> seenBookingIds = new HashSet<>();
+        for (Payment p : direct) {
+            if (p.getBooking() != null && p.getBooking().getId() != null) {
+                seenBookingIds.add(p.getBooking().getId());
+            }
+        }
+        for (Booking b : bookingRepository.findTripOrderComponentBookingsForOwnerAndPaymentStatuses(partner, REVENUE_STATUSES)) {
+            if (b.getId() != null && seenBookingIds.contains(b.getId())) {
+                continue;
+            }
+            if ((b.getBookingSource() == null || b.getBookingSource().isPlatformOnline())
+                    && isManagedByPartner(b.getAccommodation(), partner)) {
+                merged.add(toSyntheticComponentPayment(b));
+                if (b.getId() != null) {
+                    seenBookingIds.add(b.getId());
+                }
+            }
+        }
+        return merged;
     }
 
     private List<Payment> findOnlineRevenuePayments() {
-        return paymentRepository.findByPaymentStatusIn(REVENUE_STATUSES).stream()
+        List<Payment> direct = paymentRepository.findByPaymentStatusIn(REVENUE_STATUSES).stream()
                 .filter(this::isOnlineRevenuePayment)
                 .toList();
+
+        if (bookingRepository == null) {
+            return direct;
+        }
+
+        List<Payment> merged = new ArrayList<>(direct);
+        Set<Long> seenBookingIds = new HashSet<>();
+        for (Payment p : direct) {
+            if (p.getBooking() != null && p.getBooking().getId() != null) {
+                seenBookingIds.add(p.getBooking().getId());
+            }
+        }
+        for (Booking b : bookingRepository.findTripOrderComponentBookingsByPaymentStatuses(REVENUE_STATUSES)) {
+            if (b.getId() != null && seenBookingIds.contains(b.getId())) {
+                continue;
+            }
+            if (b.getBookingSource() == null || b.getBookingSource().isPlatformOnline()) {
+                merged.add(toSyntheticComponentPayment(b));
+                if (b.getId() != null) {
+                    seenBookingIds.add(b.getId());
+                }
+            }
+        }
+        return merged;
+    }
+
+    private Payment toSyntheticComponentPayment(Booking b) {
+        Payment p = new Payment();
+        p.setBooking(b);
+        p.setTripOrder(b.getTripOrder());
+        p.setPaymentOption(b.getPaymentOption());
+        p.setPaymentStatus(b.getPaymentStatus());
+        p.setAmount(b.getPaidAmount() != null ? b.getPaidAmount() : zeroIfNull(b.getOnlinePaidAmountSnapshot()));
+        p.setPaidAt(b.getCreatedAt());
+        p.setApprovedAt(b.getCreatedAt());
+        return p;
+    }
+
+    private BigDecimal zeroIfNull(BigDecimal value) {
+        return value != null ? value : BigDecimal.ZERO;
     }
 
     private boolean isOnlineRevenuePayment(Payment payment) {
@@ -180,7 +337,7 @@ public class RevenueService {
             return false;
         }
         BookingSource source = payment.getBooking().getBookingSource();
-        return source == null || source == BookingSource.ONLINE;
+        return source == null || source.isPlatformOnline();
     }
 
     private boolean isManagedByPartner(Accommodation accommodation, User partner) {
@@ -276,8 +433,12 @@ public class RevenueService {
         RevenueItemDto item = new RevenueItemDto();
 
         // Booking info
-        item.setBookingCode(p.getBooking().getBookingCode());
-        item.setAccommodationName(p.getBooking().getAccommodation().getName());
+        Booking booking = p.getBooking();
+        item.setBookingCode(booking.getBookingCode());
+        item.setBookingSource(booking.getBookingSource() != null
+                ? booking.getBookingSource().name() : BookingSource.ONLINE.name());
+        item.setTripCode(booking.getTripOrder() != null ? booking.getTripOrder().getTripCode() : null);
+        item.setAccommodationName(booking.getAccommodation().getName());
         item.setRoomName(p.getBooking().getRoom().getRoomName());
 
         PropertyType type = p.getBooking().getAccommodation().getPropertyType();

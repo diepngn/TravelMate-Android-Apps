@@ -221,17 +221,23 @@ public class PaymentController {
                 return "user/payment-result";
             }
             Booking booking = pay.map(Payment::getBooking).orElse(null);
+            com.travelmate.entity.TripOrder tripOrder = pay.map(Payment::getTripOrder).orElse(null);
 
             String paymentType = "";
             String msg;
-            if (booking != null
-                    && booking.getPaymentOption() != null
-                    && "DEPOSIT_30".equals(booking.getPaymentOption().name())) {
+            com.travelmate.entity.enums.PaymentOption resolvedOpt = booking != null
+                    ? booking.getPaymentOption()
+                    : (tripOrder != null ? tripOrder.getPaymentOption() : pay.map(Payment::getPaymentOption).orElse(null));
+            if (resolvedOpt != null && "DEPOSIT_30".equals(resolvedOpt.name())) {
                 paymentType = "DEPOSIT_30";
-                msg = "Đã cọc 30% qua VNPAY. TravelMate đã giữ phòng/căn; 70% còn lại thanh toán tại cơ sở khi check-in.";
+                msg = tripOrder != null
+                        ? "Đã cọc 30% qua VNPAY. TravelMate đã giữ suất tour và phòng liên kết cho đơn " + tripOrder.getTripCode() + "."
+                        : "Đã cọc 30% qua VNPAY. TravelMate đã giữ phòng/căn; 70% còn lại thanh toán tại cơ sở khi check-in.";
             } else {
                 paymentType = "FULL_PAYMENT";
-                msg = "Đã thanh toán 100% qua VNPAY. TravelMate đã giữ phòng/căn cho bạn.";
+                msg = tripOrder != null
+                        ? "Đã thanh toán 100% qua VNPAY cho đơn tổng hợp " + tripOrder.getTripCode() + "."
+                        : "Đã thanh toán 100% qua VNPAY. TravelMate đã giữ phòng/căn cho bạn.";
             }
 
             model.addAttribute("isSuccess", true);
@@ -256,6 +262,9 @@ public class PaymentController {
                     model.addAttribute("children", booking.getChildren() != null ? booking.getChildren() : 0);
                     model.addAttribute("rooms", booking.getRoomQuantity() != null ? booking.getRoomQuantity() : 1);
                 }
+            } else if (tripOrder != null) {
+                model.addAttribute("bookingCode", tripOrder.getTripCode());
+                model.addAttribute("accName", "Đơn Tour & Lưu trú TravelMate (" + tripOrder.getOrderType().getDisplayName() + ")");
             }
             if (pay.isPresent()) {
                 java.text.NumberFormat nf = java.text.NumberFormat.getInstance(Locale.of("vi", "VN"));

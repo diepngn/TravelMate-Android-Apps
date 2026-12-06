@@ -1,0 +1,693 @@
+package com.travelmate.service;
+
+import com.travelmate.dto.api.TourDtos.*;
+import com.travelmate.dto.api.TourLinkDtos.TourStaySegmentDto;
+import com.travelmate.entity.Tour;
+import com.travelmate.entity.TourDeparture;
+import com.travelmate.entity.TourItineraryDay;
+import com.travelmate.entity.TourStaySegment;
+import com.travelmate.entity.TravelDestination;
+import com.travelmate.entity.enums.TourDepartureStatus;
+import com.travelmate.entity.enums.TourStatus;
+import com.travelmate.entity.enums.TourType;
+import com.travelmate.repository.TourDepartureRepository;
+import com.travelmate.repository.TourItineraryDayRepository;
+import com.travelmate.repository.TourRepository;
+import com.travelmate.repository.TourStaySegmentRepository;
+import com.travelmate.repository.TravelDestinationRepository;
+import com.travelmate.util.DestinationAliasUtil;
+import jakarta.persistence.EntityNotFoundException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+public class TourService {
+
+    private static final DateTimeFormatter DEP_CODE_DATE_FMT = DateTimeFormatter.ofPattern("yyyyMMdd");
+
+    private final TourRepository tourRepository;
+    private final TourItineraryDayRepository itineraryDayRepository;
+    private final TourDepartureRepository departureRepository;
+    private final TravelDestinationRepository destinationRepository;
+    private final TourStaySegmentRepository staySegmentRepository;
+
+    public TourService(TourRepository tourRepository,
+                       TourItineraryDayRepository itineraryDayRepository,
+                       TourDepartureRepository departureRepository,
+                       TravelDestinationRepository destinationRepository) {
+        this(tourRepository, itineraryDayRepository, departureRepository, destinationRepository, null);
+    }
+
+    @Autowired
+    public TourService(TourRepository tourRepository,
+                       TourItineraryDayRepository itineraryDayRepository,
+                       TourDepartureRepository departureRepository,
+                       TravelDestinationRepository destinationRepository,
+                       TourStaySegmentRepository staySegmentRepository) {
+        this.tourRepository = tourRepository;
+        this.itineraryDayRepository = itineraryDayRepository;
+        this.departureRepository = departureRepository;
+        this.destinationRepository = destinationRepository;
+        this.staySegmentRepository = staySegmentRepository;
+    }
+
+    // ─── Public Query / Search / Filter ─────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<TourSummaryDto> searchActiveTours(TourSearchCriteria criteria) {
+        LocalDate today = LocalDate.now();
+        List<Tour> activeTours = tourRepository.findByStatusOrderByFeaturedDescCreatedAtDesc(TourStatus.ACTIVE);
+        if (activeTours.isEmpty()) {
+            return List.of();
+        }
+
+        Map<Long, List<TourDeparture>> departuresByTourId = loadDeparturesByTourIds(
+                activeTours.stream().map(Tour::getId).toList());
+        Map<Long, List<TourItineraryDay>> itineraryByTourId = loadItineraryByTourIds(
+                activeTours.stream().map(Tour::getId).toList());
+
+        TravelDestination resolvedDestinationFilter = resolveDestinationFilter(criteria);
+
+        return activeTours.stream()
+                .filter(tour -> matchesCriteria(
+                        tour,
+                        departuresByTourId.getOrDefault(tour.getId(), List.of()),
+                        itineraryByTourId.getOrDefault(tour.getId(), List.of()),
+                        criteria,
+                        resolvedDestinationFilter,
+                        today))
+                .map(tour -> TourSummaryDto.from(
+                        tour,
+                        departuresByTourId.getOrDefault(tour.getId(), List.of()),
+                        today))
+                .sorted(buildComparator(criteria != null ? criteria.sortBy() : null))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public TourDetailDto getActiveTourDetail(Long tourId) {
+        Tour tour = tourRepository.findById(tourId)
+                .filter(Tour::isActive)
+                .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy tour du lịch."));
+        return toDetailDto(tour);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TourDepartureDto> getActiveTourDepartures(Long tourId,
+                                                          LocalDate fromDate,
+                                                          Integer guests,
+                                                          boolean availableOnly) {
+        Tour tour = tourRepository.findById(tourId)
+                .filter(Tour::isActive)
+                .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy tour du lịch."));
+        LocalDate effectiveFrom = (fromDate != null && !fromDate.isBefore(LocalDate.now()))
+                ? fromDate : LocalDate.now();
+        int requiredGuests = guests != null && guests > 0 ? guests : 1;
+
+        return departureRepository.findByTour_IdOrderByDepartureDateAsc(tour.getId()).stream()
+                .filter(d -> d.getDepartureDate() != null && !d.getDepartureDate().isBefore(effectiveFrom))
+                .filter(d -> !availableOnly || d.isBookableFor(requiredGuests, LocalDate.now()))
+                .map(TourDepartureDto::from)
+                .toList();
+    }
+
+    // ─── Admin Query & CRUD ─────────────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public List<TourSummaryDto> getAllToursForAdmin() {
+        LocalDate today = LocalDate.now();
+        List<Tour> tours = tourRepository.findAllByOrderByFeaturedDescCreatedAtDesc();
+        Map<Long, List<TourDeparture>> departuresByTourId = loadDeparturesByTourIds(
+                tours.stream().map(Tour::getId).toList());
+        return tours.stream()
+                .map(t -> TourSummaryDto.from(t, departuresByTourId.getOrDefault(t.getId(), List.of()), today))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public TourDetailDto getTourDetailForAdmin(Long tourId) {
+        Tour tour = tourRepository.findById(tourId)
+                .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy tour #" + tourId));
+        return toDetailDto(tour);
+    }
+
+    @Transactional
+    public TourDetailDto createTour(TourUpsertRequest request) {
+        String code = normalizeCode(request.tourCode(), "Mã tour không được để trống.");
+        if (tourRepository.existsByTourCodeIgnoreCase(code)) {
+            throw new IllegalArgumentException("Mã tour '" + code + "' đã tồn tại.");
+        }
+
+        Tour tour = new Tour();
+        applyTourRequest(tour, request, code, true);
+        Tour saved = tourRepository.save(tour);
+
+        if (request.itineraryDays() != null) {
+            replaceItineraryDays(saved, request.itineraryDays());
+        }
+        if (request.departures() != null) {
+            for (TourDepartureUpsertRequest depReq : request.departures()) {
+                createDepartureInternal(saved, depReq);
+            }
+        }
+        return toDetailDto(saved);
+    }
+
+    @Transactional
+    public TourDetailDto updateTour(Long tourId, TourUpsertRequest request) {
+        Tour tour = tourRepository.findById(tourId)
+                .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy tour #" + tourId));
+        String code = normalizeCode(request.tourCode(), "Mã tour không được để trống.");
+        tourRepository.findByTourCodeIgnoreCase(code).ifPresent(existing -> {
+            if (!existing.getId().equals(tour.getId())) {
+                throw new IllegalArgumentException("Mã tour '" + code + "' đã thuộc về tour khác.");
+            }
+        });
+
+        applyTourRequest(tour, request, code, false);
+        Tour saved = tourRepository.save(tour);
+
+        if (request.itineraryDays() != null) {
+            replaceItineraryDays(saved, request.itineraryDays());
+        }
+        return toDetailDto(saved);
+    }
+
+    @Transactional
+    public TourSummaryDto updateTourStatus(Long tourId, TourStatus status) {
+        if (status == null) {
+            throw new IllegalArgumentException("Trạng thái tour không hợp lệ.");
+        }
+        Tour tour = tourRepository.findById(tourId)
+                .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy tour #" + tourId));
+        tour.setStatus(status);
+        Tour saved = tourRepository.save(tour);
+        List<TourDeparture> deps = departureRepository.findByTour_IdOrderByDepartureDateAsc(saved.getId());
+        return TourSummaryDto.from(saved, deps, LocalDate.now());
+    }
+
+    @Transactional
+    public TourDepartureDto createDeparture(Long tourId, TourDepartureUpsertRequest request) {
+        Tour tour = tourRepository.findById(tourId)
+                .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy tour #" + tourId));
+        TourDeparture saved = createDepartureInternal(tour, request);
+        return TourDepartureDto.from(saved);
+    }
+
+    @Transactional
+    public TourDepartureDto updateDeparture(Long departureId, TourDepartureUpsertRequest request) {
+        TourDeparture dep = departureRepository.findById(departureId)
+                .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy lịch khởi hành #" + departureId));
+
+        if (request.departureCode() != null && !request.departureCode().isBlank()) {
+            String nextCode = request.departureCode().trim().toUpperCase(Locale.ROOT);
+            departureRepository.findByDepartureCodeIgnoreCase(nextCode).ifPresent(existing -> {
+                if (!existing.getId().equals(dep.getId())) {
+                    throw new IllegalArgumentException("Mã lịch khởi hành '" + nextCode + "' đã tồn tại.");
+                }
+            });
+            dep.setDepartureCode(nextCode);
+        }
+
+        int alreadyBooked = dep.getBookedGuests() != null ? dep.getBookedGuests() : 0;
+        if (request.maxCapacity() < alreadyBooked) {
+            throw new IllegalArgumentException(
+                    "Sức chứa mới (" + request.maxCapacity() + ") không thể nhỏ hơn số khách đã giữ/đặt ("
+                            + alreadyBooked + ").");
+        }
+
+        dep.setDepartureDate(request.departureDate());
+        dep.setReturnDate(computeReturnDate(dep.getTour(), request.departureDate()));
+        if (request.departureTime() != null && !request.departureTime().isBlank()) {
+            dep.setDepartureTime(request.departureTime().trim());
+        }
+        dep.setMeetingPoint(request.meetingPoint() != null ? request.meetingPoint().trim() : null);
+        dep.setAdultPrice(request.adultPrice());
+        dep.setChildPrice(request.childPrice());
+        dep.setMaxCapacity(request.maxCapacity());
+        if (request.status() != null) {
+            if (request.status() == TourDepartureStatus.OPEN && request.maxCapacity() <= alreadyBooked) {
+                throw new IllegalArgumentException("Lịch khởi hành đã kín chỗ, không thể chuyển sang trạng thái OPEN.");
+            }
+            dep.setStatus(request.status());
+        }
+        dep.syncStatusFromCapacity();
+        dep.setNote(request.note());
+
+        return TourDepartureDto.from(departureRepository.save(dep));
+    }
+
+    // ─── Internal Helpers ───────────────────────────────────────────────────────
+
+    private TourDetailDto toDetailDto(Tour tour) {
+        LocalDate today = LocalDate.now();
+        List<TourItineraryDay> days = itineraryDayRepository.findByTour_IdOrderByDayNumberAsc(tour.getId());
+        List<TourDeparture> deps = departureRepository.findByTour_IdOrderByDepartureDateAsc(tour.getId());
+        LocalDate previewDepDate = deps.stream()
+                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN
+                        && d.getDepartureDate() != null
+                        && !d.getDepartureDate().isBefore(today))
+                .map(TourDeparture::getDepartureDate)
+                .findFirst()
+                .orElse(null);
+
+        List<TourStaySegmentDto> segments = staySegmentRepository == null ? List.of()
+                : staySegmentRepository.findByTour_IdOrderBySegmentOrderAsc(tour.getId()).stream()
+                    .map(s -> new TourStaySegmentDto(
+                            s.getId(),
+                            tour.getId(),
+                            s.getSegmentOrder(),
+                            s.getTitle(),
+                            s.getDestinationCity(),
+                            s.getDestination() != null ? s.getDestination().getId() : null,
+                            s.getDestination() != null ? s.getDestination().getSlug() : null,
+                            s.getCheckInOffsetDays(),
+                            s.getNights(),
+                            Boolean.TRUE.equals(s.getRequiredStay()),
+                            s.getNote(),
+                            previewDepDate != null ? s.resolveCheckIn(previewDepDate) : null,
+                            previewDepDate != null ? s.resolveCheckOut(previewDepDate) : null))
+                    .toList();
+        return TourDetailDto.from(tour, days, deps, segments, today);
+    }
+
+    private void applyTourRequest(Tour tour, TourUpsertRequest request, String code, boolean isCreate) {
+        TourType type = request.tourType();
+        int days = request.days();
+        int nights = request.nights();
+        validateDurationRules(type, days, nights);
+
+        boolean requiresAccom = switch (type) {
+            case DAY_TOUR -> false;
+            case MULTI_DAY_STAY -> true;
+            case COMBO_TOUR_STAY -> request.requiresAccommodation() != null
+                    ? request.requiresAccommodation()
+                    : nights >= 1;
+        };
+
+        String slugCandidate = (request.slug() != null && !request.slug().isBlank())
+                ? toUrlSlug(request.slug())
+                : toUrlSlug(request.name() + "-" + code);
+        tourRepository.findBySlugIgnoreCase(slugCandidate).ifPresent(existing -> {
+            if (isCreate || !existing.getId().equals(tour.getId())) {
+                throw new IllegalArgumentException("Slug tour '" + slugCandidate + "' đã tồn tại.");
+            }
+        });
+
+        TravelDestination primaryDest = null;
+        if (request.primaryDestinationId() != null) {
+            primaryDest = destinationRepository.findById(request.primaryDestinationId())
+                    .orElseThrow(() -> new IllegalArgumentException("Điểm đến chính không tồn tại."));
+        }
+
+        tour.setTourCode(code);
+        tour.setName(request.name().trim());
+        tour.setSlug(slugCandidate);
+        tour.setTourType(type);
+        tour.setDepartureLocation(request.departureLocation().trim());
+        tour.setDestinationSummary(request.destinationSummary().trim());
+        tour.setPrimaryDestination(primaryDest);
+        tour.setDestinationsText(
+                request.destinationsText() != null && !request.destinationsText().isBlank()
+                        ? request.destinationsText().trim()
+                        : request.destinationSummary().trim());
+        tour.setShortDescription(trimOrNull(request.shortDescription()));
+        tour.setDescription(trimOrNull(request.description()));
+        tour.setThumbnailUrl(trimOrNull(request.thumbnailUrl()));
+        if (request.galleryUrls() != null) {
+            tour.setGalleryUrls(request.galleryUrls().stream()
+                    .filter(Objects::nonNull)
+                    .map(String::trim)
+                    .filter(s -> !s.isBlank())
+                    .distinct()
+                    .collect(Collectors.joining("|")));
+        }
+        tour.setDurationLabel(
+                request.durationLabel() != null && !request.durationLabel().isBlank()
+                        ? request.durationLabel().trim()
+                        : formatDurationLabel(days, nights));
+        tour.setDays(days);
+        tour.setNights(nights);
+        tour.setRequiresAccommodation(requiresAccom);
+        tour.setHighlights(trimOrNull(request.highlights()));
+        tour.setTransportMode(trimOrNull(request.transportMode()));
+        tour.setOrganizerName(
+                request.organizerName() != null && !request.organizerName().isBlank()
+                        ? request.organizerName().trim()
+                        : "TravelMate Experience");
+        tour.setIncludedServices(trimOrNull(request.includedServices()));
+        tour.setExcludedServices(trimOrNull(request.excludedServices()));
+        tour.setBaseAdultPrice(request.baseAdultPrice());
+        tour.setBaseChildPrice(request.baseChildPrice());
+        tour.setDefaultMaxGuests(request.defaultMaxGuests());
+        tour.setCancellationPolicy(trimOrNull(request.cancellationPolicy()));
+        tour.setFreeCancelHoursBefore(request.freeCancelHoursBefore() != null
+                ? Math.max(0, request.freeCancelHoursBefore())
+                : 72);
+        if (request.status() != null) {
+            tour.setStatus(request.status());
+        } else if (isCreate) {
+            tour.setStatus(TourStatus.ACTIVE);
+        }
+        tour.setFeatured(Boolean.TRUE.equals(request.featured()));
+    }
+
+    private void replaceItineraryDays(Tour tour, List<TourItineraryDayInput> inputs) {
+        List<TourItineraryDay> existing = itineraryDayRepository.findByTour_IdOrderByDayNumberAsc(tour.getId());
+        if (!existing.isEmpty()) {
+            itineraryDayRepository.deleteAllInBatch(existing);
+        }
+        Set<Integer> seenDays = new HashSet<>();
+        List<TourItineraryDay> created = new ArrayList<>();
+        for (TourItineraryDayInput input : inputs) {
+            if (input.dayNumber() > tour.getDays()) {
+                throw new IllegalArgumentException(
+                        "Ngày lịch trình (" + input.dayNumber() + ") vượt quá tổng số ngày của tour ("
+                                + tour.getDays() + ").");
+            }
+            if (!seenDays.add(input.dayNumber())) {
+                throw new IllegalArgumentException("Bị trùng ngày lịch trình số " + input.dayNumber());
+            }
+            TourItineraryDay day = new TourItineraryDay();
+            day.setTour(tour);
+            day.setDayNumber(input.dayNumber());
+            day.setTitle(input.title().trim());
+            day.setDestinationCity(trimOrNull(input.destinationCity()));
+            day.setAttractions(trimOrNull(input.attractions()));
+            day.setMeals(trimOrNull(input.meals()));
+            day.setStayCity(trimOrNull(input.stayCity()));
+            day.setDescription(trimOrNull(input.description()));
+            created.add(day);
+        }
+        itineraryDayRepository.saveAll(created);
+    }
+
+    private TourDeparture createDepartureInternal(Tour tour, TourDepartureUpsertRequest request) {
+        if (request.departureDate() == null) {
+            throw new IllegalArgumentException("Ngày khởi hành không được để trống.");
+        }
+        String depCode;
+        if (request.departureCode() != null && !request.departureCode().isBlank()) {
+            depCode = request.departureCode().trim().toUpperCase(Locale.ROOT);
+            if (departureRepository.existsByDepartureCodeIgnoreCase(depCode)) {
+                throw new IllegalArgumentException("Mã lịch khởi hành '" + depCode + "' đã tồn tại.");
+            }
+        } else {
+            depCode = generateUniqueDepartureCode(tour, request.departureDate());
+        }
+
+        TourDeparture dep = new TourDeparture();
+        dep.setTour(tour);
+        dep.setDepartureCode(depCode);
+        dep.setDepartureDate(request.departureDate());
+        dep.setReturnDate(computeReturnDate(tour, request.departureDate()));
+        dep.setDepartureTime(
+                request.departureTime() != null && !request.departureTime().isBlank()
+                        ? request.departureTime().trim()
+                        : "07:30");
+        dep.setMeetingPoint(trimOrNull(request.meetingPoint()));
+        dep.setAdultPrice(request.adultPrice());
+        dep.setChildPrice(request.childPrice());
+        dep.setMaxCapacity(request.maxCapacity());
+        dep.setBookedGuests(0);
+        dep.setStatus(request.status() != null ? request.status() : TourDepartureStatus.OPEN);
+        dep.syncStatusFromCapacity();
+        dep.setNote(trimOrNull(request.note()));
+        return departureRepository.save(dep);
+    }
+
+    private String generateUniqueDepartureCode(Tour tour, LocalDate departureDate) {
+        String base = "DEP-" + tour.getTourCode() + "-" + departureDate.format(DEP_CODE_DATE_FMT);
+        if (!departureRepository.existsByDepartureCodeIgnoreCase(base)) {
+            return base;
+        }
+        for (int i = 2; i < 100; i++) {
+            String candidate = base + "-" + i;
+            if (!departureRepository.existsByDepartureCodeIgnoreCase(candidate)) {
+                return candidate;
+            }
+        }
+        return base + "-" + UUID.randomUUID().toString().substring(0, 4).toUpperCase(Locale.ROOT);
+    }
+
+    private void validateDurationRules(TourType type, int days, int nights) {
+        if (days < 1 || nights < 0 || nights > days) {
+            throw new IllegalArgumentException("Số ngày/đêm của tour không hợp lệ.");
+        }
+        if (type == TourType.DAY_TOUR && (days != 1 || nights != 0)) {
+            throw new IllegalArgumentException("Tour trong ngày phải có thời lượng 1 ngày 0 đêm.");
+        }
+        if (type == TourType.MULTI_DAY_STAY && (days < 2 || nights < 1)) {
+            throw new IllegalArgumentException("Tour nhiều ngày có lưu trú phải có ít nhất 2 ngày 1 đêm.");
+        }
+    }
+
+    private LocalDate computeReturnDate(Tour tour, LocalDate departureDate) {
+        int days = tour != null && tour.getDays() != null && tour.getDays() > 0 ? tour.getDays() : 1;
+        return departureDate.plusDays(days - 1L);
+    }
+
+    private TravelDestination resolveDestinationFilter(TourSearchCriteria criteria) {
+        if (criteria == null || criteria.destinationId() == null) {
+            return null;
+        }
+        return destinationRepository.findById(criteria.destinationId()).orElse(null);
+    }
+
+    private boolean matchesCriteria(Tour tour,
+                                    List<TourDeparture> departures,
+                                    List<TourItineraryDay> itineraryDays,
+                                    TourSearchCriteria criteria,
+                                    TravelDestination resolvedDestination,
+                                    LocalDate today) {
+        if (criteria == null) {
+            return true;
+        }
+
+        if (criteria.tourType() != null && tour.getTourType() != criteria.tourType()) {
+            return false;
+        }
+
+        if (criteria.hasAccommodation() != null
+                && !Objects.equals(Boolean.TRUE.equals(tour.getRequiresAccommodation()), criteria.hasAccommodation())) {
+            return false;
+        }
+
+        if (criteria.minDays() != null && (tour.getDays() == null || tour.getDays() < criteria.minDays())) {
+            return false;
+        }
+        if (criteria.maxDays() != null && (tour.getDays() == null || tour.getDays() > criteria.maxDays())) {
+            return false;
+        }
+
+        if (criteria.minRating() != null) {
+            BigDecimal r = tour.getRating() != null ? tour.getRating() : BigDecimal.ZERO;
+            if (r.compareTo(criteria.minRating()) < 0) {
+                return false;
+            }
+        }
+
+        if (criteria.destinationId() != null) {
+            boolean matchesPrimaryId = tour.getPrimaryDestination() != null
+                    && Objects.equals(tour.getPrimaryDestination().getId(), criteria.destinationId());
+            if (!matchesPrimaryId) {
+                if (resolvedDestination == null
+                        || !matchesDestinationText(tour, itineraryDays, resolvedDestination.getName())
+                        && !matchesDestinationText(tour, itineraryDays, resolvedDestination.getSlug())) {
+                    return false;
+                }
+            }
+        }
+
+        if (criteria.destination() != null && !criteria.destination().isBlank()) {
+            if (!matchesDestinationText(tour, itineraryDays, criteria.destination())) {
+                return false;
+            }
+        }
+
+        if (criteria.keyword() != null && !criteria.keyword().isBlank()) {
+            if (!matchesKeyword(tour, itineraryDays, criteria.keyword())) {
+                return false;
+            }
+        }
+
+        int guestNeed = criteria.guests() != null && criteria.guests() > 0 ? criteria.guests() : 1;
+        boolean checkCapacity = Boolean.TRUE.equals(criteria.availableOnly())
+                || (criteria.guests() != null && criteria.guests() > 0)
+                || criteria.departureDate() != null;
+
+        List<TourDeparture> openUpcoming = departures.stream()
+                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN
+                        && d.getDepartureDate() != null
+                        && !d.getDepartureDate().isBefore(today)
+                        && d.getRemainingSlots() > 0)
+                .toList();
+
+        if (checkCapacity) {
+            boolean hasMatchingDeparture = departures.stream().anyMatch(d -> {
+                if (!d.isBookableFor(guestNeed, today)) {
+                    return false;
+                }
+                if (criteria.departureDate() != null) {
+                    return !d.getDepartureDate().isBefore(criteria.departureDate());
+                }
+                return true;
+            });
+            if (!hasMatchingDeparture) {
+                return false;
+            }
+        }
+
+        BigDecimal effectivePrice = openUpcoming.stream()
+                .map(TourDeparture::getAdultPrice)
+                .min(Comparator.naturalOrder())
+                .orElse(tour.getBaseAdultPrice());
+
+        if (criteria.minPrice() != null && effectivePrice.compareTo(criteria.minPrice()) < 0) {
+            return false;
+        }
+        if (criteria.maxPrice() != null && effectivePrice.compareTo(criteria.maxPrice()) > 0) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private boolean matchesDestinationText(Tour tour, List<TourItineraryDay> itineraryDays, String target) {
+        String normalizedTarget = DestinationAliasUtil.normalizeText(target);
+        if (normalizedTarget.isBlank()) {
+            return true;
+        }
+        String targetSlug = DestinationAliasUtil.normalizeSlug(target);
+        Set<String> candidates = new LinkedHashSet<>();
+        if (tour.getDestinationSummary() != null) candidates.add(tour.getDestinationSummary());
+        if (tour.getDestinationsText() != null) candidates.add(tour.getDestinationsText());
+        if (tour.getPrimaryDestination() != null) {
+            candidates.add(tour.getPrimaryDestination().getName());
+            candidates.add(tour.getPrimaryDestination().getSlug());
+        }
+        for (TourItineraryDay day : itineraryDays) {
+            if (day.getDestinationCity() != null) candidates.add(day.getDestinationCity());
+            if (day.getStayCity() != null) candidates.add(day.getStayCity());
+        }
+
+        for (String candidate : candidates) {
+            String normCandidate = DestinationAliasUtil.normalizeText(candidate);
+            if (normCandidate.contains(normalizedTarget) || normalizedTarget.contains(normCandidate) && !normCandidate.isBlank()) {
+                return true;
+            }
+            String candidateSlug = DestinationAliasUtil.normalizeSlug(candidate);
+            if (!targetSlug.isBlank() && candidateSlug.equals(targetSlug)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean matchesKeyword(Tour tour, List<TourItineraryDay> itineraryDays, String keyword) {
+        String normKw = DestinationAliasUtil.normalizeText(keyword);
+        if (normKw.isBlank()) {
+            return true;
+        }
+        StringBuilder haystack = new StringBuilder();
+        appendNorm(haystack, tour.getTourCode());
+        appendNorm(haystack, tour.getName());
+        appendNorm(haystack, tour.getDepartureLocation());
+        appendNorm(haystack, tour.getDestinationSummary());
+        appendNorm(haystack, tour.getDestinationsText());
+        appendNorm(haystack, tour.getShortDescription());
+        appendNorm(haystack, tour.getHighlights());
+        if (tour.getPrimaryDestination() != null) {
+            appendNorm(haystack, tour.getPrimaryDestination().getName());
+        }
+        for (TourItineraryDay day : itineraryDays) {
+            appendNorm(haystack, day.getTitle());
+            appendNorm(haystack, day.getDestinationCity());
+            appendNorm(haystack, day.getAttractions());
+        }
+        return haystack.toString().contains(normKw);
+    }
+
+    private void appendNorm(StringBuilder sb, String raw) {
+        if (raw != null && !raw.isBlank()) {
+            sb.append(' ').append(DestinationAliasUtil.normalizeText(raw));
+        }
+    }
+
+    private Comparator<TourSummaryDto> buildComparator(String sortBy) {
+        if (sortBy == null || sortBy.isBlank()) {
+            return Comparator.comparing(TourSummaryDto::featured).reversed()
+                    .thenComparing(TourSummaryDto::nextDepartureDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                    .thenComparing(TourSummaryDto::id);
+        }
+        return switch (sortBy.trim().toUpperCase(Locale.ROOT)) {
+            case "PRICE_ASC" -> Comparator.comparing(TourSummaryDto::startingAdultPrice)
+                    .thenComparing(TourSummaryDto::id);
+            case "PRICE_DESC" -> Comparator.comparing(TourSummaryDto::startingAdultPrice).reversed()
+                    .thenComparing(TourSummaryDto::id);
+            case "RATING_DESC" -> Comparator.comparing(TourSummaryDto::rating, Comparator.nullsLast(Comparator.reverseOrder()))
+                    .thenComparing(TourSummaryDto::reviewCount, Comparator.nullsLast(Comparator.reverseOrder()));
+            case "DURATION_ASC" -> Comparator.comparing(TourSummaryDto::days)
+                    .thenComparing(TourSummaryDto::startingAdultPrice);
+            case "DURATION_DESC" -> Comparator.comparing(TourSummaryDto::days).reversed()
+                    .thenComparing(TourSummaryDto::startingAdultPrice);
+            case "NEXT_DEPARTURE_ASC" -> Comparator
+                    .comparing(TourSummaryDto::nextDepartureDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                    .thenComparing(TourSummaryDto::id);
+            default -> Comparator.comparing(TourSummaryDto::featured).reversed()
+                    .thenComparing(TourSummaryDto::nextDepartureDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                    .thenComparing(TourSummaryDto::id);
+        };
+    }
+
+    private Map<Long, List<TourDeparture>> loadDeparturesByTourIds(List<Long> tourIds) {
+        if (tourIds == null || tourIds.isEmpty()) {
+            return Map.of();
+        }
+        return departureRepository.findAll().stream()
+                .filter(d -> d.getTour() != null && tourIds.contains(d.getTour().getId()))
+                .sorted(Comparator.comparing(TourDeparture::getDepartureDate, Comparator.nullsLast(Comparator.naturalOrder())))
+                .collect(Collectors.groupingBy(d -> d.getTour().getId()));
+    }
+
+    private Map<Long, List<TourItineraryDay>> loadItineraryByTourIds(List<Long> tourIds) {
+        if (tourIds == null || tourIds.isEmpty()) {
+            return Map.of();
+        }
+        return itineraryDayRepository.findAll().stream()
+                .filter(d -> d.getTour() != null && tourIds.contains(d.getTour().getId()))
+                .sorted(Comparator.comparing(TourItineraryDay::getDayNumber, Comparator.nullsLast(Comparator.naturalOrder())))
+                .collect(Collectors.groupingBy(d -> d.getTour().getId()));
+    }
+
+    private String normalizeCode(String raw, String emptyMessage) {
+        if (raw == null || raw.isBlank()) {
+            throw new IllegalArgumentException(emptyMessage);
+        }
+        return raw.trim().toUpperCase(Locale.ROOT);
+    }
+
+    private String trimOrNull(String raw) {
+        return (raw == null || raw.isBlank()) ? null : raw.trim();
+    }
+
+    private String formatDurationLabel(int days, int nights) {
+        if (days == 1 && nights == 0) {
+            return "1 ngày";
+        }
+        return days + " ngày " + nights + " đêm";
+    }
+
+    private String toUrlSlug(String input) {
+        String norm = DestinationAliasUtil.normalizeText(input);
+        String slug = norm.replace(' ', '-').replaceAll("-+", "-").replaceAll("^-|-$", "");
+        return slug.isBlank() ? "tour-" + System.currentTimeMillis() : slug;
+    }
+}

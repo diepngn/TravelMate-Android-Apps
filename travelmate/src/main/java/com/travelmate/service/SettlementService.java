@@ -13,9 +13,11 @@ import com.travelmate.entity.enums.PaymentOption;
 import com.travelmate.entity.enums.PaymentStatus;
 import com.travelmate.entity.enums.SettlementStatus;
 import com.travelmate.entity.enums.VoucherCostBearer;
+import com.travelmate.repository.BookingRepository;
 import com.travelmate.repository.PartnerSettlementRepository;
 import com.travelmate.repository.PaymentRepository;
 import com.travelmate.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,8 +29,11 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * SettlementService — Quản lý quyết toán THÁNG cho partner.
@@ -60,6 +65,7 @@ public class SettlementService {
     private final UserRepository userRepository;
     private final CommissionService commissionService;
     private final PartnerWalletService partnerWalletService;
+    private final BookingRepository bookingRepository;
 
     @Value("${travelmate.demo-mode:true}")
     private boolean demoMode;
@@ -72,11 +78,22 @@ public class SettlementService {
                              UserRepository userRepository,
                              CommissionService commissionService,
                              PartnerWalletService partnerWalletService) {
+        this(settlementRepository, paymentRepository, userRepository, commissionService, partnerWalletService, null);
+    }
+
+    @Autowired
+    public SettlementService(PartnerSettlementRepository settlementRepository,
+                             PaymentRepository paymentRepository,
+                             UserRepository userRepository,
+                             CommissionService commissionService,
+                             PartnerWalletService partnerWalletService,
+                             BookingRepository bookingRepository) {
         this.settlementRepository = settlementRepository;
         this.paymentRepository = paymentRepository;
         this.userRepository = userRepository;
         this.commissionService = commissionService;
         this.partnerWalletService = partnerWalletService;
+        this.bookingRepository = bookingRepository;
     }
 
     // ─── GENERATE ─────────────────────────────────────────────────────────────
@@ -99,8 +116,35 @@ public class SettlementService {
         // Lấy tất cả payment APPROVED/DEPOSIT_FORFEITED
         List<Payment> allPayments = paymentRepository.findByPaymentStatusIn(REVENUE_STATUSES);
 
+        Map<Long, Payment> tripOrderPayments = new HashMap<>();
+        Set<Long> seenBookingIds = new HashSet<>();
+        for (Payment p : allPayments) {
+            if (p.getBooking() != null && p.getBooking().getId() != null) {
+                seenBookingIds.add(p.getBooking().getId());
+            }
+            if (p.getBooking() == null && p.getTripOrder() != null && p.getTripOrder().getId() != null) {
+                tripOrderPayments.putIfAbsent(p.getTripOrder().getId(), p);
+            }
+        }
+
+        List<Payment> candidatePayments = new ArrayList<>(allPayments);
+        if (bookingRepository != null) {
+            for (Booking component : bookingRepository.findTripOrderComponentBookingsByPaymentStatuses(REVENUE_STATUSES)) {
+                if (component.getId() != null && seenBookingIds.contains(component.getId())) {
+                    continue;
+                }
+                Payment unifiedPayment = component.getTripOrder() != null && component.getTripOrder().getId() != null
+                        ? tripOrderPayments.get(component.getTripOrder().getId())
+                        : null;
+                candidatePayments.add(toSyntheticComponentPayment(component, unifiedPayment));
+                if (component.getId() != null) {
+                    seenBookingIds.add(component.getId());
+                }
+            }
+        }
+
         // Lọc payment đủ điều kiện quyết toán VÀ nằm trong kỳ tháng trước
-        List<Payment> periodPayments = allPayments.stream()
+        List<Payment> periodPayments = candidatePayments.stream()
                 .filter(this::isSettlementEligible)
                 .filter(p -> {
                     LocalDate paymentDate = resolveSettlementDate(p);
@@ -181,8 +225,8 @@ public class SettlementService {
 
         Booking b = p.getBooking();
 
-        // Chỉ booking ONLINE mới quyết toán
-        if (b.getBookingSource() != null && b.getBookingSource() != BookingSource.ONLINE) {
+        // Chỉ booking từ kênh TravelMate platform (ONLINE, TOUR, COMBO) mới quyết toán
+        if (b.getBookingSource() != null && !b.getBookingSource().isPlatformOnline()) {
             return false;
         }
 
@@ -434,9 +478,31 @@ public class SettlementService {
      */
     public List<SettlementDetailItemDto> getBreakdownForSettlement(PartnerSettlement s) {
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-        List<Payment> partnerPayments =
+        List<Payment> partnerPayments = new ArrayList<>(
                 paymentRepository.findByBookingAccommodationOwnerAndPaymentStatusIn(
-                        s.getPartner(), REVENUE_STATUSES);
+                        s.getPartner(), REVENUE_STATUSES));
+
+        if (bookingRepository != null && s.getPartner() != null) {
+            Set<Long> seenBookingIds = new HashSet<>();
+            for (Payment p : partnerPayments) {
+                if (p.getBooking() != null && p.getBooking().getId() != null) {
+                    seenBookingIds.add(p.getBooking().getId());
+                }
+            }
+            for (Booking component : bookingRepository.findTripOrderComponentBookingsForOwnerAndPaymentStatuses(
+                    s.getPartner(), REVENUE_STATUSES)) {
+                if (component.getId() != null && seenBookingIds.contains(component.getId())) {
+                    continue;
+                }
+                Payment unifiedPayment = component.getTripOrder() != null && component.getTripOrder().getId() != null
+                        ? paymentRepository.findByTripOrder_Id(component.getTripOrder().getId()).orElse(null)
+                        : null;
+                partnerPayments.add(toSyntheticComponentPayment(component, unifiedPayment));
+                if (component.getId() != null) {
+                    seenBookingIds.add(component.getId());
+                }
+            }
+        }
 
         return partnerPayments.stream()
                 .filter(p -> isManagedByPartner(p, s.getPartner()))
@@ -518,5 +584,20 @@ public class SettlementService {
                 && accommodation.getOwner().getId() != null
                 && accommodation.getOwner().getId().equals(partner.getId())
                 && accommodation.getPropertyType() == partner.getPartnerPropertyType();
+    }
+
+    private Payment toSyntheticComponentPayment(Booking b, Payment unifiedPayment) {
+        Payment p = new Payment();
+        p.setBooking(b);
+        p.setTripOrder(b.getTripOrder());
+        p.setPaymentOption(b.getPaymentOption());
+        p.setPaymentStatus(b.getPaymentStatus());
+        p.setAmount(b.getPaidAmount() != null ? b.getPaidAmount()
+                : (b.getOnlinePaidAmountSnapshot() != null ? b.getOnlinePaidAmountSnapshot() : BigDecimal.ZERO));
+        if (unifiedPayment != null) {
+            p.setApprovedAt(unifiedPayment.getApprovedAt());
+            p.setPaidAt(unifiedPayment.getPaidAt());
+        }
+        return p;
     }
 }

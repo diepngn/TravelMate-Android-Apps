@@ -128,6 +128,9 @@ public class Booking {
     @Column(name = "voucher_code", length = 50)
     private String voucherCode;
 
+    @Column(name = "partner_voucher_code", length = 50)
+    private String partnerVoucherCode;
+
     @Column(name = "discount_amount", precision = 15, scale = 0)
     private BigDecimal discountAmount = BigDecimal.ZERO;
 
@@ -187,6 +190,17 @@ public class Booking {
     @Enumerated(EnumType.STRING)
     @Column(name = "booking_source", length = 20)
     private BookingSource bookingSource = BookingSource.ONLINE;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "trip_order_id")
+    private TripOrder tripOrder;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tour_stay_segment_id")
+    private TourStaySegment tourStaySegment;
+
+    @Column(name = "combo_discount_percent", precision = 5, scale = 2)
+    private BigDecimal comboDiscountPercent = BigDecimal.ZERO;
 
     @Column(name = "block_reason", length = 300)
     private String blockReason;

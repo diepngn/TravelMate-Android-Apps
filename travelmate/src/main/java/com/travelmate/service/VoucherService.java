@@ -8,6 +8,7 @@ import com.travelmate.entity.Voucher;
 import com.travelmate.entity.enums.ApprovalStatus;
 import com.travelmate.entity.enums.DiscountType;
 import com.travelmate.entity.enums.PropertyType;
+import com.travelmate.entity.enums.TripOrderType;
 import com.travelmate.entity.enums.VoucherCostBearer;
 import com.travelmate.entity.enums.VoucherScope;
 import com.travelmate.repository.RoomRepository;
@@ -215,12 +216,38 @@ public class VoucherService {
     public List<Voucher> getApplicableVouchers(Room room) {
         Map<Long, Voucher> distinct = new LinkedHashMap<>();
         getPublicVouchers().forEach(v -> distinct.put(v.getId(), v));
-        assignmentRepository.findByRoomAndActiveTrue(room).stream()
+        getAssignedRoomVouchers(room).forEach(v -> distinct.put(v.getId(), v));
+        return List.copyOf(distinct.values());
+    }
+
+    /**
+     * Chỉ lấy các voucher PARTNER_ROOM được đối tác gắn trực tiếp vào phòng này.
+     */
+    public List<Voucher> getAssignedRoomVouchers(Room room) {
+        if (room == null) {
+            return List.of();
+        }
+        return assignmentRepository.findByRoomAndActiveTrue(room).stream()
                 .map(RoomVoucherAssignment::getVoucher)
                 .filter(Voucher::isCurrentlyValid)
                 .filter(v -> v.getVoucherScope() == VoucherScope.PARTNER_ROOM)
                 .filter(v -> matchesRoomPropertyType(v, room))
-                .forEach(v -> distinct.put(v.getId(), v));
+                .toList();
+    }
+
+    /**
+     * Lấy thêm các voucher đang gắn cho phòng khác cùng cơ sở lưu trú (để hiển thị tham khảo).
+     */
+    public List<Voucher> getAccommodationPartnerVouchers(Accommodation accommodation) {
+        if (accommodation == null) {
+            return List.of();
+        }
+        Map<Long, Voucher> distinct = new LinkedHashMap<>();
+        for (Room r : roomRepository.findByAccommodation(accommodation)) {
+            if (r.getApprovalStatus() == ApprovalStatus.APPROVED) {
+                getAssignedRoomVouchers(r).forEach(v -> distinct.putIfAbsent(v.getId(), v));
+            }
+        }
         return List.copyOf(distinct.values());
     }
 
@@ -266,6 +293,10 @@ public class VoucherService {
         if (orderAmount == null || orderAmount.compareTo(minimum) < 0) {
             throw new IllegalArgumentException("Đơn hàng chưa đạt tối thiểu " + formatVnd(minimum) + ".");
         }
+        if (!voucher.resolveTargetType().supportsRoomBooking()) {
+            throw new IllegalArgumentException(
+                    "Voucher '" + voucher.getCode() + "' chỉ dành riêng cho Tour/Combo, không áp dụng khi đặt phòng lẻ.");
+        }
         if (voucher.getVoucherScope() == VoucherScope.PARTNER_ROOM
                 && !assignmentRepository.existsByVoucherAndRoomAndActiveTrue(voucher, room)) {
             throw new IllegalArgumentException("Voucher này chưa được đối tác áp dụng cho phòng/căn đang chọn.");
@@ -283,6 +314,36 @@ public class VoucherService {
                     || !voucherAccommodationId.equals(roomAccommodationId)) {
                 throw new IllegalArgumentException("Voucher theo cơ sở cũ không còn được áp dụng. Vui lòng dùng kho voucher mới.");
             }
+        }
+        return voucher;
+    }
+
+    /**
+     * Kiểm tra và áp dụng voucher cho đơn Tour hoặc Combo Tour & Lưu trú.
+     */
+    public Voucher validateVoucherForTripOrder(String code, BigDecimal orderAmount, TripOrderType orderType) {
+        if (code == null || code.isBlank()) {
+            return null;
+        }
+        String normalizedCode = code.trim().toUpperCase();
+        Voucher voucher = voucherRepository.findByCode(normalizedCode)
+                .orElseThrow(() -> new IllegalArgumentException("Mã voucher '" + code + "' không tồn tại."));
+        if (!voucher.isCurrentlyValid()) {
+            throw new IllegalArgumentException("Voucher đã hết hạn hoặc không còn hiệu lực.");
+        }
+        if (voucher.getVoucherScope() != VoucherScope.USER_GLOBAL) {
+            throw new IllegalArgumentException(
+                    "Mã '" + normalizedCode + "' là voucher riêng theo phòng cơ sở lưu trú, không áp dụng cho tổng đơn Tour/Combo.");
+        }
+        if (!voucher.resolveTargetType().supportsTripOrder(orderType)) {
+            throw new IllegalArgumentException(
+                    "Voucher '" + normalizedCode + "' không áp dụng cho hình thức "
+                            + (orderType != null ? orderType.getDisplayName() : "đơn hàng này") + ".");
+        }
+        BigDecimal minimum = voucher.getMinOrderAmount() != null
+                ? voucher.getMinOrderAmount() : BigDecimal.ZERO;
+        if (orderAmount == null || orderAmount.compareTo(minimum) < 0) {
+            throw new IllegalArgumentException("Tổng đơn Tour/Combo chưa đạt tối thiểu " + formatVnd(minimum) + ".");
         }
         return voucher;
     }
@@ -339,6 +400,13 @@ public class VoucherService {
         Voucher voucher = voucherRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Voucher không tồn tại."));
         voucher.setActive(!Boolean.TRUE.equals(voucher.getActive()));
+        return voucherRepository.save(voucher);
+    }
+
+    public Voucher updateVoucherImage(Long id, String imageUrl) {
+        Voucher voucher = voucherRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Voucher không tồn tại."));
+        voucher.setImageUrl(imageUrl);
         return voucherRepository.save(voucher);
     }
 

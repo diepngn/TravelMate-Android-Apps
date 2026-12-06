@@ -238,7 +238,7 @@ public class PartnerPageController {
 
         // Breakdown by booking source
         long onlineBookingCount = bookings.stream()
-                .filter(b -> b.getBookingSource() == BookingSource.ONLINE)
+                .filter(b -> b.getBookingSource() == null || b.getBookingSource().isPlatformOnline())
                 .count();
         long directBookingCount = bookings.stream()
                 .filter(b -> b.getBookingSource() == BookingSource.DIRECT)
@@ -666,8 +666,8 @@ public class PartnerPageController {
         // Gộp tất cả để hiển thị (online + direct + block), đã có đủ
         List<Booking> displayBookings = allBookings.stream()
                 .filter(b -> {
-                    // Online: chỉ hiển thị sau khi TravelMate/Admin đã ghi nhận thanh toán
-                    if (b.getBookingSource() == null || b.getBookingSource() == BookingSource.ONLINE) {
+                    // Online / Tour / Combo: chỉ hiển thị sau khi TravelMate/Admin đã ghi nhận thanh toán
+                    if (b.getBookingSource() == null || b.getBookingSource().isPlatformOnline()) {
                         return b.getBookingStatus() == BookingStatus.CONFIRMED
                                 || b.getBookingStatus() == BookingStatus.CHECKED_IN
                                 || b.getBookingStatus() == BookingStatus.COMPLETED
@@ -686,7 +686,7 @@ public class PartnerPageController {
         model.addAttribute("confirmedCount",
                 displayBookings.stream().filter(b -> b.getBookingStatus() == BookingStatus.CONFIRMED
                         && b.getPartnerStatus() == PartnerBookingStatus.PARTNER_CONFIRMED
-                        && (b.getBookingSource() == null || b.getBookingSource() == BookingSource.ONLINE)).count());
+                        && (b.getBookingSource() == null || b.getBookingSource().isPlatformOnline())).count());
         model.addAttribute("completedCount",
                 displayBookings.stream().filter(b -> b.getBookingStatus() == BookingStatus.COMPLETED).count());
         model.addAttribute("checkedInCount",

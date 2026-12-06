@@ -96,7 +96,7 @@
                 <div th:each="v, stat : ${publicVouchers}" class="campaign-card">
                     <!-- Ảnh bìa + badge giảm giá -->
                     <div class="campaign-card-img"
-                         th:style="'background-image: url(\'' + ${stat.index % 4 == 0 ? '/assets/images/travel-posts/da-lat-guide.jpg' : stat.index % 4 == 1 ? '/assets/images/accommodations/catalog/resort-exterior.jpg' : stat.index % 4 == 2 ? '/assets/images/travel-posts/phu-quoc-guide.jpg' : '/assets/images/travel-posts/nha-trang-guide.jpg'} + '\')'">
+                         th:style="'background-image: url(\'' + ${v.resolveBannerUrl() != null ? v.resolveBannerUrl() : (stat.index % 4 == 0 ? '/assets/images/travel-posts/da-lat-guide.jpg' : stat.index % 4 == 1 ? '/assets/images/accommodations/catalog/resort-exterior.jpg' : stat.index % 4 == 2 ? '/assets/images/travel-posts/phu-quoc-guide.jpg' : '/assets/images/travel-posts/nha-trang-guide.jpg')} + '\')'">
                         <span class="campaign-card-badge">
                             Giảm
                             <th:block th:if="${v.discountType.name() == 'PERCENT'}"

@@ -4,6 +4,7 @@ import com.travelmate.entity.enums.DiscountType;
 import com.travelmate.entity.enums.PropertyType;
 import com.travelmate.entity.enums.VoucherCostBearer;
 import com.travelmate.entity.enums.VoucherScope;
+import com.travelmate.entity.enums.VoucherTargetType;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -45,6 +46,10 @@ public class Voucher {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    /** Ảnh banner voucher (do Admin tải lên cho voucher hệ thống) */
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
     /** Loại giảm giá: PERCENT hoặc FIXED_AMOUNT */
     @Enumerated(EnumType.STRING)
     @Column(name = "discount_type", nullable = false, length = 20)
@@ -81,6 +86,19 @@ public class Voucher {
     @Enumerated(EnumType.STRING)
     @Column(name = "voucher_scope", nullable = false, length = 30)
     private VoucherScope voucherScope = VoucherScope.USER_GLOBAL;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "target_type", length = 25)
+    private VoucherTargetType targetType = VoucherTargetType.ALL;
+
+    public VoucherTargetType resolveTargetType() {
+        if (targetType != null) {
+            return targetType;
+        }
+        return voucherScope == VoucherScope.USER_GLOBAL
+                ? VoucherTargetType.ALL
+                : VoucherTargetType.ROOM_ONLY;
+    }
 
     /**
      * Loại cơ sở được phép dùng voucher trong kho Partner.
@@ -136,5 +154,21 @@ public class Voucher {
         if (startDate != null && today.isBefore(startDate)) return false;
         if (endDate != null && today.isAfter(endDate)) return false;
         return true;
+    }
+
+    /** Trả về ảnh banner đã gắn hoặc ảnh mặc định của bộ voucher hệ thống do Admin phát hành */
+    public String resolveBannerUrl() {
+        if (imageUrl != null && !imageUrl.isBlank()) {
+            return imageUrl.trim();
+        }
+        if (code == null) {
+            return null;
+        }
+        return switch (code.trim().toUpperCase()) {
+            case "SUMMER10" -> "/assets/images/site/vouchers/summer10.jpg";
+            case "WELCOME50" -> "/assets/images/site/vouchers/welcome50.jpg";
+            case "TRAVEL15" -> "/assets/images/site/vouchers/travel15.jpg";
+            default -> null;
+        };
     }
 }

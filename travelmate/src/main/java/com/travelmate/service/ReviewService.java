@@ -76,7 +76,7 @@ public class ReviewService {
         // Rule 2b: Chỉ booking ONLINE mới được đánh giá
         // DIRECT/MANUAL_BLOCK không phải booking user online — không có tài khoản user thực sự
         if (booking.getBookingSource() != null
-                && booking.getBookingSource() != com.travelmate.entity.enums.BookingSource.ONLINE) {
+                && !booking.getBookingSource().isPlatformOnline()) {
             throw new RuntimeException("Chỉ có booking qua TravelMate Online mới có thể đánh giá. "
                     + "Booking trực tiếp hoặc chặn phòng không hỗ trợ đánh giá.");
         }

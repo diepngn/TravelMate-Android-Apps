@@ -1,10 +1,18 @@
 package com.travelmate.service;
 
 import com.travelmate.dto.RoomAvailabilityDto;
+import com.travelmate.dto.api.TourDtos.TourSearchCriteria;
+import com.travelmate.dto.api.TourDtos.TourSummaryDto;
+import com.travelmate.dto.api.TourLinkDtos.LinkedAccommodationOptionDto;
+import com.travelmate.dto.api.TourLinkDtos.SegmentStayOptionsDto;
+import com.travelmate.dto.api.TourLinkDtos.SuggestedDayTourItemDto;
+import com.travelmate.dto.api.TourLinkDtos.SuggestedDayToursForBookingResponse;
+import com.travelmate.dto.api.TourLinkDtos.TourStayOptionsResponse;
 import com.travelmate.entity.Accommodation;
 import com.travelmate.entity.Booking;
 import com.travelmate.entity.Room;
 import com.travelmate.entity.RoomImage;
+import com.travelmate.entity.TourBooking;
 import com.travelmate.entity.TravelPost;
 import com.travelmate.entity.User;
 import com.travelmate.entity.Voucher;
@@ -12,15 +20,19 @@ import com.travelmate.entity.enums.ApprovalStatus;
 import com.travelmate.entity.enums.BookingStatus;
 import com.travelmate.entity.enums.DiscountType;
 import com.travelmate.entity.enums.PropertyType;
+import com.travelmate.entity.enums.TourType;
 import com.travelmate.entity.enums.VoucherScope;
 import com.travelmate.repository.AccommodationRepository;
 import com.travelmate.repository.BookingRepository;
+import com.travelmate.repository.TourBookingRepository;
+import com.travelmate.repository.TourDepartureRepository;
 import com.travelmate.repository.TravelPostRepository;
 import com.travelmate.repository.UserRepository;
 import com.travelmate.repository.VoucherRepository;
 import com.travelmate.util.DestinationAliasUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,6 +66,10 @@ public class ChatbotService {
     private final VoucherRepository voucherRepository;
     private final AvailabilityService availabilityService;
     private final RoomImageService roomImageService;
+    private final TourService tourService;
+    private final TourLinkService tourLinkService;
+    private final TourBookingRepository tourBookingRepository;
+    private final TourDepartureRepository tourDepartureRepository;
 
     @Value("${travelmate.chatbot.groq.enabled:true}")
     private boolean groqEnabled = true;
@@ -74,6 +90,23 @@ public class ChatbotService {
                           VoucherRepository voucherRepository,
                           AvailabilityService availabilityService,
                           RoomImageService roomImageService) {
+        this(accommodationRepository, travelPostRepository, userRepository,
+                bookingRepository, voucherRepository, availabilityService, roomImageService,
+                null, null, null, null);
+    }
+
+    @Autowired
+    public ChatbotService(AccommodationRepository accommodationRepository,
+                          TravelPostRepository travelPostRepository,
+                          UserRepository userRepository,
+                          BookingRepository bookingRepository,
+                          VoucherRepository voucherRepository,
+                          AvailabilityService availabilityService,
+                          RoomImageService roomImageService,
+                          TourService tourService,
+                          TourLinkService tourLinkService,
+                          TourBookingRepository tourBookingRepository,
+                          TourDepartureRepository tourDepartureRepository) {
         this.accommodationRepository = accommodationRepository;
         this.travelPostRepository = travelPostRepository;
         this.userRepository = userRepository;
@@ -81,6 +114,10 @@ public class ChatbotService {
         this.voucherRepository = voucherRepository;
         this.availabilityService = availabilityService;
         this.roomImageService = roomImageService;
+        this.tourService = tourService;
+        this.tourLinkService = tourLinkService;
+        this.tourBookingRepository = tourBookingRepository;
+        this.tourDepartureRepository = tourDepartureRepository;
     }
 
     public record ChatbotResponse(String intent, String reply, List<String> quickReplies) {}
@@ -96,12 +133,14 @@ public class ChatbotService {
     // ── intent name constants ─────────────────────────────────
     private static final String I_GREETING         = "GREETING";
     private static final String I_MY_BOOKING       = "MY_BOOKING";
+    private static final String I_MY_TOUR_BOOKING  = "MY_TOUR_BOOKING";
     private static final String I_BOOKING_GUIDE    = "BOOKING_GUIDE";
     private static final String I_BOOKING_POLICY   = "BOOKING_POLICY";
     private static final String I_PAYMENT          = "PAYMENT_POLICY";
     private static final String I_VOUCHER          = "VOUCHER_INFO";
     private static final String I_CONTACT          = "CONTACT_SUPPORT";
     private static final String I_FIND             = "FIND_ACCOMMODATION";
+    private static final String I_FIND_TOUR        = "FIND_TOUR";
     private static final String I_TRAVEL           = "TRAVEL_SUGGESTION";
     private static final String I_OUT_OF_SCOPE     = "OUT_OF_SCOPE";
     private static final String I_FALLBACK         = "FALLBACK";
@@ -157,6 +196,12 @@ public class ChatbotService {
         // ── GREETING ──────────────────────────────────────────
         if (isGreeting(norm)) {
             return greeting(username);
+        }
+
+        // ── MY TOUR BOOKINGS ──────────────────────────────────
+        if (matches(norm, "tour cua toi", "don du lich", "combo cua toi",
+                "tour da dat", "chuyen di cua toi", "don tour")) {
+            return myTourBookings(username);
         }
 
         // ── MY BOOKING ────────────────────────────────────────
@@ -232,12 +277,17 @@ public class ChatbotService {
         if (matches(norm, "goi y", "kham pha", "diem den", "nen di", "nen tham",
                 "diem du lich", "co gi choi", "choi gi", "tham quan",
                 "an gi", "an o dau", "lich trinh", "kinh nghiem du lich")
-                && !matches(norm, "khach san", "resort", "villa", "homestay")) {
+                && !matches(norm, "khach san", "resort", "villa", "homestay", "tour", "combo")) {
             String dest = extractDestination(norm);
             if (dest != null && matches(norm, "lich trinh")) {
                 return shortItinerary(dest, extractNights(norm));
             }
             return dest != null ? travelSuggestionForDest(dest) : travelDestinations();
+        }
+
+        // ── TOUR & COMBO DISCOVERY ────────────────────────────
+        if (matches(norm, "tour", "combo", "tron goi", "ghep tour")) {
+            return findToursOrCombos(message, norm, username);
         }
 
         // ── SEARCH BY PROPERTY TYPE ───────────────────────────
@@ -363,6 +413,200 @@ public class ChatbotService {
 
         return new ChatbotResponse(I_MY_BOOKING, sb.toString(),
                 List.of("Tìm khách sạn", "Chính sách cọc 30%", "Liên hệ hỗ trợ"));
+    }
+
+    private ChatbotResponse myTourBookings(String username) {
+        if (username == null) {
+            String reply = "<div>"
+                    + "<p>🔐 Bạn cần <strong>đăng nhập</strong> để xem danh sách tour và combo đã đặt.</p>"
+                    + "<p><a href='/auth/login' class='bot-link'>→ Đăng nhập ngay</a></p>"
+                    + "</div>";
+            return new ChatbotResponse(I_MY_TOUR_BOOKING, reply,
+                    List.of("Tìm tour Đà Lạt", "Tìm combo Phú Quốc"));
+        }
+
+        Optional<User> userOpt = userRepository.findByEmail(username);
+        if (userOpt.isEmpty()) {
+            return fallback();
+        }
+        User user = userOpt.get();
+
+        if (tourBookingRepository == null) {
+            return fallback();
+        }
+
+        List<TourBooking> tourBookings = tourBookingRepository.findByUserOrderByCreatedAtDesc(user);
+        StringBuilder sb = new StringBuilder("<div>");
+
+        if (tourBookings.isEmpty()) {
+            sb.append("<p>📭 Bạn chưa có đơn đặt tour hoặc combo nào trên TravelMate.</p>");
+            // Nếu khách đã có đơn phòng, gợi ý luôn tour trong ngày tương ứng
+            List<Booking> activeHotelBookings = bookingRepository.findByUserOrderByCreatedAtDesc(user).stream()
+                    .filter(b -> b.getTripOrder() == null)
+                    .filter(b -> b.getBookingStatus() == BookingStatus.CONFIRMED
+                            || b.getBookingStatus() == BookingStatus.PENDING_PAYMENT)
+                    .toList();
+            if (!activeHotelBookings.isEmpty() && tourLinkService != null) {
+                Booking latest = activeHotelBookings.get(0);
+                SuggestedDayToursForBookingResponse suggested =
+                        tourLinkService.getSuggestedDayToursForBooking(latest.getId(), user);
+                if (!suggested.suggestedTours().isEmpty()) {
+                    sb.append("<p>💡 Bạn đang có đơn phòng <strong>")
+                      .append(esc(latest.getBookingCode()))
+                      .append("</strong> tại <strong>")
+                      .append(esc(suggested.accommodationName()))
+                      .append("</strong> — có thể ghép thêm Tour trong ngày:</p><ul>");
+                    suggested.suggestedTours().stream().limit(2).forEach(st ->
+                            sb.append("<li>🎒 <strong>").append(esc(st.name())).append("</strong> (")
+                              .append(esc(st.tourCode())).append(") — <a href='/tours/")
+                              .append(st.tourId()).append("' class='bot-link'>Xem tour</a></li>"));
+                    sb.append("</ul>");
+                }
+            }
+            sb.append("<p>Khám phá <a href='/tours' class='bot-link'>Tour &amp; Combo TravelMate →</a></p></div>");
+            return new ChatbotResponse(I_MY_TOUR_BOOKING, sb.toString(),
+                    List.of("Tìm tour Đà Lạt", "Tìm combo Phú Quốc", "Đặt phòng của tôi"));
+        }
+
+        sb.append("<p>🎒 <strong>Đơn Tour &amp; Combo gần đây của bạn:</strong></p>");
+        for (TourBooking tb : tourBookings.stream().limit(3).toList()) {
+            sb.append("<div class='bot-booking-card'>");
+            sb.append("<div class='bot-bk-row'><span class='bot-bk-code'>")
+              .append(esc(tb.getTripOrder() != null ? tb.getTripOrder().getTripCode() : tb.getTourBookingCode()))
+              .append("</span> <span class='bot-badge'>").append(esc(tb.getStatus().name())).append("</span></div>");
+            if (tb.getTour() != null) {
+                sb.append("<p class='bot-bk-hotel'>🗺️ ").append(esc(tb.getTour().getName())).append("</p>");
+            }
+            sb.append("<p class='bot-bk-dates'>📅 Khởi hành: ").append(tb.getDepartureDate().format(DATE_FMT))
+              .append(" → ").append(tb.getReturnDate().format(DATE_FMT)).append("</p>");
+            sb.append("<p class='bot-bk-amount'>💰 <strong>")
+              .append(fmtPrice(tb.getTripOrder() != null
+                      ? tb.getTripOrder().getTotalAmount().doubleValue()
+                      : tb.getTourAmount().doubleValue()))
+              .append("</strong></p>");
+            sb.append("<a href='/my-bookings?tab=TRIPS' class='bot-link' style='font-size:.75rem'>Xem chi tiết →</a></div>");
+        }
+        sb.append("</div>");
+        return new ChatbotResponse(I_MY_TOUR_BOOKING, sb.toString(),
+                List.of("Tìm tour Đà Lạt", "Đặt phòng của tôi", "Chính sách cọc 30%"));
+    }
+
+    private ChatbotResponse findToursOrCombos(String message, String norm, String username) {
+        if (tourService == null) {
+            return fallback();
+        }
+
+        // Trường hợp khách hỏi ghép tour trong ngày cho phòng đã đặt
+        boolean askForExistingRoom = matches(norm, "da dat phong", "co phong", "ket hop", "ghep tour");
+        if (askForExistingRoom && username != null && tourLinkService != null) {
+            Optional<User> userOpt = userRepository.findByEmail(username);
+            if (userOpt.isPresent()) {
+                User user = userOpt.get();
+                List<Booking> activeStays = bookingRepository.findByUserOrderByCreatedAtDesc(user).stream()
+                        .filter(b -> b.getTripOrder() == null)
+                        .filter(b -> b.getBookingStatus() == BookingStatus.CONFIRMED
+                                || b.getBookingStatus() == BookingStatus.PENDING_PAYMENT)
+                        .toList();
+                if (!activeStays.isEmpty()) {
+                    Booking booking = activeStays.get(0);
+                    SuggestedDayToursForBookingResponse suggested =
+                            tourLinkService.getSuggestedDayToursForBooking(booking.getId(), user);
+                    StringBuilder sb = new StringBuilder("<div>");
+                    sb.append("<p>🏨 Bạn đang có đơn phòng <strong>")
+                      .append(esc(booking.getBookingCode())).append("</strong> tại <strong>")
+                      .append(esc(suggested.accommodationName())).append("</strong> (")
+                      .append(suggested.checkIn().format(DATE_FMT)).append(" → ")
+                      .append(suggested.checkOut().format(DATE_FMT)).append(").</p>");
+                    if (suggested.suggestedTours().isEmpty()) {
+                        sb.append("<p>Hiện chưa có tour trong ngày còn chỗ trùng với khoảng ngày lưu trú của bạn tại ")
+                          .append(esc(suggested.city())).append(".</p>");
+                    } else {
+                        sb.append("<p>🎒 <strong>Tour trong ngày gợi ý ghép cùng kỳ nghỉ:</strong></p><ul>");
+                        for (SuggestedDayTourItemDto item : suggested.suggestedTours().stream().limit(3).toList()) {
+                            sb.append("<li><strong>").append(esc(item.name())).append("</strong> (")
+                              .append(esc(item.tourCode())).append(", ").append(esc(item.durationLabel())).append(")");
+                            if (!item.matchingDepartures().isEmpty()) {
+                                var dep = item.matchingDepartures().get(0);
+                                sb.append(" · Khởi hành ").append(dep.departureDate().format(DATE_FMT))
+                                  .append(" · <strong>").append(fmtPrice(dep.adultPrice().doubleValue())).append("</strong>/người lớn")
+                                  .append(" (còn ").append(dep.remainingSlots()).append(" suất)");
+                            }
+                            sb.append(" · <a href='/tours/").append(item.tourId()).append("' class='bot-link'>Xem chi tiết</a></li>");
+                        }
+                        sb.append("</ul>");
+                    }
+                    sb.append("<p style='font-size:.78rem;color:#475569'>Hệ thống chỉ giữ suất sau khi bạn xác nhận thông tin và thanh toán.</p></div>");
+                    return new ChatbotResponse(I_FIND_TOUR, sb.toString(),
+                            List.of("Tour của tôi", "Xem voucher", "Tìm khách sạn"));
+                }
+            }
+        }
+
+        String dest = extractDestination(norm);
+        String destDisplay = dest != null ? resolveDisplayName(dest) : null;
+        TourType typeFilter = null;
+        if (matches(norm, "combo")) {
+            typeFilter = TourType.COMBO_TOUR_STAY;
+        } else if (matches(norm, "trong ngay", "1 ngay", "nua ngay")) {
+            typeFilter = TourType.DAY_TOUR;
+        } else if (matches(norm, "nhieu ngay", "co luu tru", "kem khach san")) {
+            typeFilter = TourType.MULTI_DAY_STAY;
+        }
+
+        List<TourSummaryDto> results = tourService.searchActiveTours(new TourSearchCriteria(
+                null, null, destDisplay, typeFilter, null, null, null, null, null, null, null, true, null, "FEATURED"));
+        if (results.isEmpty() && typeFilter == TourType.COMBO_TOUR_STAY) {
+            results = tourService.searchActiveTours(new TourSearchCriteria(
+                    null, null, destDisplay, null, null, null, null, null, null, null, true, true, null, "FEATURED"));
+        }
+
+        StringBuilder sb = new StringBuilder("<div>");
+        if (results.isEmpty()) {
+            sb.append("<p>😔 Hiện TravelMate chưa tìm thấy tour hoặc combo đang mở bán");
+            if (destDisplay != null) {
+                sb.append(" cho điểm đến <strong>").append(esc(destDisplay)).append("</strong>");
+            }
+            sb.append(".</p><p>Bạn có thể xem <a href='/tours' class='bot-link'>tất cả Tour &amp; Combo</a> hoặc hỏi điểm đến khác (Đà Lạt, Nha Trang, Phú Quốc).</p></div>");
+            return new ChatbotResponse(I_FIND_TOUR, sb.toString(),
+                    List.of("Tìm tour Đà Lạt", "Tìm combo Phú Quốc", "Tìm khách sạn"));
+        }
+
+        sb.append("<p>🎒 <strong>Tour &amp; Combo phù hợp");
+        if (destDisplay != null) {
+            sb.append(" tại ").append(esc(destDisplay));
+        }
+        sb.append(":</strong></p>");
+
+        for (TourSummaryDto t : results.stream().limit(3).toList()) {
+            sb.append("<div class='bot-hotel-card'>")
+              .append("<p><strong>").append(esc(t.name())).append("</strong> (")
+              .append(esc(t.tourCode())).append(" · ").append(esc(t.tourTypeLabel())).append(")</p>")
+              .append("<p>⏱️ ").append(esc(t.durationLabel()))
+              .append(" · 💵 Từ <strong>").append(fmtPrice(t.startingAdultPrice().doubleValue())).append("</strong>/người lớn");
+            if (t.nextDepartureDate() != null) {
+                sb.append(" · 📅 ").append(t.nextDepartureDate().format(DATE_FMT));
+            }
+            sb.append(" · Còn ").append(t.totalRemainingSlots()).append(" suất</p>");
+
+            if (t.requiresAccommodation() && tourLinkService != null) {
+                TourStayOptionsResponse stayOpts = tourLinkService.getStayOptionsForTour(t.id(), null);
+                List<String> hotelNames = stayOpts.segments().stream()
+                        .flatMap(seg -> seg.accommodations().stream())
+                        .map(LinkedAccommodationOptionDto::accommodationName)
+                        .distinct()
+                        .limit(2)
+                        .toList();
+                if (!hotelNames.isEmpty()) {
+                    sb.append("<p style='font-size:.8rem'>🏨 Lưu trú liên kết: <strong>")
+                      .append(esc(String.join(", ", hotelNames))).append("</strong></p>");
+                }
+            }
+            sb.append("<a href='/tours/").append(t.id()).append("' class='bot-link'>Xem lịch trình &amp; chọn phòng →</a></div>");
+        }
+        sb.append("<p style='font-size:.78rem;color:#475569'>TravelMate chỉ giữ suất và tạo đơn khi bạn xác nhận thông tin đặt tour.</p></div>");
+
+        return new ChatbotResponse(I_FIND_TOUR, sb.toString(),
+                List.of("Tour của tôi", "Voucher TOUR10 & COMBO15", "Chính sách cọc 30%"));
     }
 
     private ChatbotResponse bookingGuide() {
@@ -831,9 +1075,33 @@ public class ChatbotService {
                 : "Người dùng đã đăng nhập, có thể hướng dẫn xem Đặt phòng của tôi.\n");
 
         appendGroqAccommodationContext(sb, destination, preference, propertyType);
+        appendGroqTourContext(sb, destination);
         appendGroqTravelPostContext(sb, destination);
         appendGroqVoucherContext(sb);
         return sb.toString();
+    }
+
+    private void appendGroqTourContext(StringBuilder sb, String destination) {
+        if (tourService == null) {
+            return;
+        }
+        String destDisplay = destination != null ? resolveDisplayName(destination) : null;
+        List<TourSummaryDto> tours = tourService.searchActiveTours(new TourSearchCriteria(
+                null, null, destDisplay, null, null, null, null, null, null, null, null, true, null, "FEATURED"))
+                .stream().limit(5).toList();
+        if (tours.isEmpty()) {
+            sb.append("Tour & Combo đang mở bán trong DB: chưa có kết quả phù hợp.\n");
+            return;
+        }
+        sb.append("Tour & Combo đang mở bán trong DB:\n");
+        for (TourSummaryDto t : tours) {
+            sb.append("- ").append(t.name())
+              .append(" (").append(t.tourCode()).append(", ").append(t.tourTypeLabel())
+              .append(", ").append(t.durationLabel())
+              .append("), từ ").append(fmtPrice(t.startingAdultPrice().doubleValue())).append("/người lớn")
+              .append(", còn ").append(t.totalRemainingSlots()).append(" suất")
+              .append(", link /tours/").append(t.id()).append("\n");
+        }
     }
 
     private void appendGroqAccommodationContext(StringBuilder sb, String destination,
@@ -1686,6 +1954,7 @@ public class ChatbotService {
             appendTravelPostHint(sb, destDisplay != null ? dest : actionDestination, destDisplay != null ? destDisplay : actionDestination);
             sb.append(botActionRow(actionDestination));
         }
+        appendBudgetTourSuggestions(sb, destDisplay, budgetVnd);
         sb.append("</div>");
 
         List<String> qr = dest != null
@@ -1693,6 +1962,29 @@ public class ChatbotService {
                           "Xem voucher", "Chính sách cọc 30%")
                 : budgetQuickReplies(actionDestination);
         return new ChatbotResponse(I_BUDGET_PLAN, sb.toString(), qr);
+    }
+
+    private void appendBudgetTourSuggestions(StringBuilder sb, String destDisplay, long budgetVnd) {
+        if (tourService == null) {
+            return;
+        }
+        java.math.BigDecimal maxBudget = java.math.BigDecimal.valueOf(budgetVnd);
+        List<TourSummaryDto> matchingTours = tourService.searchActiveTours(new TourSearchCriteria(
+                        null, null, destDisplay, null, null, null, null, maxBudget, null, null, null, true, null, "PRICE_ASC"))
+                .stream()
+                .limit(2)
+                .toList();
+        if (matchingTours.isEmpty()) {
+            return;
+        }
+        sb.append("<p style='margin-top:8px'>🎒 <strong>Tour / Combo cùng ngân sách từ TravelMate:</strong></p><ul>");
+        for (TourSummaryDto t : matchingTours) {
+            sb.append("<li><strong>").append(esc(t.name())).append("</strong> (")
+              .append(esc(t.tourCode())).append(" · ").append(esc(t.durationLabel())).append(") — <strong>")
+              .append(fmtPrice(t.startingAdultPrice().doubleValue())).append("</strong>/người lớn · ")
+              .append("<a href='/tours/").append(t.id()).append("' class='bot-link'>Xem tour</a></li>");
+        }
+        sb.append("</ul>");
     }
 
     private boolean isNightlyRoomBudget(String norm) {

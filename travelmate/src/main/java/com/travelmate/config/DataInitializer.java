@@ -612,6 +612,13 @@ public class DataInitializer {
                             "description = 'Mã cũ đã được chuyển sang bộ voucher vận hành thực tế.' " +
                             "WHERE code IN ('PV5', 'PV9', 'PV10', 'PV11', 'PV15', 'PF239', 'PF240', 'PF241')");
 
+            updateQuietly(jdbcTemplate,
+                    "UPDATE vouchers SET image_url = '/assets/images/site/vouchers/summer10.jpg' WHERE code = 'SUMMER10' AND (image_url IS NULL OR image_url = '')");
+            updateQuietly(jdbcTemplate,
+                    "UPDATE vouchers SET image_url = '/assets/images/site/vouchers/welcome50.jpg' WHERE code = 'WELCOME50' AND (image_url IS NULL OR image_url = '')");
+            updateQuietly(jdbcTemplate,
+                    "UPDATE vouchers SET image_url = '/assets/images/site/vouchers/travel15.jpg' WHERE code = 'TRAVEL15' AND (image_url IS NULL OR image_url = '')");
+
             if (migratedCodes > 0 || vouchers > 0 || migratedAssignments > 0 || assignments > 0 || retiredLegacy > 0) {
                 log.info("[DataInitializer] Ensured partner voucher catalog: migratedCodes={}, vouchers={}, migratedAssignments={}, assignments={}, retiredLegacy={}.",
                         migratedCodes, vouchers, migratedAssignments, assignments, retiredLegacy);
