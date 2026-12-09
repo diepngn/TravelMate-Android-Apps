@@ -145,8 +145,36 @@ public final class PartnerDtos {
             long approvedRoomCount,
             long pendingRoomCount,
             LocalDateTime createdAt,
-            List<PartnerRoomDto> rooms
+            List<PartnerRoomDto> rooms,
+            Double latitude,
+            Double longitude,
+            Double entranceLatitude,
+            Double entranceLongitude,
+            boolean coordinateVerified
     ) {
+        public PartnerAccommodationDto(
+                Long id,
+                String name,
+                String address,
+                String city,
+                String description,
+                String propertyType,
+                String approvalStatus,
+                String thumbnailUrl,
+                Double rating,
+                Integer reviewCount,
+                Double minPrice,
+                long roomCount,
+                long approvedRoomCount,
+                long pendingRoomCount,
+                LocalDateTime createdAt,
+                List<PartnerRoomDto> rooms
+        ) {
+            this(id, name, address, city, description, propertyType, approvalStatus,
+                    thumbnailUrl, rating, reviewCount, minPrice, roomCount, approvedRoomCount,
+                    pendingRoomCount, createdAt, rooms, null, null, null, null, false);
+        }
+
         public static PartnerAccommodationDto from(Accommodation acc,
                                                    List<PartnerRoomDto> roomDtos) {
             List<Room> rawRooms = acc.getRooms();
@@ -176,9 +204,23 @@ public final class PartnerDtos {
                     approved,
                     pending,
                     acc.getCreatedAt(),
-                    roomDtos
+                    roomDtos,
+                    acc.getLatitude(),
+                    acc.getLongitude(),
+                    acc.getEntranceLatitude(),
+                    acc.getEntranceLongitude(),
+                    acc.hasUsableCoordinates()
             );
         }
+    }
+
+    public record UpdateCoordinatesRequest(
+            Double latitude,
+            Double longitude,
+            Double entranceLatitude,
+            Double entranceLongitude,
+            Boolean verified
+    ) {
     }
 
     public record CreateAccommodationRequest(

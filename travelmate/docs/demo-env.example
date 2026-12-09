@@ -29,3 +29,9 @@ SMTP_PASSWORD=your_gmail_app_password
 GOOGLE_OAUTH_ENABLED=true
 GOOGLE_CLIENT_ID=your_client_id.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=your_client_secret
+
+# TravelMate AI AR Navigation (OpenRouteService Free Standard API Key)
+# Register free Standard API Key at https://api.heigit.org/ (2,000 Directions/day, 40/min)
+OPENROUTESERVICE_ENABLED=true
+OPENROUTESERVICE_API_KEY=
+OPENROUTESERVICE_BASE_URL=https://api.heigit.org/openrouteservice

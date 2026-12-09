@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.rmi.RemoteException;
+import java.rmi.server.RMIServerSocketFactory;
 import java.rmi.server.UnicastRemoteObject;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -72,7 +73,18 @@ public class RoomReservationRmiServiceImpl extends UnicastRemoteObject implement
                                          String bindingName,
                                          long leaseTimeoutMs,
                                          long waitTimeoutMs) throws RemoteException {
-        super(0);
+        this(inventoryReader, tourInventoryReader, serverNodeId, bindingName, leaseTimeoutMs, waitTimeoutMs, 0, null);
+    }
+
+    public RoomReservationRmiServiceImpl(RoomInventoryReader inventoryReader,
+                                         TourDepartureInventoryReader tourInventoryReader,
+                                         String serverNodeId,
+                                         String bindingName,
+                                         long leaseTimeoutMs,
+                                         long waitTimeoutMs,
+                                         int exportPort,
+                                         RMIServerSocketFactory serverSocketFactory) throws RemoteException {
+        super(exportPort, null, serverSocketFactory);
         this.inventoryReader = Objects.requireNonNull(inventoryReader, "inventoryReader must not be null");
         this.tourInventoryReader = tourInventoryReader;
         this.serverNodeId = serverNodeId != null ? serverNodeId : "travelmate-rmi-node";

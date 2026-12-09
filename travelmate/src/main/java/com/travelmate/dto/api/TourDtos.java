@@ -61,8 +61,33 @@ public final class TourDtos {
             Integer remainingSlots,
             String status,
             String statusLabel,
-            String note
+            String note,
+            Double meetingLatitude,
+            Double meetingLongitude,
+            boolean meetingCoordinateVerified
     ) {
+        public TourDepartureDto(
+                Long id,
+                Long tourId,
+                String departureCode,
+                LocalDate departureDate,
+                LocalDate returnDate,
+                String departureTime,
+                String meetingPoint,
+                BigDecimal adultPrice,
+                BigDecimal childPrice,
+                Integer maxCapacity,
+                Integer bookedGuests,
+                Integer remainingSlots,
+                String status,
+                String statusLabel,
+                String note
+        ) {
+            this(id, tourId, departureCode, departureDate, returnDate, departureTime, meetingPoint,
+                    adultPrice, childPrice, maxCapacity, bookedGuests, remainingSlots, status, statusLabel,
+                    note, null, null, false);
+        }
+
         public static TourDepartureDto from(TourDeparture dep) {
             TourDepartureStatus st = dep.getStatus();
             return new TourDepartureDto(
@@ -80,7 +105,10 @@ public final class TourDtos {
                     dep.getRemainingSlots(),
                     st != null ? st.name() : null,
                     st != null ? st.getDisplayName() : null,
-                    dep.getNote()
+                    dep.getNote(),
+                    dep.getMeetingLatitude(),
+                    dep.getMeetingLongitude(),
+                    dep.hasUsableMeetingCoordinates()
             );
         }
     }
@@ -318,8 +346,25 @@ public final class TourDtos {
             Integer maxCapacity,
 
             TourDepartureStatus status,
-            String note
+            String note,
+            Double meetingLatitude,
+            Double meetingLongitude,
+            Boolean meetingCoordinateVerified
     ) {
+        public TourDepartureUpsertRequest(
+                String departureCode,
+                LocalDate departureDate,
+                String departureTime,
+                String meetingPoint,
+                BigDecimal adultPrice,
+                BigDecimal childPrice,
+                Integer maxCapacity,
+                TourDepartureStatus status,
+                String note
+        ) {
+            this(departureCode, departureDate, departureTime, meetingPoint,
+                    adultPrice, childPrice, maxCapacity, status, note, null, null, null);
+        }
     }
 
     public record TourUpsertRequest(

@@ -97,16 +97,57 @@ public final class BookingDtos {
             String partnerStatus,
             LocalDateTime expireAt,
             LocalDateTime createdAt,
-            boolean reviewed
+            boolean reviewed,
+            Double accommodationLatitude,
+            Double accommodationLongitude,
+            Double accommodationEntranceLatitude,
+            Double accommodationEntranceLongitude,
+            boolean accommodationCoordinateVerified
     ) {
+        public BookingSummaryDto(
+                Long id,
+                String bookingCode,
+                Long accommodationId,
+                String accommodationName,
+                String accommodationCity,
+                String accommodationThumbnailUrl,
+                Long roomId,
+                String roomName,
+                LocalDate checkIn,
+                LocalDate checkOut,
+                Integer adults,
+                Integer children,
+                Integer roomQuantity,
+                BigDecimal totalAmount,
+                BigDecimal paidAmount,
+                BigDecimal remainingAmount,
+                BigDecimal discountAmount,
+                String voucherCode,
+                String paymentOption,
+                String bookingStatus,
+                String paymentStatus,
+                String partnerStatus,
+                LocalDateTime expireAt,
+                LocalDateTime createdAt,
+                boolean reviewed
+        ) {
+            this(id, bookingCode, accommodationId, accommodationName, accommodationCity,
+                    accommodationThumbnailUrl, roomId, roomName, checkIn, checkOut,
+                    adults, children, roomQuantity, totalAmount, paidAmount, remainingAmount,
+                    discountAmount, voucherCode, paymentOption, bookingStatus, paymentStatus,
+                    partnerStatus, expireAt, createdAt, reviewed,
+                    null, null, null, null, false);
+        }
+
         public static BookingSummaryDto from(Booking b, boolean reviewed) {
+            var acc = b.getAccommodation();
             return new BookingSummaryDto(
                     b.getId(),
                     b.getBookingCode(),
-                    b.getAccommodation() != null ? b.getAccommodation().getId() : null,
-                    b.getAccommodation() != null ? b.getAccommodation().getName() : null,
-                    b.getAccommodation() != null ? b.getAccommodation().getCity() : null,
-                    b.getAccommodation() != null ? b.getAccommodation().getThumbnailUrl() : null,
+                    acc != null ? acc.getId() : null,
+                    acc != null ? acc.getName() : null,
+                    acc != null ? acc.getCity() : null,
+                    acc != null ? acc.getThumbnailUrl() : null,
                     b.getRoom() != null ? b.getRoom().getId() : null,
                     b.getRoom() != null ? b.getRoom().getRoomName() : null,
                     b.getCheckIn(),
@@ -125,7 +166,12 @@ public final class BookingDtos {
                     b.getPartnerStatus() != null ? b.getPartnerStatus().name() : null,
                     b.getExpireAt(),
                     b.getCreatedAt(),
-                    reviewed
+                    reviewed,
+                    acc != null ? acc.getLatitude() : null,
+                    acc != null ? acc.getLongitude() : null,
+                    acc != null ? acc.getEntranceLatitude() : null,
+                    acc != null ? acc.getEntranceLongitude() : null,
+                    acc != null && acc.hasUsableCoordinates()
             );
         }
     }

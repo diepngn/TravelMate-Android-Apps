@@ -446,6 +446,28 @@ public class AdminPageController {
         return "redirect:/admin/accommodations";
     }
 
+    @PostMapping("/accommodations/{id}/coordinates")
+    public String updateAccommodationCoordinates(@PathVariable Long id,
+                                                 @RequestParam(required = false) Double latitude,
+                                                 @RequestParam(required = false) Double longitude,
+                                                 @RequestParam(required = false) Double entranceLatitude,
+                                                 @RequestParam(required = false) Double entranceLongitude,
+                                                 @RequestParam(defaultValue = "false") boolean verified,
+                                                 Authentication auth,
+                                                 RedirectAttributes ra) {
+        try {
+            Accommodation updated = accommodationService.updateCoordinatesByAdmin(
+                    id, latitude, longitude, entranceLatitude, entranceLongitude, verified);
+            logAction(auth, "ADMIN_UPDATE_COORDINATES", "ACCOMMODATION", id,
+                    "Cập nhật tọa độ AR (" + updated.hasUsableCoordinates() + "): " + updated.getName(), null);
+            ra.addFlashAttribute("successMessage",
+                    "✅ Đã cập nhật tọa độ GPS cho \"" + updated.getName() + "\"!");
+        } catch (RuntimeException e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/accommodations";
+    }
+
     @GetMapping("/users")
     public String users(Model model) {
         List<User> users = userRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));

@@ -229,6 +229,7 @@ public class TourService {
             dep.setDepartureTime(request.departureTime().trim());
         }
         dep.setMeetingPoint(request.meetingPoint() != null ? request.meetingPoint().trim() : null);
+        applyDepartureCoordinates(dep, request);
         dep.setAdultPrice(request.adultPrice());
         dep.setChildPrice(request.childPrice());
         dep.setMaxCapacity(request.maxCapacity());
@@ -413,6 +414,7 @@ public class TourService {
                         ? request.departureTime().trim()
                         : "07:30");
         dep.setMeetingPoint(trimOrNull(request.meetingPoint()));
+        applyDepartureCoordinates(dep, request);
         dep.setAdultPrice(request.adultPrice());
         dep.setChildPrice(request.childPrice());
         dep.setMaxCapacity(request.maxCapacity());
@@ -421,6 +423,23 @@ public class TourService {
         dep.syncStatusFromCapacity();
         dep.setNote(trimOrNull(request.note()));
         return departureRepository.save(dep);
+    }
+
+    private static void applyDepartureCoordinates(TourDeparture dep, TourDepartureUpsertRequest request) {
+        com.travelmate.util.GeoCoordinateValidator.validatePairOrBothNull(
+                request.meetingLatitude(),
+                request.meetingLongitude(),
+                "Tọa độ điểm tập trung tour"
+        );
+        dep.setMeetingLatitude(request.meetingLatitude());
+        dep.setMeetingLongitude(request.meetingLongitude());
+        boolean hasCoords = com.travelmate.util.GeoCoordinateValidator.isFiniteCoordinate(
+                request.meetingLatitude(), request.meetingLongitude());
+        boolean requestedVerify = Boolean.TRUE.equals(request.meetingCoordinateVerified());
+        if (requestedVerify && !hasCoords) {
+            throw new IllegalArgumentException("Phải nhập tọa độ điểm tập trung trước khi xác thực.");
+        }
+        dep.setMeetingCoordinateVerified(requestedVerify && hasCoords);
     }
 
     private String generateUniqueDepartureCode(Tour tour, LocalDate departureDate) {

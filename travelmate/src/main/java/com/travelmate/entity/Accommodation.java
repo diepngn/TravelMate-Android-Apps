@@ -79,6 +79,26 @@ public class Accommodation {
     @Column
     private Integer starRating;
 
+    /** Vĩ độ GPS trung tâm cơ sở lưu trú (WGS84, nullable cho đến khi cập nhật thật) */
+    @Column
+    private Double latitude;
+
+    /** Kinh độ GPS trung tâm cơ sở lưu trú (WGS84, nullable cho đến khi cập nhật thật) */
+    @Column
+    private Double longitude;
+
+    /** Vĩ độ GPS cổng đón khách / lễ tân chính (tùy chọn cho resort/villa rộng) */
+    @Column(name = "entrance_latitude")
+    private Double entranceLatitude;
+
+    /** Kinh độ GPS cổng đón khách / lễ tân chính */
+    @Column(name = "entrance_longitude")
+    private Double entranceLongitude;
+
+    /** Cờ xác nhận tọa độ đã được kiểm chứng thực tế trước khi bật dẫn đường AR */
+    @Column(name = "coordinate_verified")
+    private Boolean coordinateVerified = false;
+
     /**
      * Giá phòng thấp nhất (tính tự động từ DB bằng Hibernate @Formula).
      * Dùng để hiển thị giá trên trang danh sách mà KHÔNG cần load lazy collection rooms.
@@ -112,4 +132,25 @@ public class Accommodation {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+
+    public Double resolveNavigationLatitude() {
+        if (entranceLatitude != null && entranceLongitude != null) {
+            return entranceLatitude;
+        }
+        return latitude;
+    }
+
+    public Double resolveNavigationLongitude() {
+        if (entranceLatitude != null && entranceLongitude != null) {
+            return entranceLongitude;
+        }
+        return longitude;
+    }
+
+    public boolean hasUsableCoordinates() {
+        return Boolean.TRUE.equals(coordinateVerified)
+                && com.travelmate.util.GeoCoordinateValidator.isFiniteCoordinate(
+                        resolveNavigationLatitude(),
+                        resolveNavigationLongitude());
+    }
 }

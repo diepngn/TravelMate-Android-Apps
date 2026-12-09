@@ -335,6 +335,28 @@ public class PartnerApiController {
         return ResponseEntity.ok(ApiResponse.ok("Đã cập nhật cơ sở lưu trú.", toPartnerAccommodationDto(updated)));
     }
 
+    @PatchMapping("/accommodations/{id}/coordinates")
+    @Transactional
+    public ResponseEntity<ApiResponse<PartnerAccommodationDto>> updateAccommodationCoordinates(
+            @PathVariable Long id,
+            @RequestBody UpdateCoordinatesRequest request,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        User partner = getPartner(principal);
+        Accommodation updated = accommodationService.updateCoordinatesByPartner(
+                partner,
+                id,
+                request.latitude(),
+                request.longitude(),
+                request.entranceLatitude(),
+                request.entranceLongitude()
+        );
+        logAction(partner, "PARTNER_UPDATE_COORDINATES", "ACCOMMODATION", updated.getId(),
+                "Partner gửi tọa độ cơ sở: " + updated.getName(), null);
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Đã lưu tọa độ GPS cơ sở lưu trú (chờ Admin xác thực).",
+                toPartnerAccommodationDto(updated)));
+    }
+
     @GetMapping("/amenities")
     @Transactional(readOnly = true)
     public ResponseEntity<ApiResponse<List<AmenityDto>>> amenities() {

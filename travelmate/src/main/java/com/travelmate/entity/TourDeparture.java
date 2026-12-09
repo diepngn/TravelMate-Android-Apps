@@ -48,6 +48,15 @@ public class TourDeparture {
     @Column(name = "meeting_point", length = 250)
     private String meetingPoint;
 
+    @Column(name = "meeting_latitude")
+    private Double meetingLatitude;
+
+    @Column(name = "meeting_longitude")
+    private Double meetingLongitude;
+
+    @Column(name = "meeting_coordinate_verified")
+    private Boolean meetingCoordinateVerified = false;
+
     @Column(name = "adult_price", nullable = false, precision = 15, scale = 0)
     private BigDecimal adultPrice;
 
@@ -85,6 +94,13 @@ public class TourDeparture {
         return status == TourDepartureStatus.OPEN
                 && !departureDate.isBefore(today)
                 && getRemainingSlots() >= guests;
+    }
+
+    public boolean hasUsableMeetingCoordinates() {
+        return Boolean.TRUE.equals(meetingCoordinateVerified)
+                && com.travelmate.util.GeoCoordinateValidator.isFiniteCoordinate(
+                        meetingLatitude,
+                        meetingLongitude);
     }
 
     public void syncStatusFromCapacity() {

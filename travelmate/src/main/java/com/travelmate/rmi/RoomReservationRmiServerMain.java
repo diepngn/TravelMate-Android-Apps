@@ -2,6 +2,7 @@ package com.travelmate.rmi;
 
 import java.rmi.registry.LocateRegistry;
 import java.rmi.registry.Registry;
+import java.rmi.server.RMIServerSocketFactory;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -22,6 +23,7 @@ public class RoomReservationRmiServerMain {
     public static void main(String[] args) throws Exception {
         String host = envOrDefault("TRAVELMATE_RMI_HOST", "127.0.0.1");
         int port = Integer.parseInt(envOrDefault("TRAVELMATE_RMI_PORT", "1099"));
+        int objectPort = Integer.parseInt(envOrDefault("TRAVELMATE_RMI_OBJECT_PORT", "1098"));
         String dbUrl = envOrDefault("DB_URL",
                 "jdbc:mysql://localhost:3306/travelmate_db?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true");
         String dbUser = envOrDefault("DB_USERNAME", "root");
@@ -32,13 +34,21 @@ public class RoomReservationRmiServerMain {
         RoomInventoryReader jdbcInventoryReader = (roomId, checkIn, checkOut) ->
                 queryAvailableRoomsViaJdbc(dbUrl, dbUser, dbPass, roomId, checkIn, checkOut);
 
-        Registry registry = LocateRegistry.createRegistry(port);
+        RMIServerSocketFactory serverSocketFactory = LoopbackRmiServerSocketFactory.isLoopbackHost(host)
+                ? new LoopbackRmiServerSocketFactory(host)
+                : null;
+        Registry registry = serverSocketFactory != null
+                ? LocateRegistry.createRegistry(port, null, serverSocketFactory)
+                : LocateRegistry.createRegistry(port);
         RoomReservationRmiServiceImpl remoteService = new RoomReservationRmiServiceImpl(
                 jdbcInventoryReader,
+                null,
                 "travelmate-standalone-rmi-" + port,
                 RoomReservationRemote.BINDING_NAME,
                 15_000L,
-                10_000L
+                10_000L,
+                objectPort,
+                serverSocketFactory
         );
         registry.rebind(RoomReservationRemote.BINDING_NAME, remoteService);
 

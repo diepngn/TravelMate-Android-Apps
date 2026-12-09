@@ -211,6 +211,11 @@
                                 <td>
                                     <div th:text="${acc.address ?: '--'}">Địa chỉ</div>
                                     <div style="font-size:12px;color:var(--color-text-muted);" th:text="${acc.city}">TP</div>
+                                    <div style="margin-top:4px;font-size:11px;">
+                                        <span th:if="${acc.hasUsableCoordinates()}" class="badge badge--success"
+                                              th:text="'📍 AR: ' + ${#numbers.formatDecimal(acc.resolveNavigationLatitude(), 1, 5)} + ', ' + ${#numbers.formatDecimal(acc.resolveNavigationLongitude(), 1, 5)}">📍 AR</span>
+                                        <span th:unless="${acc.hasUsableCoordinates()}" class="badge badge--warning">📍 Chưa xác thực GPS</span>
+                                    </div>
                                 </td>
                                 <td>
                                     <div th:if="${acc.reviewCount != null and acc.reviewCount > 0}">
@@ -266,6 +271,12 @@
                                               style="font-size:11px;color:#dc2626;align-self:center;white-space:nowrap;">
                                             Đã từ chối
                                         </span>
+                                        <button type="button" class="btn btn--sm"
+                                                style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;"
+                                                th:attr="data-id=${acc.id},data-name=${acc.name},data-address=${acc.address ?: ''},data-city=${acc.city ?: ''},data-lat=${acc.latitude},data-lng=${acc.longitude},data-elat=${acc.entranceLatitude},data-elng=${acc.entranceLongitude},data-verified=${acc.coordinateVerified}"
+                                                onclick="openAccCoordModal(this)">
+                                            📍 Tọa độ AR
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
@@ -291,6 +302,67 @@
                     <div class="modal-actions">
                         <button type="button" onclick="closeAccRejectModal()" class="btn-cancel-m">Hủy bỏ</button>
                         <button type="submit" class="btn-reject-m"><i class="fa-solid fa-ban"></i> Xác nhận từ chối</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal cập nhật & xác thực tọa độ GPS AR -->
+    <div id="acc-coord-modal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h4><i class="fa-solid fa-location-dot" style="color:#0284c7;margin-right:8px;"></i> Tọa độ GPS Dẫn đường AR</h4>
+                <button onclick="closeAccCoordModal()" class="modal-close-btn">✕</button>
+            </div>
+            <div class="modal-body">
+                <div id="coord-acc-title" style="font-weight:700;color:#0f172a;font-size:14px;"></div>
+                <div id="coord-acc-addr" style="font-size:12px;color:#64748b;margin-bottom:10px;"></div>
+                <a id="coord-gmaps-link" href="https://www.google.com/maps" target="_blank" rel="noopener"
+                   style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#0284c7;text-decoration:none;margin-bottom:12px;">
+                    <i class="fa-solid fa-map-location-dot"></i> Mở trên Google Maps để lấy tọa độ thực (chuột phải vào điểm đón) ↗
+                </a>
+                <form id="acc-coord-form" method="post" th:action="@{/admin/accommodations/0/coordinates}">
+                    <div style="margin-bottom:10px;">
+                        <label style="font-size:12px;font-weight:600;color:#475569;display:block;margin-bottom:4px;">Dán nhanh từ Google Maps (VD: 11.940419, 108.458313)</label>
+                        <input id="coord-quick-paste" type="text" placeholder="Dán chuỗi 'lat, lng' vào đây để tự tách..."
+                               oninput="parseQuickCoord(this.value)"
+                               style="width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;box-sizing:border-box;" />
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+                        <div>
+                            <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Vĩ độ (Latitude)</label>
+                            <input id="coord-lat" name="latitude" type="number" step="any" min="-90" max="90"
+                                   style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;box-sizing:border-box;" />
+                        </div>
+                        <div>
+                            <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Kinh độ (Longitude)</label>
+                            <input id="coord-lng" name="longitude" type="number" step="any" min="-180" max="180"
+                                   style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;box-sizing:border-box;" />
+                        </div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+                        <div>
+                            <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Vĩ độ cổng đón (tùy chọn)</label>
+                            <input id="coord-elat" name="entranceLatitude" type="number" step="any" min="-90" max="90"
+                                   style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;box-sizing:border-box;" />
+                        </div>
+                        <div>
+                            <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Kinh độ cổng đón (tùy chọn)</label>
+                            <input id="coord-elng" name="entranceLongitude" type="number" step="any" min="-180" max="180"
+                                   style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;box-sizing:border-box;" />
+                        </div>
+                    </div>
+                    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#0f172a;font-weight:600;cursor:pointer;margin-bottom:8px;">
+                        <input id="coord-verified" name="verified" type="checkbox" value="true" />
+                        Xác nhận tọa độ thực tế đạt chuẩn cho AR Navigation
+                    </label>
+                    <div class="modal-actions">
+                        <button type="button" onclick="closeAccCoordModal()" class="btn-cancel-m">Hủy bỏ</button>
+                        <button type="submit" class="btn btn--sm"
+                                style="padding:9px 18px;border-radius:10px;border:none;background:#0284c7;color:#fff;font-weight:700;cursor:pointer;font-size:13px;">
+                            <i class="fa-solid fa-floppy-disk"></i> Lưu tọa độ
+                        </button>
                     </div>
                 </form>
             </div>
@@ -333,6 +405,41 @@
             if (modal) modal.classList.remove('active');
         }
 
+        function parseQuickCoord(raw) {
+            if (!raw) return;
+            var parts = raw.split(',');
+            if (parts.length === 2) {
+                var la = parseFloat(parts[0].trim());
+                var ln = parseFloat(parts[1].trim());
+                if (!isNaN(la) && !isNaN(ln)) {
+                    document.getElementById('coord-lat').value = la;
+                    document.getElementById('coord-lng').value = ln;
+                }
+            }
+        }
+
+        function openAccCoordModal(btn) {
+            var d = btn.dataset;
+            document.getElementById('acc-coord-form').action = '/admin/accommodations/' + d.id + '/coordinates';
+            document.getElementById('coord-acc-title').textContent = d.name || '';
+            var fullAddr = [d.address, d.city].filter(Boolean).join(', ');
+            document.getElementById('coord-acc-addr').textContent = fullAddr;
+            var query = encodeURIComponent([d.name, d.address, d.city, 'Việt Nam'].filter(Boolean).join(', '));
+            document.getElementById('coord-gmaps-link').href = 'https://www.google.com/maps/search/?api=1&query=' + query;
+            document.getElementById('coord-quick-paste').value = '';
+            document.getElementById('coord-lat').value = d.lat || '';
+            document.getElementById('coord-lng').value = d.lng || '';
+            document.getElementById('coord-elat').value = d.elat || '';
+            document.getElementById('coord-elng').value = d.elng || '';
+            document.getElementById('coord-verified').checked = (d.verified === 'true');
+            document.getElementById('acc-coord-modal').classList.add('active');
+        }
+
+        function closeAccCoordModal() {
+            var modal = document.getElementById('acc-coord-modal');
+            if (modal) modal.classList.remove('active');
+        }
+
         function initAccPage() {
             // Reset overflow (có thể bị set bởi modal trước đó)
             document.body.style.overflow = '';
@@ -358,6 +465,12 @@
             if (modal) {
                 modal.addEventListener('click', function(e){
                     if (e.target === this) closeAccRejectModal();
+                });
+            }
+            var coordModal = document.getElementById('acc-coord-modal');
+            if (coordModal) {
+                coordModal.addEventListener('click', function(e){
+                    if (e.target === this) closeAccCoordModal();
                 });
             }
 

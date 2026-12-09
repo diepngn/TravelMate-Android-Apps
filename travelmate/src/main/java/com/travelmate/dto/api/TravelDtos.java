@@ -173,8 +173,32 @@ public final class TravelDtos {
             Integer reviewCount,
             Integer starRating,
             Double minPrice,
-            List<String> cardImages
+            List<String> cardImages,
+            Double latitude,
+            Double longitude,
+            Double entranceLatitude,
+            Double entranceLongitude,
+            boolean coordinateVerified
     ) {
+        public AccommodationSummaryDto(
+                Long id,
+                String name,
+                String address,
+                String city,
+                String description,
+                String propertyType,
+                String thumbnailUrl,
+                Double rating,
+                Integer reviewCount,
+                Integer starRating,
+                Double minPrice,
+                List<String> cardImages
+        ) {
+            this(id, name, address, city, description, propertyType, thumbnailUrl,
+                    rating, reviewCount, starRating, minPrice, cardImages,
+                    null, null, null, null, false);
+        }
+
         public static AccommodationSummaryDto from(Accommodation a) {
             return from(a, List.of());
         }
@@ -192,7 +216,12 @@ public final class TravelDtos {
                     a.getReviewCount(),
                     a.getStarRating(),
                     a.getMinPrice(),
-                    cardImages
+                    cardImages,
+                    a.getLatitude(),
+                    a.getLongitude(),
+                    a.getEntranceLatitude(),
+                    a.getEntranceLongitude(),
+                    a.hasUsableCoordinates()
             );
         }
     }

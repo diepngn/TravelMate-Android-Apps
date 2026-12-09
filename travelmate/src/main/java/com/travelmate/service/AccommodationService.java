@@ -11,6 +11,7 @@ import com.travelmate.repository.AccommodationRepository;
 import com.travelmate.repository.AmenityRepository;
 import com.travelmate.repository.RoomRepository;
 import com.travelmate.util.DestinationAliasUtil;
+import com.travelmate.util.GeoCoordinateValidator;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -426,6 +427,54 @@ public class AccommodationService {
             acc.setApprovalStatus(ApprovalStatus.PENDING);
         }
         return accommodationRepository.save(acc);
+    }
+
+    /**
+     * Partner gửi/cập nhật tọa độ GPS thật cho cơ sở lưu trú mình sở hữu.
+     * Đặt coordinateVerified = false để Admin kiểm tra/xác thực trước khi bật dẫn đường AR.
+     */
+    @Transactional
+    public Accommodation updateCoordinatesByPartner(User partner, Long accommodationId,
+                                                      Double latitude, Double longitude,
+                                                      Double entranceLatitude, Double entranceLongitude) {
+        Accommodation acc = accommodationRepository.findByIdAndOwner(accommodationId, partner)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy cơ sở lưu trú hoặc bạn không có quyền chỉnh sửa!"));
+        validateManagedAccommodation(partner, acc);
+        applyValidatedCoordinates(acc, latitude, longitude, entranceLatitude, entranceLongitude, false);
+        return accommodationRepository.save(acc);
+    }
+
+    /**
+     * Admin cập nhật và xác thực tọa độ GPS thật cho cơ sở lưu trú.
+     */
+    @Transactional
+    public Accommodation updateCoordinatesByAdmin(Long accommodationId,
+                                                    Double latitude, Double longitude,
+                                                    Double entranceLatitude, Double entranceLongitude,
+                                                    Boolean verified) {
+        Accommodation acc = accommodationRepository.findById(accommodationId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy cơ sở lưu trú #" + accommodationId));
+        applyValidatedCoordinates(acc, latitude, longitude, entranceLatitude, entranceLongitude, Boolean.TRUE.equals(verified));
+        return accommodationRepository.save(acc);
+    }
+
+    private static void applyValidatedCoordinates(Accommodation acc,
+                                                  Double latitude, Double longitude,
+                                                  Double entranceLatitude, Double entranceLongitude,
+                                                  boolean verified) {
+        GeoCoordinateValidator.validatePairOrBothNull(latitude, longitude, "Tọa độ cơ sở lưu trú");
+        GeoCoordinateValidator.validatePairOrBothNull(entranceLatitude, entranceLongitude, "Tọa độ cổng đón");
+        acc.setLatitude(latitude);
+        acc.setLongitude(longitude);
+        acc.setEntranceLatitude(entranceLatitude);
+        acc.setEntranceLongitude(entranceLongitude);
+
+        boolean hasNavCoords = GeoCoordinateValidator.isFiniteCoordinate(
+                acc.resolveNavigationLatitude(), acc.resolveNavigationLongitude());
+        if (verified && !hasNavCoords) {
+            throw new IllegalArgumentException("Phải nhập tọa độ GPS hợp lệ trước khi xác thực.");
+        }
+        acc.setCoordinateVerified(verified && hasNavCoords);
     }
 
     /**

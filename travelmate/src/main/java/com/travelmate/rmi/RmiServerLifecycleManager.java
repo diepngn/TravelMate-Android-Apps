@@ -9,10 +9,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.rmi.registry.LocateRegistry;
 import java.rmi.registry.Registry;
 import java.rmi.server.ExportException;
+import java.rmi.server.RMIServerSocketFactory;
 import java.rmi.server.UnicastRemoteObject;
 
 /**
@@ -34,12 +36,14 @@ public class RmiServerLifecycleManager {
     private final String mode;
     private final String host;
     private final int configuredPort;
+    private final int configuredObjectPort;
     private final long leaseTimeoutMs;
     private final long waitTimeoutMs;
 
     private Registry registry;
     private RoomReservationRmiServiceImpl exportedService;
     private int activePort;
+    private int activeObjectPort;
     private boolean registryRunning;
 
     public RmiServerLifecycleManager(
@@ -50,7 +54,7 @@ public class RmiServerLifecycleManager {
             @Value("${travelmate.rmi.port:1099}") int configuredPort,
             @Value("${travelmate.rmi.lease-timeout-ms:15000}") long leaseTimeoutMs,
             @Value("${travelmate.rmi.wait-timeout-ms:10000}") long waitTimeoutMs) {
-        this(inventoryReader, null, enabled, mode, host, configuredPort, leaseTimeoutMs, waitTimeoutMs);
+        this(inventoryReader, null, enabled, mode, host, configuredPort, 1098, leaseTimeoutMs, waitTimeoutMs);
     }
 
     @Autowired
@@ -61,6 +65,7 @@ public class RmiServerLifecycleManager {
             @Value("${travelmate.rmi.mode:embedded}") String mode,
             @Value("${travelmate.rmi.host:127.0.0.1}") String host,
             @Value("${travelmate.rmi.port:1099}") int configuredPort,
+            @Value("${travelmate.rmi.object-port:1098}") int configuredObjectPort,
             @Value("${travelmate.rmi.lease-timeout-ms:15000}") long leaseTimeoutMs,
             @Value("${travelmate.rmi.wait-timeout-ms:10000}") long waitTimeoutMs) {
         this.inventoryReader = inventoryReader;
@@ -69,9 +74,11 @@ public class RmiServerLifecycleManager {
         this.mode = mode != null ? mode.trim().toLowerCase() : "embedded";
         this.host = (host != null && !host.isBlank()) ? host.trim() : "127.0.0.1";
         this.configuredPort = configuredPort;
+        this.configuredObjectPort = configuredObjectPort;
         this.leaseTimeoutMs = leaseTimeoutMs;
         this.waitTimeoutMs = waitTimeoutMs;
         this.activePort = configuredPort;
+        this.activeObjectPort = configuredObjectPort;
     }
 
     @PostConstruct
@@ -94,22 +101,19 @@ public class RmiServerLifecycleManager {
         }
 
         try {
+            RMIServerSocketFactory serverSocketFactory = LoopbackRmiServerSocketFactory.isLoopbackHost(host)
+                    ? new LoopbackRmiServerSocketFactory(host)
+                    : null;
             int portToBind = resolveEmbeddedPort();
-            Registry reg = obtainOrCreateRegistry(portToBind);
-            RoomReservationRmiServiceImpl service = new RoomReservationRmiServiceImpl(
-                    inventoryReader,
-                    tourInventoryReader,
-                    "travelmate-embedded-rmi-" + activePort,
-                    RoomReservationRemote.BINDING_NAME,
-                    leaseTimeoutMs,
-                    waitTimeoutMs
-            );
+            Registry reg = obtainOrCreateRegistry(portToBind, serverSocketFactory);
+            int objectPortToUse = resolveObjectPort();
+            RoomReservationRmiServiceImpl service = exportReservationService(objectPortToUse, serverSocketFactory);
             reg.rebind(RoomReservationRemote.BINDING_NAME, service);
             this.registry = reg;
             this.exportedService = service;
             this.registryRunning = true;
-            log.info("[RMI Server] Embedded Java RMI Registry & Serialization coordinator bound at rmi://{}:{}/{}",
-                    host, activePort, RoomReservationRemote.BINDING_NAME);
+            log.info("[RMI Server] Embedded Java RMI Registry & Serialization coordinator bound at rmi://{}:{}/{} (objectPort={}, loopbackRestricted={})",
+                    host, activePort, RoomReservationRemote.BINDING_NAME, activeObjectPort, serverSocketFactory != null);
         } catch (Exception e) {
             this.registryRunning = false;
             throw new IllegalStateException("Không thể khởi động Java RMI Server trên cổng " + activePort, e);
@@ -143,21 +147,65 @@ public class RmiServerLifecycleManager {
         return configuredPort;
     }
 
-    private Registry obtainOrCreateRegistry(int port) throws Exception {
+    private int resolveObjectPort() throws IOException {
+        if (configuredObjectPort <= 0) {
+            return findFreePort();
+        }
+        return configuredObjectPort;
+    }
+
+    private RoomReservationRmiServiceImpl exportReservationService(
+            int preferredObjectPort,
+            RMIServerSocketFactory serverSocketFactory) throws Exception {
+        try {
+            this.activeObjectPort = preferredObjectPort;
+            return new RoomReservationRmiServiceImpl(
+                    inventoryReader,
+                    tourInventoryReader,
+                    "travelmate-embedded-rmi-" + activePort,
+                    RoomReservationRemote.BINDING_NAME,
+                    leaseTimeoutMs,
+                    waitTimeoutMs,
+                    preferredObjectPort,
+                    serverSocketFactory
+            );
+        } catch (ExportException objectPortInUse) {
+            int fallbackPort = findFreePort();
+            this.activeObjectPort = fallbackPort;
+            log.warn("[RMI Server] Object port {} đã được tiến trình khác sử dụng; chuyển sang cổng cục bộ {} cho context này.",
+                    preferredObjectPort, fallbackPort);
+            return new RoomReservationRmiServiceImpl(
+                    inventoryReader,
+                    tourInventoryReader,
+                    "travelmate-embedded-rmi-" + activePort,
+                    RoomReservationRemote.BINDING_NAME,
+                    leaseTimeoutMs,
+                    waitTimeoutMs,
+                    fallbackPort,
+                    serverSocketFactory
+            );
+        }
+    }
+
+    private Registry obtainOrCreateRegistry(int port, RMIServerSocketFactory serverSocketFactory) throws Exception {
         String markerProp = JVM_REGISTRY_PROP_PREFIX + port;
         if ("true".equals(System.getProperty(markerProp))) {
             this.activePort = port;
             return LocateRegistry.getRegistry(host, port);
         }
         try {
-            Registry created = LocateRegistry.createRegistry(port);
+            Registry created = serverSocketFactory != null
+                    ? LocateRegistry.createRegistry(port, null, serverSocketFactory)
+                    : LocateRegistry.createRegistry(port);
             System.setProperty(markerProp, "true");
             this.activePort = port;
             return created;
         } catch (ExportException portInUseByOtherProcess) {
             // Port held by an external JVM (e.g. dev server running while running integration tests)
             int ephemeral = findFreePort();
-            Registry created = LocateRegistry.createRegistry(ephemeral);
+            Registry created = serverSocketFactory != null
+                    ? LocateRegistry.createRegistry(ephemeral, null, serverSocketFactory)
+                    : LocateRegistry.createRegistry(ephemeral);
             System.setProperty(JVM_REGISTRY_PROP_PREFIX + ephemeral, "true");
             this.activePort = ephemeral;
             log.warn("[RMI Server] Port {} đã được tiến trình khác sử dụng; chuyển sang cổng cục bộ {} cho context này.",
@@ -167,7 +215,10 @@ public class RmiServerLifecycleManager {
     }
 
     private int findFreePort() throws IOException {
-        try (ServerSocket socket = new ServerSocket(0)) {
+        InetAddress bindAddr = LoopbackRmiServerSocketFactory.isLoopbackHost(host)
+                ? InetAddress.getByName(host)
+                : null;
+        try (ServerSocket socket = bindAddr != null ? new ServerSocket(0, 50, bindAddr) : new ServerSocket(0)) {
             socket.setReuseAddress(true);
             return socket.getLocalPort();
         }
