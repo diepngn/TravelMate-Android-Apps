@@ -3,6 +3,7 @@ package com.travelmate.android.data.remote
 import com.travelmate.android.data.model.AccommodationDetail
 import com.travelmate.android.data.model.AccommodationSummary
 import com.travelmate.android.data.model.ApiResponse
+import com.travelmate.android.data.model.ArDestinationItemDto
 import com.travelmate.android.data.model.AuthResponse
 import com.travelmate.android.data.model.BookingSummary
 import com.travelmate.android.data.model.BookingVoucherOptionsResponse
@@ -22,6 +23,8 @@ import com.travelmate.android.data.model.UpdateProfileRequest
 import com.travelmate.android.data.model.UserSummary
 import com.travelmate.android.data.model.VoucherCheckResult
 import com.travelmate.android.data.model.VoucherDto
+import com.travelmate.android.data.model.WalkingRouteRequest
+import com.travelmate.android.data.model.WalkingRouteResponse
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -112,4 +115,14 @@ interface TravelMateApi {
 
     @POST("api/chatbot/message")
     suspend fun chat(@Body request: ChatbotRequest): ChatbotResponse
+
+    @GET("api/v1/navigation/destinations")
+    suspend fun getArDestinations(
+        @Query("keyword") keyword: String = ""
+    ): ApiResponse<List<ArDestinationItemDto>>
+
+    @POST("api/v1/navigation/walking-route")
+    suspend fun computeWalkingRoute(
+        @Body request: WalkingRouteRequest
+    ): ApiResponse<WalkingRouteResponse>
 }

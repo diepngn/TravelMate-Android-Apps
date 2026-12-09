@@ -48,4 +48,12 @@ dependencies {
 
     // Coil (tải ảnh từ Spring Boot server)
     implementation("io.coil-kt:coil-compose:2.7.0")
+
+    // TravelMate AI AR Navigation (AR Optional + Fused Location + Keyless Auth)
+    implementation("com.google.ar:core:1.57.0")
+    implementation("com.google.android.gms:play-services-location:21.4.0")
+    implementation("com.google.android.gms:play-services-auth:22.0.0")
+
+    // Unit testing (JVM)
+    testImplementation("junit:junit:4.13.2")
 }

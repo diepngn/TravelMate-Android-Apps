@@ -59,6 +59,20 @@ data class VoucherDto(
     val imageUrl: String? = null
 )
 
+private fun pickPreferredCoord(
+    centerLat: Double?,
+    centerLng: Double?,
+    entranceLat: Double?,
+    entranceLng: Double?
+): Pair<Double, Double>? {
+    val lat = if (entranceLat != null && entranceLng != null) entranceLat else centerLat
+    val lng = if (entranceLat != null && entranceLng != null) entranceLng else centerLng
+    if (lat == null || lng == null || !lat.isFinite() || !lng.isFinite()) return null
+    if (lat !in -90.0..90.0 || lng !in -180.0..180.0) return null
+    if (kotlin.math.abs(lat) < 1e-7 && kotlin.math.abs(lng) < 1e-7) return null
+    return lat to lng
+}
+
 data class AccommodationSummary(
     val id: Long,
     val name: String,
@@ -70,8 +84,22 @@ data class AccommodationSummary(
     val rating: Double?,
     val reviewCount: Int?,
     val minPrice: Double?,
-    val cardImages: List<String> = emptyList()
-)
+    val cardImages: List<String> = emptyList(),
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val entranceLatitude: Double? = null,
+    val entranceLongitude: Double? = null,
+    val coordinateVerified: Boolean = false
+) {
+    fun resolveNavigationLatitude(): Double? =
+        pickPreferredCoord(latitude, longitude, entranceLatitude, entranceLongitude)?.first
+
+    fun resolveNavigationLongitude(): Double? =
+        pickPreferredCoord(latitude, longitude, entranceLatitude, entranceLongitude)?.second
+
+    fun hasVerifiedCoordinates(): Boolean =
+        coordinateVerified && pickPreferredCoord(latitude, longitude, entranceLatitude, entranceLongitude) != null
+}
 
 data class HomeResponse(
     val heroVoucher: VoucherDto? = null,
@@ -237,8 +265,37 @@ data class BookingSummary(
     val paymentOption: String?,
     val bookingStatus: String?,
     val paymentStatus: String?,
-    val reviewed: Boolean = false
-)
+    val reviewed: Boolean = false,
+    val accommodationLatitude: Double? = null,
+    val accommodationLongitude: Double? = null,
+    val accommodationEntranceLatitude: Double? = null,
+    val accommodationEntranceLongitude: Double? = null,
+    val accommodationCoordinateVerified: Boolean = false
+) {
+    fun resolveAccommodationNavigationLatitude(): Double? =
+        pickPreferredCoord(
+            accommodationLatitude,
+            accommodationLongitude,
+            accommodationEntranceLatitude,
+            accommodationEntranceLongitude
+        )?.first
+
+    fun resolveAccommodationNavigationLongitude(): Double? =
+        pickPreferredCoord(
+            accommodationLatitude,
+            accommodationLongitude,
+            accommodationEntranceLatitude,
+            accommodationEntranceLongitude
+        )?.second
+
+    fun hasVerifiedAccommodationCoordinates(): Boolean =
+        accommodationCoordinateVerified && pickPreferredCoord(
+            accommodationLatitude,
+            accommodationLongitude,
+            accommodationEntranceLatitude,
+            accommodationEntranceLongitude
+        ) != null
+}
 
 data class CreateBookingResponse(val booking: BookingSummary, val vnpayUrl: String?)
 
@@ -259,3 +316,74 @@ data class ChatbotResponse(
     val reply: String?,
     val quickReplies: List<String> = emptyList()
 )
+
+data class ArDestinationItemDto(
+    val destinationType: String,
+    val destinationId: Long,
+    val name: String,
+    val subtitle: String? = null,
+    val city: String? = null,
+    val address: String? = null,
+    val thumbnailUrl: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val entranceLatitude: Double? = null,
+    val entranceLongitude: Double? = null,
+    val coordinateVerified: Boolean = false
+) {
+    fun resolveNavigationLatitude(): Double? =
+        pickPreferredCoord(latitude, longitude, entranceLatitude, entranceLongitude)?.first
+
+    fun resolveNavigationLongitude(): Double? =
+        pickPreferredCoord(latitude, longitude, entranceLatitude, entranceLongitude)?.second
+
+    fun hasVerifiedCoordinates(): Boolean =
+        coordinateVerified && pickPreferredCoord(latitude, longitude, entranceLatitude, entranceLongitude) != null
+}
+
+data class WalkingRouteRequest(
+    val destinationType: String = "ACCOMMODATION",
+    val destinationId: Long,
+    val originLatitude: Double,
+    val originLongitude: Double
+)
+
+data class RouteCoordinateDto(
+    val latitude: Double,
+    val longitude: Double,
+    val elevationMeters: Double? = null
+)
+
+data class WalkingRouteStepDto(
+    val distanceMeters: Int? = null,
+    val durationSeconds: Int? = null,
+    val instruction: String? = null,
+    val maneuver: String? = null,
+    val streetName: String? = null,
+    val startLatitude: Double? = null,
+    val startLongitude: Double? = null,
+    val endLatitude: Double? = null,
+    val endLongitude: Double? = null,
+    val wayPointStartIndex: Int? = null,
+    val wayPointEndIndex: Int? = null
+)
+
+data class WalkingRouteResponse(
+    val destinationType: String,
+    val destinationId: Long,
+    val destinationName: String,
+    val destinationLatitude: Double,
+    val destinationLongitude: Double,
+    val distanceMeters: Int? = null,
+    val durationSeconds: Int? = null,
+    val ascentMeters: Double? = null,
+    val descentMeters: Double? = null,
+    val coordinates: List<RouteCoordinateDto> = emptyList(),
+    val warnings: List<String> = emptyList(),
+    val steps: List<WalkingRouteStepDto> = emptyList(),
+    val provider: String? = null,
+    val attribution: String? = null,
+    val cached: Boolean = false
+) {
+    fun hasValidRouteGeometry(): Boolean = coordinates.size >= 2
+}

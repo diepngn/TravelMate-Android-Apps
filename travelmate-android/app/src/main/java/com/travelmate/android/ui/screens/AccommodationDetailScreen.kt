@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.travelmate.android.data.local.SessionManager
 import com.travelmate.android.data.model.AccommodationDetail
+import com.travelmate.android.data.model.AccommodationSummary
 import com.travelmate.android.data.model.RoomDto
 import com.travelmate.android.data.remote.ApiClient
 import com.travelmate.android.data.remote.TravelMateApi
@@ -81,7 +82,8 @@ fun AccommodationDetailScreen(
     api: TravelMateApi,
     sessionManager: SessionManager,
     onBack: () -> Unit,
-    onBookRoom: (RoomDto, String, String, String, String) -> Unit
+    onBookRoom: (RoomDto, String, String, String, String) -> Unit,
+    onAccommodationLoaded: (AccommodationSummary) -> Unit = {}
 ) {
     var detail by remember { mutableStateOf<AccommodationDetail?>(null) }
     var checkIn by remember { mutableStateOf(LocalDate.now().plusDays(1).toString()) }
@@ -100,6 +102,7 @@ fun AccommodationDetailScreen(
                 val res = api.getAccommodationDetail(accommodationId, checkIn.trim(), checkOut.trim())
                 if (res.success) {
                     detail = res.data
+                    res.data?.accommodation?.let(onAccommodationLoaded)
                 } else {
                     error = res.message
                 }
