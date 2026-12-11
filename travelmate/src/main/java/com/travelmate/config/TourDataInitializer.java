@@ -3,6 +3,7 @@ package com.travelmate.config;
 import com.travelmate.entity.Accommodation;
 import com.travelmate.entity.Tour;
 import com.travelmate.entity.TourAccommodationLink;
+import com.travelmate.entity.TourCategory;
 import com.travelmate.entity.TourDeparture;
 import com.travelmate.entity.TourItineraryDay;
 import com.travelmate.entity.TourStaySegment;
@@ -19,6 +20,7 @@ import com.travelmate.entity.enums.VoucherScope;
 import com.travelmate.entity.enums.VoucherTargetType;
 import com.travelmate.repository.AccommodationRepository;
 import com.travelmate.repository.TourAccommodationLinkRepository;
+import com.travelmate.repository.TourCategoryRepository;
 import com.travelmate.repository.TourDepartureRepository;
 import com.travelmate.repository.TourItineraryDayRepository;
 import com.travelmate.repository.TourRepository;
@@ -36,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -56,6 +59,7 @@ public class TourDataInitializer {
     private final TourAccommodationLinkRepository linkRepository;
     private final AccommodationRepository accommodationRepository;
     private final VoucherRepository voucherRepository;
+    private final TourCategoryRepository tourCategoryRepository;
     private final JdbcTemplate jdbcTemplate;
 
     public TourDataInitializer(TourRepository tourRepository,
@@ -66,7 +70,20 @@ public class TourDataInitializer {
                                TourAccommodationLinkRepository linkRepository,
                                AccommodationRepository accommodationRepository) {
         this(tourRepository, itineraryDayRepository, departureRepository, destinationRepository,
-                staySegmentRepository, linkRepository, accommodationRepository, null, null);
+                staySegmentRepository, linkRepository, accommodationRepository, null, null, null);
+    }
+
+    public TourDataInitializer(TourRepository tourRepository,
+                               TourItineraryDayRepository itineraryDayRepository,
+                               TourDepartureRepository departureRepository,
+                               TravelDestinationRepository destinationRepository,
+                               TourStaySegmentRepository staySegmentRepository,
+                               TourAccommodationLinkRepository linkRepository,
+                               AccommodationRepository accommodationRepository,
+                               VoucherRepository voucherRepository,
+                               JdbcTemplate jdbcTemplate) {
+        this(tourRepository, itineraryDayRepository, departureRepository, destinationRepository,
+                staySegmentRepository, linkRepository, accommodationRepository, voucherRepository, null, jdbcTemplate);
     }
 
     @Autowired
@@ -78,6 +95,7 @@ public class TourDataInitializer {
                                TourAccommodationLinkRepository linkRepository,
                                AccommodationRepository accommodationRepository,
                                VoucherRepository voucherRepository,
+                               TourCategoryRepository tourCategoryRepository,
                                JdbcTemplate jdbcTemplate) {
         this.tourRepository = tourRepository;
         this.itineraryDayRepository = itineraryDayRepository;
@@ -87,6 +105,7 @@ public class TourDataInitializer {
         this.linkRepository = linkRepository;
         this.accommodationRepository = accommodationRepository;
         this.voucherRepository = voucherRepository;
+        this.tourCategoryRepository = tourCategoryRepository;
         this.jdbcTemplate = jdbcTemplate;
     }
 
@@ -94,6 +113,7 @@ public class TourDataInitializer {
     @Transactional
     public void seedDefaultToursIfMissing() {
         ensurePaymentSchemaCompatibility();
+        seedDefaultTourCategoriesIfMissing();
         int createdCount = 0;
 
         if (!tourRepository.existsByTourCodeIgnoreCase("TOUR-DL-1D-01")) {
@@ -113,12 +133,119 @@ public class TourDataInitializer {
             createdCount++;
         }
 
+        syncSampleCategoriesDestinationsAndUpcomingDepartures();
         seedStaySegmentsAndAccommodationLinks();
         seedTourVouchersIfMissing();
 
         if (createdCount > 0) {
             log.info("[TourDataInitializer] Seeded {} sample TravelMate tours with multi-departure schedules.", createdCount);
         }
+    }
+
+    private void seedDefaultTourCategoriesIfMissing() {
+        if (tourCategoryRepository == null) {
+            return;
+        }
+        upsertCategoryIfMissing("DAY_DISCOVERY", "Khám phá trong ngày", "kham-pha-trong-ngay",
+                "Tour tham quan linh hoạt trong ngày, đón trả tại trung tâm hoặc khách sạn.", 1);
+        upsertCategoryIfMissing("MULTI_STOP_JOURNEY", "Liên tuyến & Nghỉ dưỡng", "lien-tuyen-nghi-duong",
+                "Hành trình dài ngày qua một hoặc nhiều điểm đến với chặng lưu trú liên kết.", 2);
+        upsertCategoryIfMissing("RESORT_COMBO", "Combo Tour & Lưu trú", "combo-tour-luu-tru",
+                "Gói kết hợp trọn vẹn lịch trình trải nghiệm và phòng nghỉ dưỡng đối tác.", 3);
+        upsertCategoryIfMissing("NATURE_CULTURE", "Thiên nhiên & Văn hóa", "thien-nhien-van-hoa",
+                "Trải nghiệm cao nguyên, biển đảo, văn hóa địa phương đặc sắc.", 4);
+    }
+
+    private void upsertCategoryIfMissing(String code, String name, String slug, String desc, int order) {
+        if (tourCategoryRepository.existsByCodeIgnoreCase(code)) {
+            return;
+        }
+        TourCategory cat = new TourCategory();
+        cat.setCode(code);
+        cat.setName(name);
+        cat.setSlug(slug);
+        cat.setDescription(desc);
+        cat.setDisplayOrder(order);
+        cat.setActive(true);
+        tourCategoryRepository.save(cat);
+    }
+
+    private void syncSampleCategoriesDestinationsAndUpcomingDepartures() {
+        TravelDestination dalat = findDestinationBySlug("da-lat");
+        TravelDestination nhaTrang = findDestinationBySlug("nha-trang");
+        TravelDestination phuQuoc = findDestinationBySlug("phu-quoc");
+
+        assignSampleMetadata("TOUR-DL-1D-01", "DAY_DISCOVERY",
+                dalat != null ? List.of(dalat) : List.of(),
+                "07:30", "Đón tại các khách sạn trung tâm Đà Lạt", 6);
+        assignSampleMetadata("TOUR-DL-3N2D", "MULTI_STOP_JOURNEY",
+                dalat != null ? List.of(dalat) : List.of(),
+                "06:00", "234 Phạm Ngũ Lão, Quận 1, TP.HCM", 8);
+
+        List<TravelDestination> dlNtStops = new ArrayList<>();
+        if (dalat != null) dlNtStops.add(dalat);
+        if (nhaTrang != null) dlNtStops.add(nhaTrang);
+        assignSampleMetadata("TOUR-DLNT-4N3D", "MULTI_STOP_JOURNEY", dlNtStops,
+                "05:30", "Nhà Văn Hóa Thanh Niên, Quận 1, TP.HCM", 10);
+
+        assignSampleMetadata("TOUR-PQ-3N2D-COMBO", "RESORT_COMBO",
+                phuQuoc != null ? List.of(phuQuoc) : List.of(),
+                "09:00", "Sân bay Quốc tế Phú Quốc (PQC)", 7);
+    }
+
+    private void assignSampleMetadata(String tourCode,
+                                      String categoryCode,
+                                      List<TravelDestination> stops,
+                                      String depTime,
+                                      String meetingPoint,
+                                      int minUpcomingLeadDays) {
+        tourRepository.findByTourCodeIgnoreCase(tourCode).ifPresent(tour -> {
+            boolean dirty = false;
+            if (tourCategoryRepository != null && tour.getCategory() == null) {
+                TourCategory cat = tourCategoryRepository.findByCodeIgnoreCase(categoryCode).orElse(null);
+                if (cat != null) {
+                    tour.setCategory(cat);
+                    dirty = true;
+                }
+            }
+            if ((tour.getDestinations() == null || tour.getDestinations().isEmpty()) && !stops.isEmpty()) {
+                tour.setDestinations(new ArrayList<>(stops));
+                dirty = true;
+            }
+            if (dirty) {
+                tourRepository.save(tour);
+            }
+
+            LocalDate today = LocalDate.now();
+            List<TourDeparture> existing = departureRepository.findByTour_IdOrderByDepartureDateAsc(tour.getId());
+            boolean hasFutureSafeDeparture = existing.stream().anyMatch(d ->
+                    d.getStatus() == TourDepartureStatus.OPEN
+                            && d.getDepartureDate() != null
+                            && !d.getDepartureDate().isBefore(today.plusDays(Math.max(4, minUpcomingLeadDays)))
+                            && d.getRemainingSlots() >= 4);
+            if (!hasFutureSafeDeparture) {
+                LocalDate targetDate = today.plusDays(minUpcomingLeadDays + 2L);
+                String depCode = "DEP-" + tourCode.replaceAll("[^A-Za-z0-9]", "") + "-" + compactDate(targetDate);
+                boolean codeExists = existing.stream()
+                        .anyMatch(d -> depCode.equalsIgnoreCase(d.getDepartureCode()));
+                if (!codeExists) {
+                    int days = tour.getDays() != null ? tour.getDays() : 1;
+                    int cap = tour.getDefaultMaxGuests() != null ? tour.getDefaultMaxGuests() : 16;
+                    departureRepository.save(dep(
+                            tour,
+                            depCode,
+                            targetDate,
+                            days,
+                            depTime,
+                            meetingPoint,
+                            tour.getBaseAdultPrice().toPlainString(),
+                            tour.getBaseChildPrice().toPlainString(),
+                            cap,
+                            0
+                    ));
+                }
+            }
+        });
     }
 
     private void ensurePaymentSchemaCompatibility() {

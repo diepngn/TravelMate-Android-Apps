@@ -1,9 +1,13 @@
 package com.travelmate.controller.page;
 
 import com.travelmate.dto.AdminRevenueSummaryDto;
+import com.travelmate.dto.EcosystemRevenueSummaryDto;
 import com.travelmate.dto.RevenueItemDto;
 import com.travelmate.dto.RoomAvailabilityDto;
 import com.travelmate.dto.SettlementDetailItemDto;
+import com.travelmate.dto.api.TourDtos;
+import com.travelmate.dto.api.TourLinkDtos;
+import com.travelmate.dto.api.TripOrderDtos;
 import com.travelmate.entity.*;
 import com.travelmate.entity.enums.ApprovalStatus;
 import com.travelmate.entity.enums.BookingSource;
@@ -12,14 +16,24 @@ import com.travelmate.entity.enums.DiscountType;
 import com.travelmate.entity.enums.PaymentStatus;
 import com.travelmate.entity.enums.PartnerWithdrawalStatus;
 import com.travelmate.entity.enums.PropertyType;
+import com.travelmate.entity.enums.TourAccommodationRole;
+import com.travelmate.entity.enums.TourDepartureStatus;
+import com.travelmate.entity.enums.TourStatus;
+import com.travelmate.entity.enums.TourType;
+import com.travelmate.entity.enums.TripOrderStatus;
 import com.travelmate.entity.enums.VoucherCostBearer;
 import com.travelmate.entity.enums.VoucherScope;
+import com.travelmate.entity.enums.VoucherTargetType;
+import com.travelmate.repository.AccommodationRepository;
 import com.travelmate.repository.AdminActionLogRepository;
 import com.travelmate.repository.PaymentRepository;
+import com.travelmate.repository.TourRepository;
+import com.travelmate.repository.TravelDestinationRepository;
 import com.travelmate.repository.UserRepository;
 import com.travelmate.service.*;
 import com.travelmate.entity.TravelPost;
 import com.travelmate.service.CommissionService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -63,6 +77,28 @@ public class AdminPageController {
     private final ExcelExportService excelExportService;
     private final RoomImageService roomImageService;
     private final FileStorageService fileStorageService;
+
+    private TourService tourService;
+    private TourLinkService tourLinkService;
+    private TourReviewService tourReviewService;
+    private TripBookingService tripBookingService;
+    private TravelDestinationRepository destinationRepository;
+    private AccommodationRepository accommodationRepository;
+
+    @Autowired(required = false)
+    public void setTourDependencies(TourService tourService,
+                                    TourLinkService tourLinkService,
+                                    TourReviewService tourReviewService,
+                                    TripBookingService tripBookingService,
+                                    TravelDestinationRepository destinationRepository,
+                                    AccommodationRepository accommodationRepository) {
+        this.tourService = tourService;
+        this.tourLinkService = tourLinkService;
+        this.tourReviewService = tourReviewService;
+        this.tripBookingService = tripBookingService;
+        this.destinationRepository = destinationRepository;
+        this.accommodationRepository = accommodationRepository;
+    }
 
     private static final MediaType XLSX_MEDIA_TYPE = MediaType.parseMediaType(
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
@@ -159,6 +195,24 @@ public class AdminPageController {
         // Thống kê review
         model.addAttribute("totalReviews", reviewService.countAllReviews());
         model.addAttribute("pendingWithdrawals", partnerWalletService.countPendingWithdrawals());
+
+        // Thống kê Tour & TripOrder
+        if (tourService != null && tripBookingService != null) {
+            List<TourDtos.TourSummaryDto> adminTours = tourService.getAllToursForAdmin();
+            List<TripOrderDtos.TripOrderSummaryDto> adminTrips = tripBookingService.getAllTripOrdersForAdmin(null);
+            model.addAttribute("totalToursCount", (long) adminTours.size());
+            model.addAttribute("activeToursCount", adminTours.stream().filter(t -> "ACTIVE".equals(t.status())).count());
+            model.addAttribute("totalTripOrdersCount", (long) adminTrips.size());
+            model.addAttribute("confirmedTripOrdersCount", adminTrips.stream().filter(t -> "CONFIRMED".equals(t.orderStatus()) || "COMPLETED".equals(t.orderStatus())).count());
+        } else {
+            model.addAttribute("totalToursCount", 0L);
+            model.addAttribute("activeToursCount", 0L);
+            model.addAttribute("totalTripOrdersCount", 0L);
+            model.addAttribute("confirmedTripOrdersCount", 0L);
+        }
+        if (revenueService != null) {
+            model.addAttribute("ecosystemSummary", revenueService.calculateEcosystemRevenueSummary());
+        }
 
         return "admin/dashboard";
     }
@@ -633,16 +687,23 @@ public class AdminPageController {
             @RequestParam(defaultValue = "USER_GLOBAL") String voucherScope,
             @RequestParam(defaultValue = "ADMIN") String costBearer,
             @RequestParam(required = false) String propertyType,
+            @RequestParam(defaultValue = "ALL") String targetType,
             @RequestParam(value = "imageFile", required = false) org.springframework.web.multipart.MultipartFile imageFile,
             Authentication auth, RedirectAttributes ra) {
         try {
             LocalDate start = (startDate != null && !startDate.isBlank()) ? LocalDate.parse(startDate) : null;
             LocalDate end   = (endDate   != null && !endDate.isBlank())   ? LocalDate.parse(endDate)   : null;
+            VoucherTargetType resolvedTarget = VoucherTargetType.ALL;
+            try {
+                resolvedTarget = VoucherTargetType.valueOf(targetType.trim().toUpperCase());
+            } catch (Exception ignored) {
+            }
             Voucher v = voucherService.createAdminVoucher(code, name, description,
                     DiscountType.valueOf(discountType), discountValue,
                     maxDiscountAmount, minOrderAmount, start, end,
                     VoucherScope.valueOf(voucherScope), VoucherCostBearer.valueOf(costBearer),
-                    propertyType != null && !propertyType.isBlank() ? PropertyType.valueOf(propertyType) : null);
+                    propertyType != null && !propertyType.isBlank() ? PropertyType.valueOf(propertyType) : null,
+                    resolvedTarget);
             if (imageFile != null && !imageFile.isEmpty()) {
                 String storedUrl = fileStorageService.storeVoucherImage(imageFile);
                 if (storedUrl != null) {
@@ -650,7 +711,7 @@ public class AdminPageController {
                 }
             }
             logAction(auth, "CREATE_VOUCHER", "VOUCHER", v.getId(),
-                    "Tạo voucher '" + code + "' (" + v.getVoucherScope() + ", " + v.getCostBearer() + " chịu)", null);
+                    "Tạo voucher '" + code + "' (" + v.getVoucherScope() + ", " + v.getCostBearer() + " chịu, " + resolvedTarget + ")", null);
             ra.addFlashAttribute("successMessage", "✅ Tạo voucher '" + code + "' thành công!");
         } catch (Exception e) {
             ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
@@ -701,6 +762,7 @@ public class AdminPageController {
         List<RevenueItemDto> items     = revenueService.getRevenueItemsForAdmin();
         model.addAttribute("summary", summary);
         model.addAttribute("revenueItems", items);
+        model.addAttribute("ecosystemSummary", revenueService.calculateEcosystemRevenueSummary());
         return "admin/revenue";
     }
 
@@ -1106,5 +1168,553 @@ public class AdminPageController {
         model.addAttribute("partners",     partners);
         model.addAttribute("pendingCount", pendingCount);
         return "admin/availability";
+    }
+
+    // ─── Quản lý Tour, Danh mục, Lịch trình, Điểm tập trung & Chặng lưu trú ──
+
+    @GetMapping("/tours")
+    public String adminTours(Model model) {
+        List<TourDtos.TourSummaryDto> tours = tourService != null ? tourService.getAllToursForAdmin() : List.of();
+        List<TourDtos.TourCategoryDto> categories = tourService != null ? tourService.getAllCategoriesForAdmin() : List.of();
+        List<TravelDestination> destinations = destinationRepository != null
+                ? destinationRepository.findByActiveTrueOrderByDisplayOrderAscNameAsc()
+                : List.of();
+
+        model.addAttribute("tours", tours);
+        model.addAttribute("categories", categories);
+        model.addAttribute("destinations", destinations);
+        model.addAttribute("totalTours", (long) tours.size());
+        model.addAttribute("activeTours", tours.stream().filter(t -> "ACTIVE".equals(t.status())).count());
+        model.addAttribute("comboTours", tours.stream().filter(t -> !"DAY_TOUR".equals(t.tourType())).count());
+        model.addAttribute("dayTours", tours.stream().filter(t -> "DAY_TOUR".equals(t.tourType())).count());
+        return "admin/tours";
+    }
+
+    @PostMapping("/tour-categories/create")
+    public String createTourCategory(
+            @RequestParam String code,
+            @RequestParam String name,
+            @RequestParam(required = false) String description,
+            @RequestParam(defaultValue = "10") Integer displayOrder,
+            Authentication auth, RedirectAttributes ra) {
+        try {
+            TourDtos.TourCategoryDto created = tourService.createCategory(
+                    new TourDtos.TourCategoryUpsertRequest(code, name, description, displayOrder, true));
+            logAction(auth, "CREATE_TOUR_CATEGORY", "TOUR_CATEGORY", created.id(),
+                    "Tạo danh mục tour " + created.code(), null);
+            ra.addFlashAttribute("successMessage", "✅ Đã tạo danh mục Tour: " + created.name());
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/tours";
+    }
+
+    @PostMapping("/tour-categories/{id}/toggle")
+    public String toggleTourCategory(@PathVariable Long id, Authentication auth, RedirectAttributes ra) {
+        try {
+            TourDtos.TourCategoryDto cat = tourService.toggleCategory(id);
+            logAction(auth, "TOGGLE_TOUR_CATEGORY", "TOUR_CATEGORY", id,
+                    "Đổi trạng thái danh mục " + cat.code() + " → " + (cat.active() ? "ACTIVE" : "OFF"), null);
+            ra.addFlashAttribute("successMessage", "✅ Cập nhật danh mục " + cat.name());
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/tours";
+    }
+
+    @PostMapping("/tours/create")
+    public String createTourFromWeb(
+            @RequestParam String tourCode,
+            @RequestParam String name,
+            @RequestParam TourType tourType,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam String departureLocation,
+            @RequestParam String destinationSummary,
+            @RequestParam(required = false) Long primaryDestinationId,
+            @RequestParam(required = false) List<Long> destinationIds,
+            @RequestParam Integer days,
+            @RequestParam Integer nights,
+            @RequestParam BigDecimal baseAdultPrice,
+            @RequestParam BigDecimal baseChildPrice,
+            @RequestParam Integer defaultMaxGuests,
+            @RequestParam(defaultValue = "72") Integer freeCancelHoursBefore,
+            @RequestParam(defaultValue = "ACTIVE") TourStatus status,
+            @RequestParam(required = false) String transportMode,
+            @RequestParam(required = false) String thumbnailUrl,
+            @RequestParam(required = false) String shortDescription,
+            @RequestParam(required = false) String cancellationPolicy,
+            @RequestParam(required = false) String includedServices,
+            @RequestParam(required = false) String excludedServices,
+            @RequestParam(required = false) String firstDepartureDate,
+            @RequestParam(required = false) String firstDepartureTime,
+            @RequestParam(required = false) String firstMeetingPoint,
+            Authentication auth, RedirectAttributes ra) {
+        try {
+            List<TourDtos.TourDepartureUpsertRequest> initialDeps = new ArrayList<>();
+            if (firstDepartureDate != null && !firstDepartureDate.isBlank()) {
+                initialDeps.add(new TourDtos.TourDepartureUpsertRequest(
+                        null,
+                        LocalDate.parse(firstDepartureDate),
+                        firstDepartureTime != null && !firstDepartureTime.isBlank() ? firstDepartureTime : "06:30",
+                        firstMeetingPoint != null && !firstMeetingPoint.isBlank() ? firstMeetingPoint : departureLocation,
+                        baseAdultPrice,
+                        baseChildPrice,
+                        defaultMaxGuests,
+                        TourDepartureStatus.OPEN,
+                        null
+                ));
+            }
+            TourDtos.TourUpsertRequest req = new TourDtos.TourUpsertRequest(
+                    tourCode, name, null, tourType, departureLocation, destinationSummary,
+                    primaryDestinationId, destinationSummary, shortDescription, shortDescription,
+                    thumbnailUrl, List.of(), null, days, nights, tourType != TourType.DAY_TOUR,
+                    null, transportMode, "TravelMate Experience", includedServices, excludedServices,
+                    baseAdultPrice, baseChildPrice, defaultMaxGuests, cancellationPolicy,
+                    freeCancelHoursBefore, status, false, List.of(), initialDeps, categoryId, destinationIds
+            );
+            TourDtos.TourDetailDto created = tourService.createTour(req);
+            logAction(auth, "CREATE_TOUR", "TOUR", created.id(), "Tạo tour " + created.tourCode(), null);
+            ra.addFlashAttribute("successMessage", "✅ Tạo tour " + created.tourCode() + " thành công!");
+            return "redirect:/admin/tours/" + created.id();
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+            return "redirect:/admin/tours";
+        }
+    }
+
+    @GetMapping("/tours/{id}")
+    public String adminTourDetail(@PathVariable Long id, Model model, RedirectAttributes ra) {
+        try {
+            TourDtos.TourDetailDto tour = tourService.getTourDetailForAdmin(id);
+            TourLinkDtos.TourStayOptionsResponse stayOverview = tourLinkService.getAdminStayLinksOverview(id, null);
+            List<TourDtos.TourCategoryDto> categories = tourService.getAllCategoriesForAdmin();
+            List<TravelDestination> destinations = destinationRepository != null
+                    ? destinationRepository.findByActiveTrueOrderByDisplayOrderAscNameAsc()
+                    : List.of();
+            List<Accommodation> approvedAccs = accommodationRepository != null
+                    ? accommodationRepository.findAll().stream()
+                        .filter(a -> a.getApprovalStatus() == ApprovalStatus.APPROVED)
+                        .toList()
+                    : List.of();
+            java.util.Set<Long> selectedDestIds = new java.util.HashSet<>();
+            if (tour.destinations() != null) {
+                tour.destinations().forEach(d -> selectedDestIds.add(d.id()));
+            }
+
+            model.addAttribute("tour", tour);
+            model.addAttribute("stayOverview", stayOverview);
+            model.addAttribute("categories", categories);
+            model.addAttribute("destinations", destinations);
+            model.addAttribute("approvedAccommodations", approvedAccs);
+            model.addAttribute("selectedDestinationIds", selectedDestIds);
+            return "admin/tour-detail";
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+            return "redirect:/admin/tours";
+        }
+    }
+
+    @PostMapping("/tours/{id}/update")
+    public String updateTourFromWeb(
+            @PathVariable Long id,
+            @RequestParam String tourCode,
+            @RequestParam String name,
+            @RequestParam TourType tourType,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam String departureLocation,
+            @RequestParam String destinationSummary,
+            @RequestParam(required = false) Long primaryDestinationId,
+            @RequestParam(required = false) List<Long> destinationIds,
+            @RequestParam Integer days,
+            @RequestParam Integer nights,
+            @RequestParam BigDecimal baseAdultPrice,
+            @RequestParam BigDecimal baseChildPrice,
+            @RequestParam Integer defaultMaxGuests,
+            @RequestParam(defaultValue = "72") Integer freeCancelHoursBefore,
+            @RequestParam TourStatus status,
+            @RequestParam(required = false) String transportMode,
+            @RequestParam(required = false) String thumbnailUrl,
+            @RequestParam(defaultValue = "false") boolean featured,
+            @RequestParam(required = false) String shortDescription,
+            @RequestParam(required = false) String cancellationPolicy,
+            @RequestParam(required = false) String includedServices,
+            @RequestParam(required = false) String excludedServices,
+            Authentication auth, RedirectAttributes ra) {
+        try {
+            TourDtos.TourDetailDto existing = tourService.getTourDetailForAdmin(id);
+            TourDtos.TourUpsertRequest req = new TourDtos.TourUpsertRequest(
+                    tourCode, name, existing.slug(), tourType, departureLocation, destinationSummary,
+                    primaryDestinationId, destinationSummary, shortDescription, existing.description(),
+                    thumbnailUrl, existing.galleryUrls(), null, days, nights, tourType != TourType.DAY_TOUR,
+                    existing.highlights(), transportMode, existing.organizerName(), includedServices, excludedServices,
+                    baseAdultPrice, baseChildPrice, defaultMaxGuests, cancellationPolicy,
+                    freeCancelHoursBefore, status, featured, List.of(), List.of(), categoryId, destinationIds
+            );
+            tourService.updateTour(id, req);
+            logAction(auth, "UPDATE_TOUR", "TOUR", id, "Cập nhật thông tin tour " + tourCode, null);
+            ra.addFlashAttribute("successMessage", "✅ Đã lưu cập nhật thông tin Tour.");
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/tours/" + id;
+    }
+
+    @PostMapping("/tours/{id}/status")
+    public String updateTourStatusFromWeb(
+            @PathVariable Long id,
+            @RequestParam TourStatus status,
+            Authentication auth, RedirectAttributes ra) {
+        try {
+            TourDtos.TourSummaryDto updated = tourService.updateTourStatus(id, status);
+            logAction(auth, "UPDATE_TOUR_STATUS", "TOUR", id, "Đổi trạng thái tour → " + status.name(), null);
+            ra.addFlashAttribute("successMessage", "✅ Tour " + updated.tourCode() + " → " + status.name());
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/tours";
+    }
+
+    @PostMapping("/tours/{id}/delete")
+    public String deleteOrDeactivateTourFromWeb(@PathVariable Long id, Authentication auth, RedirectAttributes ra) {
+        try {
+            boolean deleted = tourService.deleteTourOrDeactivate(id);
+            String msg = deleted ? "Đã xóa Tour chưa phát sinh giao dịch."
+                    : "Tour đã có giao dịch — đã ngừng mở bán (INACTIVE) để bảo toàn lịch sử.";
+            logAction(auth, deleted ? "DELETE_TOUR" : "DEACTIVATE_TOUR", "TOUR", id, msg, null);
+            ra.addFlashAttribute("successMessage", "✅ " + msg);
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/tours";
+    }
+
+    @PostMapping("/tours/{id}/itinerary")
+    public String replaceTourItineraryFromWeb(
+            @PathVariable Long id,
+            @RequestParam(required = false) List<Integer> dayNumber,
+            @RequestParam(required = false) List<String> title,
+            @RequestParam(required = false) List<String> destinationCity,
+            @RequestParam(required = false) List<String> attractions,
+            @RequestParam(required = false) List<String> meals,
+            @RequestParam(required = false) List<String> stayCity,
+            @RequestParam(required = false) List<String> description,
+            Authentication auth, RedirectAttributes ra) {
+        try {
+            List<TourDtos.TourItineraryDayInput> rows = new ArrayList<>();
+            if (dayNumber != null && title != null) {
+                for (int i = 0; i < dayNumber.size(); i++) {
+                    if (title.get(i) == null || title.get(i).isBlank()) {
+                        continue;
+                    }
+                    rows.add(new TourDtos.TourItineraryDayInput(
+                            dayNumber.get(i),
+                            title.get(i),
+                            destinationCity != null && i < destinationCity.size() ? destinationCity.get(i) : null,
+                            attractions != null && i < attractions.size() ? attractions.get(i) : null,
+                            meals != null && i < meals.size() ? meals.get(i) : null,
+                            stayCity != null && i < stayCity.size() ? stayCity.get(i) : null,
+                            description != null && i < description.size() ? description.get(i) : null
+                    ));
+                }
+            }
+            tourService.replaceItineraryDaysForTour(id, rows);
+            logAction(auth, "UPDATE_TOUR_ITINERARY", "TOUR", id, "Cập nhật " + rows.size() + " ngày lịch trình", null);
+            ra.addFlashAttribute("successMessage", "✅ Đã lưu lịch trình (" + rows.size() + " ngày).");
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/tours/" + id;
+    }
+
+    @PostMapping("/tours/{tourId}/departures/create")
+    public String createTourDepartureFromWeb(
+            @PathVariable Long tourId,
+            @RequestParam String departureDate,
+            @RequestParam(required = false) String departureTime,
+            @RequestParam String meetingPoint,
+            @RequestParam(required = false) Double meetingLatitude,
+            @RequestParam(required = false) Double meetingLongitude,
+            @RequestParam BigDecimal adultPrice,
+            @RequestParam BigDecimal childPrice,
+            @RequestParam Integer maxCapacity,
+            Authentication auth, RedirectAttributes ra) {
+        try {
+            boolean verified = meetingLatitude != null && meetingLongitude != null;
+            TourDtos.TourDepartureDto dep = tourService.createDeparture(tourId, new TourDtos.TourDepartureUpsertRequest(
+                    null, LocalDate.parse(departureDate), departureTime, meetingPoint,
+                    adultPrice, childPrice, maxCapacity, TourDepartureStatus.OPEN, null,
+                    meetingLatitude, meetingLongitude, verified));
+            logAction(auth, "CREATE_TOUR_DEPARTURE", "TOUR_DEPARTURE", dep.id(),
+                    "Thêm lịch khởi hành " + dep.departureCode(), null);
+            ra.addFlashAttribute("successMessage", "✅ Đã thêm lịch khởi hành " + dep.departureCode());
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/tours/" + tourId;
+    }
+
+    @PostMapping("/tours/{tourId}/departures/{departureId}/update")
+    public String updateTourDepartureFromWeb(
+            @PathVariable Long tourId,
+            @PathVariable Long departureId,
+            @RequestParam String departureDate,
+            @RequestParam(required = false) String departureTime,
+            @RequestParam String meetingPoint,
+            @RequestParam(required = false) Double meetingLatitude,
+            @RequestParam(required = false) Double meetingLongitude,
+            @RequestParam BigDecimal adultPrice,
+            @RequestParam BigDecimal childPrice,
+            @RequestParam Integer maxCapacity,
+            @RequestParam TourDepartureStatus status,
+            Authentication auth, RedirectAttributes ra) {
+        try {
+            boolean verified = meetingLatitude != null && meetingLongitude != null;
+            TourDtos.TourDepartureDto dep = tourService.updateDeparture(departureId, new TourDtos.TourDepartureUpsertRequest(
+                    null, LocalDate.parse(departureDate), departureTime, meetingPoint,
+                    adultPrice, childPrice, maxCapacity, status, null,
+                    meetingLatitude, meetingLongitude, verified));
+            logAction(auth, "UPDATE_TOUR_DEPARTURE", "TOUR_DEPARTURE", departureId,
+                    "Cập nhật lịch khởi hành " + dep.departureCode(), null);
+            ra.addFlashAttribute("successMessage", "✅ Đã cập nhật lịch khởi hành " + dep.departureCode());
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/tours/" + tourId;
+    }
+
+    @PostMapping("/tours/{tourId}/departures/{departureId}/cancel")
+    public String cancelDepartureFromWeb(
+            @PathVariable Long tourId,
+            @PathVariable Long departureId,
+            Authentication auth, RedirectAttributes ra) {
+        try {
+            int count = tripBookingService.cancelDepartureAndAffectedOrdersByAdmin(
+                    departureId, "Ban điều hành hủy đợt khởi hành (hoàn 100%)");
+            logAction(auth, "CANCEL_TOUR_DEPARTURE", "TOUR_DEPARTURE", departureId,
+                    "Hủy lịch khởi hành & hoàn 100% cho " + count + " đơn", null);
+            ra.addFlashAttribute("successMessage", "✅ Đã hủy lịch khởi hành và xử lý " + count + " đơn liên quan.");
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/tours/" + tourId;
+    }
+
+    @PostMapping("/tours/{tourId}/departures/{departureId}/delete")
+    public String deleteDepartureFromWeb(
+            @PathVariable Long tourId,
+            @PathVariable Long departureId,
+            Authentication auth, RedirectAttributes ra) {
+        try {
+            tourService.deleteDepartureIfUnused(departureId);
+            logAction(auth, "DELETE_TOUR_DEPARTURE", "TOUR_DEPARTURE", departureId,
+                    "Xóa lịch khởi hành chưa có giao dịch", null);
+            ra.addFlashAttribute("successMessage", "✅ Đã xóa lịch khởi hành.");
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/tours/" + tourId;
+    }
+
+    @PostMapping("/tours/{tourId}/segments")
+    public String saveStaySegmentsFromWeb(
+            @PathVariable Long tourId,
+            @RequestParam(required = false) List<Integer> segmentOrder,
+            @RequestParam(required = false) List<String> title,
+            @RequestParam(required = false) List<String> destinationCity,
+            @RequestParam(required = false) List<Integer> checkInOffsetDays,
+            @RequestParam(required = false) List<Integer> nights,
+            @RequestParam(required = false) List<Boolean> requiredStay,
+            @RequestParam(required = false) List<Boolean> stayIncludedInTourPrice,
+            @RequestParam(required = false) List<String> note,
+            Authentication auth, RedirectAttributes ra) {
+        try {
+            List<TourLinkDtos.StaySegmentUpsertRequest> segs = new ArrayList<>();
+            if (segmentOrder != null && title != null && destinationCity != null) {
+                for (int i = 0; i < segmentOrder.size(); i++) {
+                    if (title.get(i) == null || title.get(i).isBlank() || destinationCity.get(i) == null || destinationCity.get(i).isBlank()) {
+                        continue;
+                    }
+                    segs.add(new TourLinkDtos.StaySegmentUpsertRequest(
+                            segmentOrder.get(i),
+                            title.get(i),
+                            destinationCity.get(i),
+                            null,
+                            checkInOffsetDays != null && i < checkInOffsetDays.size() ? checkInOffsetDays.get(i) : 0,
+                            nights != null && i < nights.size() ? nights.get(i) : 1,
+                            requiredStay != null && i < requiredStay.size() ? requiredStay.get(i) : true,
+                            note != null && i < note.size() ? note.get(i) : null,
+                            stayIncludedInTourPrice != null && i < stayIncludedInTourPrice.size() ? stayIncludedInTourPrice.get(i) : false
+                    ));
+                }
+            }
+            tourLinkService.replaceStaySegments(tourId, segs);
+            logAction(auth, "UPDATE_TOUR_SEGMENTS", "TOUR", tourId,
+                    "Cập nhật " + segs.size() + " chặng lưu trú", null);
+            ra.addFlashAttribute("successMessage", "✅ Đã lưu cấu hình " + segs.size() + " chặng lưu trú.");
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/tours/" + tourId;
+    }
+
+    @PostMapping("/tours/{tourId}/links/add")
+    public String addAccommodationLinkFromWeb(
+            @PathVariable Long tourId,
+            @RequestParam(required = false) Long segmentId,
+            @RequestParam Long accommodationId,
+            @RequestParam(defaultValue = "STANDARD") TourAccommodationRole packageRole,
+            @RequestParam(defaultValue = "0") BigDecimal comboDiscountPercent,
+            @RequestParam(required = false) String specialNote,
+            Authentication auth, RedirectAttributes ra) {
+        try {
+            tourLinkService.linkAccommodation(tourId, new TourLinkDtos.LinkAccommodationRequest(
+                    segmentId, accommodationId, null, packageRole, comboDiscountPercent,
+                    1, false, true, specialNote));
+            logAction(auth, "LINK_TOUR_ACCOMMODATION", "TOUR", tourId,
+                    "Liên kết cơ sở #" + accommodationId + " vào tour #" + tourId, null);
+            ra.addFlashAttribute("successMessage", "✅ Đã liên kết cơ sở lưu trú vào Tour.");
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/tours/" + tourId;
+    }
+
+    @PostMapping("/tours/{tourId}/links/{linkId}/delete")
+    public String removeAccommodationLinkFromWeb(
+            @PathVariable Long tourId,
+            @PathVariable Long linkId,
+            Authentication auth, RedirectAttributes ra) {
+        try {
+            tourLinkService.unlinkAccommodation(tourId, linkId);
+            logAction(auth, "UNLINK_TOUR_ACCOMMODATION", "TOUR", tourId,
+                    "Gỡ liên kết link #" + linkId, null);
+            ra.addFlashAttribute("successMessage", "✅ Đã gỡ liên kết cơ sở lưu trú.");
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/tours/" + tourId;
+    }
+
+    // ─── Quản lý Đơn Tổng TripOrder & Hoàn tiền ───────────────────────────────
+
+    @GetMapping("/trip-orders")
+    public String adminTripOrders(@RequestParam(required = false) String status, Model model) {
+        List<TripOrderDtos.TripOrderSummaryDto> allOrders = tripBookingService != null
+                ? tripBookingService.getAllTripOrdersForAdmin(null) : List.of();
+        List<TripOrderDtos.TripOrderSummaryDto> filtered = (status != null && !status.isBlank() && !"ALL".equalsIgnoreCase(status))
+                ? tripBookingService.getAllTripOrdersForAdmin(status)
+                : allOrders;
+
+        model.addAttribute("tripOrders", filtered);
+        model.addAttribute("statusFilter", status);
+        model.addAttribute("totalOrders", (long) allOrders.size());
+        model.addAttribute("pendingCount", allOrders.stream().filter(o -> "PENDING_PAYMENT".equals(o.orderStatus())).count());
+        model.addAttribute("confirmedCount", allOrders.stream().filter(o -> "CONFIRMED".equals(o.orderStatus())).count());
+        model.addAttribute("completedCount", allOrders.stream().filter(o -> "COMPLETED".equals(o.orderStatus())).count());
+        model.addAttribute("refundPendingCount", allOrders.stream().filter(o -> "REFUND_PENDING".equals(o.paymentStatus())).count());
+        return "admin/trip-orders";
+    }
+
+    @GetMapping("/trip-orders/{id}")
+    public String adminTripOrderDetail(@PathVariable Long id, Model model, RedirectAttributes ra) {
+        try {
+            TripOrderDtos.TripOrderDetailDto order = tripBookingService.getTripOrderDetailForAdmin(id);
+            List<AdminActionLog> logs = actionLogRepository
+                    .findByTargetTypeAndTargetIdOrderByCreatedAtDesc("TRIP_ORDER", id);
+            model.addAttribute("order", order);
+            model.addAttribute("actionLogs", logs);
+            return "admin/trip-order-detail";
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+            return "redirect:/admin/trip-orders";
+        }
+    }
+
+    @PostMapping("/trip-orders/{id}/complete")
+    public String completeTripOrderFromWeb(@PathVariable Long id, Authentication auth, RedirectAttributes ra) {
+        try {
+            TripOrderDtos.TripOrderDetailDto res = tripBookingService.markTripOrderCompleted(id);
+            logAction(auth, "COMPLETE_TRIP_ORDER", "TRIP_ORDER", id, "Hoàn thành đơn " + res.tripCode(), null);
+            ra.addFlashAttribute("successMessage", "✅ Đã đánh dấu hoàn thành đơn " + res.tripCode());
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/trip-orders/" + id;
+    }
+
+    @PostMapping("/trip-orders/{id}/cancel")
+    public String cancelTripOrderFromWeb(
+            @PathVariable Long id,
+            @RequestParam(required = false) String reason,
+            @RequestParam(defaultValue = "true") boolean fullRefund,
+            Authentication auth, RedirectAttributes ra) {
+        try {
+            TripOrderDtos.TripOrderDetailDto res = tripBookingService.cancelTripOrderByAdmin(id, reason, fullRefund);
+            logAction(auth, "CANCEL_TRIP_ORDER", "TRIP_ORDER", id,
+                    "Admin hủy đơn " + res.tripCode() + (fullRefund ? " (hoàn 100%)" : " (theo chính sách)"), reason);
+            ra.addFlashAttribute("successMessage", "✅ Đã hủy đơn " + res.tripCode());
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/trip-orders/" + id;
+    }
+
+    @PostMapping("/trip-orders/{id}/mark-refunded")
+    public String markTripOrderRefundedFromWeb(
+            @PathVariable Long id,
+            @RequestParam(required = false) String note,
+            Authentication auth, RedirectAttributes ra) {
+        try {
+            TripOrderDtos.TripOrderDetailDto res = tripBookingService.markTripOrderRefundedByAdmin(id, note);
+            logAction(auth, "MARK_TRIP_ORDER_REFUNDED", "TRIP_ORDER", id, "Xác nhận hoàn tiền " + res.tripCode(), note);
+            ra.addFlashAttribute("successMessage", "✅ Đã ghi nhận hoàn tiền cho " + res.tripCode());
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/trip-orders/" + id;
+    }
+
+    // ─── Quản lý Đánh giá Tour ────────────────────────────────────────────────
+
+    @GetMapping("/tour-reviews")
+    public String adminTourReviews(Model model) {
+        List<TourDtos.TourReviewDto> reviews = tourReviewService != null
+                ? tourReviewService.getAllReviewsForAdmin(null) : List.of();
+        long total = reviews.size();
+        long hidden = reviews.stream().filter(TourDtos.TourReviewDto::hidden).count();
+        long visible = total - hidden;
+        double avg = reviews.stream().filter(r -> !r.hidden() && r.rating() != null)
+                .mapToInt(TourDtos.TourReviewDto::rating).average().orElse(0.0);
+
+        model.addAttribute("reviews", reviews);
+        model.addAttribute("totalCount", total);
+        model.addAttribute("visibleCount", visible);
+        model.addAttribute("hiddenCount", hidden);
+        model.addAttribute("avgRating", String.format(java.util.Locale.ROOT, "%.1f", avg));
+        return "admin/tour-reviews";
+    }
+
+    @PostMapping("/tour-reviews/{id}/hide")
+    public String hideTourReviewFromWeb(@PathVariable Long id, Authentication auth, RedirectAttributes ra) {
+        try {
+            tourReviewService.setReviewHiddenByAdmin(id, true);
+            logAction(auth, "HIDE_TOUR_REVIEW", "TOUR_REVIEW", id, "Ẩn đánh giá tour #" + id, null);
+            ra.addFlashAttribute("successMessage", "✅ Đã ẩn đánh giá tour.");
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/tour-reviews";
+    }
+
+    @PostMapping("/tour-reviews/{id}/unhide")
+    public String unhideTourReviewFromWeb(@PathVariable Long id, Authentication auth, RedirectAttributes ra) {
+        try {
+            tourReviewService.setReviewHiddenByAdmin(id, false);
+            logAction(auth, "UNHIDE_TOUR_REVIEW", "TOUR_REVIEW", id, "Hiện lại đánh giá tour #" + id, null);
+            ra.addFlashAttribute("successMessage", "✅ Đã hiện lại đánh giá tour.");
+        } catch (Exception e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/admin/tour-reviews";
     }
 }

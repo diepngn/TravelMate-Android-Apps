@@ -3,13 +3,17 @@ package com.travelmate.controller.api.v1;
 import com.travelmate.entity.Accommodation;
 import com.travelmate.entity.Booking;
 import com.travelmate.entity.Room;
+import com.travelmate.entity.Tour;
+import com.travelmate.entity.TourDeparture;
 import com.travelmate.entity.User;
 import com.travelmate.entity.enums.BookingStatus;
 import com.travelmate.entity.enums.PaymentOption;
 import com.travelmate.entity.enums.PaymentStatus;
+import com.travelmate.entity.enums.TourDepartureStatus;
 import com.travelmate.repository.AccommodationRepository;
 import com.travelmate.repository.BookingRepository;
 import com.travelmate.repository.RoomRepository;
+import com.travelmate.repository.TourDepartureRepository;
 import com.travelmate.repository.TourRepository;
 import com.travelmate.repository.UserRepository;
 import com.travelmate.security.CustomUserDetails;
@@ -48,6 +52,9 @@ class TourApiControllerTest {
 
     @Autowired
     private TourRepository tourRepository;
+
+    @Autowired
+    private TourDepartureRepository departureRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -250,7 +257,15 @@ class TourApiControllerTest {
         Accommodation lata = accommodationRepository.findFirstByNameIgnoreCase("LATA Hotel & Apartments")
                 .orElseThrow();
         Room room = roomRepository.findByAccommodation(lata).get(0);
-        LocalDate depDay = LocalDate.now().plusDays(3);
+        Tour dayTour = tourRepository.findByTourCodeIgnoreCase("TOUR-DL-1D-01").orElseThrow();
+        TourDeparture upcomingDep = departureRepository.findByTour_IdOrderByDepartureDateAsc(dayTour.getId())
+                .stream()
+                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN
+                        && d.getDepartureDate() != null
+                        && !d.getDepartureDate().isBefore(LocalDate.now())
+                        && d.getRemainingSlots() > 0)
+                .findFirst().orElseThrow();
+        LocalDate depDay = upcomingDep.getDepartureDate();
 
         Booking booking = new Booking();
         booking.setBookingCode("BK-SUGGEST-01");

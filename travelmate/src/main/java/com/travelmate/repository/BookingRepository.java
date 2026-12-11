@@ -45,6 +45,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         LEFT JOIN FETCH b.accommodation a
         LEFT JOIN FETCH a.owner
         LEFT JOIN FETCH b.room
+        LEFT JOIN FETCH b.tripOrder
+        LEFT JOIN FETCH b.tourStaySegment
         ORDER BY b.createdAt DESC
     """)
     List<Booking> findAllForAdminPage();
@@ -146,6 +148,14 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("now") LocalDateTime now);
 
     List<Booking> findByTripOrder_IdOrderByCheckInAsc(Long tripOrderId);
+
+    long countByTourStaySegment_Id(Long segmentId);
+
+    long countByRoom_IdAndBookingStatusInAndCheckOutGreaterThanEqual(
+            Long roomId, List<BookingStatus> statuses, LocalDate fromDate);
+
+    long countByRoom_IdAndTripOrderIsNotNullAndBookingStatusInAndCheckOutGreaterThanEqual(
+            Long roomId, List<BookingStatus> statuses, LocalDate fromDate);
 
     @Query("""
         SELECT b FROM Booking b

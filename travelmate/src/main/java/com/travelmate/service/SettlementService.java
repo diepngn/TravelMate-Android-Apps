@@ -262,6 +262,11 @@ public class SettlementService {
     // ─── HELPERS ──────────────────────────────────────────────────────────────
 
     private BigDecimal resolveCommissionBase(Payment p) {
+        if (hasFinancialSnapshot(p)
+                && p.getBooking().getCommissionBaseAmount() != null
+                && p.getBooking().getCommissionBaseAmount().compareTo(BigDecimal.ZERO) > 0) {
+            return p.getBooking().getCommissionBaseAmount();
+        }
         return resolvePreDiscountTotal(p);
     }
 
@@ -284,6 +289,11 @@ public class SettlementService {
     }
 
     private BigDecimal resolvePartnerPayout(Payment p) {
+        if (hasFinancialSnapshot(p)
+                && Boolean.TRUE.equals(p.getBooking().getStayIncludedInTourPrice())
+                && p.getBooking().getPartnerPayoutSnapshot() != null) {
+            return p.getBooking().getPartnerPayoutSnapshot();
+        }
         return resolveOnlinePaid(p).subtract(resolveCommissionAmount(p))
                 .subtract(resolvePartnerVoucherAmount(p));
     }
@@ -297,6 +307,11 @@ public class SettlementService {
         BigDecimal totalBeforeDiscount = booking.getTotalBeforeDiscount();
         if (totalBeforeDiscount != null && totalBeforeDiscount.compareTo(BigDecimal.ZERO) > 0) {
             return totalBeforeDiscount;
+        }
+        if (Boolean.TRUE.equals(booking.getStayIncludedInTourPrice())
+                && booking.getCommissionBaseAmount() != null
+                && booking.getCommissionBaseAmount().compareTo(BigDecimal.ZERO) > 0) {
+            return booking.getCommissionBaseAmount();
         }
         BigDecimal totalAmount = booking.getTotalAmount();
         if (totalAmount != null && totalAmount.compareTo(BigDecimal.ZERO) > 0) {

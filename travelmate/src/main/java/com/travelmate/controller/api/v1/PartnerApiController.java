@@ -123,10 +123,22 @@ public class PartnerApiController {
         actionLogRepository.save(new AdminActionLog(email, actionType, targetType, targetId, description, note));
     }
 
+    private static final List<BookingStatus> ACTIVE_OCCUPYING_STATUSES = List.of(
+            BookingStatus.PENDING_PAYMENT,
+            BookingStatus.PENDING_ADMIN_APPROVAL,
+            BookingStatus.CONFIRMED,
+            BookingStatus.CHECKED_IN
+    );
+
     private PartnerRoomDto toPartnerRoomDto(Room room, Map<Long, List<RoomImage>> imagesMap) {
         List<RoomImage> imgs = imagesMap != null ? imagesMap.getOrDefault(room.getId(), List.of()) : List.of();
         BigDecimal rate = commissionService.getEffectiveCommissionRate(room);
-        return PartnerRoomDto.from(room, imgs, rate);
+        int baseAvail = room.getAvailableQuantity() != null ? room.getAvailableQuantity() : 0;
+        int active = (bookingRepository != null && room.getId() != null)
+                ? bookingRepository.sumActiveQtyForRoom(room.getId(), ACTIVE_OCCUPYING_STATUSES)
+                : 0;
+        int totalQty = Math.max(0, baseAvail + active);
+        return PartnerRoomDto.from(room, imgs, rate, totalQty);
     }
 
     private PartnerAccommodationDto toPartnerAccommodationDto(Accommodation acc) {
@@ -136,6 +148,33 @@ public class PartnerApiController {
                 .map(r -> toPartnerRoomDto(r, imagesMap))
                 .toList();
         return PartnerAccommodationDto.from(acc, roomDtos);
+    }
+
+    private void hydrateTripOrderMetadata(List<Booking> bookings) {
+        if (bookings == null) {
+            return;
+        }
+        for (Booking b : bookings) {
+            hydrateTripOrderMetadata(b);
+        }
+    }
+
+    private void hydrateTripOrderMetadata(Booking b) {
+        if (b == null) {
+            return;
+        }
+        if (b.getTourStaySegment() != null) {
+            b.getTourStaySegment().getTitle();
+        }
+        if (b.getTripOrder() != null) {
+            List<TourBooking> tbs = b.getTripOrder().getTourBookings();
+            if (tbs != null && !tbs.isEmpty()) {
+                TourBooking primaryTb = tbs.get(0);
+                if (primaryTb.getTour() != null) {
+                    primaryTb.getTour().getName();
+                }
+            }
+        }
     }
 
     // ─── Dashboard ─────────────────────────────────────────────────────────────
@@ -220,8 +259,9 @@ public class PartnerApiController {
         int dashHeldOnline = roomStatuses.stream().mapToInt(r -> r.heldOnline).sum();
         int dashBlocked = roomStatuses.stream().mapToInt(r -> r.blocked + r.directOccupied).sum();
 
-        List<PartnerBookingDto> recent = visibleBookings.stream()
-                .limit(5)
+        List<Booking> recentEntities = visibleBookings.stream().limit(5).toList();
+        hydrateTripOrderMetadata(recentEntities);
+        List<PartnerBookingDto> recent = recentEntities.stream()
                 .map(PartnerBookingDto::from)
                 .toList();
 
@@ -565,7 +605,7 @@ public class PartnerApiController {
             }
         }
         final BookingSource resolvedSource = sourceFilter;
-        List<PartnerBookingDto> list = bookingService.getAllBookingsForPartner(partner).stream()
+        List<Booking> matching = bookingService.getAllBookingsForPartner(partner).stream()
                 .filter(b -> {
                     if (b.getBookingSource() == null || b.getBookingSource().isPlatformOnline()) {
                         return b.getBookingStatus() == BookingStatus.CONFIRMED
@@ -578,6 +618,9 @@ public class PartnerApiController {
                 })
                 .filter(b -> resolvedSource == null
                         || (b.getBookingSource() != null ? b.getBookingSource() : BookingSource.ONLINE) == resolvedSource)
+                .toList();
+        hydrateTripOrderMetadata(matching);
+        List<PartnerBookingDto> list = matching.stream()
                 .map(PartnerBookingDto::from)
                 .toList();
         return ResponseEntity.ok(ApiResponse.ok(list));
@@ -607,14 +650,17 @@ public class PartnerApiController {
                         || b.getBookingStatus() == BookingStatus.COMPLETED)
                 .toList();
 
-        LocalDate today = LocalDate.now();
+        java.time.LocalDateTime nowDateTime = java.time.LocalDateTime.now(com.travelmate.entity.TourDeparture.VIETNAM_ZONE);
+        LocalDate today = nowDateTime.toLocalDate();
         List<PartnerLinkedTourDto> result = links.stream()
                 .filter(l -> l.getTour() != null && l.getTour().isActive())
                 .map(link -> {
                     Tour tour = link.getTour();
                     long openDeps = tourDepartureRepository != null
                             ? tourDepartureRepository.findByTour_IdAndDepartureDateGreaterThanEqualAndStatusInOrderByDepartureDateAsc(
-                                    tour.getId(), today, List.of(TourDepartureStatus.OPEN)).size()
+                                    tour.getId(), today, List.of(TourDepartureStatus.OPEN)).stream()
+                                    .filter(d -> d.evaluateAvailability(tour, 1, nowDateTime).bookable())
+                                    .count()
                             : 0L;
                     long stayedCount = allPartnerBookings.stream()
                             .filter(b -> b.getAccommodation() != null
@@ -645,6 +691,11 @@ public class PartnerApiController {
         return ResponseEntity.ok(ApiResponse.ok(result));
     }
 
+    private PartnerBookingDto toPartnerBookingDto(Booking b) {
+        hydrateTripOrderMetadata(b);
+        return PartnerBookingDto.from(b);
+    }
+
     @GetMapping("/bookings/{id}")
     @Transactional(readOnly = true)
     public ResponseEntity<ApiResponse<PartnerBookingDto>> bookingDetail(
@@ -652,7 +703,7 @@ public class PartnerApiController {
             @AuthenticationPrincipal CustomUserDetails principal) {
         User partner = getPartner(principal);
         Booking b = bookingService.getVisibleBookingForPartner(id, partner);
-        return ResponseEntity.ok(ApiResponse.ok(PartnerBookingDto.from(b)));
+        return ResponseEntity.ok(ApiResponse.ok(toPartnerBookingDto(b)));
     }
 
     @PostMapping("/bookings/{id}/confirm-hold")
@@ -663,7 +714,7 @@ public class PartnerApiController {
         User partner = getPartner(principal);
         Booking b = bookingService.confirmBookingHoldByPartner(id, partner);
         logAction(partner, "PARTNER_CONFIRM_HOLD", "BOOKING", id, "Đối tác xác nhận giữ: " + b.getBookingCode(), null);
-        return ResponseEntity.ok(ApiResponse.ok("Đã xác nhận giữ phòng/căn.", PartnerBookingDto.from(b)));
+        return ResponseEntity.ok(ApiResponse.ok("Đã xác nhận giữ phòng/căn.", toPartnerBookingDto(b)));
     }
 
     @PostMapping("/bookings/{id}/check-in")
@@ -675,7 +726,7 @@ public class PartnerApiController {
         Booking b = bookingService.checkInByPartner(id, partner);
         logAction(partner, "PARTNER_CHECK_IN", "BOOKING", id,
                 "Partner check-in khách: " + b.getBookingCode() + " — " + b.getCustomerName(), null);
-        return ResponseEntity.ok(ApiResponse.ok("Đã check-in thành công.", PartnerBookingDto.from(b)));
+        return ResponseEntity.ok(ApiResponse.ok("Đã check-in thành công.", toPartnerBookingDto(b)));
     }
 
     @PostMapping("/bookings/{id}/check-in-with-confirm")
@@ -693,7 +744,7 @@ public class PartnerApiController {
         String msg = confirmed
                 ? "Đã check-in và xác nhận thu đủ 70% còn lại tại cơ sở."
                 : "Đã check-in thành công.";
-        return ResponseEntity.ok(ApiResponse.ok(msg, PartnerBookingDto.from(b)));
+        return ResponseEntity.ok(ApiResponse.ok(msg, toPartnerBookingDto(b)));
     }
 
     @PostMapping("/bookings/{id}/confirm-remaining")
@@ -707,7 +758,7 @@ public class PartnerApiController {
         Booking b = bookingService.confirmRemainingPaymentByPartner(id, partner, note);
         logAction(partner, "PARTNER_CONFIRM_REMAINING", "BOOKING", id,
                 "Đối tác xác nhận thu 70% tại cơ sở: " + b.getBookingCode(), note);
-        return ResponseEntity.ok(ApiResponse.ok("Đã xác nhận thu đủ phần còn lại tại cơ sở.", PartnerBookingDto.from(b)));
+        return ResponseEntity.ok(ApiResponse.ok("Đã xác nhận thu đủ phần còn lại tại cơ sở.", toPartnerBookingDto(b)));
     }
 
     @PostMapping("/bookings/{id}/check-out")
@@ -719,7 +770,7 @@ public class PartnerApiController {
         Booking b = bookingService.markCompletedByPartner(id, partner);
         logAction(partner, "PARTNER_CHECK_OUT", "BOOKING", id,
                 "Partner check-out / hoàn tất: " + b.getBookingCode(), null);
-        return ResponseEntity.ok(ApiResponse.ok("Check-out & hoàn tất đơn thành công.", PartnerBookingDto.from(b)));
+        return ResponseEntity.ok(ApiResponse.ok("Check-out & hoàn tất đơn thành công.", toPartnerBookingDto(b)));
     }
 
     @PostMapping("/bookings/{id}/report-no-show")
@@ -731,7 +782,7 @@ public class PartnerApiController {
         Booking b = bookingService.markNoShowByPartner(id, partner);
         logAction(partner, "PARTNER_REPORT_NO_SHOW", "BOOKING", id,
                 "Partner báo no-show: " + b.getBookingCode(), null);
-        return ResponseEntity.ok(ApiResponse.ok("Đã ghi nhận khách không đến (No-show) và mở lại quota.", PartnerBookingDto.from(b)));
+        return ResponseEntity.ok(ApiResponse.ok("Đã ghi nhận khách không đến (No-show) và mở lại quota.", toPartnerBookingDto(b)));
     }
 
     @PostMapping("/bookings/{id}/cancel-hold")
@@ -743,7 +794,7 @@ public class PartnerApiController {
         Booking b = bookingService.cancelByPartner(id, partner);
         logAction(partner, "PARTNER_REJECT_HOLD", "BOOKING", id,
                 "Partner hủy giữ phòng/căn: " + b.getBookingCode(), null);
-        return ResponseEntity.ok(ApiResponse.ok("Đã hủy giữ đơn. Admin sẽ hỗ trợ xử lý với khách.", PartnerBookingDto.from(b)));
+        return ResponseEntity.ok(ApiResponse.ok("Đã ghi nhận yêu cầu từ chối giữ phòng. Admin đã được thông báo để xử lý đơn.", toPartnerBookingDto(b)));
     }
 
     @PostMapping("/bookings/{id}/note")
@@ -754,7 +805,7 @@ public class PartnerApiController {
             @AuthenticationPrincipal CustomUserDetails principal) {
         User partner = getPartner(principal);
         Booking b = bookingService.addPartnerNote(id, partner, request.note());
-        return ResponseEntity.ok(ApiResponse.ok("Đã lưu ghi chú cho đơn.", PartnerBookingDto.from(b)));
+        return ResponseEntity.ok(ApiResponse.ok("Đã lưu ghi chú cho đơn.", toPartnerBookingDto(b)));
     }
 
     @PostMapping("/direct-booking")

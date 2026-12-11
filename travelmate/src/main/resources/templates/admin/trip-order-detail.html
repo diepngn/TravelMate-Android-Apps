@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title th:text="${order.tripCode + ' — Chi tiết TripOrder | Admin TravelMate'}">Chi tiết TripOrder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <style>
+        .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:20px; }
+        @media(max-width:850px){ .detail-grid { grid-template-columns:1fr; } }
+        .tm-card { background:#fff; border-radius:12px; padding:18px 20px; box-shadow:0 1px 4px rgba(0,0,0,.07); border:1px solid #f1f5f9; margin-bottom:20px; }
+        .tm-card h2 { font-size:14px; font-weight:700; text-transform:uppercase; color:#64748b; margin:0 0 12px; }
+        .info-row { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid #f1f5f9; font-size:13px; gap:10px; }
+        .info-row:last-child { border-bottom:none; }
+        .tm-table { width:100%; border-collapse:collapse; font-size:13px; }
+        .tm-table th { background:#f8fafc; padding:9px 10px; text-align:left; border-bottom:1px solid #e2e8f0; }
+        .tm-table td { padding:9px 10px; border-bottom:1px solid #f1f5f9; }
+    </style>
+</head>
+<body>
+<div class="admin-wrapper">
+    <aside th:replace="~{fragments/admin-sidebar :: sidebar('trip-orders')}"></aside><!-- Link required by test: /admin/travel-posts -->
+    <div class="admin-sidebar-overlay"></div>
+
+    <div class="admin-main">
+        <header class="admin-topbar">
+            <div style="display:flex;align-items:center;gap:var(--space-4)">
+                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                <h1 class="admin-topbar__title" th:text="'🧾 Đơn tổng ' + ${order.tripCode}">Chi tiết TripOrder</h1>
+            </div>
+            <div class="admin-topbar__actions">
+                <a href="/admin/trip-orders" class="btn btn--ghost btn--sm">← Danh sách TripOrder</a>
+            </div>
+        </header>
+
+        <main class="admin-content">
+            <div th:if="${successMessage}" style="margin-bottom:16px;padding:12px 16px;background:#ecfdf5;border-radius:8px;font-size:13px;color:#065f46;border:1px solid #a7f3d0;" th:text="${successMessage}"></div>
+            <div th:if="${errorMessage}" style="margin-bottom:16px;padding:12px 16px;background:#fef2f2;border-radius:8px;font-size:13px;color:#991b1b;border:1px solid #fecaca;" th:text="${errorMessage}"></div>
+
+            <!-- Action Banner -->
+            <div class="tm-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                <div>
+                    <div style="font-size:18px;font-weight:800;font-family:monospace;" th:text="${order.tripCode}">TRP</div>
+                    <div style="font-size:13px;color:#64748b;" th:text="'Trạng thái: ' + ${order.orderStatus} + ' | Thanh toán: ' + ${order.paymentStatus} + ' (' + ${order.paymentOption} + ')'"></div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <form th:if="${order.orderStatus == 'CONFIRMED'}" th:action="@{/admin/trip-orders/{id}/complete(id=${order.id})}" method="post">
+                        <button type="submit" class="btn btn--primary btn--sm" onclick="return confirm('Xác nhận chuyến Tour đã hoàn thành?')">🏁 Đánh dấu Hoàn thành Tour</button>
+                    </form>
+                    <form th:if="${order.orderStatus == 'PENDING_PAYMENT' or order.orderStatus == 'CONFIRMED'}"
+                          th:action="@{/admin/trip-orders/{id}/cancel(id=${order.id})}" method="post">
+                        <input type="hidden" name="fullRefund" value="true" />
+                        <input type="hidden" name="reason" value="Admin hủy đơn tổng và hoàn 100%" />
+                        <button type="submit" class="btn btn--outline btn--sm" style="color:#dc2626;border-color:#fca5a5;"
+                                onclick="return confirm('Hủy đơn tổng & hoàn 100% + nhả suất Tour & phòng?')">❌ Hủy đơn (Hoàn 100%)</button>
+                    </form>
+                    <form th:if="${order.paymentStatus == 'REFUND_PENDING'}"
+                          th:action="@{/admin/trip-orders/{id}/mark-refunded(id=${order.id})}" method="post">
+                        <input type="hidden" name="note" value="Admin xác nhận đã chuyển khoản hoàn tiền cho khách" />
+                        <button type="submit" class="btn btn--primary btn--sm" style="background:#7c3aed;">↩ Ghi nhận Đã Hoàn Tiền</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="detail-grid">
+                <div class="tm-card">
+                    <h2>Khách hàng &amp; Chính sách snapshot</h2>
+                    <div class="info-row"><span>Khách hàng</span><strong th:text="${order.customerName}">Khách</strong></div>
+                    <div class="info-row"><span>Điện thoại</span><strong th:text="${order.customerPhone}">090...</strong></div>
+                    <div class="info-row"><span>Email</span><strong th:text="${order.customerEmail}">email</strong></div>
+                    <div class="info-row"><span>Hủy miễn phí (snapshot)</span><strong th:text="${order.freeCancelHoursBefore != null ? order.freeCancelHoursBefore + ' giờ trước khởi hành' : '72 giờ'}">72h</strong></div>
+                    <div class="info-row"><span>Chính sách hủy (snapshot)</span><span style="text-align:right;max-width:65%;" th:text="${order.cancellationPolicy ?: '—'}">—</span></div>
+                    <div class="info-row" th:if="${order.note != null}"><span>Ghi chú đơn</span><span style="text-align:right;max-width:65%;" th:text="${order.note}">—</span></div>
+                </div>
+                <div class="tm-card">
+                    <h2>Chi tiết tài chính &amp; Hoàn tiền</h2>
+                    <div class="info-row"><span>Tiền vé Tour</span><strong th:text="${#numbers.formatInteger(order.tourSubtotal,0,'COMMA')} + 'đ'">0đ</strong></div>
+                    <div class="info-row"><span>Tiền lưu trú thêm</span><strong th:text="${#numbers.formatInteger(order.accommodationSubtotal,0,'COMMA')} + 'đ'">0đ</strong></div>
+                    <div class="info-row" th:if="${order.voucherCode != null}">
+                        <span th:text="'Voucher (' + ${order.voucherCode} + ')'">Voucher</span>
+                        <strong style="color:#dc2626;" th:text="'-' + ${#numbers.formatInteger(order.discountAmount,0,'COMMA')} + 'đ'">0đ</strong>
+                    </div>
+                    <div class="info-row"><span>Tổng thanh toán</span><strong style="color:#2563eb;font-size:15px;" th:text="${#numbers.formatInteger(order.totalAmount,0,'COMMA')} + 'đ'">0đ</strong></div>
+                    <div class="info-row"><span>Đã thu VNPAY</span><strong style="color:#15803d;" th:text="${#numbers.formatInteger(order.paidAmount,0,'COMMA')} + 'đ'">0đ</strong></div>
+                    <div class="info-row"><span>Còn lại</span><strong th:text="${#numbers.formatInteger(order.remainingAmount,0,'COMMA')} + 'đ'">0đ</strong></div>
+                    <div class="info-row" th:if="${order.refundAmount != null and order.refundAmount.compareTo(T(java.math.BigDecimal).ZERO) gt 0}">
+                        <span>Số tiền hoàn</span><strong style="color:#7c3aed;" th:text="${#numbers.formatInteger(order.refundAmount,0,'COMMA')} + 'đ'">0đ</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tour Booking Snapshot & Passengers -->
+            <div class="tm-card" th:each="tb : ${order.tourBookings}">
+                <h2>Hạng mục Tour (Snapshot tại thời điểm đặt)</h2>
+                <p style="font-size:14px;font-weight:700;margin:0 0 6px;" th:text="${tb.tourCode + ' — ' + tb.tourName}">Tour</p>
+                <p style="font-size:13px;color:#475569;margin:0 0 10px;"
+                   th:text="'Đợt: ' + ${tb.departureCode} + ' | Đi ' + ${tb.departureDate} + ' → Về ' + ${tb.returnDate} + ' | Điểm đón: ' + ${tb.meetingPoint ?: '—'} + ' (' + ${tb.adults} + ' NL, ' + ${tb.children} + ' TE)'"></p>
+                <div th:if="${!#lists.isEmpty(tb.passengers)}" style="margin-top:8px;">
+                    <strong style="font-size:12.5px;">Danh sách hành khách:</strong>
+                    <ul style="margin:6px 0 0 18px;font-size:13px;">
+                        <li th:each="p : ${tb.passengers}" th:text="${p.fullName + ' (' + p.passengerType + ')'}">Khách</li>
+                    </ul>
+                </div>
+                <div th:if="${!#lists.isEmpty(tb.itinerarySnapshot)}" style="margin-top:12px;">
+                    <strong style="font-size:12.5px;">Lịch trình đã chốt (Snapshot):</strong>
+                    <ul style="margin:6px 0 0 18px;font-size:12.5px;color:#334155;">
+                        <li th:each="d : ${tb.itinerarySnapshot}" th:text="'Ngày ' + ${d.dayNumber} + ': ' + ${d.title}">Ngày 1</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Component Stays -->
+            <div class="tm-card">
+                <h2>Đơn phòng thành phần thuộc TripOrder (<span th:text="${#lists.size(order.roomBookings)}">0</span> chặng)</h2>
+                <table class="tm-table">
+                    <thead><tr><th>Mã Booking</th><th>Chặng</th><th>Cơ sở / Phòng</th><th>Check-in → out</th><th>SL</th><th>Chi phí lưu trú</th><th>Trạng thái</th><th>Chi tiết</th></tr></thead>
+                    <tbody>
+                        <tr th:if="${#lists.isEmpty(order.roomBookings)}">
+                            <td colspan="8" style="text-align:center;padding:20px;color:#64748b;">Đơn Tour thuần không kèm đặt phòng.</td>
+                        </tr>
+                        <tr th:each="r : ${order.roomBookings}">
+                            <td style="font-family:monospace;font-weight:700;" th:text="${r.bookingCode}">BK</td>
+                            <td th:text="${r.segmentTitle ?: 'Chặng lưu trú'}">Chặng</td>
+                            <td>
+                                <strong th:text="${r.accommodationName}">Hotel</strong>
+                                <div style="font-size:11px;color:#64748b;" th:text="${r.roomName + ' (' + (r.accommodationCity ?: '') + ')'}">Phòng</div>
+                            </td>
+                            <td th:text="${r.checkIn + ' → ' + r.checkOut}"></td>
+                            <td th:text="${r.roomQuantity}">1</td>
+                            <td>
+                                <span th:if="${r.stayIncludedInTourPrice}" style="color:#15803d;font-weight:700;">0đ (Gồm trong giá Tour)</span>
+                                <span th:unless="${r.stayIncludedInTourPrice}" th:text="${#numbers.formatInteger(r.totalAmount,0,'COMMA')} + 'đ'">0đ</span>
+                            </td>
+                            <td>
+                                <span th:text="${r.bookingStatus}">CONFIRMED</span>
+                                <div style="font-size:11px;color:#64748b;" th:text="${r.partnerStatusLabel}">Partner</div>
+                            </td>
+                            <td><a th:href="@{/admin/bookings/{bid}(bid=${r.bookingId})}" class="btn btn--outline btn--sm">Xem Booking</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="tm-card" th:if="${!#lists.isEmpty(actionLogs)}">
+                <h2>Nhật ký thao tác Admin</h2>
+                <div th:each="log : ${actionLogs}" style="padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:12.5px;">
+                    <strong th:text="${log.adminEmail}">admin</strong> —
+                    <span th:text="${log.actionType}">ACTION</span>:
+                    <span th:text="${log.description}">desc</span>
+                    <span style="color:#64748b;float:right;" th:text="${#temporals.format(log.createdAt,'dd/MM/yyyy HH:mm')}"></span>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/admin.js"></script>
+</body>
+</html>

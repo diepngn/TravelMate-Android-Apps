@@ -5,7 +5,7 @@ import com.travelmate.repository.TourDepartureRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * Đọc số suất tour còn lại thực tế đã commit trong MySQL để phục vụ Java RMI Coordinator.
@@ -29,6 +29,6 @@ public class SpringTourDepartureInventoryReader implements TourDepartureInventor
         if (dep == null || dep.getTour() == null || !dep.getTour().isActive()) {
             return 0;
         }
-        return dep.isBookableFor(1, LocalDate.now()) ? dep.getRemainingSlots() : 0;
+        return dep.isBookableAt(1, LocalDateTime.now(TourDeparture.VIETNAM_ZONE)) ? dep.getRemainingSlots() : 0;
     }
 }

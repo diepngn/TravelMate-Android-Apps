@@ -221,6 +221,7 @@ class RmiTripBookingConcurrencyIntegrationTest {
                     .map(tb -> tb.getTripOrder().getId())
                     .distinct()
                     .toList();
+            tripOrderIds.forEach(oid -> paymentRepository.findByTripOrder_Id(oid).ifPresent(paymentRepository::delete));
             tourBookingRepository.deleteAll(createdTbs);
             tripOrderIds.forEach(tripOrderRepository::deleteById);
 

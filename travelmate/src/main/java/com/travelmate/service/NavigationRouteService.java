@@ -152,9 +152,10 @@ public class NavigationRouteService {
         }
 
         long nowMs = Instant.now().toEpochMilli();
+        boolean bypassCache = Boolean.TRUE.equals(request.bypassCache());
         RouteCacheKey cacheKey = quantizeCacheKey(type, request.destinationId(),
                 request.originLatitude(), request.originLongitude());
-        if (cacheTtlSeconds > 0) {
+        if (cacheTtlSeconds > 0 && !bypassCache) {
             CachedRouteEntry cached = routeCache.get(cacheKey);
             if (cached != null
                     && cached.expiresAtMs() > nowMs
@@ -166,7 +167,8 @@ public class NavigationRouteService {
                         r.destinationLatitude(), r.destinationLongitude(),
                         r.distanceMeters(), r.durationSeconds(), r.ascentMeters(), r.descentMeters(),
                         r.coordinates(), r.warnings(), r.steps(),
-                        r.provider(), r.attribution(), true
+                        r.provider(), r.attribution(), true,
+                        r.entranceVerified(), r.accessibleEndpointGapMeters()
                 );
             }
             if (cached != null && cached.expiresAtMs() <= nowMs) {
@@ -183,6 +185,26 @@ public class NavigationRouteService {
                 target.longitude()
         );
 
+        NavigationDtos.RouteCoordinateDto lastCoord = data.coordinates().get(data.coordinates().size() - 1);
+        double accessibleGapMeters = Math.round(
+                haversineMeters(lastCoord.latitude(), lastCoord.longitude(), target.latitude(), target.longitude()) * 10.0
+        ) / 10.0;
+
+        List<String> finalWarnings = new ArrayList<>(data.warnings() != null ? data.warnings() : List.of());
+        if (!target.entranceVerified()) {
+            finalWarnings.add(
+                    "Điểm đến chưa xác thực tọa độ cổng vào riêng; tuyến AR dừng tại lối đi bộ gần nhất trên bản đồ (~"
+                            + Math.round(accessibleGapMeters)
+                            + "m tới tâm công trình). Vui lòng quan sát lối vào thực tế."
+            );
+        } else if (accessibleGapMeters > 6.0) {
+            finalWarnings.add(
+                    "Điểm dừng đi bộ trên mặt đường cách cổng/tâm điểm đến ~"
+                            + Math.round(accessibleGapMeters)
+                            + "m; không nối đường thẳng xuyên công trình."
+            );
+        }
+
         WalkingRouteResponse response = new WalkingRouteResponse(
                 type,
                 request.destinationId(),
@@ -194,11 +216,13 @@ public class NavigationRouteService {
                 data.ascentMeters(),
                 data.descentMeters(),
                 data.coordinates(),
-                data.warnings(),
+                List.copyOf(finalWarnings),
                 data.steps(),
                 data.provider(),
                 data.attribution(),
-                false
+                false,
+                target.entranceVerified(),
+                accessibleGapMeters
         );
 
         if (cacheTtlSeconds > 0) {
@@ -236,9 +260,21 @@ public class NavigationRouteService {
     }
 
     private static RouteCacheKey quantizeCacheKey(String type, Long id, double lat, double lng) {
-        long qLat = Math.round(lat * 5000.0); // ~22m độ chia lưới tránh nhiễu GPS nhẹ gọi lặp API
-        long qLng = Math.round(lng * 5000.0);
+        long qLat = Math.round(lat * 8000.0); // ~14m lưới bảo vệ qua các góc rẽ gần nhau
+        long qLng = Math.round(lng * 8000.0);
         return new RouteCacheKey(type, id, qLat, qLng);
+    }
+
+    private static double haversineMeters(double lat1Deg, double lon1Deg, double lat2Deg, double lon2Deg) {
+        double dLat = Math.toRadians(lat2Deg - lat1Deg);
+        double dLon = Math.toRadians(lon2Deg - lon1Deg);
+        double phi1 = Math.toRadians(lat1Deg);
+        double phi2 = Math.toRadians(lat2Deg);
+        double sinLat = Math.sin(dLat * 0.5);
+        double sinLon = Math.sin(dLon * 0.5);
+        double h = sinLat * sinLat + Math.cos(phi1) * Math.cos(phi2) * sinLon * sinLon;
+        double c = 2.0 * Math.atan2(Math.sqrt(h), Math.sqrt(Math.max(0.0, 1.0 - h)));
+        return 6371000.0 * c;
     }
 
     private ResolvedTarget resolveVerifiedTarget(String type, Long id) {
@@ -260,10 +296,15 @@ public class NavigationRouteService {
                         "Cơ sở lưu trú '" + acc.getName() + "' chưa có tọa độ GPS xác thực để dẫn đường AR."
                 );
             }
+            boolean explicitEntrance = GeoCoordinateValidator.isFiniteCoordinate(
+                    acc.getEntranceLatitude(),
+                    acc.getEntranceLongitude()
+            );
             return new ResolvedTarget(
                     acc.getName(),
                     acc.resolveNavigationLatitude(),
-                    acc.resolveNavigationLongitude()
+                    acc.resolveNavigationLongitude(),
+                    explicitEntrance
             );
         }
 
@@ -282,7 +323,7 @@ public class NavigationRouteService {
             String label = dep.getMeetingPoint() != null && !dep.getMeetingPoint().isBlank()
                     ? dep.getMeetingPoint()
                     : (dep.getTour() != null ? dep.getTour().getName() : "Điểm hẹn tour");
-            return new ResolvedTarget(label, dep.getMeetingLatitude(), dep.getMeetingLongitude());
+            return new ResolvedTarget(label, dep.getMeetingLatitude(), dep.getMeetingLongitude(), true);
         }
 
         throw new IllegalArgumentException("Loại điểm đến AR không hợp lệ: " + type);
@@ -296,7 +337,7 @@ public class NavigationRouteService {
         return name.contains(normKw) || city.contains(normKw) || mp.contains(normKw);
     }
 
-    private record ResolvedTarget(String name, Double latitude, Double longitude) {
+    private record ResolvedTarget(String name, Double latitude, Double longitude, boolean entranceVerified) {
     }
 
     private record RouteCacheKey(String type, Long id, long qLat, long qLng) {

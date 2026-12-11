@@ -82,11 +82,26 @@
                     <!-- Nguồn booking badge -->
                     <span th:if="${booking.bookingSource == null or booking.bookingSource.name() == 'ONLINE'}"
                           style="background:#eff6ff;color:#1d4ed8;padding:3px 12px;border-radius:20px;font-size:11px;font-weight:700;">🌐 TravelMate Online</span>
+                    <span th:if="${booking.bookingSource != null and booking.bookingSource.name() == 'TOUR'}"
+                          style="background:#ecfeff;color:#0e7490;padding:3px 12px;border-radius:20px;font-size:11px;font-weight:700;">🧭 Chặng lưu trú Tour</span>
+                    <span th:if="${booking.bookingSource != null and booking.bookingSource.name() == 'COMBO'}"
+                          style="background:#f5f3ff;color:#6d28d9;padding:3px 12px;border-radius:20px;font-size:11px;font-weight:700;">🎒 Combo Tour &amp; Lưu trú</span>
                     <span th:if="${booking.bookingSource != null and booking.bookingSource.name() == 'DIRECT'}"
                           style="background:#fef3c7;color:#b45309;padding:3px 12px;border-radius:20px;font-size:11px;font-weight:700;">🏃 Booking trực tiếp</span>
                     <span th:if="${booking.bookingSource != null and booking.bookingSource.name() == 'MANUAL_BLOCK'}"
                           style="background:#fee2e2;color:#991b1b;padding:3px 12px;border-radius:20px;font-size:11px;font-weight:700;">🔒 Chặn phòng / Bảo trì</span>
                 </div>
+            </div>
+
+            <div th:if="${booking.tripOrder != null}"
+                 style="margin-bottom:18px;padding:14px 18px;border-radius:12px;background:#ecfeff;border:1px solid #a5f3fc;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                <div style="font-size:13px;color:#0f172a;">
+                    <strong>🧭 Đơn thành phần thuộc TripOrder:</strong>
+                    <span style="font-family:monospace;font-weight:700;color:#0e7490;" th:text="${booking.tripOrder.tripCode}">TRP-XXX</span>
+                    <span th:if="${booking.stayIncludedInTourPrice}"
+                          style="margin-left:8px;background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;">Đã bao gồm trong giá Tour (không thu thêm tiền phòng)</span>
+                </div>
+                <a th:href="@{/admin/trip-orders/{tid}(tid=${booking.tripOrder.id})}" class="btn btn--primary btn--sm">Xem đơn tổng TripOrder</a>
             </div>
 
             <!-- 2-column grid -->
@@ -205,9 +220,9 @@
                     <div class="info-row">
                         <span class="info-row__label">Hình thức</span>
                         <span class="info-row__value"
-                              th:text="${booking.bookingSource != null and booking.bookingSource.name() != 'ONLINE'
+                              th:text="${booking.bookingSource != null and (booking.bookingSource.name() == 'DIRECT' or booking.bookingSource.name() == 'MANUAL_BLOCK')
                                          ? 'Thanh toán trực tiếp tại cơ sở'
-                                         : (booking.paymentOption.name() == 'DEPOSIT_30' ? 'Cọc 30% online' : 'Thanh toán 100% online')}">—</span>
+                                         : (booking.stayIncludedInTourPrice ? 'Đã bao gồm trong giá Tour (TripOrder)' : (booking.tripOrder != null ? (booking.paymentOption.name() == 'DEPOSIT_30' ? 'Hợp nhất TripOrder — Cọc 30% VNPAY' : 'Hợp nhất TripOrder — 100% VNPAY') : (booking.paymentOption.name() == 'DEPOSIT_30' ? 'Cọc 30% online' : 'Thanh toán 100% online')))}">—</span>
                     </div>
                     <div class="info-row">
                         <span class="info-row__label">Đã thanh toán</span>

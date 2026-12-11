@@ -183,6 +183,16 @@
                                 <option value="PARTNER_ROOM">Kho Partner - gắn vào phòng/căn</option>
                             </select>
                         </div>
+                        <div class="form-group">
+                            <label for="vTargetType">Đối tượng áp dụng *</label>
+                            <select id="vTargetType" name="targetType" required>
+                                <option value="ALL">Tất cả (Phòng + Tour + Combo)</option>
+                                <option value="ROOM_ONLY">Chỉ Đặt phòng</option>
+                                <option value="TOUR_ONLY">Chỉ Tour du lịch</option>
+                                <option value="COMBO_ONLY">Chỉ Combo Tour &amp; Lưu trú</option>
+                                <option value="TOUR_AND_COMBO">Tour &amp; Combo</option>
+                            </select>
+                        </div>
                         <div class="form-group" id="propertyTypeGroup" style="display:none;">
                             <label for="vPropertyType">Loại lưu trú được áp dụng</label>
                             <select id="vPropertyType" name="propertyType">
@@ -306,6 +316,8 @@
                                 </td>
                                 <td>
                                     <span class="scope-tag" th:text="${v.voucherScope.name()}">USER_GLOBAL</span>
+                                    <div style="font-size:11px;color:#0369a1;font-weight:600;margin-top:2px;"
+                                         th:text="${v.resolveTargetType().getDisplayName()}">Tất cả</div>
                                     <div style="font-size:11px;color:#6b7280;margin-top:2px;"
                                          th:if="${v.propertyType != null}"
                                          th:text="${v.propertyType.name()}">HOTEL</div>

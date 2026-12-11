@@ -63,6 +63,12 @@ public class BookingService {
     private final VnpayConfigProperties vnpayConfig;
     private final RmiBookingClient rmiBookingClient;
     private final TransactionTemplate transactionTemplate;
+    private TripBookingService tripBookingService;
+
+    @Autowired(required = false)
+    public void setTripBookingService(@org.springframework.context.annotation.Lazy TripBookingService tripBookingService) {
+        this.tripBookingService = tripBookingService;
+    }
 
     public BookingService(BookingRepository bookingRepository,
                           PaymentRepository paymentRepository,
@@ -1442,8 +1448,9 @@ public class BookingService {
             throw new RuntimeException("Đơn chưa được giữ phòng/căn!");
         }
 
-        // Chặn check-out nếu đơn cọc 30% chưa xác nhận thu phần còn lại tại cơ sở
-        if ((booking.getBookingSource() == null || booking.getBookingSource().isPlatformOnline())
+        // Chặn check-out nếu đơn cọc 30% chưa xác nhận thu phần còn lại tại cơ sở (trừ phòng đã bao gồm trong giá Tour)
+        if (!Boolean.TRUE.equals(booking.getStayIncludedInTourPrice())
+                && (booking.getBookingSource() == null || booking.getBookingSource().isPlatformOnline())
                 && booking.getPaymentOption() == PaymentOption.DEPOSIT_30
                 && booking.getRemainingPaymentStatus() != RemainingPaymentStatus.PAID_AT_PROPERTY) {
             throw new RuntimeException(
@@ -1463,6 +1470,9 @@ public class BookingService {
                     java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy")));
 
         Booking saved = bookingRepository.save(booking);
+        if (saved != null && saved.getTripOrder() != null && saved.getTripOrder().getId() != null && tripBookingService != null) {
+            tripBookingService.syncTripOrderCompletionIfAllStaysDone(saved.getTripOrder().getId());
+        }
         // Chỉ tạo review reminder cho booking ONLINE/TOUR/COMBO của USER thực sự
         if ((saved.getBookingSource() == null || saved.getBookingSource().isPlatformOnline())
                 && saved.getUser() != null
@@ -1499,6 +1509,12 @@ public class BookingService {
         }
 
         booking.setPartnerStatus(PartnerBookingStatus.PARTNER_CANCELLED);
+        if (booking.getTripOrder() != null) {
+            appendNote(booking, "[Đối tác] Hủy xác nhận chặng lưu trú thuộc đơn tổng "
+                    + booking.getTripOrder().getTripCode()
+                    + ". Admin cần điều phối lại phòng hoặc xử lý đơn tổng.");
+            return bookingRepository.save(booking);
+        }
         appendNote(booking, "⚠️ Đối tác đã hủy xác nhận. Admin cần xem xét.");
 
         return bookingRepository.save(booking);

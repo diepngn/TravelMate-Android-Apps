@@ -62,7 +62,12 @@ class ChatbotTourIntegrationTest {
         User customer = userRepository.findByEmail("user@travelmate.vn").orElseThrow();
         Tour dayTour = tourRepository.findByTourCodeIgnoreCase("TOUR-DL-1D-01").orElseThrow();
         TourDeparture dep = departureRepository.findByTour_IdOrderByDepartureDateAsc(dayTour.getId())
-                .stream().filter(d -> d.getRemainingSlots() >= 2).findFirst().orElseThrow();
+                .stream()
+                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN
+                        && d.getDepartureDate() != null
+                        && !d.getDepartureDate().isBefore(LocalDate.now())
+                        && d.getRemainingSlots() >= 2)
+                .findFirst().orElseThrow();
 
         Accommodation lata = accommodationRepository.findFirstByNameIgnoreCase("LATA Hotel & Apartments").orElseThrow();
         Room lataRoom = roomRepository.findByAccommodationAndApprovalStatus(lata, ApprovalStatus.APPROVED).get(0);

@@ -20,6 +20,7 @@ import com.travelmate.repository.PaymentRepository;
 import com.travelmate.repository.TripOrderRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -43,6 +44,7 @@ import java.util.Set;
  *   partnerNet      = grossAmount - commission - voucherDeduct
  */
 @Service
+@Transactional(readOnly = true)
 public class RevenueService {
 
     private final PaymentRepository paymentRepository;
@@ -354,6 +356,11 @@ public class RevenueService {
     }
 
     private BigDecimal resolveCommissionBase(Payment p) {
+        if (hasFinancialSnapshot(p)
+                && p.getBooking().getCommissionBaseAmount() != null
+                && p.getBooking().getCommissionBaseAmount().compareTo(BigDecimal.ZERO) > 0) {
+            return p.getBooking().getCommissionBaseAmount();
+        }
         return resolvePreDiscountTotal(p);
     }
 
@@ -376,6 +383,11 @@ public class RevenueService {
     }
 
     private BigDecimal resolvePartnerPayout(Payment p) {
+        if (hasFinancialSnapshot(p)
+                && Boolean.TRUE.equals(p.getBooking().getStayIncludedInTourPrice())
+                && p.getBooking().getPartnerPayoutSnapshot() != null) {
+            return p.getBooking().getPartnerPayoutSnapshot();
+        }
         return resolveOnlinePaid(p).subtract(resolveCommissionAmount(p))
                 .subtract(resolvePartnerVoucherAmount(p));
     }
@@ -389,6 +401,12 @@ public class RevenueService {
     }
 
     private BigDecimal resolvePreDiscountTotal(Payment p) {
+        BigDecimal commBase = Boolean.TRUE.equals(p.getBooking().getStayIncludedInTourPrice())
+                ? safePositive(p.getBooking().getCommissionBaseAmount(), BigDecimal.ZERO)
+                : BigDecimal.ZERO;
+        if (commBase.compareTo(BigDecimal.ZERO) > 0) {
+            return commBase;
+        }
         return safePositive(p.getBooking().getTotalBeforeDiscount(),
                 safePositive(p.getBooking().getTotalAmount(), resolveOnlinePaid(p)));
     }

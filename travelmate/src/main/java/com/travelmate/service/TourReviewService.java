@@ -92,12 +92,39 @@ public class TourReviewService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<TourReviewDto> getAllReviewsForAdmin() {
+        return getAllReviewsForAdmin(null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TourReviewDto> getAllReviewsForAdmin(Long tourId) {
+        List<TourReview> rows = (tourId != null)
+                ? tourReviewRepository.findByTour_IdOrderByCreatedAtDesc(tourId)
+                : tourReviewRepository.findAllByOrderByCreatedAtDesc();
+        return rows.stream()
+                .map(TourReviewDto::from)
+                .toList();
+    }
+
+    @Transactional
+    public TourReviewDto setReviewHiddenByAdmin(Long reviewId, boolean hidden) {
+        TourReview review = tourReviewRepository.findById(reviewId)
+                .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy đánh giá tour #" + reviewId));
+        review.setIsHidden(hidden);
+        TourReview saved = tourReviewRepository.saveAndFlush(review);
+        recalculateTourRating(review.getTour());
+        return TourReviewDto.from(saved);
+    }
+
     private void recalculateTourRating(Tour tour) {
         if (tour == null || tour.getId() == null) {
             return;
         }
         List<TourReview> visible = tourReviewRepository.findByTour_IdAndIsHiddenFalse(tour.getId());
         if (visible.isEmpty()) {
+            tour.setReviewCount(0);
+            tourRepository.save(tour);
             return;
         }
         double avg = visible.stream()

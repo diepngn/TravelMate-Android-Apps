@@ -1,6 +1,7 @@
 package com.travelmate.entity;
 
 import com.travelmate.entity.enums.TourDepartureStatus;
+import com.travelmate.entity.enums.TourStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -11,6 +12,9 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 
 @Entity
 @Table(name = "tour_departures",
@@ -24,6 +28,30 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TourDeparture {
+
+    public static final ZoneId VIETNAM_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final DateTimeFormatter DEADLINE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
+    public enum AvailabilityCode {
+        BOOKABLE,
+        TOUR_INACTIVE,
+        TOUR_NOT_PUBLISHED,
+        CANCELLED,
+        ENDED,
+        BOOKING_DEADLINE_PASSED,
+        CLOSED,
+        SOLD_OUT,
+        INSUFFICIENT_SLOTS
+    }
+
+    public record AvailabilityEvaluation(
+            boolean bookable,
+            AvailabilityCode code,
+            String message,
+            int remainingSlots,
+            LocalDateTime bookingDeadline
+    ) {
+    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -76,6 +104,9 @@ public class TourDeparture {
     @Column(length = 300)
     private String note;
 
+    @Column(name = "booking_deadline")
+    private LocalDateTime bookingDeadline;
+
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
@@ -86,11 +117,158 @@ public class TourDeparture {
         return Math.max(0, cap - booked);
     }
 
+    public LocalTime resolveDepartureTimeParsed() {
+        if (departureTime == null || departureTime.isBlank()) {
+            return LocalTime.of(7, 30);
+        }
+        String raw = departureTime.trim();
+        for (String pattern : new String[]{"HH:mm", "H:mm"}) {
+            try {
+                return LocalTime.parse(raw, DateTimeFormatter.ofPattern(pattern));
+            } catch (Exception ignored) {
+            }
+        }
+        return LocalTime.of(7, 30);
+    }
+
+    public LocalDateTime resolveEffectiveBookingDeadline() {
+        if (bookingDeadline != null) {
+            return bookingDeadline;
+        }
+        if (departureDate == null) {
+            return null;
+        }
+        return LocalDateTime.of(departureDate, resolveDepartureTimeParsed());
+    }
+
+    public AvailabilityEvaluation evaluateAvailability(Tour targetTour, int guests, LocalDateTime referenceNow) {
+        LocalDateTime now = referenceNow != null ? referenceNow : LocalDateTime.now(VIETNAM_ZONE);
+        LocalDate today = now.toLocalDate();
+        int remaining = getRemainingSlots();
+        LocalDateTime effectiveDeadline = resolveEffectiveBookingDeadline();
+        String depCode = departureCode != null && !departureCode.isBlank() ? departureCode : ("#" + id);
+
+        if (targetTour != null) {
+            String tourCode = targetTour.getTourCode() != null && !targetTour.getTourCode().isBlank()
+                    ? targetTour.getTourCode()
+                    : ("#" + targetTour.getId());
+            if (targetTour.getStatus() == TourStatus.INACTIVE) {
+                return new AvailabilityEvaluation(
+                        false,
+                        AvailabilityCode.TOUR_INACTIVE,
+                        "Tour " + tourCode + " đã ngừng kinh doanh.",
+                        remaining,
+                        effectiveDeadline
+                );
+            }
+            if (targetTour.getStatus() == TourStatus.DRAFT) {
+                return new AvailabilityEvaluation(
+                        false,
+                        AvailabilityCode.TOUR_NOT_PUBLISHED,
+                        "Tour " + tourCode + " chưa mở bán.",
+                        remaining,
+                        effectiveDeadline
+                );
+            }
+        }
+
+        if (status == TourDepartureStatus.CANCELLED) {
+            return new AvailabilityEvaluation(
+                    false,
+                    AvailabilityCode.CANCELLED,
+                    "Lịch khởi hành " + depCode + " đã bị hủy.",
+                    remaining,
+                    effectiveDeadline
+            );
+        }
+
+        if (departureDate == null || departureDate.isBefore(today)
+                || (returnDate != null && returnDate.isBefore(today))) {
+            return new AvailabilityEvaluation(
+                    false,
+                    AvailabilityCode.ENDED,
+                    "Lịch khởi hành " + depCode + " đã kết thúc (quá hạn ngày khởi hành " + departureDate + ").",
+                    remaining,
+                    effectiveDeadline
+            );
+        }
+
+        if (effectiveDeadline != null && !now.isBefore(effectiveDeadline)) {
+            return new AvailabilityEvaluation(
+                    false,
+                    AvailabilityCode.BOOKING_DEADLINE_PASSED,
+                    "Đã hết thời hạn nhận đặt Tour cho lịch khởi hành " + depCode
+                            + " (hạn nhận khách: " + effectiveDeadline.format(DEADLINE_FMT) + ").",
+                    remaining,
+                    effectiveDeadline
+            );
+        }
+
+        if (status == TourDepartureStatus.CLOSED) {
+            return new AvailabilityEvaluation(
+                    false,
+                    AvailabilityCode.CLOSED,
+                    "Lịch khởi hành " + depCode + " chưa mở bán hoặc đã đóng bán.",
+                    remaining,
+                    effectiveDeadline
+            );
+        }
+
+        if (status == TourDepartureStatus.FULL || remaining <= 0) {
+            return new AvailabilityEvaluation(
+                    false,
+                    AvailabilityCode.SOLD_OUT,
+                    "Tour đã hết suất cho lịch khởi hành " + depCode + " (còn 0 suất).",
+                    remaining,
+                    effectiveDeadline
+            );
+        }
+
+        if (guests <= 0) {
+            return new AvailabilityEvaluation(
+                    false,
+                    AvailabilityCode.INSUFFICIENT_SLOTS,
+                    "Số lượng hành khách không hợp lệ.",
+                    remaining,
+                    effectiveDeadline
+            );
+        }
+
+        if (remaining < guests) {
+            return new AvailabilityEvaluation(
+                    false,
+                    AvailabilityCode.INSUFFICIENT_SLOTS,
+                    "Lịch khởi hành " + depCode + " chỉ còn " + remaining + " suất, không đủ cho " + guests + " khách.",
+                    remaining,
+                    effectiveDeadline
+            );
+        }
+
+        return new AvailabilityEvaluation(
+                true,
+                AvailabilityCode.BOOKABLE,
+                "Còn " + remaining + " suất",
+                remaining,
+                effectiveDeadline
+        );
+    }
+
+    public boolean isBookableAt(int guests, LocalDateTime referenceNow) {
+        return evaluateAvailability(tour, guests, referenceNow).bookable();
+    }
+
     public boolean isBookableFor(int guests, LocalDate referenceToday) {
         if (guests <= 0 || departureDate == null) {
             return false;
         }
-        LocalDate today = referenceToday != null ? referenceToday : LocalDate.now();
+        LocalDate today = referenceToday != null ? referenceToday : LocalDate.now(VIETNAM_ZONE);
+        if (referenceToday == null || referenceToday.equals(LocalDate.now(VIETNAM_ZONE))) {
+            LocalDateTime now = LocalDateTime.now(VIETNAM_ZONE);
+            LocalDateTime effectiveDeadline = resolveEffectiveBookingDeadline();
+            if (effectiveDeadline != null && !now.isBefore(effectiveDeadline)) {
+                return false;
+            }
+        }
         return status == TourDepartureStatus.OPEN
                 && !departureDate.isBefore(today)
                 && getRemainingSlots() >= guests;

@@ -107,8 +107,31 @@ public final class TripOrderDtos {
 
             String voucherCode,
             String note,
-            String idempotencyKey
+            String idempotencyKey,
+            Integer expectedRemainingSlots,
+            BigDecimal expectedAdultPrice,
+            BigDecimal expectedChildPrice
     ) {
+        public TripOrderCreateRequest(
+                Long tourId,
+                Long departureId,
+                int adults,
+                int children,
+                String paymentOption,
+                String customerName,
+                String customerPhone,
+                String customerEmail,
+                Long linkedExistingBookingId,
+                List<StaySelectionRequest> staySelections,
+                List<PassengerInput> passengers,
+                String voucherCode,
+                String note,
+                String idempotencyKey
+        ) {
+            this(tourId, departureId, adults, children, paymentOption, customerName, customerPhone, customerEmail,
+                    linkedExistingBookingId, staySelections, passengers, voucherCode, note, idempotencyKey,
+                    null, null, null);
+        }
     }
 
     public record SegmentStayQuoteDto(
@@ -129,8 +152,34 @@ public final class TripOrderDtos {
             BigDecimal effectivePricePerNight,
             BigDecimal staySubtotal,
             int availableRoomsInRange,
-            boolean capacitySufficient
+            boolean capacitySufficient,
+            boolean stayIncludedInTourPrice
     ) {
+        public SegmentStayQuoteDto(
+                Long segmentId,
+                Integer segmentOrder,
+                String segmentTitle,
+                String destinationCity,
+                LocalDate checkIn,
+                LocalDate checkOut,
+                int nights,
+                Long accommodationId,
+                String accommodationName,
+                Long roomId,
+                String roomName,
+                int roomQuantity,
+                BigDecimal basePricePerNight,
+                BigDecimal comboDiscountPercent,
+                BigDecimal effectivePricePerNight,
+                BigDecimal staySubtotal,
+                int availableRoomsInRange,
+                boolean capacitySufficient
+        ) {
+            this(segmentId, segmentOrder, segmentTitle, destinationCity, checkIn, checkOut, nights,
+                    accommodationId, accommodationName, roomId, roomName, roomQuantity, basePricePerNight,
+                    comboDiscountPercent, effectivePricePerNight, staySubtotal, availableRoomsInRange,
+                    capacitySufficient, false);
+        }
     }
 
     public record TripOrderQuoteResponse(
@@ -207,19 +256,40 @@ public final class TripOrderDtos {
             String bookingSource,
             String bookingStatus,
             String paymentStatus,
-            String partnerStatus
+            String partnerStatus,
+            boolean stayIncludedInTourPrice,
+            String partnerStatusLabel
     ) {
         public static SegmentStayBookingDto from(Booking b) {
+            String ps = b.getPartnerStatus() != null ? b.getPartnerStatus().name() : null;
+            String psLabel = ps == null ? "Chờ xử lý" : switch (ps) {
+                case "PARTNER_CONFIRMED" -> "Đối tác đã giữ phòng";
+                case "PARTNER_COMPLETED" -> "Đã check-out";
+                case "PARTNER_CANCELLED" -> "Đối tác báo hủy";
+                default -> "Chờ đối tác xác nhận";
+            };
+            String segTitle = b.getStaySegmentTitleSnapshot() != null
+                    ? b.getStaySegmentTitleSnapshot()
+                    : (b.getTourStaySegment() != null ? b.getTourStaySegment().getTitle() : null);
+            String accName = b.getAccommodationNameSnapshot() != null
+                    ? b.getAccommodationNameSnapshot()
+                    : (b.getAccommodation() != null ? b.getAccommodation().getName() : null);
+            String accCity = b.getAccommodationCitySnapshot() != null
+                    ? b.getAccommodationCitySnapshot()
+                    : (b.getAccommodation() != null ? b.getAccommodation().getCity() : null);
+            String rmName = b.getRoomNameSnapshot() != null
+                    ? b.getRoomNameSnapshot()
+                    : (b.getRoom() != null ? b.getRoom().getRoomName() : null);
             return new SegmentStayBookingDto(
                     b.getId(),
                     b.getBookingCode(),
                     b.getTourStaySegment() != null ? b.getTourStaySegment().getId() : null,
-                    b.getTourStaySegment() != null ? b.getTourStaySegment().getTitle() : null,
+                    segTitle,
                     b.getAccommodation() != null ? b.getAccommodation().getId() : null,
-                    b.getAccommodation() != null ? b.getAccommodation().getName() : null,
-                    b.getAccommodation() != null ? b.getAccommodation().getCity() : null,
+                    accName,
+                    accCity,
                     b.getRoom() != null ? b.getRoom().getId() : null,
-                    b.getRoom() != null ? b.getRoom().getRoomName() : null,
+                    rmName,
                     b.getCheckIn(),
                     b.getCheckOut(),
                     b.getRoomQuantity(),
@@ -230,7 +300,9 @@ public final class TripOrderDtos {
                     b.getBookingSource() != null ? b.getBookingSource().name() : null,
                     b.getBookingStatus() != null ? b.getBookingStatus().name() : null,
                     b.getPaymentStatus() != null ? b.getPaymentStatus().name() : null,
-                    b.getPartnerStatus() != null ? b.getPartnerStatus().name() : null
+                    ps,
+                    Boolean.TRUE.equals(b.getStayIncludedInTourPrice()),
+                    psLabel
             );
         }
     }
@@ -255,19 +327,65 @@ public final class TripOrderDtos {
             BigDecimal unitChildPrice,
             BigDecimal tourAmount,
             String status,
-            List<TourPassengerDto> passengers
+            List<TourPassengerDto> passengers,
+            String durationLabel,
+            String departureLocation,
+            String destinationSummary,
+            String departureTime,
+            String meetingPoint,
+            Double meetingLatitude,
+            Double meetingLongitude,
+            boolean meetingCoordinateVerified,
+            String cancellationPolicy,
+            Integer freeCancelHoursBefore,
+            List<TourDtos.TourItineraryDayDto> itinerarySnapshot
     ) {
         public static TourBookingSummaryDto from(TourBooking tb, List<TourPassenger> passengers) {
+            return from(tb, passengers, List.of());
+        }
+
+        public static TourBookingSummaryDto from(TourBooking tb,
+                                                 List<TourPassenger> passengers,
+                                                 List<TourDtos.TourItineraryDayDto> itinerarySnapshot) {
+            Tour tour = tb.getTour();
+            TourDeparture dep = tb.getDeparture();
+            String tCode = tb.getTourCodeSnapshot() != null ? tb.getTourCodeSnapshot() : (tour != null ? tour.getTourCode() : null);
+            String tName = tb.getTourNameSnapshot() != null ? tb.getTourNameSnapshot() : (tour != null ? tour.getName() : null);
+            String tType = tb.getTourTypeSnapshot() != null ? tb.getTourTypeSnapshot()
+                    : (tour != null && tour.getTourType() != null ? tour.getTourType().name() : null);
+            String dLabel = tb.getDurationLabelSnapshot() != null ? tb.getDurationLabelSnapshot()
+                    : (tour != null ? tour.getDurationLabel() : null);
+            String depLoc = tb.getDepartureLocationSnapshot() != null ? tb.getDepartureLocationSnapshot()
+                    : (tour != null ? tour.getDepartureLocation() : null);
+            String destSum = tb.getDestinationSummarySnapshot() != null ? tb.getDestinationSummarySnapshot()
+                    : (tour != null ? tour.getDestinationSummary() : null);
+            String depCode = tb.getDepartureCodeSnapshot() != null ? tb.getDepartureCodeSnapshot()
+                    : (dep != null ? dep.getDepartureCode() : null);
+            String depTime = tb.getDepartureTimeSnapshot() != null ? tb.getDepartureTimeSnapshot()
+                    : (dep != null ? dep.getDepartureTime() : null);
+            String mPoint = tb.getMeetingPointSnapshot() != null ? tb.getMeetingPointSnapshot()
+                    : (dep != null ? dep.getMeetingPoint() : null);
+            Double mLat = tb.getMeetingLatitudeSnapshot() != null ? tb.getMeetingLatitudeSnapshot()
+                    : (dep != null ? dep.getMeetingLatitude() : null);
+            Double mLng = tb.getMeetingLongitudeSnapshot() != null ? tb.getMeetingLongitudeSnapshot()
+                    : (dep != null ? dep.getMeetingLongitude() : null);
+            boolean mVerified = tb.getMeetingCoordinateVerifiedSnapshot() != null
+                    ? Boolean.TRUE.equals(tb.getMeetingCoordinateVerifiedSnapshot())
+                    : (dep != null && dep.hasUsableMeetingCoordinates());
+            String cancelPol = tb.getCancellationPolicySnapshot() != null ? tb.getCancellationPolicySnapshot()
+                    : (tour != null ? tour.getCancellationPolicy() : null);
+            Integer cancelHrs = tb.getFreeCancelHoursSnapshot() != null ? tb.getFreeCancelHoursSnapshot()
+                    : (tour != null ? tour.getFreeCancelHoursBefore() : 72);
+
             return new TourBookingSummaryDto(
                     tb.getId(),
                     tb.getTourBookingCode(),
-                    tb.getTour() != null ? tb.getTour().getId() : null,
-                    tb.getTour() != null ? tb.getTour().getTourCode() : null,
-                    tb.getTour() != null ? tb.getTour().getName() : null,
-                    tb.getTour() != null && tb.getTour().getTourType() != null
-                            ? tb.getTour().getTourType().name() : null,
-                    tb.getDeparture() != null ? tb.getDeparture().getId() : null,
-                    tb.getDeparture() != null ? tb.getDeparture().getDepartureCode() : null,
+                    tour != null ? tour.getId() : null,
+                    tCode,
+                    tName,
+                    tType,
+                    dep != null ? dep.getId() : null,
+                    depCode,
                     tb.getDepartureDate(),
                     tb.getReturnDate(),
                     tb.getLinkedExistingBooking() != null ? tb.getLinkedExistingBooking().getId() : null,
@@ -279,7 +397,18 @@ public final class TripOrderDtos {
                     tb.getUnitChildPrice(),
                     tb.getTourAmount(),
                     tb.getStatus() != null ? tb.getStatus().name() : null,
-                    passengers.stream().map(TourPassengerDto::from).toList()
+                    passengers.stream().map(TourPassengerDto::from).toList(),
+                    dLabel,
+                    depLoc,
+                    destSum,
+                    depTime,
+                    mPoint,
+                    mLat,
+                    mLng,
+                    mVerified,
+                    cancelPol,
+                    cancelHrs,
+                    itinerarySnapshot != null ? itinerarySnapshot : List.of()
             );
         }
     }
@@ -304,8 +433,43 @@ public final class TripOrderDtos {
             LocalDate returnDate,
             int roomBookingCount,
             LocalDateTime expireAt,
-            LocalDateTime createdAt
+            LocalDateTime createdAt,
+            Long primaryTourId,
+            String primaryTourCode,
+            int totalGuests,
+            BigDecimal refundAmount,
+            BigDecimal cancellationFee,
+            boolean reviewed,
+            boolean canCancel,
+            boolean canReview
     ) {
+        public TripOrderSummaryDto(
+                Long id,
+                String tripCode,
+                String orderType,
+                String orderStatus,
+                String paymentStatus,
+                String paymentOption,
+                BigDecimal tourSubtotal,
+                BigDecimal accommodationSubtotal,
+                BigDecimal totalBeforeDiscount,
+                String voucherCode,
+                BigDecimal discountAmount,
+                BigDecimal totalAmount,
+                BigDecimal paidAmount,
+                BigDecimal remainingAmount,
+                String primaryTourName,
+                LocalDate departureDate,
+                LocalDate returnDate,
+                int roomBookingCount,
+                LocalDateTime expireAt,
+                LocalDateTime createdAt
+        ) {
+            this(id, tripCode, orderType, orderStatus, paymentStatus, paymentOption, tourSubtotal,
+                    accommodationSubtotal, totalBeforeDiscount, voucherCode, discountAmount, totalAmount,
+                    paidAmount, remainingAmount, primaryTourName, departureDate, returnDate, roomBookingCount,
+                    expireAt, createdAt, null, null, 0, BigDecimal.ZERO, BigDecimal.ZERO, false, false, false);
+        }
     }
 
     public record TripOrderDetailDto(
@@ -333,7 +497,69 @@ public final class TripOrderDtos {
             LocalDateTime createdAt,
             List<TourBookingSummaryDto> tourBookings,
             List<SegmentStayBookingDto> roomBookings,
-            String vnpayUrl
+            String vnpayUrl,
+            String cancellationPolicy,
+            Integer freeCancelHoursBefore,
+            LocalDateTime confirmedAt,
+            LocalDateTime completedAt,
+            LocalDateTime cancelledAt,
+            LocalDateTime refundedAt,
+            String refundNote,
+            boolean reviewed,
+            boolean canCancel,
+            boolean canReview
+    ) {
+        public TripOrderDetailDto(
+                Long id,
+                String tripCode,
+                String orderType,
+                String orderStatus,
+                String paymentStatus,
+                String paymentOption,
+                String customerName,
+                String customerPhone,
+                String customerEmail,
+                BigDecimal tourSubtotal,
+                BigDecimal accommodationSubtotal,
+                BigDecimal totalBeforeDiscount,
+                String voucherCode,
+                BigDecimal discountAmount,
+                BigDecimal totalAmount,
+                BigDecimal paidAmount,
+                BigDecimal remainingAmount,
+                BigDecimal refundAmount,
+                BigDecimal cancellationFee,
+                String note,
+                LocalDateTime expireAt,
+                LocalDateTime createdAt,
+                List<TourBookingSummaryDto> tourBookings,
+                List<SegmentStayBookingDto> roomBookings,
+                String vnpayUrl
+        ) {
+            this(id, tripCode, orderType, orderStatus, paymentStatus, paymentOption, customerName, customerPhone,
+                    customerEmail, tourSubtotal, accommodationSubtotal, totalBeforeDiscount, voucherCode,
+                    discountAmount, totalAmount, paidAmount, remainingAmount, refundAmount, cancellationFee,
+                    note, expireAt, createdAt, tourBookings, roomBookings, vnpayUrl, null, null, null, null,
+                    null, null, null, false, false, false);
+        }
+    }
+
+    public record TripOrderVoucherOptionDto(
+            Long id,
+            String code,
+            String name,
+            String description,
+            String discountType,
+            BigDecimal discountValue,
+            BigDecimal maxDiscountAmount,
+            BigDecimal minOrderAmount,
+            String targetType,
+            String targetTypeLabel,
+            LocalDate startDate,
+            LocalDate endDate,
+            long estimatedDiscount,
+            boolean eligible,
+            String ineligibleReason
     ) {
     }
 }

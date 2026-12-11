@@ -5,17 +5,21 @@ import com.travelmate.entity.Amenity;
 import com.travelmate.entity.Room;
 import com.travelmate.entity.User;
 import com.travelmate.entity.enums.ApprovalStatus;
+import com.travelmate.entity.enums.BookingStatus;
 import com.travelmate.entity.enums.PropertyType;
 import com.travelmate.entity.enums.RoomCategory;
 import com.travelmate.repository.AccommodationRepository;
 import com.travelmate.repository.AmenityRepository;
+import com.travelmate.repository.BookingRepository;
 import com.travelmate.repository.RoomRepository;
 import com.travelmate.util.DestinationAliasUtil;
 import com.travelmate.util.GeoCoordinateValidator;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -51,6 +55,7 @@ public class AccommodationService {
     private final AccommodationRepository accommodationRepository;
     private final RoomRepository roomRepository;
     private final AmenityRepository amenityRepository;
+    private BookingRepository bookingRepository;
 
     public AccommodationService(AccommodationRepository accommodationRepository,
                                  RoomRepository roomRepository,
@@ -58,6 +63,11 @@ public class AccommodationService {
         this.accommodationRepository = accommodationRepository;
         this.roomRepository = roomRepository;
         this.amenityRepository = amenityRepository;
+    }
+
+    @Autowired(required = false)
+    public void setBookingRepository(BookingRepository bookingRepository) {
+        this.bookingRepository = bookingRepository;
     }
 
     private static boolean ownerIsActive(Accommodation accommodation) {
@@ -220,6 +230,15 @@ public class AccommodationService {
         }
 
         boolean currentlyOpen = Boolean.TRUE.equals(room.getAvailableForBooking());
+        if (currentlyOpen && bookingRepository != null) {
+            long pendingTourHolds = bookingRepository
+                    .countByRoom_IdAndTripOrderIsNotNullAndBookingStatusInAndCheckOutGreaterThanEqual(
+                            roomId, List.of(BookingStatus.PENDING_PAYMENT), LocalDate.now());
+            if (pendingTourHolds > 0) {
+                throw new RuntimeException(
+                        "Phòng đang có giao dịch giữ chỗ Tour/Combo chờ thanh toán, chưa thể ngừng mở bán lúc này.");
+            }
+        }
         room.setAvailableForBooking(!currentlyOpen);
         return roomRepository.save(room);
     }
@@ -501,11 +520,47 @@ public class AccommodationService {
             throw new RuntimeException("Số lượng phòng trống không hợp lệ.");
         }
 
+        if (bookingRepository != null && room.getCapacity() != null && capacity < room.getCapacity()) {
+            long activeTourRoomBookings = bookingRepository
+                    .countByRoom_IdAndTripOrderIsNotNullAndBookingStatusInAndCheckOutGreaterThanEqual(
+                            roomId,
+                            List.of(BookingStatus.PENDING_PAYMENT, BookingStatus.CONFIRMED, BookingStatus.CHECKED_IN),
+                            LocalDate.now());
+            if (activeTourRoomBookings > 0) {
+                throw new RuntimeException(
+                        "Không thể giảm sức chứa phòng xuống dưới " + room.getCapacity()
+                                + " người khi đang có " + activeTourRoomBookings + " đơn lưu trú Tour/Combo hiệu lực.");
+            }
+        }
+
+        int nextAvailableQuantity = availableQuantity;
+        if (bookingRepository != null && room.getId() != null) {
+            List<BookingStatus> occupyStatuses = List.of(
+                    BookingStatus.PENDING_PAYMENT,
+                    BookingStatus.PENDING_ADMIN_APPROVAL,
+                    BookingStatus.CONFIRMED,
+                    BookingStatus.CHECKED_IN
+            );
+            int occupiedCurrentOrFuture = bookingRepository.sumOverlappingQtyForRoom(
+                    roomId,
+                    LocalDate.now(),
+                    LocalDate.of(2099, 12, 31),
+                    occupyStatuses
+            );
+            if (availableQuantity < occupiedCurrentOrFuture) {
+                throw new RuntimeException(
+                        "Không thể giảm tổng số phòng xuống " + availableQuantity
+                                + " vì đang có " + occupiedCurrentOrFuture + " phòng được giữ chỗ/đặt hiệu lực.");
+            }
+            int sumAllActive = bookingRepository.sumActiveQtyForRoom(roomId, occupyStatuses);
+            nextAvailableQuantity = availableQuantity - sumAllActive;
+        }
+
         room.setRoomName(roomName.trim());
         room.setBedType(bedType != null ? bedType.trim() : "");
         room.setCapacity(capacity);
         room.setPricePerNight(pricePerNight);
-        room.setAvailableQuantity(availableQuantity);
+        room.setAvailableQuantity(nextAvailableQuantity);
         if (roomCategory != null) {
             room.setRoomCategory(roomCategory);
         }

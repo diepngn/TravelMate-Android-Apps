@@ -75,8 +75,17 @@ public final class NavigationDtos {
             String destinationType,
             Long destinationId,
             Double originLatitude,
-            Double originLongitude
+            Double originLongitude,
+            Boolean bypassCache
     ) {
+        public WalkingRouteRequest(
+                String destinationType,
+                Long destinationId,
+                Double originLatitude,
+                Double originLongitude
+        ) {
+            this(destinationType, destinationId, originLatitude, originLongitude, null);
+        }
     }
 
     /**
@@ -120,7 +129,46 @@ public final class NavigationDtos {
             List<WalkingRouteStepDto> steps,
             String provider,
             String attribution,
-            boolean cached
+            boolean cached,
+            boolean entranceVerified,
+            Double accessibleEndpointGapMeters
     ) {
+        public WalkingRouteResponse(
+                String destinationType,
+                Long destinationId,
+                String destinationName,
+                Double destinationLatitude,
+                Double destinationLongitude,
+                Integer distanceMeters,
+                Integer durationSeconds,
+                Double ascentMeters,
+                Double descentMeters,
+                List<RouteCoordinateDto> coordinates,
+                List<String> warnings,
+                List<WalkingRouteStepDto> steps,
+                String provider,
+                String attribution,
+                boolean cached
+        ) {
+            this(
+                    destinationType,
+                    destinationId,
+                    destinationName,
+                    destinationLatitude,
+                    destinationLongitude,
+                    distanceMeters,
+                    durationSeconds,
+                    ascentMeters,
+                    descentMeters,
+                    coordinates,
+                    warnings,
+                    steps,
+                    provider,
+                    attribution,
+                    cached,
+                    false,
+                    null
+            );
+        }
     }
 }

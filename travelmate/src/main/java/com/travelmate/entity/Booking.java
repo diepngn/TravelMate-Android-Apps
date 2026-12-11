@@ -202,6 +202,21 @@ public class Booking {
     @Column(name = "combo_discount_percent", precision = 5, scale = 2)
     private BigDecimal comboDiscountPercent = BigDecimal.ZERO;
 
+    @Column(name = "stay_segment_title_snapshot", length = 200)
+    private String staySegmentTitleSnapshot;
+
+    @Column(name = "accommodation_name_snapshot", length = 200)
+    private String accommodationNameSnapshot;
+
+    @Column(name = "accommodation_city_snapshot", length = 120)
+    private String accommodationCitySnapshot;
+
+    @Column(name = "room_name_snapshot", length = 200)
+    private String roomNameSnapshot;
+
+    @Column(name = "stay_included_in_tour_price")
+    private Boolean stayIncludedInTourPrice = false;
+
     @Column(name = "block_reason", length = 300)
     private String blockReason;
 

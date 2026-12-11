@@ -379,6 +379,22 @@
                     </div>
                     <i class="fa-solid fa-chevron-right kpi-arrow"></i>
                 </a>
+                <a href="/admin/tours" class="kpi-card" style="--kpi-color:#0e7490;--kpi-bg:#ecfeff;">
+                    <div class="kpi-icon"><i class="fa-solid fa-route"></i></div>
+                    <div>
+                        <div class="kpi-value" th:text="${activeToursCount != null ? activeToursCount : 0} + '/' + ${totalToursCount != null ? totalToursCount : 0}">0/0</div>
+                        <div class="kpi-label">Tour đang mở bán</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
+                </a>
+                <a href="/admin/trip-orders" class="kpi-card" style="--kpi-color:#4f46e5;--kpi-bg:#eef2ff;">
+                    <div class="kpi-icon"><i class="fa-solid fa-suitcase-rolling"></i></div>
+                    <div>
+                        <div class="kpi-value" th:text="${confirmedTripOrdersCount != null ? confirmedTripOrdersCount : 0} + '/' + ${totalTripOrdersCount != null ? totalTripOrdersCount : 0}">0/0</div>
+                        <div class="kpi-label">Đơn Tour &amp; Combo</div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
+                </a>
             </div>
 
             <!-- Bottom: Quick Actions + System Notes -->
@@ -391,6 +407,12 @@
                         <div class="qa-grid">
                             <a href="/admin/bookings" class="qa-item">
                                 <div class="qa-icon">📋</div> Quản lý Booking
+                            </a>
+                            <a href="/admin/tours" class="qa-item">
+                                <div class="qa-icon">🧭</div> Quản lý Tour
+                            </a>
+                            <a href="/admin/trip-orders" class="qa-item">
+                                <div class="qa-icon">🧾</div> Đơn Tour &amp; Combo
                             </a>
                             <a href="/admin/rooms" class="qa-item">
                                 <div class="qa-icon">🛏</div> Duyệt phòng

@@ -138,7 +138,7 @@ public class AccommodationApiController {
 
         Accommodation acc = optAcc.get();
         List<Room> galleryRooms = accommodationService.getAllApprovedRooms(acc);
-        List<Room> rooms = accommodationService.getAvailableRooms(acc);
+        List<Room> rooms = galleryRooms;
         Map<Long, List<RoomImage>> roomImagesMap = roomImageService.getImagesForRooms(galleryRooms);
         List<GalleryImageDto> galleryImages = buildDetailGallery(acc, galleryRooms, roomImagesMap);
 
@@ -164,7 +164,8 @@ public class AccommodationApiController {
                     .limit(MAX_ROOM_IMAGES)
                     .map(RoomImageDto::from)
                     .toList();
-            Integer availInRange = availableByRoomId.getOrDefault(room.getId(), room.getAvailableQuantity());
+            int fallbackQty = Math.max(0, room.getAvailableQuantity() != null ? room.getAvailableQuantity() : 0);
+            Integer availInRange = Math.max(0, availableByRoomId.getOrDefault(room.getId(), fallbackQty));
             return new RoomDto(
                     room.getId(),
                     room.getRoomCode(),

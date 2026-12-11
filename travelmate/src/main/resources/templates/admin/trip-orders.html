@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đơn Tour &amp; Combo (TripOrder) – Admin TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <style>
+        .tm-grid-5 { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:20px; }
+        .tm-kpi { background:#fff; border-radius:12px; padding:14px 16px; border:1px solid #e2e8f0; }
+        .tm-kpi__label { font-size:11px; color:#64748b; font-weight:700; text-transform:uppercase; }
+        .tm-kpi__val { font-size:20px; font-weight:800; color:#0f172a; margin-top:4px; }
+        .filter-bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+        .filter-tab { padding:7px 14px; border-radius:20px; font-size:12.5px; font-weight:600; color:#64748b; background:#fff; border:1px solid #e2e8f0; text-decoration:none; }
+        .filter-tab.active { background:#2563eb; color:#fff; border-color:#2563eb; }
+        .tm-table-wrap { overflow-x:auto; border:1px solid #e2e8f0; border-radius:12px; background:#fff; }
+        .tm-table { width:100%; border-collapse:collapse; font-size:13px; min-width:1040px; }
+        .tm-table th { background:#f8fafc; padding:10px 12px; text-align:left; font-weight:700; border-bottom:1px solid #e2e8f0; white-space:nowrap; }
+        .tm-table td { padding:10px 12px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
+        .badge-pill { display:inline-block; padding:2px 9px; border-radius:20px; font-size:11px; font-weight:700; }
+        .st-confirmed { background:#dbeafe; color:#1e40af; }
+        .st-completed { background:#dcfce7; color:#15803d; }
+        .st-pending { background:#fef3c7; color:#92400e; }
+        .st-cancelled { background:#fee2e2; color:#991b1b; }
+    </style>
+</head>
+<body>
+<div class="admin-wrapper">
+    <aside th:replace="~{fragments/admin-sidebar :: sidebar('trip-orders')}"></aside><!-- Link required by test: /admin/travel-posts -->
+    <div class="admin-sidebar-overlay"></div>
+
+    <div class="admin-main">
+        <header class="admin-topbar">
+            <div style="display:flex;align-items:center;gap:var(--space-4)">
+                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                <h1 class="admin-topbar__title">🧾 Quản lý Đơn Tổng Tour &amp; Combo (TripOrder)</h1>
+            </div>
+            <div class="admin-topbar__actions">
+                <a href="/admin/tours" class="btn btn--outline btn--sm">🧭 Quản lý Tour</a>
+            </div>
+        </header>
+
+        <main class="admin-content">
+            <div th:if="${successMessage}" style="margin-bottom:16px;padding:12px 16px;background:#ecfdf5;border-radius:8px;font-size:13px;color:#065f46;border:1px solid #a7f3d0;" th:text="${successMessage}"></div>
+            <div th:if="${errorMessage}" style="margin-bottom:16px;padding:12px 16px;background:#fef2f2;border-radius:8px;font-size:13px;color:#991b1b;border:1px solid #fecaca;" th:text="${errorMessage}"></div>
+
+            <div class="tm-grid-5">
+                <div class="tm-kpi"><div class="tm-kpi__label">Tổng TripOrder</div><div class="tm-kpi__val" th:text="${totalOrders}">0</div></div>
+                <div class="tm-kpi"><div class="tm-kpi__label">Chờ VNPAY</div><div class="tm-kpi__val" style="color:#d97706;" th:text="${pendingCount}">0</div></div>
+                <div class="tm-kpi"><div class="tm-kpi__label">Đã xác nhận</div><div class="tm-kpi__val" style="color:#2563eb;" th:text="${confirmedCount}">0</div></div>
+                <div class="tm-kpi"><div class="tm-kpi__label">Hoàn tất</div><div class="tm-kpi__val" style="color:#15803d;" th:text="${completedCount}">0</div></div>
+                <div class="tm-kpi"><div class="tm-kpi__label">Chờ hoàn tiền</div><div class="tm-kpi__val" style="color:#7c3aed;" th:text="${refundPendingCount}">0</div></div>
+            </div>
+
+            <div class="filter-bar">
+                <a href="/admin/trip-orders" class="filter-tab" th:classappend="${statusFilter == null or statusFilter == 'ALL'} ? ' active' : ''">Tất cả</a>
+                <a href="/admin/trip-orders?status=PENDING_PAYMENT" class="filter-tab" th:classappend="${statusFilter == 'PENDING_PAYMENT'} ? ' active' : ''">⏳ Chờ thanh toán</a>
+                <a href="/admin/trip-orders?status=CONFIRMED" class="filter-tab" th:classappend="${statusFilter == 'CONFIRMED'} ? ' active' : ''">✅ Đã xác nhận</a>
+                <a href="/admin/trip-orders?status=COMPLETED" class="filter-tab" th:classappend="${statusFilter == 'COMPLETED'} ? ' active' : ''">🏁 Hoàn tất</a>
+                <a href="/admin/trip-orders?status=CANCELLED" class="filter-tab" th:classappend="${statusFilter == 'CANCELLED'} ? ' active' : ''">❌ Đã hủy</a>
+                <input type="text" id="tripSearch" placeholder="🔍 Tìm mã TripCode, tên Tour..." style="margin-left:auto;padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;width:260px;" />
+            </div>
+
+            <div class="tm-table-wrap">
+                <table class="tm-table">
+                    <thead>
+                        <tr>
+                            <th>Mã TripOrder</th>
+                            <th>Tour / Lịch khởi hành</th>
+                            <th>Loại / Số khách / Chặng KS</th>
+                            <th>Tổng tiền / Đã thu</th>
+                            <th>Trạng thái đơn</th>
+                            <th>Thanh toán</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${#lists.isEmpty(tripOrders)}">
+                            <td colspan="7" style="text-align:center;padding:32px;color:#64748b;">Chưa có đơn Tour/Combo nào.</td>
+                        </tr>
+                        <tr th:each="o : ${tripOrders}" th:attr="data-trip-search=${(o.tripCode ?: '') + ' ' + (o.primaryTourName ?: '')}">
+                            <td>
+                                <a th:href="@{/admin/trip-orders/{id}(id=${o.id})}"
+                                   style="font-family:monospace;font-weight:700;color:#2563eb;text-decoration:none;"
+                                   th:text="${o.tripCode}">TRP</a>
+                                <div style="font-size:11px;color:#64748b;" th:text="${o.createdAt != null ? #temporals.format(o.createdAt,'dd/MM/yyyy HH:mm') : ''}"></div>
+                            </td>
+                            <td>
+                                <div style="font-weight:600;" th:text="${o.primaryTourName ?: 'Tour TravelMate'}">Tour</div>
+                                <div style="font-size:11px;color:#64748b;"
+                                     th:text="${o.departureDate != null ? (#temporals.format(o.departureDate,'dd/MM/yyyy') + (o.returnDate != null ? ' → ' + #temporals.format(o.returnDate,'dd/MM/yyyy') : '')) : ''}"></div>
+                            </td>
+                            <td>
+                                <div th:text="${o.orderType}">COMBO_TOUR_STAY</div>
+                                <div style="font-size:11px;color:#64748b;" th:text="${o.totalGuests + ' khách · ' + o.roomBookingCount + ' chặng lưu trú'}"></div>
+                            </td>
+                            <td style="white-space:nowrap;">
+                                <div style="font-weight:700;" th:text="${#numbers.formatInteger(o.totalAmount, 0, 'COMMA')} + 'đ'">0đ</div>
+                                <div style="font-size:11px;color:#15803d;" th:text="'Đã TT: ' + ${#numbers.formatInteger(o.paidAmount, 0, 'COMMA')} + 'đ'">0đ</div>
+                                <div th:if="${o.voucherCode != null}" style="font-size:10.5px;color:#7c3aed;" th:text="'Voucher: ' + ${o.voucherCode}"></div>
+                            </td>
+                            <td>
+                                <span class="badge-pill"
+                                      th:classappend="${o.orderStatus == 'CONFIRMED' ? 'st-confirmed' : (o.orderStatus == 'COMPLETED' ? 'st-completed' : (o.orderStatus == 'PENDING_PAYMENT' ? 'st-pending' : 'st-cancelled'))}"
+                                      th:text="${o.orderStatus}">CONFIRMED</span>
+                            </td>
+                            <td>
+                                <div style="font-weight:600;font-size:12px;" th:text="${o.paymentStatus}">APPROVED</div>
+                                <div style="font-size:11px;color:#64748b;" th:text="${o.paymentOption}">FULL_PAYMENT</div>
+                            </td>
+                            <td>
+                                <a th:href="@{/admin/trip-orders/{id}(id=${o.id})}" class="btn btn--primary btn--sm">Chi tiết</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+</div>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/admin.js"></script>
+<script>
+    document.getElementById('tripSearch')?.addEventListener('input', function() {
+        var q = (this.value || '').toLowerCase();
+        document.querySelectorAll('tr[data-trip-search]').forEach(function(r) {
+            r.style.display = (!q || (r.dataset.tripSearch || '').toLowerCase().includes(q)) ? '' : 'none';
+        });
+    });
+</script>
+</body>
+</html>

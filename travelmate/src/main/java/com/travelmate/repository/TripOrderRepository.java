@@ -19,6 +19,10 @@ public interface TripOrderRepository extends JpaRepository<TripOrder, Long> {
 
     List<TripOrder> findByUserOrderByCreatedAtDesc(User user);
 
+    List<TripOrder> findAllByOrderByCreatedAtDesc();
+
+    List<TripOrder> findByOrderStatusOrderByCreatedAtDesc(TripOrderStatus status);
+
     Optional<TripOrder> findByTripCodeIgnoreCase(String tripCode);
 
     Optional<TripOrder> findByIdempotencyKeyAndUser_Id(String idempotencyKey, Long userId);

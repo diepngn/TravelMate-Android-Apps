@@ -49,7 +49,10 @@ class TripOrderApiControllerTest {
         TourDeparture dep = departureRepository
                 .findByTour_IdOrderByDepartureDateAsc(dayTour.getId())
                 .stream()
-                .filter(d -> d.getRemainingSlots() >= 3)
+                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN
+                        && d.getDepartureDate() != null
+                        && !d.getDepartureDate().isBefore(LocalDate.now())
+                        && d.getRemainingSlots() >= 3)
                 .findFirst().orElseThrow();
         int beforeBooked = dep.getBookedGuests();
 
@@ -105,7 +108,10 @@ class TripOrderApiControllerTest {
         TourDeparture dep = departureRepository
                 .findByTour_IdOrderByDepartureDateAsc(multiTour.getId())
                 .stream()
-                .filter(d -> d.getRemainingSlots() >= 2)
+                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN
+                        && d.getDepartureDate() != null
+                        && !d.getDepartureDate().isBefore(LocalDate.now())
+                        && d.getRemainingSlots() >= 2)
                 .findFirst().orElseThrow();
 
         List<TourStaySegment> segments = segmentRepository.findByTour_IdOrderBySegmentOrderAsc(multiTour.getId());
@@ -227,7 +233,13 @@ class TripOrderApiControllerTest {
     void dayTourLinkedToExistingBooking_rejectsOutOfRangeDates() throws Exception {
         User customer = userRepository.findByEmail("user@travelmate.vn").orElseThrow();
         Tour dayTour = tourRepository.findByTourCodeIgnoreCase("TOUR-DL-1D-01").orElseThrow();
-        TourDeparture dep = departureRepository.findByTour_IdOrderByDepartureDateAsc(dayTour.getId()).get(0);
+        TourDeparture dep = departureRepository.findByTour_IdOrderByDepartureDateAsc(dayTour.getId())
+                .stream()
+                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN
+                        && d.getDepartureDate() != null
+                        && !d.getDepartureDate().isBefore(LocalDate.now())
+                        && d.getRemainingSlots() > 0)
+                .findFirst().orElseThrow();
 
         Accommodation lata = accommodationRepository.findFirstByNameIgnoreCase("LATA Hotel & Apartments").orElseThrow();
         Room room = roomRepository.findByAccommodation(lata).get(0);

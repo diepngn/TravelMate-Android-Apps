@@ -106,6 +106,27 @@ public class TripOrder {
     @Column(name = "cancellation_fee", precision = 15, scale = 0)
     private BigDecimal cancellationFee = BigDecimal.ZERO;
 
+    @Column(name = "cancellation_policy_snapshot", columnDefinition = "TEXT")
+    private String cancellationPolicySnapshot;
+
+    @Column(name = "free_cancel_hours_snapshot")
+    private Integer freeCancelHoursSnapshot;
+
+    @Column(name = "confirmed_at")
+    private LocalDateTime confirmedAt;
+
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
+
+    @Column(name = "cancelled_at")
+    private LocalDateTime cancelledAt;
+
+    @Column(name = "refunded_at")
+    private LocalDateTime refundedAt;
+
+    @Column(name = "refund_note", length = 500)
+    private String refundNote;
+
     @Column(name = "idempotency_key", unique = true, length = 100)
     private String idempotencyKey;
 

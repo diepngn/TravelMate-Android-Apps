@@ -111,7 +111,7 @@ public class OpenRouteServiceClient implements WalkingRouteProvider {
             );
         }
 
-        // OpenRouteService yêu cầu thứ tự tọa độ [longitude, latitude]
+        // OpenRouteService yêu cầu thứ tự tọa độ [longitude, latitude]; tắt geometry_simplify để giữ nguyên mọi đỉnh góc cua
         Map<String, Object> body = Map.of(
                 "coordinates", List.of(
                         List.of(originLng, originLat),
@@ -119,6 +119,7 @@ public class OpenRouteServiceClient implements WalkingRouteProvider {
                 ),
                 "elevation", elevationEnabled,
                 "instructions", true,
+                "geometry_simplify", false,
                 "language", (language == null || language.isBlank()) ? "en" : language.trim(),
                 "units", "m"
         );
@@ -255,13 +256,16 @@ public class OpenRouteServiceClient implements WalkingRouteProvider {
                     Integer wpEnd = (st.wayPoints() != null && st.wayPoints().size() > 1) ? st.wayPoints().get(1) : null;
                     RouteCoordinateDto startCoord = coordinateAt(normalizedCoords, wpStart);
                     RouteCoordinateDto endCoord = coordinateAt(normalizedCoords, wpEnd);
+                    String cleanStreet = (st.name() != null && !st.name().isBlank() && !"-".equals(st.name().trim()))
+                            ? st.name().trim() : null;
+                    String maneuverCode = mapOrsStepType(st.type());
+                    String localizedInstruction = formatVietnameseInstruction(maneuverCode, cleanStreet, st.instruction());
                     steps.add(new WalkingRouteStepDto(
                             st.distance() != null ? (int) Math.round(st.distance()) : null,
                             st.duration() != null ? (int) Math.round(st.duration()) : null,
-                            st.instruction(),
-                            mapOrsStepType(st.type()),
-                            (st.name() != null && !st.name().isBlank() && !"-".equals(st.name().trim()))
-                                    ? st.name().trim() : null,
+                            localizedInstruction,
+                            maneuverCode,
+                            cleanStreet,
                             startCoord != null ? startCoord.latitude() : null,
                             startCoord != null ? startCoord.longitude() : null,
                             endCoord != null ? endCoord.latitude() : null,
@@ -325,6 +329,70 @@ public class OpenRouteServiceClient implements WalkingRouteProvider {
             case 13 -> "KEEP_RIGHT";
             default -> "UNKNOWN";
         };
+    }
+
+    /**
+     * Chuẩn hóa câu chỉ dẫn sang tiếng Việt tự nhiên từ mã maneuver + tên đường + gợi ý hướng phụ (nếu có).
+     */
+    static String formatVietnameseInstruction(String maneuverCode, String streetName, String rawInstruction) {
+        String rawLower = rawInstruction == null ? "" : rawInstruction.toLowerCase(java.util.Locale.ROOT);
+        String streetSuffix = (streetName != null && !streetName.isBlank()) ? " trên " + streetName : "";
+        String intoStreet = (streetName != null && !streetName.isBlank()) ? " vào " + streetName : "";
+
+        return switch (maneuverCode == null ? "UNKNOWN" : maneuverCode) {
+            case "DEPART" -> {
+                String dir = extractCardinalVietnamese(rawLower);
+                String dirPart = dir != null ? " về hướng " + dir : "";
+                yield "Đi thẳng" + dirPart + streetSuffix;
+            }
+            case "STRAIGHT" -> "Đi thẳng" + streetSuffix;
+            case "TURN_LEFT" -> "Rẽ trái" + intoStreet;
+            case "TURN_RIGHT" -> "Rẽ phải" + intoStreet;
+            case "TURN_SHARP_LEFT" -> "Rẽ ngoặt sang trái" + intoStreet;
+            case "TURN_SHARP_RIGHT" -> "Rẽ ngoặt sang phải" + intoStreet;
+            case "TURN_SLIGHT_LEFT" -> "Chếch nhẹ sang trái" + intoStreet;
+            case "TURN_SLIGHT_RIGHT" -> "Chếch nhẹ sang phải" + intoStreet;
+            case "KEEP_LEFT" -> "Đi sát bên trái" + intoStreet;
+            case "KEEP_RIGHT" -> "Đi sát bên phải" + intoStreet;
+            case "ROUNDABOUT_ENTER" -> "Vào vòng xoay" + intoStreet;
+            case "ROUNDABOUT_EXIT" -> "Ra khỏi vòng xoay" + intoStreet;
+            case "U_TURN" -> "Quay đầu" + streetSuffix;
+            case "ARRIVE" -> {
+                String side = rawLower.contains("on the left") ? "bên trái"
+                        : (rawLower.contains("on the right") ? "bên phải" : null);
+                String arriveStreet = streetName;
+                if ((arriveStreet == null || arriveStreet.isBlank()) && rawInstruction != null) {
+                    int atIdx = rawLower.indexOf("arrive at ");
+                    if (atIdx >= 0) {
+                        String rest = rawInstruction.substring(atIdx + "arrive at ".length()).trim();
+                        int comma = rest.indexOf(',');
+                        String extracted = (comma > 0 ? rest.substring(0, comma) : rest).trim();
+                        if (!extracted.isBlank() && !extracted.equalsIgnoreCase("your destination")) {
+                            arriveStreet = extracted;
+                        }
+                    }
+                }
+                String base = (arriveStreet != null && !arriveStreet.isBlank())
+                        ? "Điểm đến trên " + arriveStreet
+                        : "Điểm tiếp cận trên mặt đường";
+                yield side != null ? (base + ", ở " + side) : ("Đã tới " + base.toLowerCase(java.util.Locale.ROOT));
+            }
+            default -> (rawInstruction != null && !rawInstruction.isBlank())
+                    ? rawInstruction
+                    : ("Tiếp tục đi bộ" + streetSuffix);
+        };
+    }
+
+    private static String extractCardinalVietnamese(String lowerRaw) {
+        if (lowerRaw.contains("northeast") || lowerRaw.contains("đông bắc")) return "Đông Bắc";
+        if (lowerRaw.contains("northwest") || lowerRaw.contains("tây bắc")) return "Tây Bắc";
+        if (lowerRaw.contains("southeast") || lowerRaw.contains("đông nam")) return "Đông Nam";
+        if (lowerRaw.contains("southwest") || lowerRaw.contains("tây nam")) return "Tây Nam";
+        if (lowerRaw.contains("north") || lowerRaw.contains("hướng bắc")) return "Bắc";
+        if (lowerRaw.contains("south") || lowerRaw.contains("hướng nam")) return "Nam";
+        if (lowerRaw.contains("east") || lowerRaw.contains("hướng đông")) return "Đông";
+        if (lowerRaw.contains("west") || lowerRaw.contains("hướng tây")) return "Tây";
+        return null;
     }
 
     private static RouteCoordinateDto coordinateAt(List<RouteCoordinateDto> coords, Integer idx) {

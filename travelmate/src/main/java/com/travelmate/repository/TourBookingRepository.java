@@ -21,4 +21,8 @@ public interface TourBookingRepository extends JpaRepository<TourBooking, Long> 
     List<TourBooking> findByLinkedExistingBooking_IdAndStatusNot(Long bookingId, TripOrderStatus excludedStatus);
 
     Optional<TourBooking> findByTourBookingCodeIgnoreCase(String code);
+
+    boolean existsByTour_Id(Long tourId);
+
+    boolean existsByDeparture_Id(Long departureId);
 }

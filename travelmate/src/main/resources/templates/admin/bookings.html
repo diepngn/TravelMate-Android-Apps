@@ -316,6 +316,8 @@
                     <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; flex-wrap: wrap;">
                         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
                             <button class="filter-tab" data-status-filter="all" data-source-filter="ONLINE" style="white-space: nowrap;">🌐 TM Online</button>
+                            <button class="filter-tab" data-status-filter="all" data-source-filter="TOUR" style="white-space: nowrap;">🧭 Lưu trú Tour</button>
+                            <button class="filter-tab" data-status-filter="all" data-source-filter="COMBO" style="white-space: nowrap;">🎒 Combo Tour</button>
                             <button class="filter-tab" data-status-filter="all" data-source-filter="DIRECT" style="white-space: nowrap;">🏃 Trực tiếp</button>
                             <button class="filter-tab" data-status-filter="all" data-source-filter="MANUAL_BLOCK" style="white-space: nowrap;">🔒 Chặn phòng</button>
                         </div>
@@ -378,8 +380,17 @@
                                     <!-- Nguồn booking badge -->
                                     <div style="margin-top:4px;">
                                         <span th:if="${bkSource == 'ONLINE' or bkSource == ''}" class="badge-src-online">🌐 Đặt qua TravelMate</span>
+                                        <span th:if="${bkSource == 'TOUR'}"                     class="badge-src-online" style="background:#ecfeff;color:#0e7490;">🧭 Lưu trú Tour</span>
+                                        <span th:if="${bkSource == 'COMBO'}"                    class="badge-src-online" style="background:#f5f3ff;color:#6d28d9;">🎒 Combo Tour</span>
                                         <span th:if="${bkSource == 'DIRECT'}"                   class="badge-src-direct">🏃 Booking trực tiếp</span>
                                         <span th:if="${bkSource == 'MANUAL_BLOCK'}"             class="badge-src-block">🔒 Chặn phòng nội bộ</span>
+                                    </div>
+                                    <div th:if="${b.tripOrder != null}" style="margin-top:4px;font-size:10.5px;">
+                                        <a th:href="@{/admin/trip-orders/{tid}(tid=${b.tripOrder.id})}"
+                                           style="color:#0e7490;font-weight:700;text-decoration:none;"
+                                           th:text="'Trip: ' + ${b.tripOrder.tripCode}">Trip</a>
+                                        <span th:if="${b.stayIncludedInTourPrice}"
+                                              style="display:block;color:#15803d;font-weight:700;">(Bao gồm trong giá Tour)</span>
                                     </div>
                                 </td>
 
@@ -416,7 +427,7 @@
                                     <!-- Có tiền -->
                                     <th:block th:if="${bkSource != 'MANUAL_BLOCK'}">
                                         <div style="font-weight:700;font-size:13px;color:#111827;"
-                                             th:text="${#numbers.formatInteger(b.totalAmount, 0, 'COMMA') + '₫'}">0₫</div>
+                                             th:text="${b.stayIncludedInTourPrice ? '0₫ (Gồm trong Tour)' : #numbers.formatInteger(b.totalAmount, 0, 'COMMA') + '₫'}">0₫</div>
                                         <div th:if="${b.discountAmount != null and b.discountAmount.compareTo(T(java.math.BigDecimal).ZERO) gt 0}"
                                              style="font-size:10px;color:#dc2626;"
                                              th:text="'-' + ${#numbers.formatInteger(b.discountAmount, 0, 'COMMA') + '₫ (voucher)'}"></div>
@@ -435,8 +446,8 @@
                                         <span class="badge-status" style="background:#fef3c7;color:#b45309;">💵 Thu tại cơ sở</span>
                                         <div style="font-size:10px;color:#6b7280;margin-top:2px;">Không qua TravelMate</div>
                                     </th:block>
-                                    <!-- ONLINE: có thanh toán qua TravelMate -->
-                                    <th:block th:if="${bkSource == 'ONLINE' or bkSource == ''}">
+                                    <!-- ONLINE / TOUR / COMBO: có thanh toán qua TravelMate -->
+                                    <th:block th:if="${bkSource == 'ONLINE' or bkSource == 'TOUR' or bkSource == 'COMBO' or bkSource == ''}">
                                         <!-- th:switch thay cho ternary lồng nhau để tránh SpelParseException -->
                                         <th:block th:switch="${payStatus}">
                                             <span th:case="'PENDING_PAYMENT'" class="badge-status badge-pay-pending"
@@ -522,8 +533,8 @@
                                      <!-- DIRECT -->
                                      <span th:if="${bkSource == 'DIRECT'}"
                                             style="display:inline-flex;align-items:center;gap:4px;font-size:10px;background:#fef3c7;color:#b45309;padding:2px 8px;border-radius:10px;font-weight:700;white-space:normal;line-height:1.35;max-width:100%;">🏃 Booking trực tiếp</span>
-                                     <!-- ONLINE: partner status bình thường -->
-                                     <th:block th:if="${bkSource == 'ONLINE' or bkSource == ''}">
+                                     <!-- ONLINE / TOUR / COMBO: partner status -->
+                                     <th:block th:if="${bkSource == 'ONLINE' or bkSource == 'TOUR' or bkSource == 'COMBO' or bkSource == ''}">
                                          <span th:if="${partnerSt == ''}" style="font-size:11px;color:#9ca3af;">—</span>
                                          <span th:if="${partnerSt != ''}" class="badge-status"
                                                th:classappend="${partnerSt == 'PARTNER_CONFIRMED'} ? 'badge-partner-confirmed' :

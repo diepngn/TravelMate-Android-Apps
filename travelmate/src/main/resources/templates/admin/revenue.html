@@ -149,6 +149,43 @@
                 </div>
             </div>
 
+            <!-- Ecosystem 3-Stream Revenue Summary (Phòng lẻ / Lưu trú Tour / Vé Tour) -->
+            <div th:if="${ecosystemSummary != null}" class="admin-section" style="margin-bottom:24px;">
+                <div class="section-title"><i class="fa-solid fa-layer-group"></i> Tổng Hợp Hệ Sinh Thái (Phòng Lẻ &bull; Lưu Trú Tour/Combo &bull; Dịch Vụ Tour)</div>
+                <div class="rev-kpi-grid" style="margin-bottom:0;">
+                    <div class="rev-kpi-card rev-kpi-card--total">
+                        <div class="rev-kpi-card__icon"><i class="fa-solid fa-bed"></i></div>
+                        <div class="rev-kpi-card__body">
+                            <div class="rev-kpi-card__label">Phòng đặt lẻ (Standalone)</div>
+                            <div class="rev-kpi-card__value"
+                                 th:text="${#numbers.formatDecimal(ecosystemSummary.standaloneRoomGross, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</div>
+                            <div class="rev-kpi-card__sub"
+                                 th:text="${ecosystemSummary.standaloneRoomCount} + ' booking | HH: ' + ${#numbers.formatDecimal(ecosystemSummary.standaloneRoomCommission, 0, 'COMMA', 0, 'POINT')} + 'đ'">0</div>
+                        </div>
+                    </div>
+                    <div class="rev-kpi-card rev-kpi-card--payout">
+                        <div class="rev-kpi-card__icon"><i class="fa-solid fa-suitcase-rolling"></i></div>
+                        <div class="rev-kpi-card__body">
+                            <div class="rev-kpi-card__label">Lưu trú từ Tour/Combo (Partner)</div>
+                            <div class="rev-kpi-card__value"
+                                 th:text="${#numbers.formatDecimal(ecosystemSummary.tourStayGross, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</div>
+                            <div class="rev-kpi-card__sub"
+                                 th:text="${ecosystemSummary.tourStayCount} + ' chặng | Trả Partner: ' + ${#numbers.formatDecimal(ecosystemSummary.tourStayPartnerPayout, 0, 'COMMA', 0, 'POINT')} + 'đ'">0</div>
+                        </div>
+                    </div>
+                    <div class="rev-kpi-card rev-kpi-card--commission">
+                        <div class="rev-kpi-card__icon"><i class="fa-solid fa-route"></i></div>
+                        <div class="rev-kpi-card__body">
+                            <div class="rev-kpi-card__label">Doanh thu ròng vé Tour</div>
+                            <div class="rev-kpi-card__value"
+                                 th:text="${#numbers.formatDecimal(ecosystemSummary.tourNetRevenue, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</div>
+                            <div class="rev-kpi-card__sub"
+                                 th:text="${ecosystemSummary.tourOrderCount} + ' đơn tổng | Không ghi trùng tiền phòng'">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- KPI Cards -->
             <div class="rev-kpi-grid">
                 <div class="rev-kpi-card rev-kpi-card--total">

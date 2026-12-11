@@ -227,6 +227,22 @@ public class NotificationService {
         return notificationRepository.save(n);
     }
 
+    @Transactional
+    public Notification createPartnerTourStayCancelled(User partner, String bookingCode, String tripCode, Accommodation acc, String reason) {
+        if (partner == null) {
+            return null;
+        }
+        Notification n = new Notification();
+        n.setUser(partner);
+        n.setType(Notification.Type.SYSTEM);
+        n.setTitle("Hủy chặng lưu trú Tour " + tripCode);
+        n.setMessage("Đơn phòng " + bookingCode + " tại " + (acc != null ? acc.getName() : "cơ sở của bạn")
+                + " thuộc " + tripCode + " đã được hủy: " + (reason != null ? reason : "Cập nhật từ hệ thống") + ".");
+        n.setTargetUrl("/partner/bookings?source=TOUR");
+        n.setIsRead(false);
+        return notificationRepository.save(n);
+    }
+
     private String formatRating(double rating) {
         return String.format(java.util.Locale.ROOT, "%.1f", rating);
     }

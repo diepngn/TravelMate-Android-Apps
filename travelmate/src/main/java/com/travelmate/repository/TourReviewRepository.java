@@ -14,4 +14,8 @@ public interface TourReviewRepository extends JpaRepository<TourReview, Long> {
     List<TourReview> findByTour_IdAndIsHiddenFalseOrderByCreatedAtDesc(Long tourId);
 
     List<TourReview> findByTour_IdAndIsHiddenFalse(Long tourId);
+
+    List<TourReview> findAllByOrderByCreatedAtDesc();
+
+    List<TourReview> findByTour_IdOrderByCreatedAtDesc(Long tourId);
 }

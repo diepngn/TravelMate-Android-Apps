@@ -63,7 +63,8 @@ class UserPortalFlowTemplateTest {
     @DisplayName("Detail ưu tiên đúng ảnh phòng upload và không bù ảnh mẫu khi đã có ảnh thật")
     void hotelDetailGalleryUsesUploadedRoomImagesBeforeFallback() throws IOException {
         String controller = Files.readString(Path.of(
-                "src/main/java/com/travelmate/controller/page/AccommodationPageController.java"));
+                "src/main/java/com/travelmate/controller/page/AccommodationPageController.java"))
+                .replace("\r\n", "\n");
         String detail = read("user/hotel-detail.html");
 
         assertThat(controller).contains(

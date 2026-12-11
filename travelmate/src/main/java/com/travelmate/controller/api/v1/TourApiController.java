@@ -1,6 +1,7 @@
 package com.travelmate.controller.api.v1;
 
 import com.travelmate.dto.api.ApiResponse;
+import com.travelmate.dto.api.TourDtos.TourCategoryDto;
 import com.travelmate.dto.api.TourDtos.TourDepartureDto;
 import com.travelmate.dto.api.TourDtos.TourDetailDto;
 import com.travelmate.dto.api.TourDtos.TourReviewDto;
@@ -42,12 +43,19 @@ public class TourApiController {
         this.tourReviewService = tourReviewService;
     }
 
+    @GetMapping("/categories")
+    public ResponseEntity<ApiResponse<List<TourCategoryDto>>> getActiveCategories() {
+        return ResponseEntity.ok(ApiResponse.ok(tourService.getActiveCategories()));
+    }
+
     @GetMapping
     public ResponseEntity<ApiResponse<List<TourSummaryDto>>> searchTours(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long destinationId,
             @RequestParam(required = false) String destination,
             @RequestParam(required = false) String tourType,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) String categoryCode,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate departureDate,
             @RequestParam(required = false) Integer guests,
             @RequestParam(required = false) BigDecimal minPrice,
@@ -71,7 +79,7 @@ public class TourApiController {
         TourSearchCriteria criteria = new TourSearchCriteria(
                 keyword, destinationId, destination, parsedType, departureDate, guests,
                 minPrice, maxPrice, minDays, maxDays, hasAccommodation, availableOnly,
-                minRating, sortBy
+                minRating, sortBy, categoryId, categoryCode
         );
         return ResponseEntity.ok(ApiResponse.ok(tourService.searchActiveTours(criteria)));
     }

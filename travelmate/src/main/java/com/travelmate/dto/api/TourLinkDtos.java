@@ -30,8 +30,27 @@ public final class TourLinkDtos {
             boolean requiredStay,
             String note,
             LocalDate resolvedCheckIn,
-            LocalDate resolvedCheckOut
+            LocalDate resolvedCheckOut,
+            boolean stayIncludedInTourPrice
     ) {
+        public TourStaySegmentDto(
+                Long id,
+                Long tourId,
+                Integer segmentOrder,
+                String title,
+                String destinationCity,
+                Long destinationId,
+                String destinationSlug,
+                Integer checkInOffsetDays,
+                Integer nights,
+                boolean requiredStay,
+                String note,
+                LocalDate resolvedCheckIn,
+                LocalDate resolvedCheckOut
+        ) {
+            this(id, tourId, segmentOrder, title, destinationCity, destinationId, destinationSlug,
+                    checkInOffsetDays, nights, requiredStay, note, resolvedCheckIn, resolvedCheckOut, false);
+        }
     }
 
     public record LinkedRoomOptionDto(
@@ -69,8 +88,40 @@ public final class TourLinkDtos {
             boolean active,
             String specialNote,
             BigDecimal minRoomPrice,
-            List<LinkedRoomOptionDto> availableRooms
+            List<LinkedRoomOptionDto> availableRooms,
+            Double latitude,
+            Double longitude,
+            Double entranceLatitude,
+            Double entranceLongitude,
+            boolean coordinateVerified
     ) {
+        public LinkedAccommodationOptionDto(
+                Long linkId,
+                Long tourId,
+                Long segmentId,
+                Long accommodationId,
+                String accommodationName,
+                String propertyType,
+                String city,
+                String address,
+                String thumbnailUrl,
+                Double rating,
+                Integer starRating,
+                Integer reviewCount,
+                String packageRole,
+                String packageRoleLabel,
+                BigDecimal comboDiscountPercent,
+                boolean recommended,
+                boolean active,
+                String specialNote,
+                BigDecimal minRoomPrice,
+                List<LinkedRoomOptionDto> availableRooms
+        ) {
+            this(linkId, tourId, segmentId, accommodationId, accommodationName, propertyType, city, address,
+                    thumbnailUrl, rating, starRating, reviewCount, packageRole, packageRoleLabel,
+                    comboDiscountPercent, recommended, active, specialNote, minRoomPrice, availableRooms,
+                    null, null, null, null, false);
+        }
     }
 
     public record SegmentStayOptionsDto(
@@ -174,8 +225,21 @@ public final class TourLinkDtos {
             Integer nights,
 
             Boolean requiredStay,
-            String note
+            String note,
+            Boolean stayIncludedInTourPrice
     ) {
+        public StaySegmentUpsertRequest(
+                Integer segmentOrder,
+                String title,
+                String destinationCity,
+                Long destinationId,
+                Integer checkInOffsetDays,
+                Integer nights,
+                Boolean requiredStay,
+                String note
+        ) {
+            this(segmentOrder, title, destinationCity, destinationId, checkInOffsetDays, nights, requiredStay, note, false);
+        }
     }
 
     public record ReplaceStaySegmentsRequest(

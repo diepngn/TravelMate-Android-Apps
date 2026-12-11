@@ -5,6 +5,7 @@ import com.travelmate.dto.api.TourDtos.CreateTourReviewRequest;
 import com.travelmate.dto.api.TourDtos.TourReviewDto;
 import com.travelmate.dto.api.TripOrderDtos.*;
 import com.travelmate.entity.User;
+import com.travelmate.entity.enums.TripOrderType;
 import com.travelmate.repository.UserRepository;
 import com.travelmate.security.CustomUserDetails;
 import com.travelmate.service.TourReviewService;
@@ -60,6 +61,21 @@ public class TripOrderApiController {
         TripOrderDetailDto created = tripBookingService.createTripOrder(request, user, clientIp);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok("Tạo đơn đặt tour / combo thành công", created));
+    }
+
+    @GetMapping("/vouchers")
+    public ResponseEntity<ApiResponse<List<TripOrderVoucherOptionDto>>> availableVouchers(
+            @RequestParam(defaultValue = "0") java.math.BigDecimal amount,
+            @RequestParam(required = false) String orderType) {
+        TripOrderType resolvedType = TripOrderType.TOUR_ONLY;
+        if (orderType != null && !orderType.isBlank()) {
+            try {
+                resolvedType = TripOrderType.valueOf(orderType.trim().toUpperCase());
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        return ResponseEntity.ok(ApiResponse.ok(
+                tripBookingService.getVoucherOptionsForTripOrder(amount, resolvedType)));
     }
 
     @GetMapping

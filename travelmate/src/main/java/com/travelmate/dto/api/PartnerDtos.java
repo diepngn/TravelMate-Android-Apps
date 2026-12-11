@@ -92,11 +92,45 @@ public final class PartnerDtos {
             String imageUrl,
             String description,
             List<AmenityDto> amenities,
-            List<RoomImageDto> images
+            List<RoomImageDto> images,
+            Integer totalQuantity
     ) {
+        public PartnerRoomDto(
+                Long id,
+                Long accommodationId,
+                String accommodationName,
+                String roomCode,
+                String roomName,
+                String bedType,
+                Integer capacity,
+                BigDecimal pricePerNight,
+                Integer availableQuantity,
+                boolean availableForBooking,
+                String approvalStatus,
+                String roomCategory,
+                BigDecimal commissionRateOverride,
+                BigDecimal effectiveCommissionPercent,
+                String imageUrl,
+                String description,
+                List<AmenityDto> amenities,
+                List<RoomImageDto> images
+        ) {
+            this(id, accommodationId, accommodationName, roomCode, roomName, bedType, capacity,
+                    pricePerNight, availableQuantity, availableForBooking, approvalStatus, roomCategory,
+                    commissionRateOverride, effectiveCommissionPercent, imageUrl, description,
+                    amenities, images, availableQuantity);
+        }
+
         public static PartnerRoomDto from(Room room,
                                           List<RoomImage> roomImages,
                                           BigDecimal effectiveRateDecimal) {
+            return from(room, roomImages, effectiveRateDecimal, room.getAvailableQuantity());
+        }
+
+        public static PartnerRoomDto from(Room room,
+                                          List<RoomImage> roomImages,
+                                          BigDecimal effectiveRateDecimal,
+                                          Integer totalQuantity) {
             List<AmenityDto> amenityDtos = room.getAmenities() != null
                     ? room.getAmenities().stream().map(AmenityDto::from).toList()
                     : List.of();
@@ -124,7 +158,8 @@ public final class PartnerDtos {
                     room.getImageUrl(),
                     room.getDescription(),
                     amenityDtos,
-                    imageDtos
+                    imageDtos,
+                    totalQuantity
             );
         }
     }
@@ -371,8 +406,66 @@ public final class PartnerDtos {
             BigDecimal partnerVoucherAmountSnapshot,
             BigDecimal partnerPayoutSnapshot,
             BigDecimal onsiteAmountSnapshot,
-            LocalDateTime createdAt
+            LocalDateTime createdAt,
+            String tourCode,
+            String tourName,
+            LocalDate tourDepartureDate,
+            String tourDepartureTime,
+            boolean stayIncludedInTourPrice,
+            boolean paidInTripOrder
     ) {
+        public PartnerBookingDto(
+                Long id,
+                String bookingCode,
+                Long accommodationId,
+                String accommodationName,
+                Long roomId,
+                String roomCode,
+                String roomName,
+                String customerName,
+                String customerPhone,
+                String customerEmail,
+                LocalDate checkIn,
+                LocalDate checkOut,
+                Integer adults,
+                Integer children,
+                Integer roomQuantity,
+                BigDecimal totalAmount,
+                BigDecimal paidAmount,
+                BigDecimal remainingAmount,
+                BigDecimal discountAmount,
+                String voucherCode,
+                String voucherCostBearer,
+                String paymentOption,
+                String bookingStatus,
+                String paymentStatus,
+                String partnerStatus,
+                String bookingSource,
+                String bookingSourceLabel,
+                Long tripOrderId,
+                String tripCode,
+                Long tourStaySegmentId,
+                String tourStaySegmentTitle,
+                String remainingPaymentStatus,
+                String remainingPaymentNote,
+                String note,
+                String blockReason,
+                BigDecimal commissionAmountSnapshot,
+                BigDecimal partnerVoucherAmountSnapshot,
+                BigDecimal partnerPayoutSnapshot,
+                BigDecimal onsiteAmountSnapshot,
+                LocalDateTime createdAt
+        ) {
+            this(id, bookingCode, accommodationId, accommodationName, roomId, roomCode, roomName,
+                    customerName, customerPhone, customerEmail, checkIn, checkOut, adults, children,
+                    roomQuantity, totalAmount, paidAmount, remainingAmount, discountAmount, voucherCode,
+                    voucherCostBearer, paymentOption, bookingStatus, paymentStatus, partnerStatus,
+                    bookingSource, bookingSourceLabel, tripOrderId, tripCode, tourStaySegmentId,
+                    tourStaySegmentTitle, remainingPaymentStatus, remainingPaymentNote, note, blockReason,
+                    commissionAmountSnapshot, partnerVoucherAmountSnapshot, partnerPayoutSnapshot,
+                    onsiteAmountSnapshot, createdAt, null, null, null, null, false, false);
+        }
+
         public static PartnerBookingDto from(Booking b) {
             String src = b.getBookingSource() != null ? b.getBookingSource().name() : "ONLINE";
             String srcLabel = switch (src) {
@@ -382,6 +475,36 @@ public final class PartnerDtos {
                 case "MANUAL_BLOCK" -> "Chặn phòng nội bộ";
                 default -> "Đặt phòng Online";
             };
+            String tourCode = null;
+            String tourName = null;
+            LocalDate tourDepartureDate = null;
+            String tourDepartureTime = null;
+            if (b.getTripOrder() != null && org.hibernate.Hibernate.isInitialized(b.getTripOrder().getTourBookings())) {
+                var tbs = b.getTripOrder().getTourBookings();
+                if (tbs != null && !tbs.isEmpty()) {
+                    var primaryTb = tbs.get(0);
+                    tourCode = primaryTb.getTourCodeSnapshot() != null
+                            ? primaryTb.getTourCodeSnapshot()
+                            : (primaryTb.getTour() != null && org.hibernate.Hibernate.isInitialized(primaryTb.getTour())
+                                    ? primaryTb.getTour().getTourCode() : null);
+                    tourName = primaryTb.getTourNameSnapshot() != null
+                            ? primaryTb.getTourNameSnapshot()
+                            : (primaryTb.getTour() != null && org.hibernate.Hibernate.isInitialized(primaryTb.getTour())
+                                    ? primaryTb.getTour().getName() : null);
+                    tourDepartureDate = primaryTb.getDepartureDate();
+                    tourDepartureTime = primaryTb.getDepartureTimeSnapshot();
+                }
+            }
+            boolean includedInTour = Boolean.TRUE.equals(b.getStayIncludedInTourPrice());
+            boolean paidViaTripOrder = b.getTripOrder() != null
+                    && b.getPaymentStatus() == com.travelmate.entity.enums.PaymentStatus.APPROVED
+                    && (b.getPaymentOption() == com.travelmate.entity.enums.PaymentOption.FULL_PAYMENT || includedInTour);
+
+            String segTitle = b.getStaySegmentTitleSnapshot();
+            if (segTitle == null && b.getTourStaySegment() != null && org.hibernate.Hibernate.isInitialized(b.getTourStaySegment())) {
+                segTitle = b.getTourStaySegment().getTitle();
+            }
+
             return new PartnerBookingDto(
                     b.getId(),
                     b.getBookingCode(),
@@ -413,7 +536,7 @@ public final class PartnerDtos {
                     b.getTripOrder() != null ? b.getTripOrder().getId() : null,
                     b.getTripOrder() != null ? b.getTripOrder().getTripCode() : null,
                     b.getTourStaySegment() != null ? b.getTourStaySegment().getId() : null,
-                    b.getTourStaySegment() != null ? b.getTourStaySegment().getTitle() : null,
+                    segTitle,
                     b.getRemainingPaymentStatus() != null ? b.getRemainingPaymentStatus().name() : null,
                     b.getRemainingPaymentNote(),
                     b.getNote(),
@@ -422,7 +545,13 @@ public final class PartnerDtos {
                     b.getPartnerVoucherAmountSnapshot(),
                     b.getPartnerPayoutSnapshot(),
                     b.getOnsiteAmountSnapshot(),
-                    b.getCreatedAt()
+                    b.getCreatedAt(),
+                    tourCode,
+                    tourName,
+                    tourDepartureDate,
+                    tourDepartureTime,
+                    includedInTour,
+                    paidViaTripOrder
             );
         }
     }

@@ -57,6 +57,19 @@ public class Tour {
     @JoinColumn(name = "primary_destination_id")
     private TravelDestination primaryDestination;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id")
+    private TourCategory category;
+
+    @ManyToMany
+    @JoinTable(
+            name = "tour_destinations",
+            joinColumns = @JoinColumn(name = "tour_id"),
+            inverseJoinColumns = @JoinColumn(name = "destination_id")
+    )
+    @OrderColumn(name = "stop_order")
+    private List<TravelDestination> destinations = new ArrayList<>();
+
     @Column(name = "destinations_text", length = 500)
     private String destinationsText;
 

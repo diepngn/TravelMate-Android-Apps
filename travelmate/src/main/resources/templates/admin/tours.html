@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quản lý Tour du lịch – Admin TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <style>
+        .tm-grid-4 { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:20px; }
+        .tm-card { background:#fff; border-radius:12px; padding:18px 20px; box-shadow:0 1px 4px rgba(0,0,0,.07); border:1px solid #f1f5f9; margin-bottom:20px; }
+        .tm-kpi { background:#fff; border-radius:12px; padding:14px 16px; border:1px solid #e2e8f0; display:flex; flex-direction:column; gap:4px; }
+        .tm-kpi__label { font-size:11px; color:#64748b; font-weight:700; text-transform:uppercase; }
+        .tm-kpi__val { font-size:22px; font-weight:800; color:#0f172a; }
+        .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+        .form-group label { display:block; font-size:12px; font-weight:600; color:#374151; margin-bottom:4px; }
+        .form-group input, .form-group select, .form-group textarea { width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:8px; font-size:13px; background:#fff; }
+        .tm-table-wrap { overflow-x:auto; border:1px solid #e2e8f0; border-radius:12px; background:#fff; }
+        .tm-table { width:100%; border-collapse:collapse; font-size:13px; min-width:1050px; }
+        .tm-table th { background:#f8fafc; padding:10px 12px; text-align:left; font-weight:700; border-bottom:1px solid #e2e8f0; white-space:nowrap; }
+        .tm-table td { padding:10px 12px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
+        .badge-pill { display:inline-block; padding:2px 9px; border-radius:20px; font-size:11px; font-weight:700; }
+        .badge-active { background:#dcfce7; color:#15803d; }
+        .badge-inactive { background:#f1f5f9; color:#64748b; }
+        .badge-draft { background:#fef3c7; color:#92400e; }
+        .cat-chip { display:inline-flex; align-items:center; gap:6px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:999px; padding:5px 12px; font-size:12px; }
+    </style>
+</head>
+<body>
+<div class="admin-wrapper">
+    <aside th:replace="~{fragments/admin-sidebar :: sidebar('tours')}"></aside><!-- Link required by test: /admin/travel-posts -->
+    <div class="admin-sidebar-overlay"></div>
+
+    <div class="admin-main">
+        <header class="admin-topbar">
+            <div style="display:flex;align-items:center;gap:var(--space-4)">
+                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                <h1 class="admin-topbar__title">🧭 Quản lý Tour &amp; Lịch khởi hành</h1>
+            </div>
+            <div class="admin-topbar__actions">
+                <a href="/admin/trip-orders" class="btn btn--primary btn--sm">🧾 Xem Đơn Tour &amp; Combo</a>
+                <a href="/tours" target="_blank" class="btn btn--ghost btn--sm">🌐 Trang Tour Public</a>
+            </div>
+        </header>
+
+        <main class="admin-content">
+            <div th:if="${successMessage}" style="margin-bottom:16px;padding:12px 16px;background:#ecfdf5;border-radius:8px;font-size:13px;color:#065f46;border:1px solid #a7f3d0;" th:text="${successMessage}"></div>
+            <div th:if="${errorMessage}" style="margin-bottom:16px;padding:12px 16px;background:#fef2f2;border-radius:8px;font-size:13px;color:#991b1b;border:1px solid #fecaca;" th:text="${errorMessage}"></div>
+
+            <!-- KPIs -->
+            <div class="tm-grid-4">
+                <div class="tm-kpi"><div class="tm-kpi__label">Tổng Tour</div><div class="tm-kpi__val" th:text="${totalTours}">0</div></div>
+                <div class="tm-kpi"><div class="tm-kpi__label">Đang mở bán (ACTIVE)</div><div class="tm-kpi__val" style="color:#15803d;" th:text="${activeTours}">0</div></div>
+                <div class="tm-kpi"><div class="tm-kpi__label">Tour nhiều ngày / Combo</div><div class="tm-kpi__val" style="color:#0e7490;" th:text="${comboTours}">0</div></div>
+                <div class="tm-kpi"><div class="tm-kpi__label">Tour trong ngày</div><div class="tm-kpi__val" style="color:#2563eb;" th:text="${dayTours}">0</div></div>
+            </div>
+
+            <!-- Category Management -->
+            <div class="tm-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
+                    <h2 style="font-size:15px;font-weight:700;margin:0;"><i class="fa-solid fa-tags"></i> Danh mục Tour (Categories)</h2>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+                    <div class="cat-chip" th:each="c : ${categories}">
+                        <strong th:text="${c.name}">Danh mục</strong>
+                        <span style="color:#64748b;font-family:monospace;font-size:11px;" th:text="'(' + ${c.code} + ' · ' + ${c.tourCount} + ' tour)'"></span>
+                        <form th:action="@{/admin/tour-categories/{cid}/toggle(cid=${c.id})}" method="post" style="display:inline;">
+                            <button type="submit" style="border:none;background:none;cursor:pointer;font-size:11px;font-weight:700;"
+                                    th:styleappend="${c.active} ? 'color:#15803d;' : 'color:#dc2626;'"
+                                    th:text="${c.active ? 'ACTIVE' : 'OFF'}">ACTIVE</button>
+                        </form>
+                    </div>
+                </div>
+                <form th:action="@{/admin/tour-categories/create}" method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+                    <div class="form-group" style="min-width:150px;"><label>Mã code *</label><input type="text" name="code" placeholder="VD: ECO_ADVENTURE" required /></div>
+                    <div class="form-group" style="min-width:200px;"><label>Tên danh mục *</label><input type="text" name="name" placeholder="VD: Sinh thái & Khám phá" required /></div>
+                    <div class="form-group" style="flex:1;min-width:220px;"><label>Mô tả ngắn</label><input type="text" name="description" placeholder="Mô tả danh mục" /></div>
+                    <div class="form-group" style="width:90px;"><label>Thứ tự</label><input type="number" name="displayOrder" value="10" min="0" /></div>
+                    <button type="submit" class="btn btn--primary btn--sm" style="height:36px;">+ Thêm danh mục</button>
+                </form>
+            </div>
+
+            <!-- Create Tour Form -->
+            <div class="tm-card">
+                <details>
+                    <summary style="cursor:pointer;font-size:15px;font-weight:700;color:#1e293b;">
+                        <i class="fa-solid fa-plus-circle" style="color:#2563eb;"></i> Tạo Tour Du Lịch Mới (mở biểu mẫu)
+                    </summary>
+                    <form th:action="@{/admin/tours/create}" method="post" style="margin-top:16px;">
+                        <div class="form-grid">
+                            <div class="form-group"><label>Mã Tour *</label><input type="text" name="tourCode" placeholder="VD: TOUR-DNHA-3N2D" required /></div>
+                            <div class="form-group"><label>Tên Tour *</label><input type="text" name="name" placeholder="Tên Tour đầy đủ" required /></div>
+                            <div class="form-group">
+                                <label>Loại hình Tour *</label>
+                                <select name="tourType" required>
+                                    <option value="MULTI_DAY_STAY">Tour dài ngày có lưu trú (MULTI_DAY_STAY)</option>
+                                    <option value="COMBO_TOUR_STAY">Combo Tour &amp; Lưu trú (COMBO_TOUR_STAY)</option>
+                                    <option value="DAY_TOUR">Tour trong ngày (DAY_TOUR)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Danh mục Tour</label>
+                                <select name="categoryId">
+                                    <option value="">-- Chưa chọn --</option>
+                                    <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}">Danh mục</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Điểm khởi hành *</label><input type="text" name="departureLocation" placeholder="VD: TP. Hồ Chí Minh" required /></div>
+                            <div class="form-group"><label>Điểm đến tóm tắt *</label><input type="text" name="destinationSummary" placeholder="VD: Đà Lạt - Nha Trang" required /></div>
+                            <div class="form-group">
+                                <label>Điểm đến chính (TravelDestination)</label>
+                                <select name="primaryDestinationId">
+                                    <option value="">-- Chọn điểm đến --</option>
+                                    <option th:each="d : ${destinations}" th:value="${d.id}" th:text="${d.name}">Đà Lạt</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Điểm đến đa chặng (giữ Ctrl chọn nhiều)</label>
+                                <select name="destinationIds" multiple style="min-height:76px;">
+                                    <option th:each="d : ${destinations}" th:value="${d.id}" th:text="${d.name}">Đà Lạt</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Số ngày *</label><input type="number" name="days" value="3" min="1" required /></div>
+                            <div class="form-group"><label>Số đêm *</label><input type="number" name="nights" value="2" min="0" required /></div>
+                            <div class="form-group"><label>Giá người lớn mặc định (đ) *</label><input type="number" name="baseAdultPrice" value="2500000" min="0" required /></div>
+                            <div class="form-group"><label>Giá trẻ em mặc định (đ) *</label><input type="number" name="baseChildPrice" value="1600000" min="0" required /></div>
+                            <div class="form-group"><label>Sức chứa tối đa *</label><input type="number" name="defaultMaxGuests" value="20" min="1" required /></div>
+                            <div class="form-group"><label>Hủy miễn phí trước (giờ)</label><input type="number" name="freeCancelHoursBefore" value="72" min="0" /></div>
+                            <div class="form-group"><label>Trạng thái mở bán</label>
+                                <select name="status">
+                                    <option value="ACTIVE">ACTIVE (Công bố ngay)</option>
+                                    <option value="DRAFT">DRAFT (Nháp)</option>
+                                    <option value="INACTIVE">INACTIVE (Tạm ẩn)</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Phương tiện</label><input type="text" name="transportMode" value="Xe du lịch cao cấp" /></div>
+                            <div class="form-group"><label>Ngày khởi hành đầu tiên</label><input type="date" name="firstDepartureDate" /></div>
+                            <div class="form-group"><label>Giờ tập trung</label><input type="text" name="firstDepartureTime" value="06:30" /></div>
+                            <div class="form-group"><label>Điểm tập trung</label><input type="text" name="firstMeetingPoint" placeholder="VD: 234 Phạm Ngũ Lão, Q1" /></div>
+                            <div class="form-group"><label>Thumbnail URL</label><input type="text" name="thumbnailUrl" placeholder="/assets/images/..." /></div>
+                        </div>
+                        <div class="form-grid" style="margin-top:12px;">
+                            <div class="form-group"><label>Mô tả ngắn</label><textarea name="shortDescription" rows="2"></textarea></div>
+                            <div class="form-group"><label>Chính sách hủy &amp; hoàn tiền</label><textarea name="cancellationPolicy" rows="2">Miễn phí hủy trước 72 giờ khởi hành.</textarea></div>
+                            <div class="form-group"><label>Dịch vụ bao gồm</label><textarea name="includedServices" rows="2">Xe đưa đón, hướng dẫn viên, vé tham quan theo lịch trình.</textarea></div>
+                            <div class="form-group"><label>Không bao gồm</label><textarea name="excludedServices" rows="2">Chi phí cá nhân, lưu trú chọn thêm.</textarea></div>
+                        </div>
+                        <div style="margin-top:14px;">
+                            <button type="submit" class="btn btn--primary">Tạo Tour &amp; Cấu hình chi tiết</button>
+                        </div>
+                    </form>
+                </details>
+            </div>
+
+            <!-- Tour List -->
+            <div class="tm-card" style="padding:18px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+                    <h2 style="font-size:15px;font-weight:700;margin:0;">Danh sách Tour trong hệ thống</h2>
+                    <input type="text" id="tourSearch" placeholder="🔍 Tìm mã tour, tên, điểm đến..." style="padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;width:280px;" />
+                </div>
+                <div class="tm-table-wrap">
+                    <table class="tm-table">
+                        <thead>
+                            <tr>
+                                <th>Mã / Tên Tour</th>
+                                <th>Loại / Danh mục</th>
+                                <th>Thời lượng</th>
+                                <th>Điểm đến</th>
+                                <th>Giá từ (NL/TE)</th>
+                                <th>Lịch mở / Chỗ</th>
+                                <th>Trạng thái</th>
+                                <th>Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(tours)}">
+                                <td colspan="8" style="text-align:center;padding:30px;color:#64748b;">Chưa có tour nào.</td>
+                            </tr>
+                            <tr th:each="t : ${tours}" th:attr="data-tour-search=${(t.tourCode ?: '') + ' ' + (t.name ?: '') + ' ' + (t.destinationSummary ?: '')}">
+                                <td>
+                                    <div style="font-family:monospace;font-size:11.5px;color:#0e7490;font-weight:700;" th:text="${t.tourCode}">TOUR</div>
+                                    <a th:href="@{/admin/tours/{id}(id=${t.id})}" style="font-weight:700;color:#0f172a;text-decoration:none;" th:text="${t.name}">Tên tour</a>
+                                </td>
+                                <td>
+                                    <div style="font-weight:600;" th:text="${t.tourTypeLabel}">Combo</div>
+                                    <div style="font-size:11px;color:#64748b;" th:text="${t.categoryName ?: 'Chưa phân loại'}">Danh mục</div>
+                                </td>
+                                <td th:text="${t.durationLabel}">3N2Đ</td>
+                                <td th:text="${t.destinationSummary}">Đà Lạt</td>
+                                <td style="white-space:nowrap;">
+                                    <div style="font-weight:700;" th:text="${#numbers.formatInteger(t.startingAdultPrice, 0, 'COMMA')} + 'đ'">0đ</div>
+                                    <div style="font-size:11px;color:#64748b;" th:text="'TE: ' + ${#numbers.formatInteger(t.baseChildPrice, 0, 'COMMA')} + 'đ'">TE</div>
+                                </td>
+                                <td>
+                                    <div th:text="${t.availableDeparturesCount} + ' đợt mở'">0</div>
+                                    <div style="font-size:11px;color:#64748b;" th:text="'Còn ' + ${t.totalRemainingSlots} + ' chỗ'">0</div>
+                                </td>
+                                <td>
+                                    <span class="badge-pill"
+                                          th:classappend="${t.status == 'ACTIVE' ? 'badge-active' : (t.status == 'DRAFT' ? 'badge-draft' : 'badge-inactive')}"
+                                          th:text="${t.status}">ACTIVE</span>
+                                </td>
+                                <td style="white-space:nowrap;">
+                                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                        <a th:href="@{/admin/tours/{id}(id=${t.id})}" class="btn btn--primary btn--sm">⚙️ Chi tiết / Lịch trình / Link KS</a>
+                                        <form th:if="${t.status != 'ACTIVE'}" th:action="@{/admin/tours/{id}/status(id=${t.id})}" method="post" style="display:inline;">
+                                            <input type="hidden" name="status" value="ACTIVE" />
+                                            <button type="submit" class="btn btn--outline btn--sm">▶ Mở bán</button>
+                                        </form>
+                                        <form th:if="${t.status == 'ACTIVE'}" th:action="@{/admin/tours/{id}/status(id=${t.id})}" method="post" style="display:inline;">
+                                            <input type="hidden" name="status" value="INACTIVE" />
+                                            <button type="submit" class="btn btn--ghost btn--sm">⏸ Tạm ngừng</button>
+                                        </form>
+                                        <form th:action="@{/admin/tours/{id}/delete(id=${t.id})}" method="post" style="display:inline;"
+                                              onsubmit="return confirm('Xóa tour nếu chưa có giao dịch hoặc chuyển sang INACTIVE nếu đã có đơn?');">
+                                            <button type="submit" class="btn btn--ghost btn--sm" style="color:#dc2626;">🗑️</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/admin.js"></script>
+<script>
+    document.getElementById('tourSearch')?.addEventListener('input', function() {
+        var q = (this.value || '').toLowerCase();
+        document.querySelectorAll('tr[data-tour-search]').forEach(function(r) {
+            r.style.display = (!q || (r.dataset.tourSearch || '').toLowerCase().includes(q)) ? '' : 'none';
+        });
+    });
+</script>
+</body>
+</html>

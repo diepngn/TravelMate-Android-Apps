@@ -58,8 +58,29 @@ public class TourStaySegment {
     @Column(name = "required_stay", nullable = false)
     private Boolean requiredStay = true;
 
+    /**
+     * Nếu true: chi phí phòng tại chặng này đã được bao gồm sẵn trong giá vé Tour.
+     * Hệ thống vẫn chọn phòng liên kết để kiểm tra sức chứa, trừ tồn kho qua RMI và tạo Booking cho Partner,
+     * nhưng không cộng thêm tiền phòng lần thứ hai vào hóa đơn của khách.
+     */
+    @Column(name = "stay_included_in_tour_price", nullable = false)
+    private Boolean stayIncludedInTourPrice = false;
+
     @Column(length = 400)
     private String note;
+
+    public TourStaySegment(Long id,
+                           Tour tour,
+                           Integer segmentOrder,
+                           String title,
+                           String destinationCity,
+                           TravelDestination destination,
+                           Integer checkInOffsetDays,
+                           Integer nights,
+                           Boolean requiredStay,
+                           String note) {
+        this(id, tour, segmentOrder, title, destinationCity, destination, checkInOffsetDays, nights, requiredStay, false, note);
+    }
 
     public LocalDate resolveCheckIn(LocalDate departureDate) {
         if (departureDate == null) {

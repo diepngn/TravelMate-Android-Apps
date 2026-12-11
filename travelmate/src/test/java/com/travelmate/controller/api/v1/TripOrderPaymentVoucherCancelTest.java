@@ -54,7 +54,12 @@ class TripOrderPaymentVoucherCancelTest {
     void voucherApplicability_enforcesTargetScopeAndCalculatesDiscount() throws Exception {
         User customer = userRepository.findByEmail("user@travelmate.vn").orElseThrow();
         Tour dayTour = tourRepository.findByTourCodeIgnoreCase("TOUR-DL-1D-01").orElseThrow();
-        TourDeparture dayDep = departureRepository.findByTour_IdOrderByDepartureDateAsc(dayTour.getId()).get(0);
+        TourDeparture dayDep = departureRepository.findByTour_IdOrderByDepartureDateAsc(dayTour.getId()).stream()
+                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN
+                        && d.getDepartureDate() != null
+                        && !d.getDepartureDate().isBefore(LocalDate.now())
+                        && d.getRemainingSlots() >= 2)
+                .findFirst().orElseThrow();
 
         String dayWithTour10 = """
                 {
@@ -77,7 +82,12 @@ class TripOrderPaymentVoucherCancelTest {
 
         // TOUR10 bị từ chối cho Combo Tour+Stay
         Tour multiTour = tourRepository.findByTourCodeIgnoreCase("TOUR-DLNT-4N3D").orElseThrow();
-        TourDeparture multiDep = departureRepository.findByTour_IdOrderByDepartureDateAsc(multiTour.getId()).get(0);
+        TourDeparture multiDep = departureRepository.findByTour_IdOrderByDepartureDateAsc(multiTour.getId()).stream()
+                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN
+                        && d.getDepartureDate() != null
+                        && !d.getDepartureDate().isBefore(LocalDate.now())
+                        && d.getRemainingSlots() >= 2)
+                .findFirst().orElseThrow();
         List<TourStaySegment> segs = segmentRepository.findByTour_IdOrderBySegmentOrderAsc(multiTour.getId());
         Accommodation lata = accommodationRepository.findFirstByNameIgnoreCase("LATA Hotel & Apartments").orElseThrow();
         Room lataRoom = roomRepository.findByAccommodationAndApprovalStatus(lata, ApprovalStatus.APPROVED).get(0);
@@ -125,7 +135,12 @@ class TripOrderPaymentVoucherCancelTest {
         User customer = userRepository.findByEmail("user@travelmate.vn").orElseThrow();
         Tour multiTour = tourRepository.findByTourCodeIgnoreCase("TOUR-DLNT-4N3D").orElseThrow();
         TourDeparture dep = departureRepository.findByTour_IdOrderByDepartureDateAsc(multiTour.getId())
-                .stream().filter(d -> d.getRemainingSlots() >= 2).findFirst().orElseThrow();
+                .stream()
+                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN
+                        && d.getDepartureDate() != null
+                        && !d.getDepartureDate().isBefore(LocalDate.now().plusDays(6))
+                        && d.getRemainingSlots() >= 2)
+                .findFirst().orElseThrow();
         List<TourStaySegment> segs = segmentRepository.findByTour_IdOrderBySegmentOrderAsc(multiTour.getId());
         Accommodation lata = accommodationRepository.findFirstByNameIgnoreCase("LATA Hotel & Apartments").orElseThrow();
         Room lataRoom = roomRepository.findByAccommodationAndApprovalStatus(lata, ApprovalStatus.APPROVED).get(0);
@@ -213,7 +228,12 @@ class TripOrderPaymentVoucherCancelTest {
         User customer = userRepository.findByEmail("user@travelmate.vn").orElseThrow();
         Tour multiTour = tourRepository.findByTourCodeIgnoreCase("TOUR-DL-3N2D").orElseThrow();
         TourDeparture dep = departureRepository.findByTour_IdOrderByDepartureDateAsc(multiTour.getId())
-                .stream().filter(d -> d.getRemainingSlots() >= 2).findFirst().orElseThrow();
+                .stream()
+                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN
+                        && d.getDepartureDate() != null
+                        && !d.getDepartureDate().isBefore(LocalDate.now().plusDays(6))
+                        && d.getRemainingSlots() >= 2)
+                .findFirst().orElseThrow();
         TourStaySegment seg = segmentRepository.findByTour_IdOrderBySegmentOrderAsc(multiTour.getId()).get(0);
         Accommodation lata = accommodationRepository.findFirstByNameIgnoreCase("LATA Hotel & Apartments").orElseThrow();
         Room lataRoom = roomRepository.findByAccommodationAndApprovalStatus(lata, ApprovalStatus.APPROVED).get(0);

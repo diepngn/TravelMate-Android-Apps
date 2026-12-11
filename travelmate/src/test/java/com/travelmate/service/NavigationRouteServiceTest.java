@@ -163,6 +163,7 @@ class NavigationRouteServiceTest {
                 .andExpect(jsonPath("$.coordinates[1][0]", Matchers.is(106.755435)))
                 .andExpect(jsonPath("$.coordinates[1][1]", Matchers.is(10.903438)))
                 .andExpect(jsonPath("$.elevation", Matchers.is(true)))
+                .andExpect(jsonPath("$.geometry_simplify", Matchers.is(false)))
                 .andExpect(jsonPath("$.units", Matchers.is("m")))
                 .andRespond(withSuccess("""
                         {
@@ -242,16 +243,83 @@ class NavigationRouteServiceTest {
         assertThat(res1.coordinates().get(0).elevationMeters()).isEqualTo(18.5);
         assertThat(res1.steps()).hasSize(2);
         assertThat(res1.steps().get(0).maneuver()).isEqualTo("DEPART");
+        assertThat(res1.steps().get(0).instruction()).contains("Đường số 13");
         assertThat(res1.steps().get(1).maneuver()).isEqualTo("TURN_RIGHT");
+        assertThat(res1.steps().get(1).instruction()).isEqualTo("Rẽ phải vào Nguyễn Trãi");
         assertThat(res1.steps().get(1).streetName()).isEqualTo("Nguyễn Trãi");
         assertThat(res1.steps().get(1).startLatitude()).isEqualTo(10.902900);
         assertThat(res1.steps().get(1).startLongitude()).isEqualTo(106.754800);
+        assertThat(res1.entranceVerified()).isTrue();
+        assertThat(res1.accessibleEndpointGapMeters()).isEqualTo(0.0);
 
-        // Gọi lần 2 trong cùng ô ~20m phải dùng cache (không gọi thêm HTTP lên ORS)
+        // Gọi lần 2 trong cùng ô ~14m phải dùng cache (không gọi thêm HTTP lên ORS)
         WalkingRouteResponse res2 = service.computeWalkingRoute(
                 new WalkingRouteRequest("ACCOMMODATION", 66L, 10.90205, 106.75405));
         assertThat(res2.cached()).isTrue();
         assertThat(res2.coordinates()).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("Cảnh báo khi chưa có cổng riêng, bypassCache gọi ORS mới và giữ nguyên toàn bộ đỉnh góc cua")
+    void computeWalkingRoute_unverifiedEntranceWarningAndBypassCache() {
+        Accommodation acc = buildVerifiedAccommodation(66L, "MyHome DiAn Hotel",
+                10.903438, 106.755435, null, null);
+        when(accommodationRepository.findById(66L)).thenReturn(Optional.of(acc));
+
+        String orsMultiTurn = """
+                {
+                  "type": "FeatureCollection",
+                  "features": [{
+                    "type": "Feature",
+                    "geometry": {
+                      "type": "LineString",
+                      "coordinates": [
+                        [106.753598, 10.905202, 33.5],
+                        [106.753582, 10.903888, 33.0],
+                        [106.753828, 10.903861, 32.3],
+                        [106.755420, 10.903392, 31.5]
+                      ]
+                    },
+                    "properties": {
+                      "summary": { "distance": 355.0, "duration": 255.0 },
+                      "segments": [{
+                        "steps": [
+                          { "distance": 146.0, "duration": 105.0, "type": 11, "instruction": "Head south on Đường số 6", "name": "Đường số 6", "way_points": [0, 1] },
+                          { "distance": 209.0, "duration": 150.0, "type": 0, "instruction": "Turn left onto Đường số 13", "name": "Đường số 13", "way_points": [1, 3] },
+                          { "distance": 0.0, "duration": 0.0, "type": 10, "instruction": "Arrive at Đường số 13, on the left", "name": "-", "way_points": [3, 3] }
+                        ]
+                      }]
+                    }
+                  }]
+                }
+                """;
+
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo(ORS_URL)).andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess(orsMultiTurn, MediaType.APPLICATION_JSON));
+        server.expect(requestTo(ORS_URL)).andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess(orsMultiTurn, MediaType.APPLICATION_JSON));
+
+        OpenRouteServiceClient client = new OpenRouteServiceClient(
+                builder, true, "test-ors-key",
+                "https://api.heigit.org/openrouteservice", true, "en");
+        NavigationRouteService service = new NavigationRouteService(
+                accommodationService, accommodationRepository, tourRepository, tourDepartureRepository,
+                client, 35, 120);
+
+        WalkingRouteResponse first = service.computeWalkingRoute(
+                new WalkingRouteRequest("ACCOMMODATION", 66L, 10.905200, 106.753800));
+        assertThat(first.entranceVerified()).isFalse();
+        assertThat(first.accessibleEndpointGapMeters()).isGreaterThan(4.0);
+        assertThat(first.warnings()).anyMatch(w -> w.contains("chưa xác thực tọa độ cổng vào riêng"));
+        assertThat(first.coordinates()).hasSize(4);
+        assertThat(first.steps().get(2).instruction()).contains("Đường số 13").contains("bên trái");
+
+        WalkingRouteResponse refreshed = service.computeWalkingRoute(
+                new WalkingRouteRequest("ACCOMMODATION", 66L, 10.905200, 106.753800, true));
+        assertThat(refreshed.cached()).isFalse();
+        server.verify();
     }
 
     @Test

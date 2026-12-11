@@ -289,6 +289,16 @@ public class PaymentService {
         }
 
         LocalDateTime now = LocalDateTime.now();
+        if (order.getExpireAt() != null && order.getExpireAt().isBefore(now)) {
+            payment.setPaymentStatus(PaymentStatus.REFUND_PENDING);
+            payment.setExpireAt(null);
+            payment.setNote("Thanh toán VNPAY về sau khi hết hạn giữ chỗ đơn " + order.getTripCode()
+                    + " — tự động mở lại chỗ và chuyển đối soát hoàn tiền.");
+            paymentRepository.save(payment);
+            releaseTripOrderComponents(order, TripOrderStatus.EXPIRED, PaymentStatus.REFUND_PENDING,
+                    "Quá thời hạn giữ chỗ khi giao dịch VNPAY về — đã giải phóng suất Tour và phòng.");
+            return false;
+        }
         payment.setPaymentStatus(PaymentStatus.APPROVED);
         payment.setPaidAt(now);
         payment.setApprovedAt(now);
@@ -298,6 +308,7 @@ public class PaymentService {
 
         order.setOrderStatus(TripOrderStatus.CONFIRMED);
         order.setPaymentStatus(PaymentStatus.APPROVED);
+        order.setConfirmedAt(now);
         order.setExpireAt(null);
         if (tripOrderRepository != null) {
             tripOrderRepository.save(order);
@@ -360,9 +371,13 @@ public class PaymentService {
                                             TripOrderStatus nextOrderStatus,
                                             PaymentStatus nextPaymentStatus,
                                             String note) {
+        LocalDateTime now = LocalDateTime.now();
         order.setOrderStatus(nextOrderStatus);
         order.setPaymentStatus(nextPaymentStatus);
         order.setExpireAt(null);
+        if (nextOrderStatus == TripOrderStatus.CANCELLED) {
+            order.setCancelledAt(now);
+        }
         if (note != null) {
             order.setNote(note);
         }
@@ -375,6 +390,9 @@ public class PaymentService {
                 if (tb.getStatus() == TripOrderStatus.PENDING_PAYMENT || tb.getStatus() == TripOrderStatus.CONFIRMED) {
                     tb.setStatus(nextOrderStatus);
                     tb.setExpireAt(null);
+                    if (nextOrderStatus == TripOrderStatus.CANCELLED) {
+                        tb.setCancelledAt(now);
+                    }
                     tourBookingRepository.save(tb);
 
                     if (departureRepository != null && tb.getDeparture() != null) {

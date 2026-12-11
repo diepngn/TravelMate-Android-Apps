@@ -386,6 +386,7 @@ public class PaymentController {
             case null -> "Giao dịch thiếu trạng thái thanh toán trong hệ thống. Vui lòng liên hệ TravelMate để đối soát.";
             case CANCELLED -> "Giao dịch này đã bị hủy trước đó. Vui lòng đặt phòng lại nếu bạn vẫn muốn giữ phòng.";
             case EXPIRED -> "Phiên thanh toán đã hết hạn và đơn đặt phòng đã được hủy. Vui lòng đặt phòng lại.";
+            case REFUND_PENDING -> "Giao dịch VNPAY đến sau khi đơn đã hết hạn hoặc bị hủy. Hệ thống đã giải phóng chỗ và ghi nhận chờ đối soát hoàn tiền.";
             case FAILED -> "Giao dịch đã được ghi nhận thất bại trước đó. Vui lòng tạo booking mới hoặc liên hệ TravelMate để đối soát.";
             default -> "Giao dịch đã được xử lý ở trạng thái " + currentStatus.name()
                     + ". TravelMate không cập nhật lại để tránh sai lệch thanh toán.";

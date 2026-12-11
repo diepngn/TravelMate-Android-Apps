@@ -11,6 +11,7 @@ import com.travelmate.entity.enums.PropertyType;
 import com.travelmate.entity.enums.TripOrderType;
 import com.travelmate.entity.enums.VoucherCostBearer;
 import com.travelmate.entity.enums.VoucherScope;
+import com.travelmate.entity.enums.VoucherTargetType;
 import com.travelmate.repository.RoomRepository;
 import com.travelmate.repository.RoomVoucherAssignmentRepository;
 import com.travelmate.repository.VoucherRepository;
@@ -99,6 +100,18 @@ public class VoucherService {
                                       LocalDate startDate, LocalDate endDate,
                                       VoucherScope scope, VoucherCostBearer costBearer,
                                       PropertyType propertyType) {
+        return createAdminVoucher(code, name, description, discountType, discountValue,
+                maxDiscountAmount, minOrderAmount, startDate, endDate, scope, costBearer, propertyType,
+                VoucherTargetType.ALL);
+    }
+
+    public Voucher createAdminVoucher(String code, String name, String description,
+                                      DiscountType discountType, BigDecimal discountValue,
+                                      BigDecimal maxDiscountAmount, BigDecimal minOrderAmount,
+                                      LocalDate startDate, LocalDate endDate,
+                                      VoucherScope scope, VoucherCostBearer costBearer,
+                                      PropertyType propertyType,
+                                      VoucherTargetType targetType) {
         validateVoucherInput(code, name, discountType, discountValue,
                 minOrderAmount, maxDiscountAmount, startDate, endDate);
 
@@ -113,6 +126,9 @@ public class VoucherService {
         VoucherCostBearer resolvedBearer = resolvedScope == VoucherScope.USER_GLOBAL
                 ? VoucherCostBearer.ADMIN
                 : (costBearer != null ? costBearer : VoucherCostBearer.ADMIN);
+        VoucherTargetType resolvedTarget = resolvedScope == VoucherScope.PARTNER_ROOM
+                ? VoucherTargetType.ROOM_ONLY
+                : (targetType != null ? targetType : VoucherTargetType.ALL);
 
         Voucher voucher = new Voucher();
         voucher.setCode(normalizedCode);
@@ -126,6 +142,7 @@ public class VoucherService {
         voucher.setEndDate(endDate);
         voucher.setActive(true);
         voucher.setVoucherScope(resolvedScope);
+        voucher.setTargetType(resolvedTarget);
         voucher.setPropertyType(resolvedScope == VoucherScope.PARTNER_ROOM ? propertyType : null);
         voucher.setCostBearer(resolvedBearer);
         voucher.setOwner(null);

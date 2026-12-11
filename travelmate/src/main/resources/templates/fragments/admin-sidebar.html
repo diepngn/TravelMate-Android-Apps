@@ -42,6 +42,24 @@
             <span class="admin-sidebar__link-icon">🗓️</span> Tình trạng phòng
         </a>
 
+        <!-- ── Quản lý Tour & Combo ── -->
+        <div class="admin-sidebar__section-title">Quản lý Tour &amp; Combo</div>
+        <a href="/admin/tours"
+           th:classappend="${activeMenu == 'tours'} ? ' active' : ''"
+           class="admin-sidebar__link">
+            <span class="admin-sidebar__link-icon">🧭</span> Quản lý Tour
+        </a>
+        <a href="/admin/trip-orders"
+           th:classappend="${activeMenu == 'trip-orders'} ? ' active' : ''"
+           class="admin-sidebar__link">
+            <span class="admin-sidebar__link-icon">🧾</span> Đơn Tour &amp; Combo
+        </a>
+        <a href="/admin/tour-reviews"
+           th:classappend="${activeMenu == 'tour-reviews'} ? ' active' : ''"
+           class="admin-sidebar__link">
+            <span class="admin-sidebar__link-icon">🌟</span> Đánh giá Tour
+        </a>
+
         <!-- ── Quản lý nội dung ── -->
         <div class="admin-sidebar__section-title">Quản lý nội dung</div>
         <a href="/admin/accommodations"
