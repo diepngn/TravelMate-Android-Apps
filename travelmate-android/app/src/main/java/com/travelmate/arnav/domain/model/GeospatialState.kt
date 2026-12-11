@@ -40,7 +40,9 @@ data class GeospatialSnapshot(
 
     fun badgeLabel(): String = when (status) {
         GeospatialLocalizationStatus.LOCALIZED -> {
-            val acc = horizontalAccuracyMeters?.let { "±${it.toInt()}m" } ?: "VPS"
+            val acc = horizontalAccuracyMeters?.let {
+                String.format(java.util.Locale.US, "±%.1fm", it)
+            } ?: "VPS"
             "VPS Chính xác ($acc)"
         }
         GeospatialLocalizationStatus.LOCALIZING -> "Đang định vị Geospatial..."

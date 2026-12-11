@@ -107,7 +107,8 @@ data class PartnerRoomDto(
     val imageUrl: String?,
     val description: String?,
     val amenities: List<AmenityDto> = emptyList(),
-    val images: List<RoomImageDto> = emptyList()
+    val images: List<RoomImageDto> = emptyList(),
+    val totalQuantity: Int? = null
 )
 
 data class PartnerAccommodationDto(
@@ -236,6 +237,11 @@ data class PartnerBookingDto(
     val paymentStatus: String?,
     val partnerStatus: String?,
     val bookingSource: String?,
+    val bookingSourceLabel: String? = null,
+    val tripOrderId: Long? = null,
+    val tripCode: String? = null,
+    val tourStaySegmentId: Long? = null,
+    val tourStaySegmentTitle: String? = null,
     val remainingPaymentStatus: String?,
     val remainingPaymentNote: String?,
     val note: String?,
@@ -244,7 +250,32 @@ data class PartnerBookingDto(
     val partnerVoucherAmountSnapshot: Double?,
     val partnerPayoutSnapshot: Double?,
     val onsiteAmountSnapshot: Double?,
-    val createdAt: String?
+    val createdAt: String?,
+    val tourCode: String? = null,
+    val tourName: String? = null,
+    val tourDepartureDate: String? = null,
+    val tourDepartureTime: String? = null,
+    val stayIncludedInTourPrice: Boolean = false,
+    val paidInTripOrder: Boolean = false
+)
+
+data class PartnerLinkedTourDto(
+    val linkId: Long,
+    val tourId: Long,
+    val tourCode: String?,
+    val tourName: String?,
+    val tourType: String?,
+    val tourTypeLabel: String?,
+    val segmentId: Long?,
+    val segmentTitle: String?,
+    val accommodationId: Long,
+    val accommodationName: String?,
+    val packageRole: String?,
+    val comboDiscountPercent: Double?,
+    val recommended: Boolean = false,
+    val active: Boolean = true,
+    val openDeparturesCount: Long = 0,
+    val confirmedStayBookingsCount: Long = 0
 )
 
 data class CheckInConfirmRequest(val remainingConfirmed: Boolean, val remainingNote: String? = null)

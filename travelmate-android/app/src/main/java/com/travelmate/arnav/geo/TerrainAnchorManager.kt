@@ -14,6 +14,14 @@ data class TerrainAnchorDiagnostics(
     val lastResolveStateName: String? = null
 )
 
+data class ResolvedTerrainAnchor(
+    val orderIndex: Int,
+    val point: GeoPoint,
+    val worldX: Float,
+    val worldY: Float,
+    val worldZ: Float
+)
+
 /**
  * Quản lý chuỗi Terrain Anchors theo cửa sổ 5m–45m phía trước khi Geospatial ở trạng thái LOCALIZED.
  * Giới hạn số anchor hoạt động đồng thời (<= 8) và tự động detach các điểm đã đi qua để tiết kiệm tài nguyên ARCore.
@@ -106,12 +114,22 @@ class TerrainAnchorManager(
     }
 
     fun activeWorldPositions(): List<FloatArray> {
+        return resolvedAnchors().map { floatArrayOf(it.worldX, it.worldY, it.worldZ) }
+    }
+
+    fun resolvedAnchors(): List<ResolvedTerrainAnchor> {
         return anchors.values
             .filter { it.anchor.trackingState == TrackingState.TRACKING }
             .sortedBy { it.orderIndex }
             .map { entry ->
                 val pose = entry.anchor.pose
-                floatArrayOf(pose.tx(), pose.ty(), pose.tz())
+                ResolvedTerrainAnchor(
+                    orderIndex = entry.orderIndex,
+                    point = entry.point,
+                    worldX = pose.tx(),
+                    worldY = pose.ty(),
+                    worldZ = pose.tz()
+                )
             }
     }
 

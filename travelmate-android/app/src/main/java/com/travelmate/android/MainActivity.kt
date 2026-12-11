@@ -1,5 +1,6 @@
 package com.travelmate.android
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -15,20 +16,21 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Hotel
 import androidx.compose.material.icons.filled.Luggage
 import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.SmartToy
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
+import androidx.compose.ui.zIndex
+import com.travelmate.android.ui.components.ChatbotFloatingButton
+import com.travelmate.android.ui.components.StartupIntroVideoOverlay
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,7 +59,11 @@ import com.travelmate.android.ui.screens.HomeScreen
 import com.travelmate.android.ui.screens.LoginScreen
 import com.travelmate.android.ui.screens.MyBookingsScreen
 import com.travelmate.android.ui.screens.ProfileScreen
+import com.travelmate.android.ui.screens.TourBookingScreen
+import com.travelmate.android.ui.screens.TourDetailScreen
+import com.travelmate.android.ui.screens.ToursScreen
 import com.travelmate.android.ui.screens.TravelScreen
+import com.travelmate.android.ui.screens.TripOrderDetailScreen
 import com.travelmate.android.ui.theme.TmBlue
 import com.travelmate.android.ui.theme.TravelMateTheme
 
@@ -70,6 +76,7 @@ class MainActivity : ComponentActivity() {
                 val sessionManager = remember { SessionManager(applicationContext) }
                 var apiVersion by remember { mutableIntStateOf(0) }
                 val api = remember(apiVersion) { ApiClient.create(sessionManager) }
+                var showStartupIntro by rememberSaveable { mutableStateOf(true) }
                 var showChatbot by remember { mutableStateOf(false) }
                 var showArDestinationSheet by remember { mutableStateOf(false) }
                 var lastViewedAccommodation by remember { mutableStateOf<AccommodationSummary?>(null) }
@@ -95,14 +102,37 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val backStack by navController.currentBackStackEntryAsState()
-                val currentRoute = backStack?.destination?.route ?: "home"
-                val showBottomBar = currentRoute in listOf(
-                    "home", "search?type={type}&keyword={keyword}", "travel", "my-bookings", "profile"
-                )
+                val currentRoute = backStack?.destination?.route ?: "login"
+                val showBottomBar = CustomerNavigationPolicy.shouldShowBottomBar(currentRoute)
                 val isViewingDetail = currentRoute.startsWith("detail/")
-                val showFloatingActions = showBottomBar || isViewingDetail
+                val showFloatingActions = CustomerNavigationPolicy.shouldShowFloatingActions(currentRoute)
                 val activelyViewingCurrentDetail = isViewingDetail &&
                     backStack?.arguments?.getLong("id") == lastViewedAccommodation?.id
+
+                fun navigateBottomTab(tab: CustomerBottomTabSpec) {
+                    val alreadySelected = CustomerNavigationPolicy.isTabSelected(tab.id, currentRoute)
+                    if (alreadySelected) {
+                        if (currentRoute != tab.baseRoutePattern) {
+                            navController.popBackStack(tab.baseRoutePattern, inclusive = false)
+                        }
+                        return
+                    }
+                    navController.navigate(tab.defaultRoute) {
+                        popUpTo("home") {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                }
+
+                fun tabIcon(tabId: String) = when (tabId) {
+                    "home" -> Icons.Default.Home
+                    "stays" -> Icons.Default.Hotel
+                    "tours" -> Icons.Default.Map
+                    "travel" -> Icons.Default.Explore
+                    else -> Icons.Default.Luggage
+                }
 
                 Box(modifier = Modifier.fillMaxSize()) {
                     WorkspaceModalHost {
@@ -110,36 +140,14 @@ class MainActivity : ComponentActivity() {
                         bottomBar = {
                             if (showBottomBar) {
                                 NavigationBar(containerColor = Color.White) {
-                                    NavigationBarItem(
-                                        selected = currentRoute == "home",
-                                        onClick = { navController.navigate("home") { launchSingleTop = true } },
-                                        icon = { Icon(Icons.Default.Home, null) },
-                                        label = { Text("Trang chủ", fontSize = 10.sp) }
-                                    )
-                                    NavigationBarItem(
-                                        selected = currentRoute.startsWith("search"),
-                                        onClick = { navController.navigate("search?type=ALL&keyword=") { launchSingleTop = true } },
-                                        icon = { Icon(Icons.Default.Hotel, null) },
-                                        label = { Text("Lưu trú", fontSize = 10.sp) }
-                                    )
-                                    NavigationBarItem(
-                                        selected = currentRoute == "travel",
-                                        onClick = { navController.navigate("travel") { launchSingleTop = true } },
-                                        icon = { Icon(Icons.Default.Explore, null) },
-                                        label = { Text("Cẩm nang", fontSize = 10.sp) }
-                                    )
-                                    NavigationBarItem(
-                                        selected = currentRoute == "my-bookings",
-                                        onClick = { navController.navigate("my-bookings") { launchSingleTop = true } },
-                                        icon = { Icon(Icons.Default.Luggage, null) },
-                                        label = { Text("Đơn đặt", fontSize = 10.sp) }
-                                    )
-                                    NavigationBarItem(
-                                        selected = currentRoute == "profile",
-                                        onClick = { navController.navigate("profile") { launchSingleTop = true } },
-                                        icon = { Icon(Icons.Default.Person, null) },
-                                        label = { Text("Tài khoản", fontSize = 10.sp) }
-                                    )
+                                    CustomerNavigationPolicy.bottomTabs.forEach { tab ->
+                                        NavigationBarItem(
+                                            selected = CustomerNavigationPolicy.isTabSelected(tab.id, currentRoute),
+                                            onClick = { navigateBottomTab(tab) },
+                                            icon = { Icon(tabIcon(tab.id), null) },
+                                            label = { Text(tab.label, fontSize = 10.sp, maxLines = 1) }
+                                        )
+                                    }
                                 }
                             }
                         },
@@ -151,34 +159,43 @@ class MainActivity : ComponentActivity() {
                                 ) {
                                     SmallFloatingActionButton(
                                         onClick = { showArDestinationSheet = true },
+                                        modifier = Modifier.zIndex(1f),
                                         containerColor = Color.White,
                                         contentColor = TmBlue
                                     ) {
                                         Icon(Icons.Default.Map, contentDescription = "Chỉ đường AR")
                                     }
-                                    FloatingActionButton(
+                                    ChatbotFloatingButton(
                                         onClick = { showChatbot = true },
-                                        containerColor = TmBlue,
-                                        contentColor = Color.White
-                                    ) {
-                                        Icon(Icons.Default.SmartToy, contentDescription = "TravelMate AI")
-                                    }
+                                        showChatbot = showChatbot,
+                                        isArActive = activeArDestination != null
+                                    )
                                 }
                             }
                         }
                     ) { padding ->
                         Box(modifier = Modifier.padding(padding)) {
-                            NavHost(navController = navController, startDestination = "home") {
+                            NavHost(navController = navController, startDestination = "login") {
                                 composable("login") {
                                     LoginScreen(
                                         api = api,
                                         sessionManager = sessionManager,
                                         onLoginSuccess = {
-                                            navController.navigate("home") {
-                                                popUpTo("login") { inclusive = true }
+                                            if (!navController.popBackStack()) {
+                                                navController.navigate("home") {
+                                                    popUpTo("login") { inclusive = true }
+                                                    launchSingleTop = true
+                                                }
                                             }
                                         },
-                                        onSkip = { navController.navigate("home") },
+                                        onSkip = {
+                                            if (!navController.popBackStack()) {
+                                                navController.navigate("home") {
+                                                    popUpTo("login") { inclusive = true }
+                                                    launchSingleTop = true
+                                                }
+                                            }
+                                        },
                                         onServerChanged = { apiVersion++ }
                                     )
                                 }
@@ -188,12 +205,23 @@ class MainActivity : ComponentActivity() {
                                         api = api,
                                         sessionManager = sessionManager,
                                         onSearch = { type, kw ->
-                                            navController.navigate("search?type=${Uri.encode(type)}&keyword=${Uri.encode(kw)}")
+                                            navController.navigate("search?type=${Uri.encode(type)}&keyword=${Uri.encode(kw)}") {
+                                                popUpTo("home") { saveState = true }
+                                                launchSingleTop = true
+                                            }
                                         },
                                         onOpenDetail = { id -> navController.navigate("detail/$id") },
-                                        onOpenVouchers = { navController.navigate("profile") },
-                                        onOpenLogin = { navController.navigate("login") },
-                                        onServerChanged = { apiVersion++ }
+                                        onOpenVouchers = { navController.navigate("profile") { launchSingleTop = true } },
+                                        onOpenLogin = { navController.navigate("login") { launchSingleTop = true } },
+                                        onOpenProfile = { navController.navigate("profile") { launchSingleTop = true } },
+                                        onServerChanged = { apiVersion++ },
+                                        onOpenTours = { kw ->
+                                            navController.navigate("tours?keyword=${Uri.encode(kw)}&tourType=ALL") {
+                                                popUpTo("home") { saveState = true }
+                                                launchSingleTop = true
+                                            }
+                                        },
+                                        onOpenTourDetail = { tourId -> navController.navigate("tour/$tourId") }
                                     )
                                 }
 
@@ -220,8 +248,18 @@ class MainActivity : ComponentActivity() {
                                         api = api,
                                         sessionManager = sessionManager,
                                         onSearchDestination = { dest ->
-                                            navController.navigate("search?type=HOTEL&keyword=${Uri.encode(dest)}")
-                                        }
+                                            navController.navigate("search?type=HOTEL&keyword=${Uri.encode(dest)}") {
+                                                popUpTo("home") { saveState = true }
+                                                launchSingleTop = true
+                                            }
+                                        },
+                                        onOpenTours = { kw ->
+                                            navController.navigate("tours?keyword=${Uri.encode(kw)}&tourType=ALL") {
+                                                popUpTo("home") { saveState = true }
+                                                launchSingleTop = true
+                                            }
+                                        },
+                                        onOpenTourDetail = { tourId -> navController.navigate("tour/$tourId") }
                                     )
                                 }
 
@@ -229,7 +267,17 @@ class MainActivity : ComponentActivity() {
                                     MyBookingsScreen(
                                         api = api,
                                         sessionManager = sessionManager,
-                                        onOpenLogin = { navController.navigate("login") }
+                                        onOpenLogin = { navController.navigate("login") { launchSingleTop = true } },
+                                        onOpenTripOrder = { tripOrderId -> navController.navigate("trip-order/$tripOrderId") },
+                                        onBookSuggestedTour = { tId, depId, bookingId ->
+                                            navController.navigate("tour-booking/$tId?departureId=$depId&linkedBookingId=$bookingId")
+                                        },
+                                        onOpenTours = { kw ->
+                                            navController.navigate("tours?keyword=${Uri.encode(kw)}&tourType=ALL") {
+                                                popUpTo("home") { saveState = true }
+                                                launchSingleTop = true
+                                            }
+                                        }
                                     )
                                 }
 
@@ -237,9 +285,15 @@ class MainActivity : ComponentActivity() {
                                     ProfileScreen(
                                         api = api,
                                         sessionManager = sessionManager,
-                                        onOpenLogin = { navController.navigate("login") },
-                                        onLoggedOut = { navController.navigate("home") },
-                                        onServerChanged = { apiVersion++ }
+                                        onOpenLogin = { navController.navigate("login") { launchSingleTop = true } },
+                                        onLoggedOut = {
+                                            navController.navigate("home") {
+                                                popUpTo("home") { inclusive = true }
+                                                launchSingleTop = true
+                                            }
+                                        },
+                                        onServerChanged = { apiVersion++ },
+                                        onBack = { navController.popBackStack() }
                                     )
                                 }
 
@@ -254,15 +308,108 @@ class MainActivity : ComponentActivity() {
                                         sessionManager = sessionManager,
                                         onBack = { navController.popBackStack() },
                                         onAccommodationLoaded = { loaded -> lastViewedAccommodation = loaded },
+                                        onOpenTourDetail = { tourId -> navController.navigate("tour/$tourId") },
                                         onBookRoom = { room, accName, propertyType, checkIn, checkOut ->
                                             if (sessionManager.getToken() == null) {
-                                                navController.navigate("login")
+                                                navController.navigate("login") { launchSingleTop = true }
                                             } else {
                                                 navController.navigate(
                                                     "booking/${room.id}/${Uri.encode(room.roomName)}/${Uri.encode(accName)}/${Uri.encode(propertyType)}/${room.pricePerNight.toLong()}/${Uri.encode(checkIn)}/${Uri.encode(checkOut)}"
                                                 )
                                             }
                                         }
+                                    )
+                                }
+
+                                composable(
+                                    route = "tours?keyword={keyword}&tourType={tourType}",
+                                    arguments = listOf(
+                                        navArgument("keyword") { defaultValue = "" },
+                                        navArgument("tourType") { defaultValue = "ALL" }
+                                    )
+                                ) { backStackEntry ->
+                                    val kw = backStackEntry.arguments?.getString("keyword") ?: ""
+                                    val tt = backStackEntry.arguments?.getString("tourType") ?: "ALL"
+                                    ToursScreen(
+                                        api = api,
+                                        sessionManager = sessionManager,
+                                        initialKeyword = kw,
+                                        initialTourType = tt,
+                                        onBack = if (kw.isNotBlank() || tt != "ALL") {
+                                            { navController.popBackStack() }
+                                        } else null,
+                                        onOpenTourDetail = { tourId -> navController.navigate("tour/$tourId") }
+                                    )
+                                }
+
+                                composable(
+                                    route = "tour/{tourId}",
+                                    arguments = listOf(navArgument("tourId") { type = NavType.LongType })
+                                ) { backStackEntry ->
+                                    val id = backStackEntry.arguments?.getLong("tourId") ?: 0L
+                                    TourDetailScreen(
+                                        tourId = id,
+                                        api = api,
+                                        sessionManager = sessionManager,
+                                        onBack = { navController.popBackStack() },
+                                        onBookTour = { tId, depId ->
+                                            if (sessionManager.getToken() == null) {
+                                                navController.navigate("login")
+                                            } else {
+                                                navController.navigate("tour-booking/$tId?departureId=$depId&linkedBookingId=0")
+                                            }
+                                        },
+                                        onOpenArDestination = { dest -> activeArDestination = dest }
+                                    )
+                                }
+
+                                composable(
+                                    route = "tour-booking/{tourId}?departureId={departureId}&linkedBookingId={linkedBookingId}",
+                                    arguments = listOf(
+                                        navArgument("tourId") { type = NavType.LongType },
+                                        navArgument("departureId") {
+                                            type = NavType.LongType
+                                            defaultValue = 0L
+                                        },
+                                        navArgument("linkedBookingId") {
+                                            type = NavType.LongType
+                                            defaultValue = 0L
+                                        }
+                                    )
+                                ) { backStackEntry ->
+                                    val id = backStackEntry.arguments?.getLong("tourId") ?: 0L
+                                    val depId = backStackEntry.arguments?.getLong("departureId")?.takeIf { it > 0L }
+                                    val linkedId = backStackEntry.arguments?.getLong("linkedBookingId")?.takeIf { it > 0L }
+                                    TourBookingScreen(
+                                        tourId = id,
+                                        initialDepartureId = depId,
+                                        linkedExistingBookingId = linkedId,
+                                        api = api,
+                                        onBack = { navController.popBackStack() },
+                                        onOpenVnpay = { url ->
+                                            this@MainActivity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                        },
+                                        onTripOrderCreated = { orderId ->
+                                            navController.navigate("trip-order/$orderId") {
+                                                popUpTo("tour/$id")
+                                            }
+                                        }
+                                    )
+                                }
+
+                                composable(
+                                    route = "trip-order/{tripOrderId}",
+                                    arguments = listOf(navArgument("tripOrderId") { type = NavType.LongType })
+                                ) { backStackEntry ->
+                                    val orderId = backStackEntry.arguments?.getLong("tripOrderId") ?: 0L
+                                    TripOrderDetailScreen(
+                                        tripOrderId = orderId,
+                                        api = api,
+                                        onBack = { navController.popBackStack() },
+                                        onOpenVnpay = { url ->
+                                            this@MainActivity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                        },
+                                        onOpenArDestination = { dest -> activeArDestination = dest }
                                     )
                                 }
 
@@ -342,6 +489,12 @@ class MainActivity : ComponentActivity() {
                                 activeArDestination = null
                                 activeArCapabilities = null
                             }
+                        )
+                    }
+
+                    if (showStartupIntro) {
+                        StartupIntroVideoOverlay(
+                            onFinished = { showStartupIntro = false }
                         )
                     }
                 }

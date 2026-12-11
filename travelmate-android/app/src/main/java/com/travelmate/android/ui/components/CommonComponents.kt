@@ -1,5 +1,16 @@
 package com.travelmate.android.ui.components
 
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +20,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -17,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -25,6 +38,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -33,8 +47,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,10 +60,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.travelmate.android.R
 import com.travelmate.android.data.local.SessionManager
 import com.travelmate.android.data.model.ChatbotRequest
 import com.travelmate.android.data.remote.TravelMateApi
@@ -151,6 +178,150 @@ fun ServerConfigDialog(
 
 data class ChatMsg(val fromUser: Boolean, val text: String, val quickReplies: List<String> = emptyList())
 
+private fun Modifier.chatbotPulseRipple(progressState: State<Float>): Modifier =
+    drawWithCache {
+        val stroke = Stroke(width = ChatbotPulsePolicy.STROKE_WIDTH_DP.dp.toPx())
+        onDrawBehind {
+            val baseRadius = size.minDimension / 2f
+            if (baseRadius <= 0f) return@onDrawBehind
+            val masterProgress = progressState.value
+            for (ringIndex in 0 until ChatbotPulsePolicy.RING_COUNT) {
+                val phase = ChatbotPulsePolicy.ringPhase(masterProgress, ringIndex)
+                val alpha = ChatbotPulsePolicy.ringAlpha(phase)
+                if (alpha > 0.005f) {
+                    val scale = ChatbotPulsePolicy.ringScale(phase)
+                    drawCircle(
+                        color = ChatbotPulsePolicy.RingColor.copy(alpha = alpha),
+                        radius = baseRadius * scale,
+                        center = center,
+                        style = stroke
+                    )
+                }
+            }
+        }
+    }
+
+@Composable
+private fun rememberChatbotPulseSystemReady(): Boolean {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    fun readDurationScale(): Float = runCatching {
+        Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f
+        )
+    }.getOrDefault(1f)
+
+    var isForeground by remember(lifecycleOwner) {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
+    var animatorDurationScale by remember(context) {
+        mutableFloatStateOf(readDurationScale())
+    }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val lifecycleObserver = LifecycleEventObserver { _, _ ->
+            isForeground = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            animatorDurationScale = readDurationScale()
+        }
+        val settingsObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                animatorDurationScale = readDurationScale()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(lifecycleObserver)
+        runCatching {
+            context.contentResolver.registerContentObserver(
+                Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
+                false,
+                settingsObserver
+            )
+        }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
+            runCatching { context.contentResolver.unregisterContentObserver(settingsObserver) }
+        }
+    }
+
+    return isForeground && animatorDurationScale > 0f
+}
+
+/**
+ * Nút Chatbox AI giữ nguyên kích thước, màu sắc và biểu tượng hiện tại,
+ * bổ sung hiệu ứng 3 vòng tròn đồng tâm lan tỏa phía sau tương tự Customer Web.
+ */
+@Composable
+fun ChatbotFloatingButton(
+    onClick: () -> Unit,
+    showChatbot: Boolean,
+    isArActive: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val systemReady = rememberChatbotPulseSystemReady()
+    val pulseActive = ChatbotPulsePolicy.shouldAnimate(
+        showFloatingActions = true,
+        showChatbot = showChatbot,
+        isArActive = isArActive,
+        isAppForeground = systemReady,
+        animatorDurationScale = if (systemReady) 1f else 0f
+    )
+
+    val pulseModifier = if (pulseActive) {
+        val infiniteTransition = rememberInfiniteTransition(label = "chatbot_pulse_transition")
+        val progressState = infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = ChatbotPulsePolicy.DURATION_MS,
+                    easing = LinearEasing
+                ),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "chatbot_pulse_progress"
+        )
+        Modifier.chatbotPulseRipple(progressState = progressState)
+    } else {
+        Modifier
+    }
+
+    Box(
+        modifier = modifier.then(pulseModifier),
+        contentAlignment = Alignment.Center
+    ) {
+        FloatingActionButton(
+            onClick = onClick,
+            shape = CircleShape,
+            modifier = Modifier.size(56.dp),
+            containerColor = TmBlue,
+            contentColor = Color.White
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(Color(0xFF2563EB), Color(0xFF06B6D4))
+                        )
+                    )
+                    .padding(2.dp)
+                    .clip(CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.hutech_robot_chat),
+                    contentDescription = "TravelMate AI",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChatbotDialog(
@@ -165,8 +336,8 @@ fun ChatbotDialog(
         mutableStateListOf(
             ChatMsg(
                 false,
-                "Xin chào! Tôi là Trợ lý TravelMate AI. Bạn muốn tìm phòng, xem voucher hay gợi ý lịch trình?",
-                listOf("Tìm khách sạn Đà Lạt", "Voucher đang có", "Có 3 triệu đi Đà Lạt")
+                "Xin chào! Tôi là Trợ lý TravelMate AI. Bạn muốn tìm phòng, đặt Tour/Combo, xem voucher hay gợi ý lịch trình?",
+                listOf("Tìm tour Đà Lạt", "Combo Đà Lạt Nha Trang", "Có 3 triệu đi Đà Lạt", "Tìm khách sạn Đà Lạt")
             )
         )
     }

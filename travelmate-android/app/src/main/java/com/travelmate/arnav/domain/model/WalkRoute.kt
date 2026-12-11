@@ -90,7 +90,9 @@ data class WalkRoute(
     val warnings: List<String> = emptyList(),
     val provider: String? = null,
     val attribution: String? = null,
-    val cached: Boolean = false
+    val cached: Boolean = false,
+    val entranceVerified: Boolean = false,
+    val accessibleEndpointGapMeters: Double? = null
 )
 
 enum class OffRouteStatus {
@@ -104,6 +106,17 @@ enum class RibbonGuidanceMode {
     WRONG_WAY_UTURN,
     ARRIVAL_ZONE
 }
+
+/**
+ * Đỉnh tuyến đường đã đồng bộ chỉ số ổn định và cự ly tích lũy dọc Polyline,
+ * giúp chống sai lệch khi cửa sổ hiển thị tịnh tiến theo bước đi.
+ */
+data class ForwardRouteVertex(
+    val point: GeoPoint,
+    val routeDistanceMeters: Double,
+    val stableIndex: Int,
+    val isCorner: Boolean = false
+)
 
 data class RouteProgressSnapshot(
     val currentPosition: GeoPoint,
@@ -121,5 +134,18 @@ data class RouteProgressSnapshot(
     val shouldRequestReroute: Boolean,
     val forwardPathWindow: List<GeoPoint>,
     val isWrongWay: Boolean = false,
-    val guidanceMode: RibbonGuidanceMode = RibbonGuidanceMode.NORMAL
+    val guidanceMode: RibbonGuidanceMode = RibbonGuidanceMode.NORMAL,
+    val traversedDistanceMeters: Double = 0.0,
+    val forwardVertices: List<ForwardRouteVertex> = emptyList(),
+    val distanceToNextManeuverMeters: Double? = null,
+    val maneuverDisplayTitle: String? = null,
+    val nextManeuverDisplayTitle: String? = null,
+    val accessibleEndpointPoint: GeoPoint? = null,
+    val distanceToAccessibleEndpointMeters: Double = distanceToDestinationMeters,
+    val isStandingStill: Boolean = false,
+    val rawWaypointCount: Int = 0,
+    val resampledWaypointCount: Int = 0,
+    val droppedWaypointCount: Int = 0,
+    val rawRouteLengthMeters: Double = 0.0,
+    val resampledRouteLengthMeters: Double = 0.0
 )

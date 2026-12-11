@@ -1,30 +1,6 @@
 package com.travelmate.android.data.remote
 
-import com.travelmate.android.data.model.AccommodationDetail
-import com.travelmate.android.data.model.AccommodationSummary
-import com.travelmate.android.data.model.ApiResponse
-import com.travelmate.android.data.model.ArDestinationItemDto
-import com.travelmate.android.data.model.AuthResponse
-import com.travelmate.android.data.model.BookingSummary
-import com.travelmate.android.data.model.BookingVoucherOptionsResponse
-import com.travelmate.android.data.model.ChatbotRequest
-import com.travelmate.android.data.model.ChatbotResponse
-import com.travelmate.android.data.model.ContactRequest
-import com.travelmate.android.data.model.CreateBookingRequest
-import com.travelmate.android.data.model.CreateBookingResponse
-import com.travelmate.android.data.model.CreateReviewRequest
-import com.travelmate.android.data.model.ForgotPasswordRequest
-import com.travelmate.android.data.model.HomeResponse
-import com.travelmate.android.data.model.LoginRequest
-import com.travelmate.android.data.model.RegisterRequest
-import com.travelmate.android.data.model.StackedVoucherCheckResult
-import com.travelmate.android.data.model.TravelPageResponse
-import com.travelmate.android.data.model.UpdateProfileRequest
-import com.travelmate.android.data.model.UserSummary
-import com.travelmate.android.data.model.VoucherCheckResult
-import com.travelmate.android.data.model.VoucherDto
-import com.travelmate.android.data.model.WalkingRouteRequest
-import com.travelmate.android.data.model.WalkingRouteResponse
+import com.travelmate.android.data.model.*
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
@@ -125,4 +101,88 @@ interface TravelMateApi {
     suspend fun computeWalkingRoute(
         @Body request: WalkingRouteRequest
     ): ApiResponse<WalkingRouteResponse>
+
+    // ─── Tours, Categories & Multi-Stay Linking ──────────────────────────────────
+
+    @GET("api/v1/tours/categories")
+    suspend fun getTourCategories(): ApiResponse<List<TourCategoryDto>>
+
+    @GET("api/v1/tours")
+    suspend fun searchTours(
+        @Query("keyword") keyword: String? = null,
+        @Query("destinationId") destinationId: Long? = null,
+        @Query("destination") destination: String? = null,
+        @Query("tourType") tourType: String? = null,
+        @Query("categoryId") categoryId: Long? = null,
+        @Query("categoryCode") categoryCode: String? = null,
+        @Query("departureDate") departureDate: String? = null,
+        @Query("guests") guests: Int? = null,
+        @Query("minPrice") minPrice: Double? = null,
+        @Query("maxPrice") maxPrice: Double? = null,
+        @Query("hasAccommodation") hasAccommodation: Boolean? = null,
+        @Query("availableOnly") availableOnly: Boolean? = null,
+        @Query("sortBy") sortBy: String? = null
+    ): ApiResponse<List<TourSummaryDto>>
+
+    @GET("api/v1/tours/{id}")
+    suspend fun getTourDetail(@Path("id") id: Long): ApiResponse<TourDetailDto>
+
+    @GET("api/v1/tours/{id}/departures")
+    suspend fun getTourDepartures(
+        @Path("id") id: Long,
+        @Query("fromDate") fromDate: String? = null,
+        @Query("guests") guests: Int? = null,
+        @Query("availableOnly") availableOnly: Boolean = false
+    ): ApiResponse<List<TourDepartureDto>>
+
+    @GET("api/v1/tours/{id}/linked-accommodations")
+    suspend fun getTourLinkedAccommodations(
+        @Path("id") id: Long,
+        @Query("departureId") departureId: Long? = null
+    ): ApiResponse<TourStayOptionsResponse>
+
+    @GET("api/v1/tours/{id}/reviews")
+    suspend fun getTourReviews(@Path("id") id: Long): ApiResponse<List<TourReviewDto>>
+
+    @GET("api/v1/accommodations/{id}/recommended-tours")
+    suspend fun getRecommendedToursForAccommodation(
+        @Path("id") id: Long
+    ): ApiResponse<List<RecommendedTourSuggestionDto>>
+
+    @GET("api/v1/bookings/{id}/suggested-day-tours")
+    suspend fun getSuggestedDayToursForBooking(
+        @Path("id") id: Long
+    ): ApiResponse<SuggestedDayToursForBookingResponse>
+
+    // ─── Unified TripOrders & Vouchers ───────────────────────────────────────────
+
+    @GET("api/v1/trip-orders/vouchers")
+    suspend fun getAvailableTripOrderVouchers(
+        @Query("amount") amount: Double,
+        @Query("orderType") orderType: String? = null
+    ): ApiResponse<List<TripOrderVoucherOptionDto>>
+
+    @POST("api/v1/trip-orders/quote")
+    suspend fun quoteTripOrder(@Body req: TripOrderQuoteRequest): ApiResponse<TripOrderQuoteResponse>
+
+    @POST("api/v1/trip-orders")
+    suspend fun createTripOrder(@Body req: TripOrderCreateRequest): ApiResponse<TripOrderDetailDto>
+
+    @GET("api/v1/trip-orders")
+    suspend fun getMyTripOrders(): ApiResponse<List<TripOrderSummaryDto>>
+
+    @GET("api/v1/trip-orders/{id}")
+    suspend fun getTripOrderDetail(@Path("id") id: Long): ApiResponse<TripOrderDetailDto>
+
+    @GET("api/v1/trip-orders/{id}/vnpay-url")
+    suspend fun getTripOrderVnpayUrl(@Path("id") id: Long): ApiResponse<Map<String, String>>
+
+    @POST("api/v1/trip-orders/{id}/cancel")
+    suspend fun cancelTripOrder(@Path("id") id: Long): ApiResponse<TripOrderDetailDto>
+
+    @POST("api/v1/trip-orders/{id}/review")
+    suspend fun reviewTripOrder(
+        @Path("id") id: Long,
+        @Body req: CreateTourReviewRequest
+    ): ApiResponse<TourReviewDto>
 }

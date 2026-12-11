@@ -53,6 +53,7 @@ fun PropertiesScreen(
     var filterStatus by remember { mutableStateOf("ALL") }
     var accommodations by remember { mutableStateOf<List<PartnerAccommodationDto>>(emptyList()) }
     var roomStatuses by remember { mutableStateOf<List<PartnerRoomStatusDto>>(emptyList()) }
+    var linkedTours by remember { mutableStateOf<List<PartnerLinkedTourDto>>(emptyList()) }
     var availabilityList by remember { mutableStateOf<List<RoomAvailabilityDto>>(emptyList()) }
     var checkInQuery by remember { mutableStateOf("") }
     var checkOutQuery by remember { mutableStateOf("") }
@@ -74,6 +75,10 @@ fun PropertiesScreen(
                 val rsRes = api.getRoomStatus()
                 if (rsRes.success && rsRes.data != null) {
                     roomStatuses = rsRes.data
+                }
+                val tourRes = runCatching { api.getLinkedTours() }.getOrNull()
+                if (tourRes?.success == true && tourRes.data != null) {
+                    linkedTours = tourRes.data
                 }
             } catch (e: Exception) {
                 feedback = false to ApiClient.extractErrorMessage(e)
@@ -173,6 +178,17 @@ fun PropertiesScreen(
                             )
                         }
                     )
+                    Tab(
+                        selected = subTab == 3,
+                        onClick = { subTab = 3 },
+                        text = {
+                            Text(
+                                "Tour (${linkedTours.size})",
+                                fontSize = 12.sp,
+                                fontWeight = if (subTab == 3) FontWeight.Bold else FontWeight.Normal
+                            )
+                        }
+                    )
                 }
             }
         }
@@ -223,6 +239,77 @@ fun PropertiesScreen(
                         onAvailabilityChange = { availabilityList = it },
                         onFeedback = { feedback = it }
                     )
+                    3 -> {
+                        if (linkedTours.isEmpty()) {
+                            Box(Modifier.fillMaxSize().padding(20.dp)) {
+                                EmptyState(
+                                    icon = Icons.Default.Explore,
+                                    message = "Chưa có Tour nào liên kết với cơ sở lưu trú của bạn."
+                                )
+                            }
+                        } else {
+                            LazyColumn(
+                                contentPadding = PaddingValues(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                items(linkedTours, key = { it.linkId }) { lt ->
+                                    Card(
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Surface(color = Color(0xFFE0F2FE), shape = RoundedCornerShape(6.dp)) {
+                                                    Text(
+                                                        lt.tourCode ?: "TOUR",
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = TmBlueDark,
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                                    )
+                                                }
+                                                Text(
+                                                    lt.tourTypeLabel ?: lt.tourType ?: "",
+                                                    fontSize = 11.sp,
+                                                    color = TmMuted,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            }
+                                            Text(lt.tourName ?: "—", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = TmSlate)
+                                            Text(
+                                                "Cơ sở: ${lt.accommodationName ?: "—"}" +
+                                                    if (!lt.segmentTitle.isNullOrBlank()) " • Chặng: ${lt.segmentTitle}" else "",
+                                                fontSize = 12.sp,
+                                                color = TmMuted
+                                            )
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween
+                                            ) {
+                                                Text(
+                                                    "Vai trò: ${lt.packageRole ?: "Tùy chọn"}",
+                                                    fontSize = 11.5.sp,
+                                                    color = TmBlueDark
+                                                )
+                                                Text(
+                                                    "${lt.openDeparturesCount} lịch mở • ${lt.confirmedStayBookingsCount} đơn phòng",
+                                                    fontSize = 11.5.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = TmGreen
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

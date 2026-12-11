@@ -44,6 +44,7 @@ class RouteRibbonRenderer(
     private var lastBuiltStartZ = Float.NaN
     private var lastBuiltEndX = Float.NaN
     private var lastBuiltEndZ = Float.NaN
+    private var lastBuiltWidthM = Float.NaN
     private var lastBuiltSignature = Long.MIN_VALUE
 
     private var uVpLoc = -1
@@ -99,11 +100,12 @@ class RouteRibbonRenderer(
         centerlineWorldPoints: List<FloatArray>,
         arrivalZoneCenter: FloatArray?,
         geometrySignature: Long,
-        depthSampler: DepthSurfaceSampler
+        depthSampler: DepthSurfaceSampler,
+        widthMeters: Float = this.ribbonWidthMeters
     ) {
         if (programId == 0 || (centerlineWorldPoints.size < 2 && arrivalZoneCenter == null)) return
         syncDepthTextureIfNeeded(depthSampler)
-        rebuildGeometryIfChanged(centerlineWorldPoints, arrivalZoneCenter, geometrySignature)
+        rebuildGeometryIfChanged(centerlineWorldPoints, arrivalZoneCenter, geometrySignature, widthMeters)
         if (ribbonVertexCount < 4 && !hasArrivalPad) return
 
         Matrix.multiplyMM(vpMatrix, 0, projectionMatrix, 0, viewMatrix, 0)
@@ -189,7 +191,8 @@ class RouteRibbonRenderer(
     private fun rebuildGeometryIfChanged(
         points: List<FloatArray>,
         arrivalZoneCenter: FloatArray?,
-        signature: Long
+        signature: Long,
+        widthMeters: Float
     ) {
         val first = points.firstOrNull()
         val last = points.lastOrNull()
@@ -202,10 +205,12 @@ class RouteRibbonRenderer(
                 abs(last[0] - lastBuiltEndX) > 0.04f ||
                 abs(last[2] - lastBuiltEndZ) > 0.04f
         }
+        val widthChanged = lastBuiltWidthM.isNaN() || abs(widthMeters - lastBuiltWidthM) > 0.04f
 
-        if (signature != lastBuiltSignature || points.size != lastBuiltPointCount || movedSignificantly) {
+        if (signature != lastBuiltSignature || points.size != lastBuiltPointCount || movedSignificantly || widthChanged) {
             lastBuiltSignature = signature
             lastBuiltPointCount = points.size
+            lastBuiltWidthM = widthMeters
             if (first != null && last != null) {
                 lastBuiltStartX = first[0]
                 lastBuiltStartY = first[1]
@@ -214,7 +219,7 @@ class RouteRibbonRenderer(
                 lastBuiltEndZ = last[2]
             }
 
-            val mesh = RouteRibbonGeometry.buildRibbonMesh(points, ribbonWidthMeters)
+            val mesh = RouteRibbonGeometry.buildRibbonMesh(points, widthMeters)
             if (mesh != null) {
                 ribbonPosBuf = ensureFloatBuffer(ribbonPosBuf, mesh.positions)
                 ribbonUvBuf = ensureFloatBuffer(ribbonUvBuf, mesh.texCoords)

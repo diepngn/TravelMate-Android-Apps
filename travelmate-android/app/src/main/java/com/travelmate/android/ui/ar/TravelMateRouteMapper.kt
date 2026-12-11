@@ -12,10 +12,11 @@ import com.travelmate.arnav.domain.model.WalkRoute
 object TravelMateRouteMapper {
 
     fun toWalkRoute(response: WalkingRouteResponse): WalkRoute? {
+        if (response.coordinates.size < 2) return null
         val waypoints = response.coordinates
             .map { GeoPoint(latitude = it.latitude, longitude = it.longitude, elevationMeters = it.elevationMeters) }
-            .filter { it.isValid() }
-        if (waypoints.size < 2) return null
+        // Bảo toàn liên tục hình học ORS: nếu có điểm lỗi ở giữa thì không lọc bỏ để nối tắt qua công trình
+        if (waypoints.any { !it.isValid() }) return null
 
         val destPoint = GeoPoint(
             latitude = response.destinationLatitude,
@@ -62,7 +63,9 @@ object TravelMateRouteMapper {
             warnings = response.warnings,
             provider = response.provider,
             attribution = response.attribution,
-            cached = response.cached
+            cached = response.cached,
+            entranceVerified = response.entranceVerified,
+            accessibleEndpointGapMeters = response.accessibleEndpointGapMeters
         )
     }
 }

@@ -59,9 +59,11 @@ import kotlinx.coroutines.launch
 fun TravelScreen(
     api: TravelMateApi,
     sessionManager: SessionManager,
-    onSearchDestination: (String) -> Unit
+    onSearchDestination: (String) -> Unit,
+    onOpenTours: (String) -> Unit = {},
+    onOpenTourDetail: (Long) -> Unit = {}
 ) {
-    var keyword by remember { mutableStateOf("") }
+    var keyword by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var data by remember { mutableStateOf<TravelPageResponse?>(null) }
     var loading by remember { mutableStateOf(true) }
     var selectedPost by remember { mutableStateOf<TravelPostDto?>(null) }
@@ -186,6 +188,15 @@ fun TravelScreen(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text("Tìm phòng tại $dest") }
+                Spacer(Modifier.height(6.dp))
+                Button(
+                    onClick = {
+                        selectedPost = null
+                        onOpenTours(dest)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = TmBlue),
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Khám phá Tour tại $dest") }
             }
         }
     }

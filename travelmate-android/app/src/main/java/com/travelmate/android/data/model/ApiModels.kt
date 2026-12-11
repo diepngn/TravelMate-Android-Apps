@@ -1,5 +1,7 @@
 package com.travelmate.android.data.model
 
+import com.google.gson.annotations.SerializedName
+
 data class ApiResponse<T>(
     val success: Boolean,
     val message: String?,
@@ -345,7 +347,8 @@ data class WalkingRouteRequest(
     val destinationType: String = "ACCOMMODATION",
     val destinationId: Long,
     val originLatitude: Double,
-    val originLongitude: Double
+    val originLongitude: Double,
+    val bypassCache: Boolean? = null
 )
 
 data class RouteCoordinateDto(
@@ -383,7 +386,573 @@ data class WalkingRouteResponse(
     val steps: List<WalkingRouteStepDto> = emptyList(),
     val provider: String? = null,
     val attribution: String? = null,
-    val cached: Boolean = false
+    val cached: Boolean = false,
+    val entranceVerified: Boolean = false,
+    val accessibleEndpointGapMeters: Double? = null
 ) {
     fun hasValidRouteGeometry(): Boolean = coordinates.size >= 2
 }
+
+// ─── Tour, Combo & TripOrder DTOs ───────────────────────────────────────────
+
+data class TourCategoryDto(
+    val id: Long,
+    val code: String,
+    val name: String,
+    val slug: String? = null,
+    val description: String? = null,
+    val displayOrder: Int = 0,
+    val active: Boolean = true,
+    val tourCount: Long = 0
+)
+
+data class TourDestinationStopDto(
+    val id: Long,
+    val name: String,
+    val slug: String? = null,
+    val region: String? = null
+)
+
+data class TourItineraryDayDto(
+    val id: Long? = null,
+    val dayNumber: Int,
+    val title: String,
+    val destinationCity: String? = null,
+    val attractions: String? = null,
+    val meals: String? = null,
+    val stayCity: String? = null,
+    val description: String? = null
+)
+
+data class TourDepartureDto(
+    val id: Long,
+    val tourId: Long? = null,
+    val departureCode: String,
+    val departureDate: String,
+    val returnDate: String? = null,
+    val departureTime: String? = null,
+    val meetingPoint: String? = null,
+    val adultPrice: Double = 0.0,
+    val childPrice: Double = 0.0,
+    val maxCapacity: Int = 0,
+    val bookedGuests: Int = 0,
+    val remainingSlots: Int = 0,
+    val status: String = "OPEN",
+    val statusLabel: String? = null,
+    val note: String? = null,
+    val meetingLatitude: Double? = null,
+    val meetingLongitude: Double? = null,
+    val meetingCoordinateVerified: Boolean = false,
+    val bookable: Boolean = true,
+    val availabilityCode: String? = null,
+    val availabilityMessage: String? = null,
+    val bookingDeadline: String? = null
+) {
+    fun hasVerifiedMeetingCoordinates(): Boolean =
+        meetingCoordinateVerified && pickPreferredCoord(meetingLatitude, meetingLongitude, null, null) != null
+}
+
+data class TourSummaryDto(
+    val id: Long,
+    val tourCode: String,
+    val name: String,
+    val slug: String? = null,
+    val tourType: String,
+    val tourTypeLabel: String? = null,
+    val departureLocation: String? = null,
+    val destinationSummary: String? = null,
+    val primaryDestinationId: Long? = null,
+    val primaryDestinationName: String? = null,
+    val primaryDestinationSlug: String? = null,
+    val shortDescription: String? = null,
+    val thumbnailUrl: String? = null,
+    val durationLabel: String? = null,
+    val days: Int = 1,
+    val nights: Int = 0,
+    val requiresAccommodation: Boolean = false,
+    val transportMode: String? = null,
+    val organizerName: String? = null,
+    val startingAdultPrice: Double = 0.0,
+    val baseAdultPrice: Double = 0.0,
+    val baseChildPrice: Double = 0.0,
+    val nextDepartureDate: String? = null,
+    val availableDeparturesCount: Int = 0,
+    val totalRemainingSlots: Int = 0,
+    val rating: Double? = null,
+    val reviewCount: Int? = 0,
+    val status: String? = null,
+    val featured: Boolean = false,
+    val categoryId: Long? = null,
+    val categoryCode: String? = null,
+    val categoryName: String? = null
+)
+
+data class TourStaySegmentDto(
+    val id: Long,
+    val tourId: Long? = null,
+    val segmentOrder: Int = 1,
+    val title: String,
+    val destinationCity: String,
+    val destinationId: Long? = null,
+    val destinationSlug: String? = null,
+    val checkInOffsetDays: Int = 0,
+    val nights: Int = 1,
+    val requiredStay: Boolean = true,
+    val note: String? = null,
+    val resolvedCheckIn: String? = null,
+    val resolvedCheckOut: String? = null,
+    val stayIncludedInTourPrice: Boolean = false
+)
+
+data class TourDetailDto(
+    val id: Long,
+    val tourCode: String,
+    val name: String,
+    val slug: String? = null,
+    val tourType: String,
+    val tourTypeLabel: String? = null,
+    val departureLocation: String? = null,
+    val destinationSummary: String? = null,
+    val primaryDestinationId: Long? = null,
+    val primaryDestinationName: String? = null,
+    val primaryDestinationSlug: String? = null,
+    val destinationsText: String? = null,
+    val shortDescription: String? = null,
+    val description: String? = null,
+    val thumbnailUrl: String? = null,
+    val galleryUrls: List<String> = emptyList(),
+    val durationLabel: String? = null,
+    val days: Int = 1,
+    val nights: Int = 0,
+    val requiresAccommodation: Boolean = false,
+    val highlights: String? = null,
+    val transportMode: String? = null,
+    val organizerName: String? = null,
+    val includedServices: String? = null,
+    val excludedServices: String? = null,
+    val startingAdultPrice: Double = 0.0,
+    val baseAdultPrice: Double = 0.0,
+    val baseChildPrice: Double = 0.0,
+    val defaultMaxGuests: Int = 0,
+    val cancellationPolicy: String? = null,
+    val freeCancelHoursBefore: Int? = 72,
+    val rating: Double? = null,
+    val reviewCount: Int? = 0,
+    val status: String? = null,
+    val featured: Boolean = false,
+    val createdAt: String? = null,
+    val itineraryDays: List<TourItineraryDayDto> = emptyList(),
+    val departures: List<TourDepartureDto> = emptyList(),
+    val staySegments: List<TourStaySegmentDto> = emptyList(),
+    val categoryId: Long? = null,
+    val categoryCode: String? = null,
+    val categoryName: String? = null,
+    val destinations: List<TourDestinationStopDto> = emptyList()
+)
+
+data class LinkedRoomOptionDto(
+    val roomId: Long,
+    val roomCode: String? = null,
+    val roomName: String,
+    val roomCategory: String? = null,
+    val bedType: String? = null,
+    val capacity: Int? = null,
+    val pricePerNight: Double? = null,
+    @SerializedName(value = "effectiveNightlyPrice", alternate = ["effectivePricePerNight"])
+    val effectiveNightlyPrice: Double? = null,
+    @SerializedName(value = "availableQuantity", alternate = ["availableRooms"])
+    val availableQuantity: Int? = null,
+    val availableForBooking: Boolean? = null,
+    @SerializedName(value = "imageUrl", alternate = ["thumbnailUrl"])
+    val imageUrl: String? = null,
+    val defaultForTour: Boolean = false
+) {
+    fun hasCompletePricingAndInventory(): Boolean =
+        pricePerNight != null && pricePerNight > 0.0 &&
+            effectiveNightlyPrice != null && effectiveNightlyPrice >= 0.0 &&
+            availableQuantity != null && availableQuantity >= 0
+
+    fun resolvedCapacity(): Int = (capacity ?: 0).coerceAtLeast(1)
+
+    fun resolvedAvailableQuantity(): Int = (availableQuantity ?: 0).coerceAtLeast(0)
+
+    fun resolvedEffectiveNightlyPrice(): Double? = effectiveNightlyPrice ?: pricePerNight
+}
+
+data class LinkedAccommodationOptionDto(
+    val linkId: Long? = null,
+    val tourId: Long? = null,
+    val segmentId: Long? = null,
+    val accommodationId: Long,
+    val accommodationName: String,
+    val propertyType: String? = null,
+    val city: String? = null,
+    val address: String? = null,
+    val thumbnailUrl: String? = null,
+    val rating: Double? = null,
+    val starRating: Int? = null,
+    val reviewCount: Int? = null,
+    val packageRole: String? = null,
+    val packageRoleLabel: String? = null,
+    val comboDiscountPercent: Double = 0.0,
+    val recommended: Boolean = false,
+    val active: Boolean = true,
+    val specialNote: String? = null,
+    val minRoomPrice: Double? = null,
+    val availableRooms: List<LinkedRoomOptionDto> = emptyList(),
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val entranceLatitude: Double? = null,
+    val entranceLongitude: Double? = null,
+    val coordinateVerified: Boolean = false
+)
+
+data class SegmentStayOptionsDto(
+    val segment: TourStaySegmentDto,
+    val accommodations: List<LinkedAccommodationOptionDto> = emptyList()
+)
+
+data class TourStayOptionsResponse(
+    val tourId: Long,
+    val tourCode: String,
+    val tourType: String,
+    val departureId: Long? = null,
+    val departureDate: String? = null,
+    val returnDate: String? = null,
+    val segments: List<SegmentStayOptionsDto> = emptyList(),
+    val dayTourSuggestedAccommodations: List<LinkedAccommodationOptionDto> = emptyList()
+)
+
+data class RecommendedTourSuggestionDto(
+    val tourId: Long,
+    val tourCode: String,
+    val name: String,
+    val slug: String? = null,
+    val tourType: String,
+    val tourTypeLabel: String? = null,
+    val durationLabel: String? = null,
+    val departureLocation: String? = null,
+    val destinationSummary: String? = null,
+    val thumbnailUrl: String? = null,
+    val startingAdultPrice: Double = 0.0,
+    val nextDepartureDate: String? = null,
+    val availableSlotsOnNextDeparture: Int = 0,
+    val rating: Double? = null,
+    val reviewCount: Int? = 0,
+    val relationType: String? = null,
+    val relationReason: String? = null,
+    val comboDiscountPercent: Double = 0.0
+)
+
+data class MatchingDayTourDepartureDto(
+    val departureId: Long,
+    val departureCode: String,
+    val departureDate: String,
+    val departureTime: String? = null,
+    val meetingPoint: String? = null,
+    val adultPrice: Double = 0.0,
+    val childPrice: Double = 0.0,
+    val remainingSlots: Int = 0
+)
+
+data class SuggestedDayTourItemDto(
+    val tourId: Long,
+    val tourCode: String,
+    val name: String,
+    val durationLabel: String? = null,
+    val highlights: String? = null,
+    val transportMode: String? = null,
+    val thumbnailUrl: String? = null,
+    val rating: Double? = null,
+    val reviewCount: Int? = 0,
+    val matchingDepartures: List<MatchingDayTourDepartureDto> = emptyList()
+)
+
+data class SuggestedDayToursForBookingResponse(
+    val bookingId: Long,
+    val bookingCode: String,
+    val accommodationId: Long,
+    val accommodationName: String,
+    val city: String? = null,
+    val checkIn: String,
+    val checkOut: String,
+    val guests: Int = 1,
+    val suggestedTours: List<SuggestedDayTourItemDto> = emptyList()
+)
+
+data class TourReviewDto(
+    val id: Long,
+    val tourId: Long? = null,
+    val tourCode: String? = null,
+    val tourName: String? = null,
+    val authorName: String? = null,
+    val authorAvatarUrl: String? = null,
+    val rating: Int = 5,
+    val comment: String? = null,
+    val createdAt: String? = null,
+    val hidden: Boolean = false
+)
+
+data class CreateTourReviewRequest(
+    val rating: Int,
+    val comment: String? = null
+)
+
+data class StaySelectionRequest(
+    val segmentId: Long? = null,
+    val accommodationId: Long,
+    val roomId: Long,
+    val roomQuantity: Int = 1
+)
+
+data class PassengerInput(
+    val fullName: String,
+    val passengerType: String = "ADULT",
+    val gender: String? = null,
+    val dateOfBirth: String? = null,
+    val identityNumber: String? = null,
+    val phone: String? = null,
+    val note: String? = null
+)
+
+data class TripOrderQuoteRequest(
+    val tourId: Long,
+    val departureId: Long,
+    val adults: Int = 1,
+    val children: Int = 0,
+    val paymentOption: String = "FULL_PAYMENT",
+    val linkedExistingBookingId: Long? = null,
+    val staySelections: List<StaySelectionRequest> = emptyList(),
+    val voucherCode: String? = null
+)
+
+data class TripOrderCreateRequest(
+    val tourId: Long,
+    val departureId: Long,
+    val adults: Int = 1,
+    val children: Int = 0,
+    val paymentOption: String = "FULL_PAYMENT",
+    val customerName: String,
+    val customerPhone: String,
+    val customerEmail: String,
+    val linkedExistingBookingId: Long? = null,
+    val staySelections: List<StaySelectionRequest> = emptyList(),
+    val passengers: List<PassengerInput> = emptyList(),
+    val voucherCode: String? = null,
+    val note: String? = null,
+    val idempotencyKey: String? = null,
+    val expectedRemainingSlots: Int? = null,
+    val expectedAdultPrice: Double? = null,
+    val expectedChildPrice: Double? = null
+)
+
+data class SegmentStayQuoteDto(
+    val segmentId: Long? = null,
+    val segmentOrder: Int = 1,
+    val segmentTitle: String? = null,
+    val destinationCity: String? = null,
+    val checkIn: String? = null,
+    val checkOut: String? = null,
+    val nights: Int = 1,
+    val accommodationId: Long,
+    val accommodationName: String? = null,
+    val roomId: Long,
+    val roomName: String? = null,
+    val roomQuantity: Int = 1,
+    val basePricePerNight: Double = 0.0,
+    val comboDiscountPercent: Double = 0.0,
+    val effectivePricePerNight: Double = 0.0,
+    val staySubtotal: Double = 0.0,
+    val availableRoomsInRange: Int = 0,
+    val capacitySufficient: Boolean = true,
+    val stayIncludedInTourPrice: Boolean = false
+)
+
+data class TripOrderQuoteResponse(
+    val tourId: Long,
+    val tourCode: String,
+    val tourName: String,
+    val tourType: String,
+    val departureId: Long,
+    val departureCode: String,
+    val departureDate: String,
+    val returnDate: String? = null,
+    val adults: Int = 1,
+    val children: Int = 0,
+    val totalGuests: Int = 1,
+    val remainingTourSlots: Int = 0,
+    val unitAdultPrice: Double = 0.0,
+    val unitChildPrice: Double = 0.0,
+    val tourSubtotal: Double = 0.0,
+    val accommodationSubtotal: Double = 0.0,
+    val totalBeforeDiscount: Double = 0.0,
+    val voucherCode: String? = null,
+    val discountAmount: Double = 0.0,
+    val totalAmount: Double = 0.0,
+    val paymentOption: String = "FULL_PAYMENT",
+    val paidAmount: Double = 0.0,
+    val remainingAmount: Double = 0.0,
+    val staySegments: List<SegmentStayQuoteDto> = emptyList(),
+    val bookable: Boolean = true,
+    val availabilityMessage: String? = null
+)
+
+data class TourPassengerDto(
+    val id: Long? = null,
+    val fullName: String,
+    val passengerType: String = "ADULT",
+    val gender: String? = null,
+    val dateOfBirth: String? = null,
+    val identityNumber: String? = null,
+    val phone: String? = null,
+    val note: String? = null
+)
+
+data class SegmentStayBookingDto(
+    val bookingId: Long,
+    val bookingCode: String,
+    val segmentId: Long? = null,
+    val segmentTitle: String? = null,
+    val accommodationId: Long? = null,
+    val accommodationName: String? = null,
+    val accommodationCity: String? = null,
+    val roomId: Long? = null,
+    val roomName: String? = null,
+    val checkIn: String,
+    val checkOut: String,
+    val roomQuantity: Int = 1,
+    val comboDiscountPercent: Double? = null,
+    val totalAmount: Double = 0.0,
+    val paidAmount: Double = 0.0,
+    val remainingAmount: Double = 0.0,
+    val bookingSource: String? = null,
+    val bookingStatus: String? = null,
+    val paymentStatus: String? = null,
+    val partnerStatus: String? = null,
+    val stayIncludedInTourPrice: Boolean = false,
+    val partnerStatusLabel: String? = null
+)
+
+data class TourBookingSummaryDto(
+    val id: Long,
+    val tourBookingCode: String,
+    val tourId: Long? = null,
+    val tourCode: String? = null,
+    val tourName: String? = null,
+    val tourType: String? = null,
+    val departureId: Long? = null,
+    val departureCode: String? = null,
+    val departureDate: String? = null,
+    val returnDate: String? = null,
+    val linkedExistingBookingId: Long? = null,
+    val linkedExistingBookingCode: String? = null,
+    val adults: Int = 1,
+    val children: Int = 0,
+    val totalGuests: Int = 1,
+    val unitAdultPrice: Double = 0.0,
+    val unitChildPrice: Double = 0.0,
+    val tourAmount: Double = 0.0,
+    val status: String? = null,
+    val passengers: List<TourPassengerDto> = emptyList(),
+    val durationLabel: String? = null,
+    val departureLocation: String? = null,
+    val destinationSummary: String? = null,
+    val departureTime: String? = null,
+    val meetingPoint: String? = null,
+    val meetingLatitude: Double? = null,
+    val meetingLongitude: Double? = null,
+    val meetingCoordinateVerified: Boolean = false,
+    val cancellationPolicy: String? = null,
+    val freeCancelHoursBefore: Int? = 72,
+    val itinerarySnapshot: List<TourItineraryDayDto> = emptyList()
+) {
+    fun hasVerifiedMeetingCoordinates(): Boolean =
+        meetingCoordinateVerified && pickPreferredCoord(meetingLatitude, meetingLongitude, null, null) != null
+}
+
+data class TripOrderSummaryDto(
+    val id: Long,
+    val tripCode: String,
+    val orderType: String,
+    val orderStatus: String,
+    val paymentStatus: String,
+    val paymentOption: String,
+    val tourSubtotal: Double = 0.0,
+    val accommodationSubtotal: Double = 0.0,
+    val totalBeforeDiscount: Double = 0.0,
+    val voucherCode: String? = null,
+    val discountAmount: Double = 0.0,
+    val totalAmount: Double = 0.0,
+    val paidAmount: Double = 0.0,
+    val remainingAmount: Double = 0.0,
+    val primaryTourName: String? = null,
+    val departureDate: String? = null,
+    val returnDate: String? = null,
+    val roomBookingCount: Int = 0,
+    val expireAt: String? = null,
+    val createdAt: String? = null,
+    val primaryTourId: Long? = null,
+    val primaryTourCode: String? = null,
+    val totalGuests: Int = 0,
+    val refundAmount: Double = 0.0,
+    val cancellationFee: Double = 0.0,
+    val reviewed: Boolean = false,
+    val canCancel: Boolean = false,
+    val canReview: Boolean = false
+)
+
+data class TripOrderDetailDto(
+    val id: Long,
+    val tripCode: String,
+    val orderType: String,
+    val orderStatus: String,
+    val paymentStatus: String,
+    val paymentOption: String,
+    val customerName: String? = null,
+    val customerPhone: String? = null,
+    val customerEmail: String? = null,
+    val tourSubtotal: Double = 0.0,
+    val accommodationSubtotal: Double = 0.0,
+    val totalBeforeDiscount: Double = 0.0,
+    val voucherCode: String? = null,
+    val discountAmount: Double = 0.0,
+    val totalAmount: Double = 0.0,
+    val paidAmount: Double = 0.0,
+    val remainingAmount: Double = 0.0,
+    val refundAmount: Double = 0.0,
+    val cancellationFee: Double = 0.0,
+    val note: String? = null,
+    val expireAt: String? = null,
+    val createdAt: String? = null,
+    val tourBookings: List<TourBookingSummaryDto> = emptyList(),
+    val roomBookings: List<SegmentStayBookingDto> = emptyList(),
+    val vnpayUrl: String? = null,
+    val cancellationPolicy: String? = null,
+    val freeCancelHoursBefore: Int? = 72,
+    val confirmedAt: String? = null,
+    val completedAt: String? = null,
+    val cancelledAt: String? = null,
+    val refundedAt: String? = null,
+    val refundNote: String? = null,
+    val reviewed: Boolean = false,
+    val canCancel: Boolean = false,
+    val canReview: Boolean = false
+)
+
+data class TripOrderVoucherOptionDto(
+    val id: Long,
+    val code: String,
+    val name: String,
+    val description: String? = null,
+    val discountType: String? = null,
+    val discountValue: Double = 0.0,
+    val maxDiscountAmount: Double? = null,
+    val minOrderAmount: Double? = null,
+    val targetType: String? = null,
+    val targetTypeLabel: String? = null,
+    val startDate: String? = null,
+    val endDate: String? = null,
+    val estimatedDiscount: Long = 0,
+    val eligible: Boolean = false,
+    val ineligibleReason: String? = null
+)

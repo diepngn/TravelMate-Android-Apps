@@ -19,10 +19,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.ar.core.Plane
 import com.google.ar.core.Session
 import com.google.ar.core.TrackingState
+import com.travelmate.arnav.domain.model.ForwardRouteVertex
 import com.travelmate.arnav.domain.model.GeoPoint
 import com.travelmate.arnav.domain.model.RibbonGuidanceMode
+import com.travelmate.arnav.domain.model.RouteProgressSnapshot
+import com.travelmate.arnav.domain.model.WalkRoute
 import com.travelmate.arnav.geo.ArCoreSessionLifecycleHelper
 import com.travelmate.arnav.geo.ArLiveSessionSnapshot
+import com.travelmate.arnav.geo.ArRouteDebugExporter
 import com.travelmate.arnav.geo.DepthSurfaceSampler
 import com.travelmate.arnav.geo.DisplayRotationHelper
 import com.travelmate.arnav.geo.GeospatialSessionHelper
@@ -61,6 +65,21 @@ class ArCameraGlRenderer(
 
     @Volatile
     var forwardWaypoints: List<GeoPoint> = emptyList()
+
+    @Volatile
+    var forwardVertices: List<ForwardRouteVertex> = emptyList()
+
+    @Volatile
+    var gpsAccuracyMeters: Float? = null
+
+    @Volatile
+    var progressSnapshot: RouteProgressSnapshot? = null
+
+    @Volatile
+    var walkRoute: WalkRoute? = null
+
+    @Volatile
+    var rerouteReason: String? = null
 
     @Volatile
     var guidanceMode: RibbonGuidanceMode = RibbonGuidanceMode.NORMAL
@@ -132,7 +151,13 @@ class ArCameraGlRenderer(
                         destinationPoint = destinationPoint,
                         distanceToDestinationMeters = distanceToDestinationMeters,
                         hasRealForwardUturn = hasRealForwardUturn,
-                        routeVersion = routeVersion
+                        routeVersion = routeVersion,
+                        forwardVertices = forwardVertices,
+                        gpsAccuracyMeters = gpsAccuracyMeters,
+                        progressSnapshot = progressSnapshot,
+                        walkRoute = walkRoute,
+                        rerouteReason = rerouteReason,
+                        isCameraTracking = true
                     )
                     if (resolvedRibbon.centerlineWorldPoints.size >= 2 || resolvedRibbon.arrivalZoneCenter != null) {
                         camera.getViewMatrix(viewMatrix, 0)
@@ -143,9 +168,36 @@ class ArCameraGlRenderer(
                             centerlineWorldPoints = resolvedRibbon.centerlineWorldPoints,
                             arrivalZoneCenter = resolvedRibbon.arrivalZoneCenter,
                             geometrySignature = resolvedRibbon.geometrySignature,
-                            depthSampler = depthSampler
+                            depthSampler = depthSampler,
+                            widthMeters = resolvedRibbon.ribbonWidthMeters
                         )
                     }
+                    latestRouteReportJson = walkRoute?.let { route ->
+                        ArRouteDebugExporter.buildThreeLayerGeoJsonReport(
+                            route = route,
+                            progress = progressSnapshot,
+                            worldCenterlinePoints = resolvedRibbon.centerlineWorldPoints,
+                            alignmentDiag = resolvedRibbon.alignmentDiagnostics
+                        )
+                    }
+                } else {
+                    geospatialHelper.resolveStableRibbonInArcoreWorld(
+                        cameraPose = camera.pose,
+                        userOrigin = userOriginPoint,
+                        forwardWaypoints = waypoints,
+                        estimatedGroundY = smoothedFloorY ?: (camera.pose.ty() - 1.45f),
+                        guidanceMode = guidanceMode,
+                        destinationPoint = destinationPoint,
+                        distanceToDestinationMeters = distanceToDestinationMeters,
+                        hasRealForwardUturn = hasRealForwardUturn,
+                        routeVersion = routeVersion,
+                        forwardVertices = forwardVertices,
+                        gpsAccuracyMeters = gpsAccuracyMeters,
+                        progressSnapshot = progressSnapshot,
+                        walkRoute = walkRoute,
+                        rerouteReason = rerouteReason,
+                        isCameraTracking = false
+                    )
                 }
                 lastRenderError = null
                 sessionHelper.updateFrameTracking(
@@ -170,6 +222,10 @@ class ArCameraGlRenderer(
             }
         }
     }
+
+    @Volatile
+    var latestRouteReportJson: String? = null
+        private set
 
     fun releaseOnGlThread() {
         backgroundRenderer.releaseOnGlThread()
@@ -220,6 +276,11 @@ fun ArCameraSurfaceHost(
     modifier: Modifier = Modifier,
     userOrigin: GeoPoint? = null,
     forwardWaypoints: List<GeoPoint> = emptyList(),
+    forwardVertices: List<ForwardRouteVertex> = emptyList(),
+    gpsAccuracyMeters: Float? = null,
+    progressSnapshot: RouteProgressSnapshot? = null,
+    walkRoute: WalkRoute? = null,
+    rerouteReason: String? = null,
     guidanceMode: RibbonGuidanceMode = RibbonGuidanceMode.NORMAL,
     destinationPoint: GeoPoint? = null,
     distanceToDestinationMeters: Double? = null,
@@ -260,6 +321,11 @@ fun ArCameraSurfaceHost(
 
     controller.renderer.userOriginPoint = userOrigin
     controller.renderer.forwardWaypoints = forwardWaypoints
+    controller.renderer.forwardVertices = forwardVertices
+    controller.renderer.gpsAccuracyMeters = gpsAccuracyMeters
+    controller.renderer.progressSnapshot = progressSnapshot
+    controller.renderer.walkRoute = walkRoute
+    controller.renderer.rerouteReason = rerouteReason
     controller.renderer.guidanceMode = guidanceMode
     controller.renderer.destinationPoint = destinationPoint
     controller.renderer.distanceToDestinationMeters = distanceToDestinationMeters

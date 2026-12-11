@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.EventNote
@@ -15,6 +16,7 @@ import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -28,6 +30,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.travelmate.partner.data.local.SessionManager
 import com.travelmate.partner.data.remote.ApiClient
+import com.travelmate.partner.ui.components.StartupIntroVideoOverlay
 import com.travelmate.partner.ui.screens.*
 import com.travelmate.partner.ui.theme.PartnerTheme
 import com.travelmate.partner.ui.theme.TmBlue
@@ -43,15 +46,9 @@ class MainActivity : ComponentActivity() {
                 val sessionManager = remember { SessionManager(applicationContext) }
                 var apiVersion by remember { mutableIntStateOf(0) }
                 val api = remember(apiVersion) { ApiClient.create(sessionManager) }
+                var showStartupIntro by rememberSaveable { mutableStateOf(true) }
 
-                val initialRoute = remember {
-                    val user = sessionManager.getUser()
-                    if (sessionManager.getToken() != null && user?.role?.uppercase() == "PARTNER") {
-                        "dashboard"
-                    } else {
-                        "login"
-                    }
-                }
+                val initialRoute = "login"
 
                 LaunchedEffect(apiVersion) {
                     if (sessionManager.getToken() != null) {
@@ -83,8 +80,9 @@ class MainActivity : ComponentActivity() {
                     "dashboard", "properties", "bookings", "finance", "account"
                 )
 
-                Scaffold(
-                    bottomBar = {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Scaffold(
+                        bottomBar = {
                         if (showBottomBar) {
                             NavigationBar(
                                 containerColor = Color.White,
@@ -235,6 +233,13 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         }
+                    }
+                }
+
+                    if (showStartupIntro) {
+                        StartupIntroVideoOverlay(
+                            onFinished = { showStartupIntro = false }
+                        )
                     }
                 }
             }

@@ -68,8 +68,8 @@ fun AccommodationsScreen(
     initialKeyword: String = "",
     onOpenDetail: (Long) -> Unit
 ) {
-    var selectedType by remember { mutableStateOf(initialType) }
-    var keyword by remember { mutableStateOf(initialKeyword) }
+    var selectedType by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialType) }
+    var keyword by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialKeyword) }
     var items by remember { mutableStateOf<List<AccommodationSummary>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }

@@ -94,6 +94,9 @@ interface PartnerApi {
     ): ApiResponse<List<RoomAvailabilityDto>>
 
     // Bookings & Direct/Block operations
+    @GET("api/v1/partner/linked-tours")
+    suspend fun getLinkedTours(): ApiResponse<List<PartnerLinkedTourDto>>
+
     @GET("api/v1/partner/bookings")
     suspend fun getBookings(): ApiResponse<List<PartnerBookingDto>>
 

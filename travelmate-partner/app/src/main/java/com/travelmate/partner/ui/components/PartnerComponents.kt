@@ -92,12 +92,14 @@ fun bookingStatusStyle(status: String?): Triple<String, Color, Color> = when (st
 fun bookingSourceLabel(source: String?): String = when (source) {
     "DIRECT" -> "Tại quầy"
     "MANUAL_BLOCK" -> "Khóa phòng"
+    "TOUR_COMBO" -> "Tour / Combo"
     else -> "Online"
 }
 
 fun bookingSourceIcon(source: String?): ImageVector = when (source) {
     "DIRECT" -> Icons.Default.Storefront
     "MANUAL_BLOCK" -> Icons.Default.Lock
+    "TOUR_COMBO" -> Icons.Default.Explore
     else -> Icons.Default.Language
 }
 

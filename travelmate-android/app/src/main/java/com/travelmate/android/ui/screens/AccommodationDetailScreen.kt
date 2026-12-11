@@ -83,7 +83,8 @@ fun AccommodationDetailScreen(
     sessionManager: SessionManager,
     onBack: () -> Unit,
     onBookRoom: (RoomDto, String, String, String, String) -> Unit,
-    onAccommodationLoaded: (AccommodationSummary) -> Unit = {}
+    onAccommodationLoaded: (AccommodationSummary) -> Unit = {},
+    onOpenTourDetail: (Long) -> Unit = {}
 ) {
     var detail by remember { mutableStateOf<AccommodationDetail?>(null) }
     var checkIn by remember { mutableStateOf(LocalDate.now().plusDays(1).toString()) }
@@ -360,6 +361,53 @@ fun AccommodationDetailScreen(
             }
 
             // Reviews
+            item {
+                var recommendedTours by remember {
+                    mutableStateOf<List<com.travelmate.android.data.model.RecommendedTourSuggestionDto>>(emptyList())
+                }
+                LaunchedEffect(accommodationId) {
+                    runCatching { api.getRecommendedToursForAccommodation(accommodationId) }.onSuccess { res ->
+                        if (res.success) recommendedTours = res.data ?: emptyList()
+                    }
+                }
+                if (recommendedTours.isNotEmpty()) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        Text(
+                            "Gói Tour & Combo kết hợp tại cơ sở này",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 16.sp,
+                            color = com.travelmate.android.ui.theme.TmSlate
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        recommendedTours.forEach { t ->
+                            Card(
+                                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).clickable {
+                                    onOpenTourDetail(t.tourId)
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFFF0F9FF))
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("${t.tourCode} • ${t.tourTypeLabel ?: t.tourType}", fontSize = 11.sp, color = TmBlue, fontWeight = FontWeight.Bold)
+                                        Text(t.name, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = com.travelmate.android.ui.theme.TmSlate)
+                                        if (!t.relationReason.isNullOrBlank()) {
+                                            Text(t.relationReason, fontSize = 11.5.sp, color = TmMuted)
+                                        }
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(formatVnd(t.startingAdultPrice), fontWeight = FontWeight.ExtraBold, color = TmOrange, fontSize = 13.sp)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+                }
+            }
             item {
                 Text(
                     "Đánh giá từ khách hàng (${current.reviews.size})",

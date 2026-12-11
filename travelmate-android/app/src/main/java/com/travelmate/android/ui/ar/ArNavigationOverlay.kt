@@ -74,6 +74,7 @@ import com.travelmate.arnav.geo.DeviceGeoFix
 import com.travelmate.arnav.geo.DeviceLocationHelper
 import com.travelmate.arnav.geo.SafetyAlertLevel
 import com.travelmate.arnav.render.ArCameraSurfaceHost
+import com.travelmate.arnav.routing.VietnameseManeuverFormatter
 import com.travelmate.arnav.routing.WalkPathTracker
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
@@ -106,6 +107,7 @@ fun ArNavigationOverlay(
     var progressSnapshot by remember { mutableStateOf<RouteProgressSnapshot?>(null) }
     var routeError by remember { mutableStateOf<String?>(null) }
     var reroutingInProgress by remember { mutableStateOf(false) }
+    var lastRerouteReason by remember { mutableStateOf<String?>(null) }
 
     val latestFix by rememberUpdatedState(realFix)
     val latestHeadingDeg by rememberUpdatedState(sessionSnapshot.geospatial.compassHeadingDegrees)
@@ -155,12 +157,21 @@ fun ArNavigationOverlay(
             if (mapped != null) {
                 activeWalkRoute = mapped
                 routeVersion++
+                lastRerouteReason = null
                 val tracker = WalkPathTracker(mapped)
                 pathTracker = tracker
-                progressSnapshot = tracker.updatePosition(
+                val initialSnap = tracker.updatePosition(
                     position = GeoPoint(fix.latitude, fix.longitude),
                     userHeadingDegrees = latestHeadingDeg,
                     gpsAccuracyMeters = fix.accuracyMeters
+                )
+                progressSnapshot = initialSnap
+                com.travelmate.arnav.geo.ArDiagnosticsLogger.info(
+                    "RouteLoad",
+                    "provider=${mapped.provider}, ver=$routeVersion, rawPts=${mapped.rawWaypoints.size}, " +
+                        "resPts=${initialSnap.resampledWaypointCount}, rawLen=${initialSnap.rawRouteLengthMeters.roundToInt()}m, " +
+                        "resLen=${initialSnap.resampledRouteLengthMeters.roundToInt()}m, " +
+                        "entranceVerified=${mapped.entranceVerified}, gap=${mapped.accessibleEndpointGapMeters}m"
                 )
             } else {
                 routeError = res.message ?: "Không nhận được hình học tuyến đi bộ hợp lệ."
@@ -185,6 +196,12 @@ fun ArNavigationOverlay(
 
             if (snap.shouldRequestReroute && !reroutingInProgress) {
                 reroutingInProgress = true
+                val rerouteCause = if (snap.isWrongWay) {
+                    "WRONG_WAY_OFF_ROUTE_${snap.distanceToRouteMeters.roundToInt()}m"
+                } else {
+                    "OFF_ROUTE_${snap.distanceToRouteMeters.roundToInt()}m"
+                }
+                lastRerouteReason = rerouteCause
                 tracker.markRerouteTriggered()
                 runCatching {
                     api.computeWalkingRoute(
@@ -192,7 +209,8 @@ fun ArNavigationOverlay(
                             destinationType = destination.destinationType,
                             destinationId = destination.destinationId,
                             originLatitude = fix.latitude,
-                            originLongitude = fix.longitude
+                            originLongitude = fix.longitude,
+                            bypassCache = true
                         )
                     )
                 }.onSuccess { res ->
@@ -211,7 +229,11 @@ fun ArNavigationOverlay(
                             userHeadingDegrees = latestHeadingDeg,
                             gpsAccuracyMeters = fix.accuracyMeters
                         )
+                    } else {
+                        routeError = res.message ?: "Không tính lại được tuyến đi bộ hợp lệ."
                     }
+                }.onFailure { err ->
+                    routeError = ApiClient.extractErrorMessage(err, "Không thể tính lại tuyến đi bộ khi chệch đường.")
                 }
                 reroutingInProgress = false
             }
@@ -239,14 +261,20 @@ fun ArNavigationOverlay(
     ) {
         if (sessionSnapshot.sessionState != ArSessionState.ERROR) {
             val userOriginPt = realFix?.let { GeoPoint(it.latitude, it.longitude) }
-            val forwardPts = progressSnapshot?.forwardPathWindow
+            val curSnap = progressSnapshot
+            val forwardPts = curSnap?.forwardPathWindow
                 ?: activeWalkRoute?.rawWaypoints
                 ?: emptyList()
-            val curSnap = progressSnapshot
+            val forwardVerts = curSnap?.forwardVertices ?: emptyList()
             ArCameraSurfaceHost(
                 modifier = Modifier.fillMaxSize(),
                 userOrigin = userOriginPt,
                 forwardWaypoints = forwardPts,
+                forwardVertices = forwardVerts,
+                gpsAccuracyMeters = realFix?.accuracyMeters,
+                progressSnapshot = curSnap,
+                walkRoute = activeWalkRoute,
+                rerouteReason = lastRerouteReason,
                 guidanceMode = curSnap?.guidanceMode ?: RibbonGuidanceMode.NORMAL,
                 destinationPoint = activeWalkRoute?.destinationPoint,
                 distanceToDestinationMeters = curSnap?.distanceToDestinationMeters,
@@ -508,17 +536,24 @@ fun ArNavigationOverlay(
                         ) {
                             Icon(maneuverIcon, contentDescription = null, tint = TmGreen)
                             Column(modifier = Modifier.weight(1f)) {
+                                val mainInstruction = snap?.maneuverDisplayTitle
+                                    ?: VietnameseManeuverFormatter.formatStepInstruction(currentStep)
                                 Text(
-                                    text = currentStep?.instruction ?: "Đi theo dải dẫn đường AR tới ${destination.name}",
+                                    text = mainInstruction,
                                     color = Color.White,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                snap?.nextStep?.let { upcoming ->
+                                val upcomingText = snap?.nextManeuverDisplayTitle
+                                    ?: VietnameseManeuverFormatter.formatUpcomingCue(
+                                        snap?.nextStep,
+                                        snap?.distanceToNextManeuverMeters
+                                    )
+                                upcomingText?.let { nextLine ->
                                     Text(
-                                        text = "Tiếp theo: ${upcoming.instruction} (${upcoming.distanceMeters}m)",
+                                        text = nextLine,
                                         color = Color(0xFF94A3B8),
                                         fontSize = 11.sp,
                                         maxLines = 1,
@@ -526,6 +561,16 @@ fun ArNavigationOverlay(
                                     )
                                 }
                             }
+                        }
+
+                        if (!activeRoute.entranceVerified) {
+                            Text(
+                                text = "Chưa có tọa độ cổng đón riêng — dải AR dẫn tới mặt đường gần nhất, vui lòng quan sát cổng vào thực tế.",
+                                color = Color(0xFFFDE68A),
+                                fontSize = 10.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
 
                         if (snap?.isWrongWay == true && !snap.hasArrived) {
@@ -549,10 +594,13 @@ fun ArNavigationOverlay(
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Icon(Icons.Default.GpsFixed, contentDescription = null, tint = TmBlue, modifier = Modifier.size(13.dp))
+                                val gpsAccText = fix.accuracyMeters?.let {
+                                    String.format(java.util.Locale.US, "%.1f", it)
+                                } ?: "?"
                                 val dirText = snap?.let { " • Hướng ${it.bearingToAheadDegrees.roundToInt()}°" } ?: ""
                                 val offText = snap?.let { " • Lệch tuyến ${it.distanceToRouteMeters.roundToInt()}m" } ?: ""
                                 Text(
-                                    text = "GPS ±${fix.accuracyMeters?.toInt() ?: "?"}m$dirText$offText",
+                                    text = "GPS ±${gpsAccText}m$dirText$offText",
                                     color = Color(0xFFCBD5E1),
                                     fontSize = 11.sp
                                 )

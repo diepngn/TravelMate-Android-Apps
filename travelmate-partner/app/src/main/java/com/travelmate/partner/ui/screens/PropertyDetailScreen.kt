@@ -596,7 +596,7 @@ private fun RoomCard(
                     ) {
                         Icon(Icons.Default.Inventory2, null, tint = TmGreen, modifier = Modifier.size(14.dp))
                         Text(
-                            "SL: ${room.availableQuantity ?: 0}",
+                            "SL: ${room.totalQuantity ?: room.availableQuantity ?: 0}",
                             fontSize = 11.sp,
                             color = TmGreen,
                             fontWeight = FontWeight.Bold
@@ -840,7 +840,7 @@ private fun RoomFormDialog(
     var bedType by remember { mutableStateOf(initial?.bedType ?: "1 giường đôi") }
     var capacity by remember { mutableStateOf((initial?.capacity ?: 2).toString()) }
     var pricePerNight by remember { mutableStateOf((initial?.pricePerNight?.toLong() ?: 800000L).toString()) }
-    var availableQuantity by remember { mutableStateOf((initial?.availableQuantity ?: 5).toString()) }
+    var availableQuantity by remember { mutableStateOf((initial?.totalQuantity ?: initial?.availableQuantity ?: 5).toString()) }
     var commissionOverride by remember { mutableStateOf(initial?.commissionRateOverride?.toString() ?: "") }
     var imageUrl by remember { mutableStateOf(initial?.imageUrl ?: "") }
     var description by remember { mutableStateOf(initial?.description ?: "") }

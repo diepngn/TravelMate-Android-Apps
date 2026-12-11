@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SupportAgent
@@ -31,6 +32,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -73,7 +75,8 @@ fun ProfileScreen(
     sessionManager: SessionManager,
     onOpenLogin: () -> Unit,
     onLoggedOut: () -> Unit,
-    onServerChanged: () -> Unit
+    onServerChanged: () -> Unit,
+    onBack: (() -> Unit)? = null
 ) {
     val user = sessionManager.getUser()
     val context = LocalContext.current
@@ -97,7 +100,17 @@ fun ProfileScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Tài khoản & Tiện ích", fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (onBack != null) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
+                }
+            }
+            Text("Tài khoản & Tiện ích", fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
+        }
 
         if (user == null) {
             Card(

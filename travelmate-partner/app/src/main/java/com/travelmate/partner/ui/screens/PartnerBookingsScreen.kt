@@ -73,6 +73,7 @@ fun PartnerBookingsScreen(api: PartnerApi) {
 
     val filtered = bookings.filter { b ->
         when (filter) {
+            "TOUR" -> b.tripOrderId != null || b.bookingSource == "TOUR_COMBO"
             "CONFIRMED" -> b.bookingStatus == "CONFIRMED" && b.bookingSource != "MANUAL_BLOCK"
             "CHECKED_IN" -> b.bookingStatus == "CHECKED_IN"
             "COMPLETED" -> b.bookingStatus == "COMPLETED"
@@ -131,6 +132,7 @@ fun PartnerBookingsScreen(api: PartnerApi) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val chips = listOf(
                 "ALL" to "Tất cả (${bookings.size})",
+                "TOUR" to "Từ Tour (${bookings.count { it.tripOrderId != null || it.bookingSource == "TOUR_COMBO" }})",
                 "CONFIRMED" to "Chờ check-in",
                 "CHECKED_IN" to "Đang ở",
                 "COMPLETED" to "Hoàn tất",
@@ -287,6 +289,25 @@ private fun BookingListCard(
                 overflow = TextOverflow.Ellipsis
             )
 
+            if (!booking.tourName.isNullOrBlank() || !booking.tripCode.isNullOrBlank()) {
+                Surface(
+                    color = Color(0xFFE0F2FE),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        "${booking.tourCode ?: booking.tripCode ?: "TOUR"} · ${booking.tourName ?: booking.tourStaySegmentTitle ?: "Tour đồng bộ"}" +
+                            if (booking.stayIncludedInTourPrice) " (Đã gồm trong Tour)" else "",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TmBlueDark,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
             // Row 3: check-in date + total amount
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -309,7 +330,14 @@ private fun BookingListCard(
                         color = Color(0xFF334155)
                     )
                 }
-                if (booking.bookingSource != "MANUAL_BLOCK") {
+                if (booking.stayIncludedInTourPrice) {
+                    Text(
+                        "Gồm trong Tour",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = TmGreen
+                    )
+                } else if (booking.bookingSource != "MANUAL_BLOCK") {
                     Text(
                         formatVnd(booking.totalAmount),
                         fontWeight = FontWeight.ExtraBold,
@@ -476,6 +504,29 @@ private fun BookingActionDialog(
                         }
                     }
 
+                    // ── Tour / TripOrder section ──
+                    if (booking.tripOrderId != null || booking.bookingSource == "TOUR_COMBO" || !booking.tourName.isNullOrBlank()) {
+                        DetailSection(title = "Thông tin Tour đồng bộ", icon = Icons.Default.Explore) {
+                            DetailInfoRow("Mã TripOrder", booking.tripCode ?: "#${booking.tripOrderId ?: "—"}")
+                            DetailInfoRow("Tour", listOfNotNull(booking.tourCode, booking.tourName).joinToString(" · ").ifBlank { "—" })
+                            DetailInfoRow("Chặng lưu trú", booking.tourStaySegmentTitle ?: "—")
+                            DetailInfoRow(
+                                "Khởi hành Tour",
+                                listOfNotNull(booking.tourDepartureDate, booking.tourDepartureTime).joinToString(" ").ifBlank { "—" }
+                            )
+                            DetailInfoRow(
+                                "Thanh toán phòng",
+                                when {
+                                    booking.stayIncludedInTourPrice -> "Bao gồm trong giá Tour (0đ tại quầy)"
+                                    booking.paidInTripOrder -> "Đã thanh toán gộp qua TripOrder — KHÔNG thu thêm"
+                                    else -> "Thanh toán theo đơn tổng"
+                                },
+                                valueColor = if (booking.stayIncludedInTourPrice || booking.paidInTripOrder) TmGreen else TmOrange,
+                                valueFontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
                     // ── Stay details section ──
                     DetailSection(title = "Chi tiết lưu trú", icon = Icons.Default.Hotel) {
                         DetailInfoRow("Cơ sở", booking.accommodationName ?: "—")
@@ -568,23 +619,39 @@ private fun BookingActionDialog(
                                     ) {
                                         HorizontalDivider(color = TmBorder)
                                         Spacer(Modifier.height(8.dp))
-                                        DetailInfoRow(
-                                            "Tổng đơn",
-                                            formatVnd(booking.totalAmount),
-                                            valueFontWeight = FontWeight.Bold
-                                        )
-                                        DetailInfoRow(
-                                            "Đã trả qua TravelMate",
-                                            formatVnd(booking.paidAmount)
-                                        )
-                                        if (booking.paymentOption == "DEPOSIT_30") {
-                                            val isPaid = booking.remainingPaymentStatus == "PAID_AT_PROPERTY"
+                                        if (booking.stayIncludedInTourPrice) {
                                             DetailInfoRow(
-                                                "Phần 70% tại quầy",
-                                                "${if (isPaid) "Đã thu" else "Chưa thu"} · ${formatVnd(booking.remainingAmount)}",
-                                                valueColor = if (isPaid) TmGreen else TmOrange,
+                                                "Giá phòng",
+                                                "Đã bao gồm trong giá Tour (0đ)",
+                                                valueColor = TmGreen,
                                                 valueFontWeight = FontWeight.Bold
                                             )
+                                        } else {
+                                            DetailInfoRow(
+                                                "Tổng đơn",
+                                                formatVnd(booking.totalAmount),
+                                                valueFontWeight = FontWeight.Bold
+                                            )
+                                            DetailInfoRow(
+                                                "Đã trả qua TravelMate",
+                                                formatVnd(booking.paidAmount)
+                                            )
+                                            if (booking.paidInTripOrder) {
+                                                DetailInfoRow(
+                                                    "Trạng thái thanh toán",
+                                                    "Đã thanh toán gộp qua TripOrder — Không thu thêm",
+                                                    valueColor = TmGreen,
+                                                    valueFontWeight = FontWeight.Bold
+                                                )
+                                            } else if (booking.paymentOption == "DEPOSIT_30") {
+                                                val isPaid = booking.remainingPaymentStatus == "PAID_AT_PROPERTY"
+                                                DetailInfoRow(
+                                                    "Phần 70% tại quầy",
+                                                    "${if (isPaid) "Đã thu" else "Chưa thu"} · ${formatVnd(booking.remainingAmount)}",
+                                                    valueColor = if (isPaid) TmGreen else TmOrange,
+                                                    valueFontWeight = FontWeight.Bold
+                                                )
+                                            }
                                         }
                                         if ((booking.commissionAmountSnapshot ?: 0.0) > 0) {
                                             DetailInfoRow(
@@ -815,7 +882,11 @@ private fun BookingActionButtons(
                 Text("Xác nhận giữ chỗ", fontWeight = FontWeight.Bold)
             }
         }
-        if (booking.paymentOption == "DEPOSIT_30" && booking.remainingPaymentStatus != "PAID_AT_PROPERTY") {
+        if (booking.paymentOption == "DEPOSIT_30"
+            && !booking.paidInTripOrder
+            && !booking.stayIncludedInTourPrice
+            && booking.remainingPaymentStatus != "PAID_AT_PROPERTY"
+        ) {
             Card(
                 shape = RoundedCornerShape(12.dp),
                 colors = CardDefaults.cardColors(containerColor = TmOrange.copy(alpha = 0.06f)),
@@ -888,23 +959,29 @@ private fun BookingActionButtons(
                 Spacer(Modifier.width(4.dp))
                 Text("Báo No-show", fontSize = 12.sp, color = TmOrange, fontWeight = FontWeight.Bold)
             }
-            OutlinedButton(
-                enabled = !busy,
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onRunAction { api.cancelHold(booking.id) }
-                },
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(14.dp),
-                contentPadding = PaddingValues(vertical = 12.dp)
-            ) {
-                Icon(Icons.Default.Cancel, null, modifier = Modifier.size(16.dp), tint = TmRed)
-                Spacer(Modifier.width(4.dp))
-                Text("Hủy giữ", fontSize = 12.sp, color = TmRed, fontWeight = FontWeight.Bold)
+            if (booking.tripOrderId == null) {
+                OutlinedButton(
+                    enabled = !busy,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onRunAction { api.cancelHold(booking.id) }
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(vertical = 12.dp)
+                ) {
+                    Icon(Icons.Default.Cancel, null, modifier = Modifier.size(16.dp), tint = TmRed)
+                    Spacer(Modifier.width(4.dp))
+                    Text("Hủy giữ", fontSize = 12.sp, color = TmRed, fontWeight = FontWeight.Bold)
+                }
             }
         }
     } else if (booking.bookingStatus == "CHECKED_IN") {
-        if (booking.paymentOption == "DEPOSIT_30" && booking.remainingPaymentStatus != "PAID_AT_PROPERTY") {
+        if (booking.paymentOption == "DEPOSIT_30"
+            && !booking.paidInTripOrder
+            && !booking.stayIncludedInTourPrice
+            && booking.remainingPaymentStatus != "PAID_AT_PROPERTY"
+        ) {
             Button(
                 enabled = !busy,
                 colors = ButtonDefaults.buttonColors(containerColor = TmOrange),

@@ -16,7 +16,7 @@ import kotlin.math.sin
 object RouteRibbonGeometry {
 
     const val DEFAULT_RIBBON_WIDTH_METERS = 1.50f
-    const val DEFAULT_CORNER_RADIUS_METERS = 3.0f
+    const val DEFAULT_CORNER_RADIUS_METERS = 0.90f
     const val DEFAULT_RESAMPLE_STEP_METERS = 0.45f
     const val DEFAULT_START_CLIP_METERS = 1.15f
     const val DEFAULT_MAX_RIBBON_LENGTH_METERS = 32.0f
@@ -89,14 +89,14 @@ object RouteRibbonGeometry {
             val outUz = outDz / outLen
             val dot = (inUx * outUx + inUz * outUz).coerceIn(-1f, 1f)
 
-            // Chỉ bo góc khi hướng thay đổi đủ rõ (> ~16°)
-            if (dot > 0.96f) {
+            // Chỉ bo góc khi hướng thay đổi rõ (> ~16°), nhưng không bo góc quá gắt (hairpin/chật) hoặc đoạn quá ngắn để tránh cắt ngang công trình
+            if (dot > 0.96f || dot < -0.35f || min(inLen, outLen) < 1.5f) {
                 curved += curr
                 continue
             }
 
-            val trimDist = min(cornerRadiusMeters, min(inLen, outLen) * 0.42f)
-            if (trimDist < 0.3f) {
+            val trimDist = min(cornerRadiusMeters, min(inLen, outLen) * 0.35f)
+            if (trimDist < 0.25f) {
                 curved += curr
                 continue
             }
@@ -124,7 +124,8 @@ object RouteRibbonGeometry {
     }
 
     /**
-     * Cắt bỏ đoạn sát chân người dùng (~1.15m) và giới hạn chiều dài ribbon tối đa phía trước (~32m).
+     * Cắt bỏ đoạn sát chân người dùng theo tiến độ tuần tự dọc tuyến (không nhảy sang nhánh song song/cạnh chữ U phía sau tường)
+     * và giới hạn chiều dài ribbon tối đa phía trước theo mức tin cậy định vị.
      */
     fun clipAndLimitWorldPath(
         points: List<FloatArray>,
@@ -135,16 +136,27 @@ object RouteRibbonGeometry {
     ): List<FloatArray> {
         if (points.size < 2) return emptyList()
 
-        // Tìm điểm trên đường gần vị trí camera nhất để không vẽ đè phía sau lưng
+        // Quét tìm cực tiểu cục bộ đầu tiên dọc theo tiến độ tuyến, tránh nhảy sang nhánh vòng/song song ở xa
         var closestIdx = 0
         var closestDistSq = Float.MAX_VALUE
+        var cumulativeWalk = 0f
+        var minFoundAtWalk = 0f
         for (i in points.indices) {
+            if (i > 0) {
+                val prev = points[i - 1]
+                val cur = points[i]
+                cumulativeWalk += hypot((cur[0] - prev[0]).toDouble(), (cur[2] - prev[2]).toDouble()).toFloat()
+            }
             val dx = points[i][0] - camX
             val dz = points[i][2] - camZ
             val d2 = dx * dx + dz * dz
             if (d2 < closestDistSq) {
                 closestDistSq = d2
                 closestIdx = i
+                minFoundAtWalk = cumulativeWalk
+            } else if (closestDistSq < 64.0f && (cumulativeWalk - minFoundAtWalk) > 8.0f && d2 > closestDistSq * 1.35f) {
+                // Đã đi qua điểm gần camera nhất trên nhánh hiện tại (>= 8m) -> dừng để không nhảy cóc sang nhánh sau góc cua
+                break
             }
         }
 
@@ -201,9 +213,9 @@ object RouteRibbonGeometry {
         startZ: Float,
         forwardX: Float,
         forwardZ: Float,
-        straightMeters: Float = 3.2f,
-        turnRadiusMeters: Float = 2.0f,
-        returnLegMeters: Float = 4.5f
+        straightMeters: Float = 2.0f,
+        turnRadiusMeters: Float = 0.90f,
+        returnLegMeters: Float = 2.5f
     ): List<FloatArray> {
         val fLen = hypot(forwardX.toDouble(), forwardZ.toDouble()).toFloat().coerceAtLeast(1e-4f)
         val fx = forwardX / fLen

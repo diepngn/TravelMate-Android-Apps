@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ConfirmationNumber
@@ -90,7 +92,10 @@ fun HomeScreen(
     onOpenDetail: (Long) -> Unit,
     onOpenVouchers: () -> Unit,
     onOpenLogin: () -> Unit,
-    onServerChanged: () -> Unit
+    onOpenProfile: () -> Unit = {},
+    onServerChanged: () -> Unit,
+    onOpenTours: (String) -> Unit = {},
+    onOpenTourDetail: (Long) -> Unit = {}
 ) {
     var homeData by remember { mutableStateOf<HomeResponse?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -126,6 +131,13 @@ fun HomeScreen(
 
     LaunchedEffect(Unit) { loadHome() }
 
+    var featuredTours by remember { mutableStateOf<List<com.travelmate.android.data.model.TourSummaryDto>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        runCatching { api.searchTours() }.onSuccess { res ->
+            if (res.success) featuredTours = (res.data ?: emptyList()).take(6)
+        }
+    }
+
     val propertyTabs = listOf(
         "HOTEL" to "Khách sạn",
         "VILLA" to "Villa",
@@ -160,19 +172,50 @@ fun HomeScreen(
                             shape = RoundedCornerShape(50)
                         ) { Text("Đăng nhập", fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                     } else {
+                        val avatarResolved = ApiClient.resolveImageUrl(sessionManager, user.avatarUrl)
                         Surface(
+                            onClick = onOpenProfile,
                             color = Color(0xFFEFF6FF),
                             shape = RoundedCornerShape(50)
                         ) {
-                            Text(
-                                user.fullName,
-                                color = TmBlue,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(start = 6.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(TmBlue),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (!avatarResolved.isNullOrBlank()) {
+                                        AsyncImage(
+                                            model = avatarResolved,
+                                            contentDescription = user.fullName,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize()
+                                        )
+                                    } else {
+                                        Text(
+                                            user.fullName.firstOrNull()?.uppercase() ?: "U",
+                                            color = Color.White,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                }
+                                Text(
+                                    user.fullName,
+                                    color = TmBlue,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.widthIn(max = 135.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -352,6 +395,54 @@ fun HomeScreen(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 12.sp,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Featured Tour & Combo Carousel
+        if (featuredTours.isNotEmpty()) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Tour & Combo nổi bật", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = com.travelmate.android.ui.theme.TmSlate)
+                    Text(
+                        "Xem tất cả →",
+                        color = TmBlue,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { onOpenTours("") }
+                    )
+                }
+                androidx.compose.foundation.lazy.LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(featuredTours, key = { it.id }) { tour ->
+                        Card(
+                            modifier = Modifier.width(245.dp).clickable { onOpenTourDetail(tour.id) },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color.White),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                        ) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(tour.tourTypeLabel ?: tour.tourType, fontSize = 10.5.sp, color = TmBlue, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.height(3.dp))
+                                Text(tour.name, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                Spacer(Modifier.height(4.dp))
+                                Text("${tour.durationLabel ?: ""} • Còn ${tour.totalRemainingSlots} chỗ", fontSize = 11.5.sp, color = TmMuted)
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    com.travelmate.android.ui.components.formatVnd(tour.startingAdultPrice),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 14.sp,
+                                    color = com.travelmate.android.ui.theme.TmOrange
                                 )
                             }
                         }

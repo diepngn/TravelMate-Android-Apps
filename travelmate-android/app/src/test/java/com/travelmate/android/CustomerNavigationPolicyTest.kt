@@ -1,0 +1,52 @@
+package com.travelmate.android
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CustomerNavigationPolicyTest {
+
+    @Test
+    fun `bottom navigation contains exact 5 tabs without account tab`() {
+        val tabs = CustomerNavigationPolicy.bottomTabs
+        assertEquals(5, tabs.size)
+        assertEquals(
+            listOf("Trang chủ", "Lưu trú", "Tour", "Cẩm nang", "Đơn đặt"),
+            tabs.map { it.label }
+        )
+        assertFalse(tabs.any { it.label == "Tài khoản" || it.id == "profile" })
+        assertEquals(2, tabs.indexOfFirst { it.id == "tours" })
+    }
+
+    @Test
+    fun `tour bottom tab stays selected across tour sub-screens while keeping bottom bar visible`() {
+        val tourRoutes = listOf(
+            "tours?keyword=&tourType=ALL",
+            "tours?keyword=%C4%90%C3%A0%20L%E1%BA%A1t",
+            "tour/12",
+            "tour-booking/12?departureId=5&linkedBookingId=0"
+        )
+        for (route in tourRoutes) {
+            assertTrue("Expected Tour selected for $route", CustomerNavigationPolicy.isTabSelected("tours", route))
+            assertTrue("Expected bottom bar visible for $route", CustomerNavigationPolicy.shouldShowBottomBar(route))
+            assertFalse(CustomerNavigationPolicy.isTabSelected("home", route))
+        }
+    }
+
+    @Test
+    fun `profile login and detail screens hide bottom navigation bar cleanly`() {
+        assertFalse(CustomerNavigationPolicy.shouldShowBottomBar("profile"))
+        assertFalse(CustomerNavigationPolicy.shouldShowBottomBar("login"))
+        assertFalse(CustomerNavigationPolicy.shouldShowBottomBar("detail/42"))
+        assertFalse(CustomerNavigationPolicy.shouldShowBottomBar("trip-order/9"))
+
+        // AR + Chatbot FABs stay on all 5 primary tabs and detail screen, without blocking Tour booking CTA buttons
+        assertTrue(CustomerNavigationPolicy.shouldShowFloatingActions("tours?keyword=&tourType=ALL"))
+        assertTrue(CustomerNavigationPolicy.shouldShowFloatingActions("detail/42"))
+        assertFalse(CustomerNavigationPolicy.shouldShowFloatingActions("tour/12"))
+        assertFalse(CustomerNavigationPolicy.shouldShowFloatingActions("tour-booking/12?departureId=5&linkedBookingId=0"))
+        assertFalse(CustomerNavigationPolicy.shouldShowFloatingActions("profile"))
+        assertFalse(CustomerNavigationPolicy.shouldShowFloatingActions("login"))
+    }
+}
