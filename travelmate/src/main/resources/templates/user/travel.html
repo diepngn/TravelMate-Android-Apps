@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TravelMate - Gợi ý du lịch</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="/assets/css/style.css" />
+    <link rel="stylesheet" href="/assets/css/news.css" />
+    <link rel="stylesheet" href="/assets/css/travel.css" />
+    <link rel="stylesheet" href="/assets/css/tours-web.css" />
+    <style>
+        /* ===== POST DETAIL MODAL ===== */
+        .tp-post-card{display:block;cursor:pointer;text-decoration:none;color:inherit;transition:transform .2s}
+        .tp-post-card:hover{transform:translateY(-4px)}
+        /* Detail Modal */
+        .pdm-overlay{position:fixed;inset:0;background:rgba(15,23,42,.7);z-index:9500;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;backdrop-filter:blur(4px)}
+        .pdm-overlay.show{display:flex}
+        .pdm-box{background:#fff;border-radius:24px;width:min(720px,100%);box-shadow:0 30px 80px rgba(0,0,0,.3);position:relative;overflow:hidden;animation:pdmIn .35s cubic-bezier(.34,1.56,.64,1)}
+        @keyframes pdmIn{from{opacity:0;transform:scale(.9) translateY(30px)}to{opacity:1;transform:scale(1) translateY(0)}}
+        .pdm-hero{width:100%;height:260px;object-fit:cover}
+        .pdm-hero-ph{width:100%;height:200px;display:flex;align-items:center;justify-content:center;font-size:4rem}
+        .pdm-body{padding:28px 32px 32px}
+        .pdm-cat{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;padding:5px 14px;border-radius:20px;margin-bottom:14px}
+        .pdm-cat.GUIDE{background:#dbeafe;color:#1e40af}
+        .pdm-cat.ATTRACTION{background:#fce7f3;color:#9d174d}
+        .pdm-cat.ESSENTIAL{background:#fef9c3;color:#713f12}
+        .pdm-title{font-size:1.35rem;font-weight:800;color:#0f172a;line-height:1.3;margin:0 0 10px}
+        .pdm-meta{display:flex;align-items:center;gap:14px;font-size:.78rem;color:#94a3b8;margin-bottom:18px;flex-wrap:wrap}
+        .pdm-summary{font-size:.95rem;color:#334155;line-height:1.7;font-weight:500;margin-bottom:16px;padding:14px 18px;background:#f8fafc;border-left:4px solid #3b82f6;border-radius:0 10px 10px 0}
+        .pdm-content{font-size:.9rem;color:#4b5563;line-height:1.8;white-space:pre-wrap;margin-bottom:22px}
+        .pdm-divider{height:1px;background:#f1f5f9;margin:18px 0}
+        .pdm-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+        .pdm-read-btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;padding:11px 22px;border-radius:12px;font-weight:700;font-size:.88rem;text-decoration:none;transition:.2s}
+        .pdm-read-btn:hover{background:linear-gradient(135deg,#1d4ed8,#1e40af);transform:translateY(-1px)}
+        .pdm-close-btn{background:none;border:1.5px solid #e2e8f0;color:#64748b;padding:10px 20px;border-radius:12px;font-size:.88rem;font-weight:600;cursor:pointer;font-family:inherit;transition:.15s}
+        .pdm-close-btn:hover{border-color:#3b82f6;color:#3b82f6}
+        .pdm-x{position:absolute;top:16px;right:16px;width:38px;height:38px;background:rgba(0,0,0,.45);border:none;border-radius:50%;cursor:pointer;color:#fff;font-size:1rem;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px);transition:.15s;z-index:10}
+        .pdm-x:hover{background:rgba(0,0,0,.7)}
+        /* ===== ADMIN BAR ===== */
+        .tp-admin-bar{display:flex;align-items:center;gap:12px;padding:14px 0 4px}
+        .tp-add-btn{display:inline-flex;align-items:center;gap:8px;background:#2563eb;color:#fff;border:none;padding:9px 18px;border-radius:10px;font-size:0.85rem;font-weight:700;cursor:pointer;font-family:inherit;transition:background 0.15s}
+        .tp-add-btn:hover{background:#1d4ed8}
+        .tp-manage-link{display:inline-flex;align-items:center;gap:6px;color:#64748b;font-size:0.82rem;font-weight:600;text-decoration:none;padding:9px 14px;border:1.5px solid #e2e8f0;border-radius:10px;transition:all 0.15s}
+        .tp-manage-link:hover{border-color:#2563eb;color:#2563eb}
+        /* ===== ADMIN CONTROLS ON CARD ===== */
+        .tp-card-actions{display:flex;gap:4px;margin-left:auto}
+        .tp-card-btn{background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:6px;font-size:0.8rem;transition:background 0.12s;line-height:1}
+        .tp-card-btn.toggle{color:#64748b}.tp-card-btn.toggle:hover{background:#f1f5f9;color:#2563eb}
+        .tp-card-btn.del{color:#94a3b8}.tp-card-btn.del:hover{background:#fef2f2;color:#ef4444}
+        /* ===== MODAL ===== */
+        .tp-modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:8000}
+        .tp-modal-box{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:min(480px,94vw);background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,0.22);z-index:8001;overflow:hidden}
+        .tp-modal-header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 14px;border-bottom:1px solid #f1f5f9}
+        .tp-modal-header h3{font-size:1rem;font-weight:700;color:#0f172a;margin:0}
+        .tp-modal-close{background:none;border:none;cursor:pointer;color:#94a3b8;font-size:1.1rem;padding:4px;border-radius:6px}
+        .tp-modal-close:hover{background:#f1f5f9;color:#334155}
+        .tp-modal-body{padding:20px}
+        .tp-form-group{margin-bottom:14px}
+        .tp-form-group label{display:block;font-size:0.8rem;font-weight:700;color:#374151;margin-bottom:5px}
+        .tp-form-group input,.tp-form-group select,.tp-form-group textarea{width:100%;padding:9px 12px;border:1.5px solid #e5e7eb;border-radius:8px;font-size:0.875rem;font-family:inherit;color:#334155;outline:none;transition:border-color 0.15s;box-sizing:border-box}
+        .tp-form-group input:focus,.tp-form-group select:focus,.tp-form-group textarea:focus{border-color:#2563eb}
+        .tp-form-group textarea{resize:vertical;min-height:72px}
+        .tp-form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+        .tp-cancel-btn{background:none;border:1.5px solid #e2e8f0;color:#64748b;padding:8px 18px;border-radius:8px;font-size:0.85rem;font-weight:600;cursor:pointer;font-family:inherit}
+        .tp-submit-btn{background:#2563eb;color:#fff;border:none;padding:8px 22px;border-radius:8px;font-size:0.85rem;font-weight:700;cursor:pointer;font-family:inherit;transition:background 0.15s}
+        .tp-submit-btn:hover{background:#1d4ed8}
+        .tp-submit-btn:disabled{background:#93c5fd;cursor:not-allowed}
+        .tp-empty{text-align:center;color:#94a3b8;padding:40px 20px;font-size:0.9rem}
+        .tp-destination-panel{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px;margin:8px 0 24px;box-shadow:0 8px 24px rgba(15,23,42,.05)}
+        .tp-destination-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+        .tp-destination-title{margin:0;font-size:1.35rem;font-weight:800;color:#0f172a;line-height:1.35}
+        .tp-destination-desc{margin:6px 0 0;color:#64748b;font-size:.9rem;line-height:1.6;max-width:720px}
+        .tp-back-hotels{display:inline-flex;align-items:center;gap:8px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:10px 16px;border-radius:12px;font-weight:800;font-size:.86rem;text-decoration:none;white-space:nowrap}
+        .tp-back-hotels:hover{background:#dbeafe}
+        .tp-empty-state{border:1.5px dashed #cbd5e1;background:#f8fafc;border-radius:16px;padding:34px 20px;text-align:center;color:#64748b}
+        .tp-empty-state i{font-size:2rem;color:#94a3b8;margin-bottom:10px}
+        .tp-source-line{display:flex;align-items:center;gap:6px;color:#64748b;font-size:.75rem;font-weight:600;min-width:0}
+        .tp-source-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .pdm-hotels-btn{display:inline-flex;align-items:center;gap:8px;background:#f8fafc;color:#1e40af;border:1.5px solid #dbeafe;padding:10px 18px;border-radius:12px;font-weight:700;font-size:.88rem;text-decoration:none}
+        .pdm-hotels-btn:hover{background:#eff6ff}
+        /* ===== NOTIFICATION BELL ===== */
+        .notif-wrap{position:relative;display:flex;align-items:center;margin-right:10px}
+        .notif-btn{background:none;border:none;cursor:pointer;color:#fff;font-size:1.2rem;padding:6px 8px;border-radius:8px;position:relative;transition:background 0.15s}
+        .notif-btn:hover{background:rgba(255,255,255,0.15)}
+        .notif-badge{position:absolute;top:2px;right:2px;background:#ef4444;color:#fff;font-size:0.6rem;font-weight:700;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 4px;line-height:1;pointer-events:none}
+        .notif-dropdown{position:absolute;top:calc(100% + 8px);right:0;width:340px;background:#fff;border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,0.18);z-index:9999;overflow:hidden;border:1px solid #e2e8f0}
+        .notif-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;border-bottom:1px solid #f1f5f9}
+        .notif-head-title{font-weight:700;font-size:0.95rem;color:#0f172a}
+        .notif-read-all{background:none;border:none;font-size:0.78rem;font-weight:600;color:#2563eb;cursor:pointer;font-family:inherit;padding:0}
+        .notif-read-all:hover{text-decoration:underline}
+        .notif-list{max-height:320px;overflow-y:auto}
+        .notif-empty{text-align:center;color:#94a3b8;font-size:0.85rem;padding:24px 16px;margin:0}
+        .notif-item{display:flex;gap:10px;padding:12px 16px;border-bottom:1px solid #f8fafc;cursor:pointer;transition:background 0.12s;text-decoration:none;color:inherit}
+        .notif-item:hover{background:#f8fafc}
+        .notif-item.unread{background:#eff6ff}
+        .notif-item-icon{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.8rem;flex-shrink:0;margin-top:2px;background:#fef9c3;color:#d97706}
+        .notif-item-body{flex:1;min-width:0}
+        .notif-item-title{font-weight:700;font-size:0.8rem;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .notif-item.unread .notif-item-title{color:#1d4ed8}
+        .notif-item-time{font-size:0.7rem;color:#94a3b8;margin-top:2px}
+    </style>
+</head>
+
+<body>
+    <script src="/assets/js/main.js"></script>
+    <script src="/assets/js/user.js?v=20260603-preview"></script>
+    <div th:replace="~{fragments/user-header :: header(true, 'travel')}"></div>
+
+
+    <!-- ===== HERO ===== -->
+    <section class="travel-hero">
+        <div class="travel-hero-bg" style="background-image: url('/assets/images/travel-posts/sa-pa-guide.jpg');"></div>
+        <div class="travel-hero-overlay"></div>
+        <div class="container travel-hero-content">
+            <h1 class="travel-title-left">KHÁM PHÁ ĐIỂM ĐẾN &amp;</h1>
+            <h1 class="travel-title-right"><span class="text-gradient">CẨM NANG DU LỊCH</span></h1>
+            <p class="travel-hero-desc">Lên kế hoạch cho chuyến đi, tìm cảm hứng và lựa chọn những địa điểm đáng nhớ cùng TravelMate.</p>
+        </div>
+        <div class="travel-search-box">
+            <div class="travel-location-select">
+                <i class="fa-solid fa-location-dot"></i>
+                <select id="travelLocation">
+                    <option value="">Chọn một địa điểm</option>
+                    <option value="Đà Nẵng" th:selected="${destinationLabel == 'Đà Nẵng'}">Đà Nẵng</option>
+                    <option value="Hội An" th:selected="${destinationLabel == 'Hội An'}">Hội An</option>
+                    <option value="Hà Nội">Hà Nội</option>
+                    <option value="Đà Lạt" th:selected="${destinationLabel == 'Đà Lạt'}">Đà Lạt</option>
+                    <option value="Nha Trang" th:selected="${destinationLabel == 'Nha Trang'}">Nha Trang</option>
+                    <option value="Sa Pa" th:selected="${destinationLabel == 'Sa Pa'}">Sa Pa</option>
+                    <option value="Phú Quốc" th:selected="${destinationLabel == 'Phú Quốc'}">Phú Quốc</option>
+                </select>
+                <i class="fa-solid fa-chevron-down"></i>
+            </div>
+            <div class="travel-keyword-input">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="travelKeyword" placeholder="Tìm kiếm địa điểm, hoạt động hoặc kinh nghiệm du lịch" th:value="${destinationMode ? destinationLabel : ''}" />
+            </div>
+            <button class="travel-search-btn" id="travelSearchBtn">Tìm kiếm</button>
+        </div>
+        <div class="travel-hero-bottom"></div>
+    </section>
+
+    <!-- ===== THANH FEATURE NAV ===== -->
+    <section class="travel-feature-nav-section" th:unless="${destinationMode}">
+        <div class="container">
+            <div class="travel-feature-nav">
+                <a href="#" class="travel-feature-item active" data-tab="cam-nang">
+                    <span class="feature-icon"><i class="fa-solid fa-book-open"></i></span>
+                    <span>CẨM NANG</span>
+                </a>
+                <a href="#" class="travel-feature-item" data-tab="dia-diem">
+                    <span class="feature-icon"><i class="fa-solid fa-map-location-dot"></i></span>
+                    <span>ĐỊA ĐIỂM THAM QUAN</span>
+                </a>
+                <a href="#" class="travel-feature-item" data-tab="can-thiet">
+                    <span class="feature-icon"><i class="fa-solid fa-suitcase-rolling"></i></span>
+                    <span>CẦN THIẾT CHO DU LỊCH</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <section class="travel-main-section" style="padding:20px 0 80px;">
+        <div class="container">
+
+            <!-- Admin bar — chỉ hiện với ADMIN -->
+            <div th:if="${isAdmin}" class="tp-admin-bar">
+                <button type="button" class="tp-add-btn" id="tpAddBtn">
+                    <i class="fa-solid fa-plus"></i> Thêm bài viết
+                </button>
+                <a href="/admin/travel-posts" class="tp-manage-link">
+                    <i class="fa-solid fa-sliders"></i> Quản lý tất cả
+                </a>
+            </div>
+
+            <!-- ─── GỢI Ý THEO ĐIỂM ĐẾN ─── -->
+            <div th:if="${destinationMode}" class="tp-destination-panel">
+                <div class="tp-destination-head">
+                    <div>
+                        <h2 class="tp-destination-title">
+                            <i class="fa-solid fa-map-location-dot" style="color:#2563eb;margin-right:8px;"></i>
+                            <span th:text="${'Gợi ý du lịch tại ' + destinationLabel}">Gợi ý du lịch tại Đà Lạt</span>
+                        </h2>
+                        <p class="tp-destination-desc">
+                            Các bài viết, cẩm nang và trải nghiệm liên quan đến điểm đến bạn đang tìm nơi lưu trú. Nội dung được quản lý bởi Admin và có đường dẫn nguồn tham khảo thật.
+                        </p>
+                    </div>
+                    <a class="tp-back-hotels"
+                       th:href="@{/accommodations(type='HOTEL',keyword=${destinationLabel},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},rooms=${rooms})}">
+                        <i class="fa-solid fa-bed"></i>
+                        <span th:text="${'Xem nơi lưu trú tại ' + destinationLabel}">Xem nơi lưu trú tại Đà Lạt</span>
+                    </a>
+                </div>
+
+                <div th:if="${#lists.isEmpty(destinationPosts)}" class="tp-empty-state">
+                    <i class="fa-regular fa-map"></i>
+                    <div style="font-size:1rem;font-weight:800;color:#334155;margin-bottom:6px;">Chưa có gợi ý du lịch cho điểm đến này</div>
+                    <div style="font-size:.88rem;margin-bottom:16px;">Bạn vẫn có thể quay lại danh sách nơi lưu trú để tiếp tục đặt phòng.</div>
+                    <a class="tp-back-hotels"
+                       th:href="@{/accommodations(type='HOTEL',keyword=${destinationLabel},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},rooms=${rooms})}">
+                        <i class="fa-solid fa-arrow-left"></i> Quay lại nơi lưu trú
+                    </a>
+                </div>
+
+                <div th:unless="${#lists.isEmpty(destinationPosts)}" class="news-grid">
+                    <div class="news-grid-card tp-post-card"
+                         th:each="p : ${destinationPosts}"
+                         th:data-id="${p.id}"
+                         th:data-title="${p.title}"
+                         th:data-destination="${p.destination}"
+                         th:data-source-name="${p.sourceName}"
+                         th:data-summary="${p.summary}"
+                         th:data-content="${p.content}"
+                         th:data-thumb="${p.thumbnailUrl}"
+                         th:data-src="${p.sourceUrl}"
+                         th:data-cat="${p.category.name()}"
+                         onclick="openPostDetail(this)">
+                        <div class="grid-card-img">
+                            <img th:if="${p.thumbnailUrl != null and !#strings.isEmpty(p.thumbnailUrl)}"
+                                 th:src="${p.thumbnailUrl}" alt="" loading="lazy" />
+                            <div th:unless="${p.thumbnailUrl != null and !#strings.isEmpty(p.thumbnailUrl)}"
+                                 style="background:#f1f5f9;display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;font-size:2rem;">
+                                <i class="fa-solid fa-map-location-dot"></i>
+                            </div>
+                        </div>
+                        <div class="grid-card-body">
+                            <span class="grid-card-tag" th:text="${p.category.displayName}">Cẩm nang</span>
+                            <h3 th:text="${p.title}">Tiêu đề</h3>
+                            <p th:text="${p.summary}">Mô tả ngắn</p>
+                            <div class="grid-card-meta">
+                                <span class="tp-source-line">
+                                    <i class="fa-solid fa-location-dot"></i>
+                                    <span th:text="${p.destination}">Đà Lạt</span>
+                                </span>
+                                <span class="tp-source-line">
+                                    <i class="fa-solid fa-link"></i>
+                                    <span th:text="${p.sourceName != null ? p.sourceName : 'Nguồn tham khảo'}">Vietnam.travel</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─── TOUR GỢI Ý THEO ĐIỂM ĐẾN ─── -->
+            <section th:if="${recommendedTours != null and !#lists.isEmpty(recommendedTours)}"
+                     style="margin: 22px 0 32px; background:#fff; border:1px solid #E2E8F0; border-radius:16px; padding:20px;">
+                <div class="section-header-between" style="margin-bottom:16px;">
+                    <div>
+                        <h2 style="margin:0 0 4px; font-size:1.2rem; color:#142438;">
+                            <i class="fa-solid fa-compass" style="color:#086BB8; margin-right:6px;"></i>
+                            <span th:text="${destinationMode ? 'Tour khám phá ' + destinationLabel : 'Tour du lịch chọn lọc'}">Tour gợi ý</span>
+                        </h2>
+                        <p style="margin:0; font-size:0.88rem; color:#64748B;">Đặt ngay lịch trình khởi hành thực tế và đồng bộ lưu trú.</p>
+                    </div>
+                    <a th:href="@{/tours(destination=${destinationMode ? destinationLabel : ''})}" class="tm-btn tm-btn--secondary tm-btn--sm">
+                        Xem tất cả Tour <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="tour-grid">
+                    <article class="tour-card" th:each="t : ${recommendedTours}">
+                        <a class="tour-card__media" th:href="@{/tours/{id}(id=${t.id()})}">
+                            <img th:src="${!#strings.isEmpty(t.thumbnailUrl()) ? t.thumbnailUrl() : '/assets/images/resort.jpg'}"
+                                 th:alt="${t.name()}" loading="lazy"
+                                 onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                            <div class="tour-card__top-badges">
+                                <span class="tm-badge tm-badge--dark" th:text="${t.tourTypeLabel()}">Tour</span>
+                                <span class="tm-badge tm-badge--success"
+                                      th:if="${t.availableDeparturesCount() > 0}"
+                                      th:text="${'Còn ' + t.totalRemainingSlots() + ' suất'}">Còn</span>
+                            </div>
+                        </a>
+                        <div class="tour-card__body">
+                            <h3 class="tour-card__title">
+                                <a th:href="@{/tours/{id}(id=${t.id()})}" th:text="${t.name()}">Tour</a>
+                            </h3>
+                            <div class="tour-card__facts">
+                                <div class="tour-card__fact">
+                                    <i class="fa-regular fa-clock"></i>
+                                    <span th:text="${t.durationLabel()}">Thời lượng</span>
+                                </div>
+                                <div class="tour-card__fact" th:if="${t.nextDepartureDate() != null}">
+                                    <i class="fa-regular fa-calendar"></i>
+                                    <span th:text="${'Khởi hành: ' + #temporals.format(t.nextDepartureDate(), 'dd/MM/yyyy')}">Ngày</span>
+                                </div>
+                            </div>
+                            <div class="tour-card__footer">
+                                <div class="tour-card__price-val tm-vnd"
+                                     th:text="${#numbers.formatDecimal(t.startingAdultPrice(), 1, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</div>
+                                <a th:href="@{/tours/{id}(id=${t.id()})}" class="tm-btn tm-btn--primary tm-btn--sm">Xem Tour</a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <!-- ─── CẨM NANG ─── -->
+            <div class="travel-tab-content active" id="tab-cam-nang" th:unless="${destinationMode}">
+                <div class="news-more-header">
+                    <h2><i class="fa-solid fa-book-open"></i> Cẩm nang du lịch</h2>
+                </div>
+                <div class="news-grid" id="grid-cam-nang">
+                    <th:block th:if="${#lists.isEmpty(guidePosts)}">
+                        <p class="tp-empty">Chưa có bài viết nào trong danh mục này.</p>
+                    </th:block>
+                    <th:block th:each="p : ${guidePosts}">
+                        <div class="news-grid-card tp-post-card"
+                             th:data-id="${p.id}"
+                             th:data-title="${p.title}"
+                             th:data-destination="${p.destination}"
+                             th:data-source-name="${p.sourceName}"
+                             th:data-summary="${p.summary}"
+                             th:data-content="${p.content}"
+                             th:data-thumb="${p.thumbnailUrl}"
+                             th:data-src="${p.sourceUrl}"
+                             data-cat="GUIDE"
+                             onclick="openPostDetail(this)">
+                            <div class="grid-card-img">
+                                <img th:if="${p.thumbnailUrl != null and !#strings.isEmpty(p.thumbnailUrl)}"
+                                     th:src="${p.thumbnailUrl}" alt="" loading="lazy" />
+                                <div th:unless="${p.thumbnailUrl != null and !#strings.isEmpty(p.thumbnailUrl)}"
+                                     style="background:#f1f5f9;display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;font-size:2rem;">
+                                    <i class="fa-solid fa-newspaper"></i>
+                                </div>
+                            </div>
+                            <div class="grid-card-body">
+                                <span class="grid-card-tag">Cẩm nang</span>
+                                <h3 th:text="${p.title}">Tiêu đề</h3>
+                                <p th:text="${p.summary}">Mô tả ngắn</p>
+                                <div class="grid-card-meta">
+                                    <span><i class="fa-regular fa-clock"></i>
+                                        <span th:text="${#temporals.format(p.createdAt, 'dd/MM/yyyy')}"></span>
+                                    </span>
+                                    <div th:if="${isAdmin}" class="tp-card-actions" onclick="event.preventDefault()">
+                                        <button type="button" class="tp-card-btn toggle"
+                                                th:data-id="${p.id}" title="Ẩn bài viết">
+                                            <i class="fa-solid fa-eye"></i>
+                                        </button>
+                                        <button type="button" class="tp-card-btn del"
+                                                th:data-id="${p.id}" title="Xóa bài viết">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </th:block>
+                </div>
+            </div>
+
+            <!-- ─── ĐỊA ĐIỂM THAM QUAN ─── -->
+            <div class="travel-tab-content" id="tab-dia-diem" style="display:none;" th:unless="${destinationMode}">
+                <div class="news-more-header">
+                    <h2><i class="fa-solid fa-map-location-dot"></i> Địa điểm tham quan</h2>
+                </div>
+                <div class="news-grid" id="grid-dia-diem">
+                    <th:block th:if="${#lists.isEmpty(attractionPosts)}">
+                        <p class="tp-empty">Chưa có bài viết nào trong danh mục này.</p>
+                    </th:block>
+                    <th:block th:each="p : ${attractionPosts}">
+                        <div class="news-grid-card tp-post-card"
+                             th:data-id="${p.id}"
+                             th:data-title="${p.title}"
+                             th:data-destination="${p.destination}"
+                             th:data-source-name="${p.sourceName}"
+                             th:data-summary="${p.summary}"
+                             th:data-content="${p.content}"
+                             th:data-thumb="${p.thumbnailUrl}"
+                             th:data-src="${p.sourceUrl}"
+                             data-cat="ATTRACTION"
+                             onclick="openPostDetail(this)">
+                            <div class="grid-card-img">
+                                <img th:if="${p.thumbnailUrl != null and !#strings.isEmpty(p.thumbnailUrl)}"
+                                     th:src="${p.thumbnailUrl}" alt="" loading="lazy" />
+                                <div th:unless="${p.thumbnailUrl != null and !#strings.isEmpty(p.thumbnailUrl)}"
+                                     style="background:#f1f5f9;display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;font-size:2rem;">
+                                    <i class="fa-solid fa-map-location-dot"></i>
+                                </div>
+                            </div>
+                            <div class="grid-card-body">
+                                <span class="grid-card-tag">Địa điểm</span>
+                                <h3 th:text="${p.title}">Tiêu đề</h3>
+                                <p th:text="${p.summary}">Mô tả ngắn</p>
+                                <div class="grid-card-meta">
+                                    <span><i class="fa-regular fa-clock"></i>
+                                        <span th:text="${#temporals.format(p.createdAt, 'dd/MM/yyyy')}"></span>
+                                    </span>
+                                    <div th:if="${isAdmin}" class="tp-card-actions" onclick="event.preventDefault()">
+                                        <button type="button" class="tp-card-btn toggle"
+                                                th:data-id="${p.id}" title="Ẩn bài viết">
+                                            <i class="fa-solid fa-eye"></i>
+                                        </button>
+                                        <button type="button" class="tp-card-btn del"
+                                                th:data-id="${p.id}" title="Xóa bài viết">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </th:block>
+                </div>
+            </div>
+
+            <!-- ─── CẦN THIẾT CHO DU LỊCH ─── -->
+            <div class="travel-tab-content" id="tab-can-thiet" style="display:none;" th:unless="${destinationMode}">
+                <div class="news-more-header">
+                    <h2><i class="fa-solid fa-suitcase-rolling"></i> Cần thiết cho du lịch</h2>
+                </div>
+                <div class="news-grid" id="grid-can-thiet">
+                    <th:block th:if="${#lists.isEmpty(essentialPosts)}">
+                        <p class="tp-empty">Chưa có bài viết nào trong danh mục này.</p>
+                    </th:block>
+                    <th:block th:each="p : ${essentialPosts}">
+                        <div class="news-grid-card tp-post-card"
+                             th:data-id="${p.id}"
+                             th:data-title="${p.title}"
+                             th:data-destination="${p.destination}"
+                             th:data-source-name="${p.sourceName}"
+                             th:data-summary="${p.summary}"
+                             th:data-content="${p.content}"
+                             th:data-thumb="${p.thumbnailUrl}"
+                             th:data-src="${p.sourceUrl}"
+                             data-cat="ESSENTIAL"
+                             onclick="openPostDetail(this)">
+                            <div class="grid-card-img">
+                                <img th:if="${p.thumbnailUrl != null and !#strings.isEmpty(p.thumbnailUrl)}"
+                                     th:src="${p.thumbnailUrl}" alt="" loading="lazy" />
+                                <div th:unless="${p.thumbnailUrl != null and !#strings.isEmpty(p.thumbnailUrl)}"
+                                     style="background:#f1f5f9;display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;font-size:2rem;">
+                                    <i class="fa-solid fa-suitcase-rolling"></i>
+                                </div>
+                            </div>
+                            <div class="grid-card-body">
+                                <span class="grid-card-tag">Cần thiết</span>
+                                <h3 th:text="${p.title}">Tiêu đề</h3>
+                                <p th:text="${p.summary}">Mô tả ngắn</p>
+                                <div class="grid-card-meta">
+                                    <span><i class="fa-regular fa-clock"></i>
+                                        <span th:text="${#temporals.format(p.createdAt, 'dd/MM/yyyy')}"></span>
+                                    </span>
+                                    <div th:if="${isAdmin}" class="tp-card-actions" onclick="event.preventDefault()">
+                                        <button type="button" class="tp-card-btn toggle"
+                                                th:data-id="${p.id}" title="Ẩn bài viết">
+                                            <i class="fa-solid fa-eye"></i>
+                                        </button>
+                                        <button type="button" class="tp-card-btn del"
+                                                th:data-id="${p.id}" title="Xóa bài viết">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- ===== POST DETAIL MODAL ===== -->
+    <div class="pdm-overlay" id="pdmOverlay" onclick="if(event.target===this)closePostDetail()">
+      <div class="pdm-box" id="pdmBox">
+        <button class="pdm-x" onclick="closePostDetail()"><i class="fa-solid fa-xmark"></i></button>
+        <img id="pdmHeroImg" class="pdm-hero" src="" alt="" style="display:none"/>
+        <div id="pdmHeroPh" class="pdm-hero-ph" style="display:none"></div>
+        <div class="pdm-body">
+          <div id="pdmCat" class="pdm-cat"></div>
+          <h2 class="pdm-title" id="pdmTitle"></h2>
+          <div class="pdm-meta" id="pdmMeta"></div>
+          <div class="pdm-summary" id="pdmSummary" style="display:none"></div>
+          <div class="pdm-divider" id="pdmContentDiv" style="display:none"></div>
+          <div class="pdm-content" id="pdmContent" style="display:none"></div>
+          <div class="pdm-divider"></div>
+          <div class="pdm-actions">
+            <a id="pdmHotelsBtn" href="/accommodations" class="pdm-hotels-btn" style="display:none"><i class="fa-solid fa-bed"></i> Xem nơi lưu trú</a>
+            <a id="pdmReadBtn" href="#" target="_blank" rel="noopener" class="pdm-read-btn"><i class="fa-solid fa-external-link-alt"></i> Xem bài viết gốc</a>
+            <button class="pdm-close-btn" onclick="closePostDetail()"><i class="fa-solid fa-xmark"></i> Đóng</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="travelSearchState"
+         th:data-checkin="${checkIn}"
+         th:data-checkout="${checkOut}"
+         th:data-adults="${adults}"
+         th:data-children="${children}"
+         th:data-rooms="${rooms}"
+         style="display:none"></div>
+    <!-- ===== ADMIN MODAL THÊM BÀI VIẾT ===== -->
+    <div th:if="${isAdmin}" id="tpModalBackdrop" class="tp-modal-backdrop" style="display:none;"></div>
+    <div th:if="${isAdmin}" id="tpModal" class="tp-modal-box" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:8001;">
+        <div class="tp-modal-header">
+            <h3><i class="fa-solid fa-plus" style="color:#2563eb;margin-right:6px;"></i>Thêm bài viết du lịch</h3>
+            <button type="button" class="tp-modal-close" id="tpModalClose"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="tp-modal-body">
+            <form id="tpAddForm" autocomplete="off">
+                <div class="tp-form-group">
+                    <label>Tiêu đề bài viết *</label>
+                    <input type="text" id="tpTitle" placeholder="Nhập tiêu đề..." required />
+                </div>
+                <div class="tp-form-group">
+                    <label>Điểm đến *</label>
+                    <input type="text" id="tpDestination" placeholder="Ví dụ: Đà Lạt, Nha Trang..." th:value="${destinationMode ? destinationLabel : ''}" required />
+                </div>
+                <div class="tp-form-group">
+                    <label>Nguồn tham khảo</label>
+                    <input type="text" id="tpSourceName" placeholder="Vietnam.travel" />
+                </div>
+                <div class="tp-form-group">
+                    <label>Đường dẫn nguồn (URL) *</label>
+                    <input type="url" id="tpUrl" placeholder="https://..." required />
+                </div>
+                <div class="tp-form-group">
+                    <label>Mô tả ngắn</label>
+                    <textarea id="tpSummary" placeholder="Mô tả ngắn về nội dung bài viết..."></textarea>
+                </div>
+                <div class="tp-form-group">
+                    <label>URL ảnh thumbnail</label>
+                    <input type="url" id="tpThumb" placeholder="https://... (để trống nếu không có)" />
+                </div>
+                <div class="tp-form-group">
+                    <label>Danh mục *</label>
+                    <select id="tpCategory">
+                        <option value="GUIDE">Cẩm nang</option>
+                        <option value="ATTRACTION">Địa điểm tham quan</option>
+                        <option value="ESSENTIAL">Cần thiết cho du lịch</option>
+                    </select>
+                </div>
+                <div id="tpFormMsg" style="font-size:0.82rem;color:#ef4444;margin-bottom:8px;display:none;"></div>
+                <div class="tp-form-actions">
+                    <button type="button" class="tp-cancel-btn" id="tpCancelBtn">Hủy</button>
+                    <button type="submit" class="tp-submit-btn" id="tpSubmitBtn">
+                        <i class="fa-solid fa-floppy-disk"></i> Lưu bài viết
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===== FOOTER ===== -->
+
+
+    <!-- ===== JAVASCRIPT ===== -->
+    <script>
+        function getTravelState() {
+            const el = document.getElementById('travelSearchState');
+            return {
+                checkIn: el?.dataset.checkin || '',
+                checkOut: el?.dataset.checkout || '',
+                adults: el?.dataset.adults || '2',
+                children: el?.dataset.children || '0',
+                rooms: el?.dataset.rooms || '1'
+            };
+        }
+
+        function buildTravelUrl(destination) {
+            const params = new URLSearchParams();
+            if (destination) params.set('destination', destination);
+            const state = getTravelState();
+            Object.entries(state).forEach(([key, value]) => {
+                if (value !== null && value !== undefined && value !== '') params.set(key, value);
+            });
+            return '/travel' + (params.toString() ? '?' + params.toString() : '');
+        }
+
+        function buildAccommodationUrl(destination) {
+            const params = new URLSearchParams();
+            params.set('type', 'HOTEL');
+            if (destination) params.set('keyword', destination);
+            const state = getTravelState();
+            Object.entries(state).forEach(([key, value]) => {
+                if (value !== null && value !== undefined && value !== '') params.set(key, value);
+            });
+            return '/accommodations?' + params.toString();
+        }
+
+        (function () {
+            const btn = document.getElementById('travelSearchBtn');
+            const select = document.getElementById('travelLocation');
+            const input = document.getElementById('travelKeyword');
+            if (!btn || !input) return;
+            function submitTravelSearch() {
+                const destination = (input.value.trim() || (select ? select.value.trim() : ''));
+                if (destination) window.location.href = buildTravelUrl(destination);
+            }
+            btn.addEventListener('click', submitTravelSearch);
+            input.addEventListener('keydown', e => { if (e.key === 'Enter') submitTravelSearch(); });
+            if (select) select.addEventListener('change', () => {
+                if (select.value) input.value = select.value;
+            });
+        })();
+
+        // ===== TAB SWITCHING =====
+        (function () {
+            const items = document.querySelectorAll('.travel-feature-item');
+            const tabs  = { 'cam-nang': document.getElementById('tab-cam-nang'),
+                            'dia-diem': document.getElementById('tab-dia-diem'),
+                            'can-thiet': document.getElementById('tab-can-thiet') };
+            items.forEach(item => {
+                item.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    items.forEach(el => el.classList.remove('active'));
+                    this.classList.add('active');
+                    Object.values(tabs).forEach(t => { if (t) t.style.display = 'none'; });
+                    const tab = tabs[this.dataset.tab];
+                    if (tab) { tab.style.display = 'block'; tab.style.animation = 'newsCardFadeIn 0.4s ease forwards'; }
+                });
+            });
+        })();
+
+        // ===== SIDEBAR =====
+        (function () {
+            const hamburgerBtn  = document.getElementById('hamburgerBtn');
+            const sidebarMenu   = document.getElementById('sidebarMenu');
+            const sidebarOverlay = document.getElementById('sidebarOverlay');
+            const sidebarCloseBtn = document.getElementById('sidebarCloseBtn');
+            function open()  { sidebarMenu.classList.add('active'); sidebarOverlay.classList.add('active'); hamburgerBtn.setAttribute('aria-expanded','true'); document.body.style.overflow='hidden'; }
+            function close() { sidebarMenu.classList.remove('active'); sidebarOverlay.classList.remove('active'); hamburgerBtn.setAttribute('aria-expanded','false'); document.body.style.overflow=''; }
+            hamburgerBtn.addEventListener('click', open);
+            sidebarCloseBtn.addEventListener('click', close);
+            sidebarOverlay.addEventListener('click', close);
+            document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+        })();
+
+        // ===== POST DETAIL MODAL =====
+        const CAT_LABELS = {GUIDE:'Cẩm nang du lịch',ATTRACTION:'Địa điểm tham quan',ESSENTIAL:'Cần thiết cho du lịch'};
+        const CAT_ICONS  = {GUIDE:'fa-book-open',ATTRACTION:'fa-map-location-dot',ESSENTIAL:'fa-suitcase-rolling'};
+        const CAT_PH_BG  = {GUIDE:'linear-gradient(135deg,#dbeafe,#eff6ff)',ATTRACTION:'linear-gradient(135deg,#fce7f3,#fdf2f8)',ESSENTIAL:'linear-gradient(135deg,#fef9c3,#fffbeb)'};
+        const CAT_PH_COL = {GUIDE:'#2563eb',ATTRACTION:'#ec4899',ESSENTIAL:'#f59e0b'};
+
+        function openPostDetail(el) {
+            const title   = el.dataset.title   || '';
+            const summary = el.dataset.summary || '';
+            const content = el.dataset.content || '';
+            const thumb   = el.dataset.thumb   || '';
+            const src     = el.dataset.src     || '#';
+            const destination = el.dataset.destination || '';
+            const sourceName = el.dataset.sourceName || 'Nguồn tham khảo';
+            const cat     = el.dataset.cat     || 'GUIDE';
+
+            const heroImg = document.getElementById('pdmHeroImg');
+            const heroPh  = document.getElementById('pdmHeroPh');
+            if (thumb && thumb.startsWith('http')) {
+                heroImg.src = thumb; heroImg.style.display = 'block'; heroPh.style.display = 'none';
+            } else {
+                heroImg.style.display = 'none';
+                heroPh.style.display  = 'flex';
+                heroPh.style.background = CAT_PH_BG[cat] || '#f1f5f9';
+                heroPh.innerHTML = `<i class="fa-solid ${CAT_ICONS[cat]||'fa-newspaper'}" style="color:${CAT_PH_COL[cat]||'#64748b'}"></i>`;
+            }
+            const catEl = document.getElementById('pdmCat');
+            catEl.className = 'pdm-cat ' + cat;
+            catEl.innerHTML = `<i class="fa-solid ${CAT_ICONS[cat]||'fa-newspaper'}"></i> ${CAT_LABELS[cat]||cat}`;
+
+            document.getElementById('pdmTitle').textContent = title;
+            const metaEl = document.getElementById('pdmMeta');
+            metaEl.innerHTML = '';
+            if (destination) {
+                const destSpan = document.createElement('span');
+                destSpan.innerHTML = '<i class="fa-solid fa-location-dot"></i> ';
+                destSpan.appendChild(document.createTextNode(destination));
+                metaEl.appendChild(destSpan);
+            }
+            const srcSpan = document.createElement('span');
+            srcSpan.innerHTML = '<i class="fa-solid fa-link"></i> ';
+            srcSpan.appendChild(document.createTextNode(sourceName));
+            metaEl.appendChild(srcSpan);
+
+            const sumEl = document.getElementById('pdmSummary');
+            if (summary) { sumEl.textContent = summary; sumEl.style.display = 'block'; }
+            else sumEl.style.display = 'none';
+
+            const contEl = document.getElementById('pdmContent');
+            const divEl  = document.getElementById('pdmContentDiv');
+            if (content && content.trim()) {
+                contEl.textContent = content; contEl.style.display = 'block';
+                divEl.style.display = 'block';
+            } else {
+                contEl.style.display = 'none'; divEl.style.display = 'none';
+            }
+            document.getElementById('pdmReadBtn').href = src;
+            const hotelsBtn = document.getElementById('pdmHotelsBtn');
+            if (destination) {
+                hotelsBtn.href = buildAccommodationUrl(destination);
+                hotelsBtn.innerHTML = '<i class="fa-solid fa-bed"></i> ';
+                hotelsBtn.appendChild(document.createTextNode('Xem nơi lưu trú tại ' + destination));
+                hotelsBtn.style.display = 'inline-flex';
+            } else {
+                hotelsBtn.style.display = 'none';
+            }
+            const overlay = document.getElementById('pdmOverlay');
+            overlay.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+        function closePostDetail() {
+            document.getElementById('pdmOverlay').classList.remove('show');
+            document.body.style.overflow = '';
+        }
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closePostDetail(); });
+        // ===== ADMIN: MODAL ADD POST =====
+        (function () {
+            const addBtn    = document.getElementById('tpAddBtn');
+            const modal     = document.getElementById('tpModal');
+            const backdrop  = document.getElementById('tpModalBackdrop');
+            const closeBtn  = document.getElementById('tpModalClose');
+            const cancelBtn = document.getElementById('tpCancelBtn');
+            const form      = document.getElementById('tpAddForm');
+            const submitBtn = document.getElementById('tpSubmitBtn');
+            const msgEl     = document.getElementById('tpFormMsg');
+            if (!addBtn) return;
+
+            const CAT_MAP = { GUIDE:'cam-nang', ATTRACTION:'dia-diem', ESSENTIAL:'can-thiet' };
+            const TAG_MAP = { GUIDE:'Cẩm nang', ATTRACTION:'Địa điểm', ESSENTIAL:'Cần thiết' };
+            const ICON_MAP = { GUIDE:'fa-newspaper', ATTRACTION:'fa-map-location-dot', ESSENTIAL:'fa-suitcase-rolling' };
+
+            function openModal()  { modal.style.display='block'; backdrop.style.display='block'; document.body.style.overflow='hidden'; }
+            function closeModal() { modal.style.display='none'; backdrop.style.display='none'; document.body.style.overflow=''; form.reset(); if(msgEl){msgEl.style.display='none';} }
+
+            addBtn.addEventListener('click', openModal);
+            closeBtn.addEventListener('click', closeModal);
+            cancelBtn.addEventListener('click', closeModal);
+            backdrop.addEventListener('click', closeModal);
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const title      = document.getElementById('tpTitle').value.trim();
+                const destination = document.getElementById('tpDestination').value.trim();
+                const sourceName = document.getElementById('tpSourceName').value.trim() || 'Vietnam.travel';
+                const sourceUrl  = document.getElementById('tpUrl').value.trim();
+                const summary    = document.getElementById('tpSummary').value.trim();
+                const thumbUrl   = document.getElementById('tpThumb').value.trim();
+                const category   = document.getElementById('tpCategory').value;
+
+                if (!title || !destination || !sourceUrl) { msgEl.textContent='Vui lòng điền tiêu đề, điểm đến và URL nguồn.'; msgEl.style.display='block'; return; }
+                msgEl.style.display='none';
+                submitBtn.disabled=true; submitBtn.textContent='Đang lưu...';
+
+                fetch('/api/travel-posts', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, destination, sourceName, sourceUrl, summary, thumbnailUrl: thumbUrl, category })
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.error) { msgEl.textContent=data.error; msgEl.style.display='block'; return; }
+                    addCardToGrid(data);
+                    closeModal();
+                })
+                .catch(() => { msgEl.textContent='Có lỗi xảy ra. Vui lòng thử lại.'; msgEl.style.display='block'; })
+                .finally(() => { submitBtn.disabled=false; submitBtn.innerHTML='<i class="fa-solid fa-floppy-disk"></i> Lưu bài viết'; });
+            });
+
+            function addCardToGrid(post) {
+                const gridId = 'grid-' + CAT_MAP[post.category];
+                const grid = document.getElementById(gridId);
+                if (!grid) return;
+                const emptyEl = grid.querySelector('.tp-empty');
+                if (emptyEl) emptyEl.remove();
+                const card = document.createElement('div');
+                card.className = 'news-grid-card tp-post-card';
+                card.dataset.id = post.id;
+                card.dataset.title = post.title || '';
+                card.dataset.destination = post.destination || '';
+                card.dataset.sourceName = post.sourceName || '';
+                card.dataset.summary = post.summary || '';
+                card.dataset.content = post.content || '';
+                card.dataset.thumb = post.thumbnailUrl || '';
+                card.dataset.src = post.sourceUrl || '';
+                card.dataset.cat = post.category || 'GUIDE';
+                card.onclick = function () { openPostDetail(this); };
+                card.style.animation = 'newsCardFadeIn 0.4s ease forwards';
+                const hasThumb = post.thumbnailUrl && post.thumbnailUrl.trim() !== '';
+                card.innerHTML = `
+                    <div class="grid-card-img">${hasThumb
+                        ? `<img src="${post.thumbnailUrl}" alt="" loading="lazy"/>`
+                        : `<div style="background:#f1f5f9;display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;font-size:2rem;"><i class="fa-solid ${ICON_MAP[post.category]||'fa-newspaper'}"></i></div>`}
+                    </div>
+                    <div class="grid-card-body">
+                        <span class="grid-card-tag">${TAG_MAP[post.category]||'Bài viết'}</span>
+                        <h3>${post.title}</h3>
+                        <p>${post.summary||''}</p>
+                        <div class="grid-card-meta">
+                            <span><i class="fa-solid fa-location-dot"></i> ${post.destination||''}</span>
+                            <div class="tp-card-actions" onclick="event.preventDefault()">
+                                <button type="button" class="tp-card-btn toggle" data-id="${post.id}" title="Ẩn bài viết"><i class="fa-solid fa-eye"></i></button>
+                                <button type="button" class="tp-card-btn del"    data-id="${post.id}" title="Xóa bài viết"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                    </div>`;
+                grid.insertBefore(card, grid.firstChild);
+            }
+        })();
+
+        // ===== ADMIN: TOGGLE + DELETE TRÊN CARD =====
+        document.addEventListener('click', function (e) {
+            const toggleBtn = e.target.closest('.tp-card-btn.toggle');
+            const delBtn    = e.target.closest('.tp-card-btn.del');
+
+            if (toggleBtn) {
+                e.preventDefault(); e.stopPropagation();
+                const id = toggleBtn.dataset.id;
+                fetch('/api/travel-posts/' + id + '/toggle', { method: 'POST' })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.status === 'HIDDEN') {
+                            const card = toggleBtn.closest('.news-grid-card');
+                            if (card) { card.style.transition='opacity 0.3s'; card.style.opacity='0'; setTimeout(()=>card.remove(), 300); }
+                        }
+                    }).catch(() => {});
+                return;
+            }
+
+            if (delBtn) {
+                e.preventDefault(); e.stopPropagation();
+                if (!confirm('Xóa bài viết này?')) return;
+                const id = delBtn.dataset.id;
+                fetch('/api/travel-posts/' + id, { method: 'DELETE' })
+                    .then(r => r.json())
+                    .then(() => {
+                        const card = delBtn.closest('.news-grid-card');
+                        if (card) { card.style.transition='opacity 0.3s'; card.style.opacity='0'; setTimeout(()=>card.remove(), 300); }
+                    }).catch(() => {});
+            }
+        });
+    </script>
+
+    <div th:replace="~{fragments/user-footer :: footer}"></div>
+</body>
+</html>
+
+
+
+
+
+

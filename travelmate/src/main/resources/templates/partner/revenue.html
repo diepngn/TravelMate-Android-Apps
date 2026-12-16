@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Doanh Thu Của Tôi – Partner TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/partners.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <style>
+        .admin-content { overflow-x: hidden; }
+        .prev-kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin-bottom:24px; }
+        .prev-kpi-card { background:var(--color-surface,#fff); border-radius:12px; padding:20px; box-shadow:0 1px 4px rgba(0,0,0,.08); }
+        .prev-kpi-card__label { font-size:12px; color:#6b7280; margin-bottom:4px; }
+        .prev-kpi-card__value { font-size:22px; font-weight:700; }
+        .prev-kpi-card__sub { font-size:11px; color:#9ca3af; margin-top:3px; }
+        .formula-box { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 16px; font-size:13px; margin-top:8px; color:#374151; }
+        .info-box { background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:12px 16px; margin-bottom:20px; font-size:13px; line-height:1.7; }
+        .rev-table-wrap { overflow-x:auto; }
+        .rev-table { width:100%; border-collapse:collapse; font-size:13px; min-width:1040px; }
+        .rev-table th { background:#f8fafc; font-weight:600; padding:10px 12px; border-bottom:1px solid #e2e8f0; white-space:nowrap; }
+        .rev-table td { padding:10px 12px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
+        .rev-table tr:last-child td { border-bottom:none; }
+        .rev-table tr:hover td { background:#f8fafc; }
+        .badge-approved  { background:#dcfce7; color:#15803d; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600; white-space: nowrap; }
+        .badge-forfeited { background:#fee2e2; color:#dc2626; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600; }
+        .badge-voucher   { background:#e0e7ff; color:#4338ca; padding:2px 6px; border-radius:10px; font-size:11px; }
+        .section-title   { font-size:15px; font-weight:700; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+        .empty-state     { text-align:center; padding:40px; color:#6b7280; }
+        @media (min-width: 1025px) {
+            .admin-main {
+                zoom: 0.9 !important;
+                margin-left: 260px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="admin-wrapper">
+    <!-- SIDEBAR -->
+    <aside th:replace="~{fragments/partner-sidebar :: sidebar('revenue', ${partnerName})}"></aside>
+    <div class="admin-sidebar-overlay"></div>
+
+    <div class="admin-main">
+        <header class="admin-topbar">
+            <div style="display:flex;align-items:center;gap:var(--space-4)">
+                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                <h1 class="admin-topbar__title">💰 Doanh Thu Của Tôi</h1>
+                <span style="font-size:12px;color:#6b7280;background:#f3f4f6;padding:3px 10px;border-radius:20px;">📡 Dữ liệu hệ thống</span>
+            </div>
+            <div class="admin-topbar__actions">
+                <form th:action="@{/auth/logout}" method="post" style="display:inline;">                    <button type="submit" class="btn btn--ghost btn--sm">🚪 Đăng xuất</button>
+                </form>
+            </div>
+        </header>
+
+        <main class="admin-content">
+
+            <!-- Flash messages -->
+            <div th:if="${successMessage}" style="margin-bottom:16px;padding:12px 16px;background:#ecfdf5;border-radius:8px;font-size:13px;color:#065f46;border:1px solid #a7f3d0;">
+                <span th:text="${successMessage}"></span>
+            </div>
+            <div th:if="${errorMessage}" style="margin-bottom:16px;padding:12px 16px;background:#fef2f2;border-radius:8px;font-size:13px;color:#991b1b;border:1px solid #fecaca;">
+                <span th:text="${errorMessage}"></span>
+            </div>
+
+            <!-- Info box -->
+            <div class="info-box">
+                📌 Doanh thu chỉ được tính từ các booking <strong>ONLINE qua TravelMate</strong> có payment
+                <strong>APPROVED</strong> (thanh toán đủ) hoặc <strong>DEPOSIT_FORFEITED</strong> (giữ cọc do khách hủy/không đến).
+                Booking trực tiếp (DIRECT) và <span th:text="${blockUnitLabel ?: 'chặn phòng'}">chặn phòng</span> (MANUAL_BLOCK) không tính vào doanh thu TravelMate.
+                Chiết khấu được tính theo <strong>rate hiệu lực</strong>: ưu tiên rate riêng của từng <span th:text="${unitLabel ?: 'phòng'}">phòng</span>, nếu không có dùng rate mặc định theo loại lưu trú.
+                <div class="formula-box">
+                    Số tiền đối tác nhận được lấy từ phần TravelMate đã thu online, sau khi hệ thống tách hoa hồng nền tảng và voucher do đối tác chịu.
+                </div>
+                <div style="font-size:12px;color:#1d4ed8;margin-top:8px;">
+                    Hoa hồng của mọi booking online được tính theo tổng đơn gốc trước voucher. Với đơn cọc 30%, 70% khách trả tại cơ sở được hiển thị riêng và không đi vào ví TravelMate.
+                </div>
+            </div>
+
+            <!-- KPI -->
+            <div class="prev-kpi-grid">
+                <div class="prev-kpi-card">
+                    <div class="prev-kpi-card__label">Tiền TravelMate thu online</div>
+                    <div class="prev-kpi-card__value"
+                         th:text="${#numbers.formatDecimal(summary.totalGross,0,'COMMA',0,'POINT')} + 'đ'">0đ</div>
+                    <div class="prev-kpi-card__sub">Tổng tiền khách hàng đã thanh toán qua TravelMate</div>
+                    <div class="prev-kpi-card__sub" th:text="'Khách trả tại cơ sở: ' + ${#numbers.formatDecimal(summary.totalOnsiteAmount,0,'COMMA',0,'POINT')} + 'đ'">Tại cơ sở: 0đ</div>
+                </div>
+                <div class="prev-kpi-card">
+                    <div class="prev-kpi-card__label">Commission nền tảng</div>
+                    <div class="prev-kpi-card__value" style="color:#dc2626;"
+                         th:text="${#numbers.formatDecimal(summary.totalCommission,0,'COMMA',0,'POINT')} + 'đ'">0đ</div>
+                    <div class="prev-kpi-card__sub" th:text="'Tỷ lệ ' + ${summary.commissionRate} + '%'">"Tỷ lệ 15%"</div>
+                </div>
+                <div class="prev-kpi-card">
+                    <div class="prev-kpi-card__label">Voucher partner chịu</div>
+                    <div class="prev-kpi-card__value" style="color:#d97706;"
+                         th:text="${#numbers.formatDecimal(summary.totalVoucherDeduction,0,'COMMA',0,'POINT')} + 'đ'">0đ</div>
+                    <div class="prev-kpi-card__sub">Voucher do Admin phát hành và quy định đối tác chịu</div>
+                </div>
+                <div class="prev-kpi-card">
+                    <div class="prev-kpi-card__label">Số tiền đối tác nhận về</div>
+                    <div class="prev-kpi-card__value" style="color:#16a34a;"
+                         th:text="${#numbers.formatDecimal(summary.totalPayout,0,'COMMA',0,'POINT')} + 'đ'">0đ</div>
+                    <div class="prev-kpi-card__sub" th:text="${summary.totalBookings} + ' booking online'">0 booking</div>
+                </div>
+            </div>
+
+            <!-- Quick links -->
+            <div style="display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;">
+                <a href="/partner/settlements" class="btn btn--primary btn--sm">
+                    <i class="fa-solid fa-list-check"></i> Xem Quyết Toán
+                </a>
+                <a href="/partner/vouchers" class="btn btn--ghost btn--sm">
+                    <i class="fa-solid fa-ticket"></i> Quản lý Voucher
+                </a>
+            </div>
+
+            <!-- Revenue Detail Table -->
+            <div class="admin-section">
+                <div class="section-title"><i class="fa-solid fa-table"></i> Chi Tiết Doanh Thu — Booking Của Bạn</div>
+
+                <div th:if="${#lists.isEmpty(revenueItems)}" class="empty-state">
+                    <i class="fa-solid fa-chart-line" style="font-size:40px;opacity:.25;margin-bottom:10px;"></i>
+                    <p>Chưa có doanh thu. Doanh thu được ghi nhận sau khi VNPAY ghi nhận thanh toán và khách hoàn tất lưu trú hoặc phát sinh hủy/no-show mất cọc hợp lệ.</p>
+                </div>
+
+                <div th:if="${!#lists.isEmpty(revenueItems)}" class="rev-table-wrap">
+                    <table class="rev-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Mã Booking</th>
+                                <th th:text="${unitLabelCap ?: 'Phòng'}">Phòng</th>
+                                <th th:text="${'Loại ' + (unitLabel ?: 'phòng')}">Loại phòng</th>
+                                <th style="line-height:1.2;">Trạng thái<br/>thanh toán</th>
+                                <th>Tổng đơn (đ)</th>
+                                <th style="line-height:1.2;">TravelMate<br/>đã thu (đ)</th>
+                                <th style="line-height:1.2;">Khách<br/>trả tại cơ sở (đ)</th>
+                                <th style="line-height:1.2;">Cơ sở tính<br/>hoa hồng (đ)</th>
+                                <th>TLHH</th>
+                                <th>Nguồn rate</th>
+                                <th>Hoa hồng (đ)</th>
+                                <th style="line-height:1.2;">Voucher<br/>đối tác chịu</th>
+                                <th>Đối tác nhận (đ)</th>
+                                <th>Thời gian</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="item, stat : ${revenueItems}">
+                                <td th:text="${stat.index + 1}">1</td>
+                                <td style="white-space: nowrap;">
+                                    <strong th:text="${item.bookingCode}">BK-R101-0001</strong>
+                                    <div style="font-size:11px;color:#6b7280;" th:text="${item.accommodationName}">LATA Hotel</div>
+                                </td>
+                                <td th:text="${item.roomName}">Phòng</td>
+                                <!-- Loại phòng -->
+                                <td>
+                                    <span th:text="${item.roomCategoryVN}"
+                                          style="font-size:12px;font-weight:600;">Tiêu chuẩn</span>
+                                </td>
+                                <td>
+                                    <span class="badge-approved"  th:if="${item.paymentStatus == 'APPROVED'}"  th:text="${item.paymentStatusVN}">Đã TT</span>
+                                    <span class="badge-forfeited" th:if="${item.paymentStatus == 'DEPOSIT_FORFEITED'}" style="display:inline-block; text-align:center; line-height:1.2; padding:4px 8px; border-radius:10px;">Giữ cọc<br/><span style="font-size:10px; font-weight:normal;">(hủy/no-show)</span></span>
+                                </td>
+                                <td th:text="${#numbers.formatDecimal(item.totalOrderAmount,0,'COMMA',0,'POINT')}">0</td>
+                                <td th:text="${#numbers.formatDecimal(item.grossAmount,0,'COMMA',0,'POINT')}">0</td>
+                                <td th:text="${#numbers.formatDecimal(item.onsiteAmount,0,'COMMA',0,'POINT')}">0</td>
+                                <td>
+                                    <strong th:text="${#numbers.formatDecimal(item.commissionBase,0,'COMMA',0,'POINT')}">0</strong>
+                                    <div style="font-size:11px;color:#6b7280;" th:text="${item.commissionBaseLabel}">Thu online</div>
+                                </td>
+                                <!-- Rate CK hiệu lực -->
+                                <td>
+                                    <strong th:text="${item.effectiveRateDisplay}">15%</strong>
+                                </td>
+                                <!-- Nguồn CK -->
+                                <td>
+                                    <span th:if="${item.commissionSource == 'ROOM_OVERRIDE'}"
+                                          style="background:#fef3c7;color:#b45309;padding:2px 6px;border-radius:8px;font-size:11px;font-weight:600;white-space:nowrap;">
+                                        🔧 <span th:text="${'Theo ' + (unitLabel ?: 'phòng')}">Theo phòng</span>
+                                    </span>
+                                    <span th:if="${item.commissionSource != 'ROOM_OVERRIDE'}"
+                                          style="background:#f0f9ff;color:#0369a1;padding:2px 6px;border-radius:8px;font-size:11px;font-weight:600;white-space:nowrap;">
+                                        🏨 Mặc định
+                                    </span>
+                                </td>
+                                <!-- CK amount -->
+                                <td>
+                                    <span th:text="${#numbers.formatDecimal(item.commissionAmount,0,'COMMA',0,'POINT')}">0</span>
+                                </td>
+                                <td>
+                                    <span th:if="${item.voucherDeductionAmount.compareTo(new java.math.BigDecimal(0)) > 0}"
+                                          style="color:#d97706;"
+                                          th:text="${#numbers.formatDecimal(item.voucherDeductionAmount,0,'COMMA',0,'POINT')}">0</span>
+                                    <span th:if="${item.voucherDeductionAmount.compareTo(new java.math.BigDecimal(0)) == 0}"
+                                          style="color:#d1d5db;">—</span>
+                                </td>
+                                <td style="color:#16a34a;font-weight:700;"
+                                    th:text="${#numbers.formatDecimal(item.partnerNetAmount,0,'COMMA',0,'POINT')}">0</td>
+                                <td style="font-size:12px;color:#6b7280;white-space:nowrap;"
+                                    th:text="${item.createdAt != null ? #temporals.format(item.createdAt,'dd/MM/yyyy HH:mm') : '—'}">—</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/admin.js"></script>
+<!-- JS mock cũ đã được archive; trang dùng Thymeleaf server-side -->
+</body>
+</html>

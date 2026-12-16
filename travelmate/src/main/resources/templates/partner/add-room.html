@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title th:text="${partnerPropertyType != null && partnerPropertyType.name() == 'RESORT' ? 'Thêm loại phòng Resort - Partner TravelMate' :
+                       partnerPropertyType != null && partnerPropertyType.name() == 'VILLA'  ? 'Thêm căn Villa - Partner TravelMate' :
+                       partnerPropertyType != null && partnerPropertyType.name() == 'HOMESTAY' ? 'Thêm phòng Homestay - Partner TravelMate' :
+                       'Thêm phòng mới - Partner TravelMate'}">Thêm phòng mới - Partner TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/partners.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+</head>
+
+<body>
+    <div class="admin-wrapper">
+        <aside th:replace="~{fragments/partner-sidebar :: sidebar('accommodations', ${partnerName})}"></aside>
+        <div class="admin-sidebar-overlay"></div>
+
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div style="display: flex; align-items: center; gap: var(--space-4)">
+                    <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                    <h1 class="admin-topbar__title"
+                        th:text="${partnerPropertyType != null && partnerPropertyType.name() == 'RESORT' ? '🌴 Thêm loại phòng/suite mới' :
+                                  partnerPropertyType != null && partnerPropertyType.name() == 'VILLA'  ? '🏡 Thêm căn Villa mới' :
+                                  partnerPropertyType != null && partnerPropertyType.name() == 'HOMESTAY' ? '🏠 Thêm phòng Homestay mới' :
+                                  '+ Thêm phòng mới'}">Thêm phòng mới</h1>
+                </div>
+            </header>
+            <main class="admin-content">
+                <div class="partner-grid">
+                    <section class="partner-panel">
+                        <div class="partner-panel__body">
+                            <div class="page-header" style="margin-bottom: var(--space-6)">
+                                <div>
+                                    <h2 class="page-header__title">Khai báo phòng mới</h2>
+                                    <p class="page-header__subtitle">
+                                        Partner có thể tự chọn loại phòng trước. Sau khi gửi, admin vẫn có thể
+                                        chỉnh lại toàn bộ thông tin trước khi duyệt hiển thị.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <form id="partner-add-room-form" class="partner-form">
+                                <div class="partner-form__section">
+                                    <div class="partner-form__heading">Thông tin cơ bản</div>
+                                    <div class="partner-form__grid">
+                                        <div class="form-group">
+                                            <label class="form-label">Tên phòng <span class="required">*</span></label>
+                                            <input name="roomName" type="text" class="form-control"
+                                                placeholder="Ví dụ: Deluxe Mountain View" required />
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">Tên cơ sở <span class="required">*</span></label>
+                                            <input name="propertyName" type="text" class="form-control"
+                                                placeholder="Sunrise Sapa Lodge" required />
+                                        </div>
+                                        <div class="form-group" style="grid-column: 1 / -1;">
+                                            <label class="form-label">Địa chỉ <span class="required">*</span></label>
+                                            <input name="address" type="text" class="form-control"
+                                                placeholder="Ví dụ: 123 Đường Điện Biên Phủ, Cửa Nam, Hoàn Kiếm, Hà Nội" required />
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">Loại lưu trú</label>
+                                            <select name="roomType" class="form-control">
+                                                <option value="Hotel"
+                                                    th:selected="${partnerPropertyType == null || partnerPropertyType.name() == 'HOTEL'}">Hotel</option>
+                                                <option value="Villa"
+                                                    th:selected="${partnerPropertyType != null && partnerPropertyType.name() == 'VILLA'}">Villa</option>
+                                                <option value="Homestay"
+                                                    th:selected="${partnerPropertyType != null && partnerPropertyType.name() == 'HOMESTAY'}">Homestay</option>
+                                                <option value="Resort"
+                                                    th:selected="${partnerPropertyType != null && partnerPropertyType.name() == 'RESORT'}">Resort</option>
+                                            </select>
+                                            <small style="color:#64748b;font-size:11px;margin-top:4px;display:block;">Admin sẽ xác nhận lại khi duyệt phòng.</small>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">Sức chứa</label>
+                                            <select name="capacity" class="form-control">
+                                                <option>2 khách</option>
+                                                <option>3 khách</option>
+                                                <option>4 khách</option>
+                                                <option>6 khách</option>
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">Diện tích</label>
+                                            <input name="size" type="text" class="form-control" placeholder="32m²" />
+                                        </div>
+                                        <div class="form-group">
+                                            <label class="form-label">Giá mỗi đêm <span
+                                                    class="required">*</span></label>
+                                            <input name="price" type="number" class="form-control" placeholder="1650000"
+                                                required />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="partner-form__section">
+                                    <div class="partner-form__heading">Tiện nghi nổi bật</div>
+                                    <div class="partner-checklist">
+                                        <label class="form-check"><input type="checkbox" checked />
+                                            <span class="form-check-label">Ban công riêng</span></label>
+                                        <label class="form-check"><input type="checkbox" checked />
+                                            <span class="form-check-label">Bồn tắm</span></label>
+                                        <label class="form-check"><input type="checkbox" checked />
+                                            <span class="form-check-label">Máy lạnh</span></label>
+                                        <label class="form-check"><input type="checkbox" />
+                                            <span class="form-check-label">Bếp từ</span></label>
+                                        <label class="form-check"><input type="checkbox" checked />
+                                            <span class="form-check-label">Wi-Fi tốc độ cao</span></label>
+                                        <label class="form-check"><input type="checkbox" />
+                                            <span class="form-check-label">Smart TV</span></label>
+                                        <label class="form-check"><input type="checkbox" />
+                                            <span class="form-check-label">Tủ lạnh</span></label>
+
+                                        <label class="form-check"><input type="checkbox" />
+                                            <span class="form-check-label">Hồ bơi</span></label>
+                                    </div>
+                                </div>
+
+                                <div class="partner-form__section">
+                                    <div class="form-group" style="margin-bottom: 0">
+                                        <label class="form-label">Mô tả / ghi chú cho admin</label>
+                                        <textarea name="note" class="form-control" rows="5"
+                                            placeholder="Mô tả ngắn về phòng, góc nhìn, nội thất mới hoặc điểm cần admin lưu ý khi duyệt."></textarea>
+                                    </div>
+                                </div>
+
+                                <div class="partner-form__actions">
+                                    <a href="/partner/rooms" class="btn btn--ghost">Quay lại</a>
+                                    <button type="submit" class="btn btn--primary">Gửi phòng chờ duyệt</button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+
+                    <aside class="partner-shell">
+                        <section class="partner-panel">
+                            <div class="partner-panel__body">
+                                <div class="partner-form__heading" style="margin-bottom: var(--space-4)">
+                                    Ảnh đại diện phòng
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <input type="file" id="room-main-image-input" class="form-control" accept="image/*" />
+                                </div>
+                                <div id="room-main-image-preview" class="img-preview-col"></div>
+                            </div>
+                        </section>
+
+                        <section class="partner-panel">
+                            <div class="partner-panel__body">
+                                <div class="partner-form__heading" style="margin-bottom: var(--space-4)">
+                                    Ảnh chi tiết phòng
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <input type="file" id="room-detail-images-input" class="form-control" accept="image/*" multiple />
+                                </div>
+                                <div id="room-detail-images-preview" class="img-preview-col"></div>
+                            </div>
+                        </section>
+
+                        <section class="partner-panel">
+                            <div class="partner-panel__body">
+                                <div class="partner-note">
+                                    <div class="partner-note__title">Quy trình duyệt phòng</div>
+                                    <div class="partner-note__list">
+                                        <div>1. Bạn chọn loại phòng đề xuất trước khi gửi hồ sơ.</div>
+                                        <div>2. Admin kiểm tra và có thể chỉnh toàn bộ thông tin phòng khi duyệt.</div>
+                                        <div>3. Chỉ các phòng đã duyệt mới hiển thị trong danh sách mở bán.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="partner-panel">
+                            <div class="partner-panel__body">
+                                <div class="partner-form__heading" style="margin-bottom: var(--space-4)">
+                                    Gợi ý nhanh
+                                </div>
+                                <div class="partner-chip-list">
+                                    <span class="partner-chip">Ảnh thật từ phòng</span>
+                                    <span class="partner-chip">Giá đã bao gồm thuế</span>
+                                    <span class="partner-chip">Nội thất đồng bộ</span>
+                                    <span class="partner-chip">Mô tả dưới 300 ký tự</span>
+                                </div>
+                            </div>
+                        </section>
+                    </aside>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="/assets/js/main.js"></script>
+    <script src="/assets/js/admin.js"></script>
+    <script src="/assets/js/room-store.js"></script>
+    <script src="/assets/js/partners.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const mainInput = document.getElementById('room-main-image-input');
+            const mainPreview = document.getElementById('room-main-image-preview');
+            
+            if (mainInput) {
+                mainInput.addEventListener('change', function() {
+                    mainPreview.innerHTML = '';
+                    if (this.files && this.files[0]) {
+                        const img = document.createElement('img');
+                        img.onload = () => URL.revokeObjectURL(img.src);
+                        img.src = URL.createObjectURL(this.files[0]);
+                        mainPreview.appendChild(img);
+                    }
+                });
+            }
+
+            const detailInput = document.getElementById('room-detail-images-input');
+            const detailPreview = document.getElementById('room-detail-images-preview');
+            
+            if (detailInput) {
+                detailInput.addEventListener('change', function() {
+                    detailPreview.innerHTML = '';
+                    if (this.files) {
+                        Array.from(this.files).forEach(file => {
+                            const img = document.createElement('img');
+                            img.onload = () => URL.revokeObjectURL(img.src);
+                            img.src = URL.createObjectURL(file);
+                            detailPreview.appendChild(img);
+                        });
+                    }
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>

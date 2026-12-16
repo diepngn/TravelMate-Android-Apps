@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tin tức du lịch - TravelMate</title>
+    <meta name="description"
+        content="Cập nhật cẩm nang, gợi ý lịch trình và nguồn tham khảo du lịch Việt Nam từ TravelMate." />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&subset=vietnamese&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="/assets/css/style.css" />
+    <link rel="stylesheet" href="/assets/css/news.css" />
+</head>
+
+<body>
+    <script src="/assets/js/main.js"></script>
+    <script src="/assets/js/user.js?v=20260603-preview"></script>
+    <div th:replace="~{fragments/user-header :: header(true, 'news')}"></div>
+
+    <section class="news-hero">
+        <div class="news-hero-bg" style="background-image: url('/assets/images/MienNam/TienGiang.jpg');"></div>
+        <div class="news-hero-overlay"></div>
+        <div class="container news-hero-content">
+            <h1 class="hero-title-left">TIN TỨC &</h1>
+            <h1 class="hero-title-right">
+                <span class="text-gradient">CẬP NHẬT DU LỊCH</span>
+            </h1>
+            <p>Cẩm nang điểm đến, lịch trình và trải nghiệm được lấy từ dữ liệu bài viết TravelMate, kèm nguồn tham khảo thật để bạn đọc thêm.</p>
+        </div>
+        <div class="news-hero-bottom"></div>
+    </section>
+
+    <section class="news-filter-section">
+        <div class="container">
+            <div class="news-filter-bar" id="newsFilterBar">
+                <div class="filter-left">
+                    <div class="filter-input-wrap" id="filterInputWrap">
+                        <i class="fa-solid fa-location-dot"></i>
+                        <input type="text" id="locationFilterInput" placeholder="Lọc tin tức theo địa điểm du lịch..."
+                            autocomplete="off" th:value="${newsFilterLabel}" />
+                        <button type="button" class="filter-clear-btn" id="filterClearBtn" style="display:none;">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                    <div class="filter-suggestions" id="filterSuggestions"></div>
+                </div>
+                <div class="filter-tags" id="filterTags">
+                    <a th:href="@{/news}" class="filter-tag" th:classappend="${!newsFiltered} ? ' active' : ''" data-location="all">
+                        <i class="fa-solid fa-fire"></i> Tất cả
+                    </a>
+                    <a th:href="@{/news(keyword=${location})}" class="filter-tag" th:each="location : ${newsLocations}"
+                            th:classappend="${newsFiltered and location == newsFilterLabel} ? ' active' : ''"
+                            th:attr="data-location=${location}">
+                        <i class="fa-solid fa-hashtag"></i>
+                        <span th:text="${location}">Đà Nẵng</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="news-add-section" th:if="${isAdmin}">
+        <div class="container">
+            <div class="news-add-card">
+                <div class="add-card-header" style="cursor:default;">
+                    <div class="add-card-title">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                        <span>Quản lý bài viết du lịch</span>
+                    </div>
+                    <a th:href="@{/admin/travel-posts}" class="add-link-btn" style="text-decoration:none;">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Mở CMS
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="news-main-section">
+        <div class="container">
+            <div class="news-layout" id="newsLayout" th:if="${featuredPost != null}">
+                <div class="news-featured" id="newsFeatured">
+                    <a th:href="${featuredPost.sourceUrl}" target="_blank" rel="noopener noreferrer"
+                       class="featured-card js-news-card"
+                       th:attr="data-location=${featuredPost.destination}">
+                        <div class="featured-img-wrap">
+                            <img th:if="${featuredPost.thumbnailUrl != null and !#strings.isEmpty(featuredPost.thumbnailUrl)}"
+                                 th:src="${featuredPost.thumbnailUrl}" th:alt="${featuredPost.destination}" />
+                            <div th:unless="${featuredPost.thumbnailUrl != null and !#strings.isEmpty(featuredPost.thumbnailUrl)}"
+                                 class="grid-card-placeholder"><i class="fa-solid fa-newspaper"></i></div>
+                            <div class="featured-img-overlay"></div>
+                            <span class="featured-badge"><i class="fa-solid fa-bolt"></i> Nổi bật</span>
+                            <span class="featured-location">
+                                <i class="fa-solid fa-location-dot"></i>
+                                <span th:text="${featuredPost.destination}">Đà Nẵng</span>
+                            </span>
+                        </div>
+                        <div class="featured-body">
+                            <h2 th:text="${featuredPost.title}">Cẩm nang du lịch</h2>
+                            <p class="featured-excerpt" th:text="${featuredPost.summary}">Tóm tắt bài viết</p>
+                            <div class="featured-meta">
+                                <span class="meta-source">
+                                    <i class="fa-solid fa-link"></i>
+                                    <span th:text="${featuredPost.sourceName != null ? featuredPost.sourceName : 'Vietnam.travel'}">Vietnam.travel</span>
+                                </span>
+                                <span class="meta-time"><i class="fa-regular fa-clock"></i> Nguồn tham khảo</span>
+                                <span class="meta-views"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở tab mới</span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="news-sidebar-list" id="newsSidebarList">
+                    <a th:each="post : ${sidebarPosts}"
+                       th:href="${post.sourceUrl}" target="_blank" rel="noopener noreferrer"
+                       class="news-side-item js-news-card"
+                       th:attr="data-location=${post.destination}">
+                        <div class="side-img-wrap">
+                            <img th:if="${post.thumbnailUrl != null and !#strings.isEmpty(post.thumbnailUrl)}"
+                                 th:src="${post.thumbnailUrl}" th:alt="${post.destination}" />
+                            <div th:unless="${post.thumbnailUrl != null and !#strings.isEmpty(post.thumbnailUrl)}"
+                                 class="grid-card-placeholder"><i class="fa-solid fa-link"></i></div>
+                        </div>
+                        <div class="side-body">
+                            <h3 th:text="${post.title}">Tiêu đề bài viết</h3>
+                            <div class="side-meta">
+                                <span class="meta-source" th:text="${post.sourceName != null ? post.sourceName : 'Vietnam.travel'}">Vietnam.travel</span>
+                                <span class="meta-dot">·</span>
+                                <span class="meta-time" th:text="${post.category.displayName}">Cẩm nang</span>
+                                <span class="meta-location">
+                                    <i class="fa-solid fa-location-dot"></i>
+                                    <span th:text="${post.destination}">Đà Nẵng</span>
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <div class="news-more-section" id="newsMoreSection" th:if="${gridPosts != null and !#lists.isEmpty(gridPosts)}">
+                <div class="news-more-header">
+                    <h2><i class="fa-solid fa-newspaper"></i> Tin tức mới nhất</h2>
+                </div>
+                <div class="news-grid" id="newsGrid">
+                    <a th:each="post : ${gridPosts}"
+                       th:href="${post.sourceUrl}" target="_blank" rel="noopener noreferrer"
+                       class="news-grid-card js-news-card"
+                       th:attr="data-location=${post.destination}">
+                        <div class="grid-card-img">
+                            <img th:if="${post.thumbnailUrl != null and !#strings.isEmpty(post.thumbnailUrl)}"
+                                 th:src="${post.thumbnailUrl}" th:alt="${post.destination}" />
+                            <div th:unless="${post.thumbnailUrl != null and !#strings.isEmpty(post.thumbnailUrl)}"
+                                 class="grid-card-placeholder"><i class="fa-solid fa-link"></i></div>
+                        </div>
+                        <div class="grid-card-body">
+                            <span class="grid-card-tag" th:text="${post.destination}">Đà Nẵng</span>
+                            <h3 th:text="${post.title}">Tiêu đề bài viết</h3>
+                            <p th:text="${post.summary}">Tóm tắt bài viết</p>
+                            <div class="grid-card-meta">
+                                <span>
+                                    <i class="fa-solid fa-link"></i>
+                                    <span th:text="${post.sourceName != null ? post.sourceName : 'Vietnam.travel'}">Vietnam.travel</span>
+                                </span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <div class="news-more-section" id="filteredNewsSection"
+                 th:style="${newsFiltered} ? '' : 'display:none;'"
+                 th:if="${newsFiltered and newsPosts != null and !#lists.isEmpty(newsPosts)}">
+                <div class="news-more-header">
+                    <h2><i class="fa-solid fa-location-dot"></i> Kết quả theo địa điểm: <span id="filterResultLabel" th:text="${newsFilterLabel}"></span></h2>
+                </div>
+                <div class="news-grid">
+                    <a th:each="post : ${newsPosts}"
+                       th:href="${post.sourceUrl}" target="_blank" rel="noopener noreferrer"
+                       class="news-grid-card js-filter-result-card"
+                       th:attr="data-location=${post.destination}">
+                        <div class="grid-card-img">
+                            <img th:if="${post.thumbnailUrl != null and !#strings.isEmpty(post.thumbnailUrl)}"
+                                 th:src="${post.thumbnailUrl}" th:alt="${post.destination}" />
+                            <div th:unless="${post.thumbnailUrl != null and !#strings.isEmpty(post.thumbnailUrl)}"
+                                 class="grid-card-placeholder"><i class="fa-solid fa-link"></i></div>
+                        </div>
+                        <div class="grid-card-body">
+                            <span class="grid-card-tag" th:text="${post.destination}">Đà Lạt</span>
+                            <h3 th:text="${post.title}">Tiêu đề bài viết</h3>
+                            <p th:text="${post.summary}">Tóm tắt bài viết</p>
+                            <div class="grid-card-meta">
+                                <span><i class="fa-solid fa-link"></i> <span th:text="${post.sourceName != null ? post.sourceName : 'Vietnam.travel'}">Nguồn</span></span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <div class="news-no-result" id="newsEmptyState" th:if="${!newsFiltered and featuredPost == null}">
+                <i class="fa-solid fa-newspaper"></i>
+                <h3>Chưa có bài viết du lịch</h3>
+                <p>Admin có thể bổ sung nội dung tại trang quản lý bài viết du lịch.</p>
+            </div>
+
+            <div class="news-no-result" id="newsNoResult"
+                 th:style="${newsFiltered and (newsPosts == null or #lists.isEmpty(newsPosts))} ? 'display:flex;' : 'display:none;'">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <h3>Chưa có bài viết cho chủ đề này</h3>
+                <p>TravelMate chưa có tin phù hợp với tag bạn chọn. Bạn có thể quay lại tất cả bài viết để xem gợi ý khác.</p>
+                <button type="button" id="backAllNewsBtn"
+                        style="margin-top:12px;border:0;border-radius:999px;background:#2563eb;color:#fff;padding:10px 18px;font-weight:700;cursor:pointer;">
+                    Xem tất cả tin tức
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        (function () {
+            const input = document.getElementById('locationFilterInput');
+            const clearBtn = document.getElementById('filterClearBtn');
+            const suggestions = document.getElementById('filterSuggestions');
+            const noResult = document.getElementById('newsNoResult');
+            const filterTags = [...document.querySelectorAll('.filter-tag')];
+            const cards = [...document.querySelectorAll('.js-news-card')];
+            const resultCards = [...document.querySelectorAll('.js-filter-result-card')];
+            const newsLayout = document.getElementById('newsLayout');
+            const moreSection = document.getElementById('newsMoreSection');
+            const filteredSection = document.getElementById('filteredNewsSection');
+            const filterResultLabel = document.getElementById('filterResultLabel');
+            const backAllNewsBtn = document.getElementById('backAllNewsBtn');
+            const locations = [...new Set(cards.map(card => card.dataset.location).filter(Boolean))];
+
+            const normalize = (value) => String(value || '')
+                .replaceAll('Đ', 'D')
+                .replaceAll('đ', 'd')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            function filterNews(location) {
+                const query = normalize(location);
+                const showAll = !query || query === 'all';
+                let visibleCount = 0;
+
+                if (showAll) {
+                    cards.forEach(card => card.style.display = '');
+                    if (newsLayout) newsLayout.style.display = '';
+                    if (moreSection) moreSection.style.display = '';
+                    if (filteredSection) filteredSection.style.display = 'none';
+                    if (noResult) noResult.style.display = 'none';
+                    return;
+                }
+
+                resultCards.forEach(card => {
+                    const cardLocation = normalize(card.dataset.location);
+                    const show = cardLocation.includes(query) || query.includes(cardLocation);
+                    card.style.display = show ? '' : 'none';
+                    if (show) visibleCount++;
+                });
+
+                if (filterResultLabel) filterResultLabel.textContent = location;
+                if (noResult) noResult.style.display = visibleCount === 0 ? 'flex' : 'none';
+                if (newsLayout) newsLayout.style.display = 'none';
+                if (moreSection) moreSection.style.display = 'none';
+                if (filteredSection) filteredSection.style.display = visibleCount > 0 ? '' : 'none';
+            }
+
+            filterTags.forEach(tag => {
+                tag.addEventListener('click', () => {
+                    filterTags.forEach(t => t.classList.remove('active'));
+                    tag.classList.add('active');
+                    const location = tag.dataset.location;
+                    input.value = location === 'all' ? '' : location;
+                    clearBtn.style.display = location === 'all' ? 'none' : 'flex';
+                    suggestions.style.display = 'none';
+                    filterNews(location);
+                });
+            });
+
+            if (backAllNewsBtn) {
+                backAllNewsBtn.addEventListener('click', () => {
+                    filterTags.forEach(tag => tag.classList.toggle('active', tag.dataset.location === 'all'));
+                    input.value = '';
+                    clearBtn.style.display = 'none';
+                    suggestions.style.display = 'none';
+                    filterNews('all');
+                });
+            }
+
+            input.addEventListener('input', () => {
+                const value = input.value.trim();
+                const normalizedValue = normalize(value);
+                clearBtn.style.display = value ? 'flex' : 'none';
+
+                if (!value) {
+                    suggestions.style.display = 'none';
+                    filterTags.forEach(tag => tag.classList.toggle('active', tag.dataset.location === 'all'));
+                    filterNews('all');
+                    return;
+                }
+
+                const matched = locations.filter(location => normalize(location).includes(normalizedValue));
+                suggestions.innerHTML = matched.map(location =>
+                    `<div class="suggestion-item" data-location="${location}"><i class="fa-solid fa-location-dot"></i> ${location}</div>`
+                ).join('');
+                suggestions.style.display = matched.length ? 'block' : 'none';
+            });
+
+            input.addEventListener('keydown', (event) => {
+                if (event.key !== 'Enter') return;
+                event.preventDefault();
+                const value = input.value.trim();
+                filterTags.forEach(tag => tag.classList.toggle('active', normalize(tag.dataset.location) === normalize(value)));
+                filterNews(value || 'all');
+                suggestions.style.display = 'none';
+            });
+
+            suggestions.addEventListener('click', (event) => {
+                const item = event.target.closest('.suggestion-item');
+                if (!item) return;
+                input.value = item.dataset.location;
+                clearBtn.style.display = 'flex';
+                suggestions.style.display = 'none';
+                filterTags.forEach(tag => tag.classList.toggle('active', tag.dataset.location === item.dataset.location));
+                filterNews(item.dataset.location);
+            });
+
+            clearBtn.addEventListener('click', () => {
+                input.value = '';
+                clearBtn.style.display = 'none';
+                filterTags.forEach(tag => tag.classList.toggle('active', tag.dataset.location === 'all'));
+                filterNews('all');
+            });
+
+            document.addEventListener('click', (event) => {
+                if (!event.target.closest('.filter-left')) {
+                    suggestions.style.display = 'none';
+                }
+            });
+        })();
+    </script>
+
+    <div th:replace="~{fragments/user-footer :: footer}"></div>
+</body>
+
+</html>

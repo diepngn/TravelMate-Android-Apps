@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Liên hệ & Hỗ trợ - TravelMate</title>
+    <meta name="description"
+        content="Liên hệ với TravelMate để được hỗ trợ đặt phòng, giải đáp thắc mắc và báo cáo vấn đề." />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&subset=vietnamese&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="/assets/css/style.css" />
+    <link rel="stylesheet" href="/assets/css/contact.css" />
+</head>
+
+<body>
+    <script src="/assets/js/main.js"></script>
+    <script src="/assets/js/user.js?v=20260603-preview"></script>
+    <div th:replace="~{fragments/user-header :: header(true, 'contact')}"></div>
+
+    <section class="contact-hero">
+        <div class="contact-hero-bg"
+            style="background-image: url('/assets/images/site/contact/support-hero.jpg');">
+        </div>
+        <div class="contact-hero-overlay"></div>
+        <div class="container contact-hero-inner">
+            <div class="contact-hero-text">
+                <h1>HỖ TRỢ <span class="text-gradient">TRAVELMATE</span></h1>
+            </div>
+            <div class="contact-login-card" sec:authorize="isAnonymous()">
+                <div class="login-card-left">
+                    <h3>Đăng nhập vào tài khoản TravelMate của bạn</h3>
+                    <p>Xem yêu cầu của bạn, quản lý đặt phòng và nhận hỗ trợ nhanh hơn.</p>
+                </div>
+                <a href="/auth/login" class="login-card-btn">ĐĂNG NHẬP</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="contact-features-section">
+        <div class="container">
+            <div class="contact-features-grid">
+                <a th:href="${isAdmin} ? @{/admin/bookings} : @{/my-bookings}" class="contact-feature-card">
+                    <div class="feature-card-icon icon-blue"><i class="fa-solid fa-bed"></i></div>
+                    <h4 th:text="${isAdmin} ? 'Quản lý booking' : 'Phòng của tôi'">Phòng của tôi</h4>
+                    <p th:text="${isAdmin} ? 'Quay về khu quản trị để kiểm tra và hỗ trợ booking' : 'Xem và quản lý các đặt phòng hiện tại của bạn'">Xem và quản lý các đặt phòng hiện tại của bạn</p>
+                </a>
+                <a href="#supportForm" class="contact-feature-card">
+                    <div class="feature-card-icon icon-amber"><i class="fa-solid fa-paper-plane"></i></div>
+                    <h4>Gửi yêu cầu hỗ trợ</h4>
+                    <p>Liên hệ đội ngũ hỗ trợ để giải quyết vấn đề</p>
+                </a>
+                <a href="#reportSection" class="contact-feature-card">
+                    <div class="feature-card-icon icon-red"><i class="fa-solid fa-flag"></i></div>
+                    <h4>Báo cáo khách sạn</h4>
+                    <p>Báo cáo vấn đề về chất lượng cơ sở lưu trú</p>
+                </a>
+                <a href="#faqSection" class="contact-feature-card">
+                    <div class="feature-card-icon icon-emerald"><i class="fa-solid fa-circle-question"></i></div>
+                    <h4>Câu hỏi thường gặp</h4>
+                    <p>Tìm câu trả lời nhanh cho các thắc mắc phổ biến</p>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="contact-form-section" id="supportForm">
+        <div class="container">
+            <div class="contact-form-layout">
+                <div class="contact-form-card">
+                    <div class="form-card-header">
+                        <div class="form-header-icon"><i class="fa-solid fa-paper-plane"></i></div>
+                        <div>
+                            <h2>Gửi yêu cầu hỗ trợ</h2>
+                            <p>TravelMate sẽ phản hồi trong thời gian sớm nhất</p>
+                        </div>
+                    </div>
+
+                    <div th:if="${contactSuccess}" class="form-success" style="display:flex;">
+                        <div class="success-icon"><i class="fa-solid fa-circle-check"></i></div>
+                        <div>
+                            <h3>Gửi thành công!</h3>
+                            <p>Cảm ơn bạn đã liên hệ. TravelMate sẽ phản hồi sớm nhất.</p>
+                        </div>
+                    </div>
+                    <div th:if="${contactError}"
+                         style="background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:12px 16px;color:#dc2626;margin-bottom:16px;"
+                         th:text="${contactError}">Có lỗi xảy ra.</div>
+
+                    <form id="contactForm" class="contact-form" th:action="@{/contact/submit}" method="post">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="contactName"><i class="fa-solid fa-user"></i> Họ và tên *</label>
+                                <input type="text" id="contactName" name="contactName" th:value="${prefillName}"
+                                       placeholder="Nhập họ và tên" required />
+                            </div>
+                            <div class="form-group">
+                                <label for="contactEmail"><i class="fa-solid fa-envelope"></i> Email *</label>
+                                <input type="email" id="contactEmail" name="contactEmail" th:value="${prefillEmail}"
+                                       placeholder="email@example.com" required />
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="contactPhone"><i class="fa-solid fa-phone"></i> Số điện thoại</label>
+                                <input type="tel" id="contactPhone" name="contactPhone" th:value="${prefillPhone}"
+                                       placeholder="VD: 0901234567" />
+                            </div>
+                            <div class="form-group">
+                                <label for="priority"><i class="fa-solid fa-signal"></i> Mức độ</label>
+                                <select id="priority" name="priority">
+                                    <option value="Thấp">Thấp</option>
+                                    <option value="Trung bình" selected>Trung bình</option>
+                                    <option value="Cao">Cao</option>
+                                    <option value="Khẩn cấp">Khẩn cấp</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="contactCategory"><i class="fa-solid fa-tag"></i> Loại yêu cầu *</label>
+                            <select id="contactCategory" name="contactCategory" required>
+                                <option value="">Chọn loại yêu cầu</option>
+                                <option value="Hỗ trợ đặt phòng">Hỗ trợ đặt phòng</option>
+                                <option value="Thanh toán">Thanh toán</option>
+                                <option value="Hoàn tiền / hủy phòng">Hoàn tiền / hủy phòng</option>
+                                <option value="Góp ý dịch vụ">Góp ý dịch vụ</option>
+                                <option value="Khiếu nại">Khiếu nại</option>
+                                <option value="Khác">Khác</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="contactSubject"><i class="fa-solid fa-heading"></i> Tiêu đề *</label>
+                            <input type="text" id="contactSubject" name="contactSubject"
+                                   placeholder="Tóm tắt ngắn gọn vấn đề của bạn" required maxlength="255" />
+                        </div>
+                        <div class="form-group">
+                            <label for="contactMessage"><i class="fa-solid fa-message"></i> Nội dung *</label>
+                            <textarea id="contactMessage" name="contactMessage" rows="5"
+                                      placeholder="Mô tả chi tiết vấn đề của bạn..." required></textarea>
+                        </div>
+                        <button type="submit" class="form-submit-btn" id="formSubmitBtn">
+                            <i class="fa-solid fa-paper-plane"></i> Gửi yêu cầu
+                        </button>
+                    </form>
+                </div>
+
+                <div class="contact-info-card">
+                    <h3><i class="fa-solid fa-headset"></i> Thông tin liên hệ</h3>
+                    <div class="info-item">
+                        <div class="info-icon"><i class="fa-solid fa-phone"></i></div>
+                        <div>
+                            <span class="info-label">Hotline</span>
+                            <span class="info-value" th:text="${supportHotline}">+84 123 456 789</span>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-icon"><i class="fa-solid fa-envelope"></i></div>
+                        <div>
+                            <span class="info-label">Email</span>
+                            <span class="info-value" th:text="${supportEmail}">travelmatek23@gmail.com</span>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-icon"><i class="fa-solid fa-clock"></i></div>
+                        <div>
+                            <span class="info-label">Giờ làm việc</span>
+                            <span class="info-value" th:text="${supportWorkingTime}">08:00 - 22:00 hằng ngày</span>
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-icon"><i class="fa-solid fa-location-dot"></i></div>
+                        <div>
+                            <span class="info-label">Địa chỉ</span>
+                            <span class="info-value" th:text="${supportAddress}">123 Võ Văn Ngân, TP. Thủ Đức</span>
+                        </div>
+                    </div>
+                    <div class="info-divider"></div>
+                    <h4>Kết nối với chúng tôi</h4>
+                    <div class="contact-socials">
+                        <a href="https://facebook.com/" target="_blank" rel="noopener noreferrer" class="social-circle" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                        <a href="https://instagram.com/" target="_blank" rel="noopener noreferrer" class="social-circle" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                        <a href="https://twitter.com/" target="_blank" rel="noopener noreferrer" class="social-circle" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+                        <a href="https://youtube.com/" target="_blank" rel="noopener noreferrer" class="social-circle" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="contact-report-section" id="reportSection">
+        <div class="container">
+            <div class="report-card">
+                <div class="report-header">
+                    <div class="report-header-icon"><i class="fa-solid fa-flag"></i></div>
+                    <div>
+                        <h2>Báo cáo khách sạn</h2>
+                        <p>Thông tin này sẽ được lưu thành ticket hỗ trợ để admin xử lý</p>
+                    </div>
+                </div>
+
+                <div th:if="${reportSuccess}" class="form-success" style="display:flex;">
+                    <div class="success-icon"><i class="fa-solid fa-circle-check"></i></div>
+                    <div>
+                        <h3>Báo cáo đã được gửi!</h3>
+                        <p>Cảm ơn bạn đã phản hồi. Chúng tôi sẽ xem xét và xử lý trong thời gian sớm nhất.</p>
+                        <a href="/contact#reportSection"
+                           style="display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:9px 18px;background:#2563eb;color:#fff;border-radius:8px;font-size:0.85rem;font-weight:700;text-decoration:none;">
+                            <i class="fa-solid fa-flag"></i> Gửi báo cáo khác
+                        </a>
+                    </div>
+                </div>
+                <div th:if="${reportError}"
+                     style="background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:12px 16px;color:#dc2626;margin-bottom:16px;"
+                     th:text="${reportError}">Có lỗi xảy ra.</div>
+
+                <form id="reportForm" class="contact-form" th:action="@{/contact/report}" method="post"
+                      th:unless="${reportSuccess}">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="reportHotel"><i class="fa-solid fa-hotel"></i> Tên khách sạn *</label>
+                            <input type="text" id="reportHotel" name="reportHotel"
+                                   placeholder="Nhập tên khách sạn" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="reportLocation"><i class="fa-solid fa-location-dot"></i> Địa điểm *</label>
+                            <input type="text" id="reportLocation" name="reportLocation"
+                                   placeholder="VD: Đà Nẵng, Hà Nội..." required />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="reportType"><i class="fa-solid fa-triangle-exclamation"></i> Loại vấn đề *</label>
+                        <select id="reportType" name="reportType" required>
+                            <option value="">Chọn loại vấn đề</option>
+                            <option value="Chất lượng phòng không đúng mô tả">Chất lượng phòng không đúng mô tả</option>
+                            <option value="Thái độ phục vụ kém">Thái độ phục vụ kém</option>
+                            <option value="Vấn đề an toàn">Vấn đề an toàn</option>
+                            <option value="Vệ sinh không đảm bảo">Vệ sinh không đảm bảo</option>
+                            <option value="Lừa đảo / gian lận">Lừa đảo / gian lận</option>
+                            <option value="Vấn đề khác">Vấn đề khác</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="reportDetail"><i class="fa-solid fa-message"></i> Chi tiết báo cáo *</label>
+                        <textarea id="reportDetail" name="reportDetail" rows="4"
+                                  placeholder="Mô tả chi tiết vấn đề bạn gặp phải..." required></textarea>
+                    </div>
+                    <button type="submit" class="form-submit-btn report-submit-btn">
+                        <i class="fa-solid fa-flag"></i> Gửi báo cáo
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section class="contact-faq-section" id="faqSection">
+        <div class="container">
+            <div class="faq-header">
+                <div class="faq-header-icon"><i class="fa-solid fa-circle-question"></i></div>
+                <h2>Câu hỏi thường gặp</h2>
+            </div>
+            <div class="faq-list" id="faqList">
+                <div class="faq-item">
+                    <button class="faq-question" type="button">
+                        <span>Làm thế nào để đặt phòng trên TravelMate?</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="faq-answer">
+                        <p>Bạn tìm kiếm điểm đến, chọn nơi lưu trú phù hợp, chọn phòng, điền thông tin và thanh toán trực tuyến qua VNPAY.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question" type="button">
+                        <span>Tôi có thể hủy đặt phòng không?</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="faq-answer">
+                        <p>Bạn có thể hủy trong mục Đặt phòng của tôi nếu booking còn ở trạng thái cho phép hủy theo chính sách của hệ thống.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question" type="button">
+                        <span>Thanh toán cọc 30% được xử lý thế nào?</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="faq-answer">
+                        <p>Hệ thống ghi nhận khoản cọc, hiển thị trạng thái đã thanh toán cọc và phần còn lại sẽ được xử lý theo quy trình của booking.</p>
+                    </div>
+                </div>
+                <div class="faq-item">
+                    <button class="faq-question" type="button">
+                        <span>Làm sao để gửi khiếu nại hoặc báo cáo cơ sở lưu trú?</span>
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </button>
+                    <div class="faq-answer">
+                        <p>Bạn dùng form Gửi yêu cầu hỗ trợ hoặc form Báo cáo khách sạn trên trang này. Nội dung sẽ được lưu vào hệ thống support ticket để admin theo dõi.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        document.querySelectorAll('.faq-item').forEach(item => {
+            const btn = item.querySelector('.faq-question');
+            btn.addEventListener('click', () => {
+                const isOpen = item.classList.contains('open');
+                document.querySelectorAll('.faq-item').forEach(other => other.classList.remove('open'));
+                if (!isOpen) item.classList.add('open');
+            });
+        });
+    </script>
+
+    <div th:replace="~{fragments/user-footer :: footer}"></div>
+</body>
+
+</html>

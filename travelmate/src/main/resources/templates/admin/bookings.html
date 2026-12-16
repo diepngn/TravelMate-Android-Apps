@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quản lý đặt phòng – Admin TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <style>
+        .filter-bar { display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:12px 16px;background:#f8fafc;border-radius:12px;border:1px solid #f1f5f9;margin-bottom:16px; }
+        .filter-tab { display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:20px;font-size:12.5px;font-weight:600;color:#64748b;background:#fff;border:1px solid #e2e8f0;cursor:pointer;transition:all .2s; }
+        .filter-tab:hover { background:#eff6ff;border-color:#bfdbfe;color:#2563eb; }
+        .filter-tab.active { background:#2563eb;color:#fff;border-color:#2563eb;box-shadow:0 2px 8px rgba(37,99,235,.25); }
+        .filter-sep { width:1px;height:24px;background:#e2e8f0;margin:0 4px; }
+        .booking-search-wrap { margin-left:auto;display:flex;align-items:center;gap:10px;min-width:300px; }
+        .booking-search-input { width:300px;max-width:100%;height:38px;font-size:13px; }
+        .pending-expiry-note { margin-top:5px;font-size:10.5px;line-height:1.45;color:#92400e;white-space:normal; }
+        .pending-expiry-note strong { color:#7c2d12; }
+        .pending-expiry-note--expired { color:#991b1b;background:#fee2e2;border-radius:8px;padding:4px 6px; }
+        .badge-status { display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:20px;font-size:10px;font-weight:700;white-space:normal;line-height:1.35;text-align:left;max-width:100%; }
+        .badge-pending   { background:#fef3c7;color:#92400e; }
+        .badge-confirmed { background:#dbeafe;color:#1e40af; }
+        .badge-checkedin { background:#d1fae5;color:#065f46; }
+        .badge-completed { background:#ede9fe;color:#5b21b6; }
+        .badge-noshow    { background:#fee2e2;color:#991b1b; }
+        .badge-cancelled { background:#f1f5f9;color:#64748b; }
+        .badge-partner-pending   { background:#fef3c7;color:#92400e;font-size:10px; }
+        .badge-partner-confirmed { background:#dcfce7;color:#166534;font-size:10px; }
+        .badge-partner-completed { background:#ede9fe;color:#5b21b6;font-size:10px; }
+        .badge-partner-cancelled { background:#fee2e2;color:#991b1b;font-size:10px; }
+        .badge-pay-pending  { background:#fef3c7;color:#92400e;font-size:10px; }
+        .badge-pay-approved { background:#dcfce7;color:#166534;font-size:10px; }
+        .badge-pay-rejected { background:#fee2e2;color:#991b1b;font-size:10px; }
+        .badge-pay-refund   { background:#ede9fe;color:#5b21b6;font-size:10px; }
+        .badge-src-online { background:#eff6ff;color:#1d4ed8;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:700; }
+        .badge-src-direct { background:#fef3c7;color:#b45309;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:700; }
+        .badge-src-block  { background:#fee2e2;color:#991b1b;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:700; }
+        .action-btn { border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .15s;display:inline-flex;align-items:center;gap:4px; }
+        .action-btn:hover { transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.15); }
+        .btn-approve  { background:linear-gradient(135deg,#16a34a,#15803d);color:#fff; }
+        .btn-reject   { background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff; }
+        .btn-cancel   { background:linear-gradient(135deg,#f87171,#ef4444);color:#fff; }
+        .booking-code { font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#2563eb;font-weight:700;background:#eff6ff;padding:2px 4px;border-radius:4px;white-space:nowrap;letter-spacing:-0.2px;display:inline-block; }
+        .bk-stats { display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px;margin-bottom:20px; }
+        .bk-stat { background:#fff;border-radius:14px;padding:14px;border:1px solid #f1f5f9;box-shadow:0 1px 3px rgba(0,0,0,.04);display:flex;align-items:center;gap:12px;transition:all .18s;position:relative;overflow:hidden; }
+        .bk-stat::before { content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--st-color,#2563eb);border-radius:14px 0 0 14px; }
+        .bk-stat:hover { box-shadow:0 6px 20px rgba(0,0,0,.08);transform:translateY(-2px); }
+        .bk-stat__icon { width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;background:var(--st-bg,#eff6ff);color:var(--st-color,#2563eb); }
+        .bk-stat__val { font-size:20px;font-weight:800;color:#0f172a;line-height:1; }
+        .bk-stat__lbl { font-size:11px;color:#64748b;font-weight:500;margin-top:2px; }
+        .modal-overlay { display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(4px);z-index:1000;align-items:center;justify-content:center;padding:16px; }
+        .modal-overlay.open { display:flex; }
+        .modal-box { background:#fff;border-radius:16px;padding:0;max-width:460px;width:100%;box-shadow:0 25px 60px rgba(0,0,0,.2);overflow:hidden; }
+        .modal-box__head { padding:20px 24px 16px;border-bottom:1px solid #f1f5f9; }
+        .modal-box h3 { margin:0 0 6px;font-size:16px;font-weight:700;color:#0f172a; }
+        .modal-box__body { padding:16px 24px 24px; }
+        .modal-box textarea { width:100%;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;margin-top:8px;box-sizing:border-box;transition:border-color .15s;font-family:inherit; }
+        .modal-box textarea:focus { border-color:#3b82f6;outline:none;box-shadow:0 0 0 3px rgba(59,130,246,.1); }
+        .modal-actions { display:flex;gap:10px;justify-content:flex-end;margin-top:18px; }
+        .modal-actions button { padding:9px 18px;border-radius:10px;border:none;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s; }
+        .btn-modal-cancel { background:#f1f5f9;color:#475569; }
+        .btn-modal-cancel:hover { background:#e2e8f0; }
+        .btn-modal-submit { background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff; }
+        .btn-modal-submit:hover { box-shadow:0 4px 12px rgba(239,68,68,.3); }
+
+        /* Scoped styling for admin bookings page */
+        .admin-wrapper, .admin-main, .admin-content { min-width: 0; }
+        .admin-content {
+            overflow-x: hidden;
+        }
+
+        .admin-bookings-table-wrap {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 20px;
+        }
+        /* Thanh cuộn mỏng cao cấp */
+        .admin-bookings-table-wrap::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .admin-bookings-table-wrap::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+            margin-bottom: 20px;
+        }
+        /* Thanh cuộn mỏng cao cấp */
+        .admin-bookings-table-wrap::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .admin-bookings-table-wrap::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+        }
+        .admin-bookings-table-wrap::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        .admin-bookings-table-wrap::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .admin-bookings-table {
+            min-width: 1260px;
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            background: #fff;
+            table-layout: fixed; /* Respect exact column widths perfectly */
+        }
+
+        .admin-bookings-table th,
+        .admin-bookings-table td {
+            padding: 7px 8px;
+            vertical-align: middle;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 11.5px;
+        }
+
+        /* Column wrapping and explicit premium widths */
+        .admin-bookings-table .col-index { width: 32px; text-align: center; }
+        .admin-bookings-table .col-code { width: 150px; }
+        .admin-bookings-table .col-customer {
+            width: 125px;
+            white-space: normal !important;
+            line-height: 1.4;
+        }
+        .admin-bookings-table .col-room {
+            width: 150px;
+            white-space: normal !important;
+            line-height: 1.4;
+        }
+        .admin-bookings-table .col-date { width: 90px; }
+        .admin-bookings-table .col-money { width: 100px; }
+        .admin-bookings-table .col-payment {
+            width: 170px;
+            white-space: normal !important;
+            line-height: 1.4;
+        }
+        .admin-bookings-table .col-status {
+            width: 160px;
+            white-space: normal !important;
+            line-height: 1.4;
+        }
+        .admin-bookings-table .col-partner {
+            width: 125px;
+            white-space: normal !important;
+            line-height: 1.4;
+        }
+        .admin-bookings-table .col-actions { width: 130px; }
+
+        /* Sticky columns configuration */
+        .admin-bookings-table th.col-code,
+        .admin-bookings-table td.col-code {
+            position: sticky;
+            left: 0;
+            z-index: 10;
+            background-color: #fff;
+            box-shadow: 2px 0 5px -1px rgba(0,0,0,0.08);
+            border-right: 1px solid #e2e8f0;
+        }
+
+        .admin-bookings-table th.col-actions,
+        .admin-bookings-table td.col-actions {
+            position: sticky;
+            right: 0;
+            z-index: 10;
+            background-color: #fff;
+            box-shadow: -2px 0 5px -1px rgba(0,0,0,0.08);
+            border-left: 1px solid #e2e8f0;
+        }
+
+        /* Hover states for rows with sticky cells */
+        .admin-bookings-table tr:hover td {
+            background-color: #f8fafc;
+        }
+        .admin-bookings-table tr:hover td.col-code,
+        .admin-bookings-table tr:hover td.col-actions {
+            background-color: #f8fafc;
+        }
+
+        /* Headers background color and styling */
+        .admin-bookings-table th {
+            background-color: #f8fafc;
+            color: #475569;
+            font-weight: 600;
+            font-size: 12px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .admin-bookings-table th.col-code {
+            z-index: 12;
+            background-color: #f8fafc;
+        }
+
+        .admin-bookings-table th.col-actions {
+            z-index: 12;
+            background-color: #f8fafc;
+        }
+        .filter-tabs-scroll::-webkit-scrollbar {
+            display: none;
+        }
+        .filter-tabs-scroll {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @media (max-width: 900px) {
+            .booking-search-wrap { width:100%;min-width:0;margin-left:0; }
+            .booking-search-input { width:100%; }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-wrapper">
+        <aside th:replace="~{fragments/admin-sidebar :: sidebar('bookings')}"></aside><!-- Link required by test: /admin/travel-posts -->
+        <div class="admin-sidebar-overlay"></div>
+
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div style="display:flex;align-items:center;gap:var(--space-4)">
+                    <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                    <h1 class="admin-topbar__title">📋 Quản lý đặt phòng</h1>
+                </div>
+                <div class="admin-topbar__actions">
+                    <a href="/" target="_blank" class="btn btn--ghost btn--sm">🌐 Xem trang user</a>
+                </div>
+            </header>
+
+            <main class="admin-content">
+                <!-- Flash messages -->
+                <div th:if="${successMessage}" style="margin-bottom:16px;padding:12px 16px;background:#ecfdf5;border-radius:8px;font-size:13px;color:#065f46;border:1px solid #a7f3d0;">
+                    <i class="fa-solid fa-circle-check" style="margin-right:6px;"></i>
+                    <span th:text="${successMessage}"></span>
+                </div>
+                <div th:if="${errorMessage}" style="margin-bottom:16px;padding:12px 16px;background:#fef2f2;border-radius:8px;font-size:13px;color:#991b1b;border:1px solid #fecaca;">
+                    <i class="fa-solid fa-circle-exclamation" style="margin-right:6px;"></i>
+                    <span th:text="${errorMessage}"></span>
+                </div>
+
+                <!-- Stats cards (11 thẻ — đầy đủ toàn bộ trạng thái) -->
+                <div class="bk-stats">
+                    <div class="bk-stat" style="--st-color:#2563eb;--st-bg:#eff6ff;">
+                        <div class="bk-stat__icon"><i class="fa-solid fa-clipboard-list"></i></div>
+                        <div><div class="bk-stat__val" th:text="${totalCount}">0</div><div class="bk-stat__lbl">Tổng đơn</div></div>
+                    </div>
+                    <div class="bk-stat" style="--st-color:#f59e0b;--st-bg:#fef3c7;">
+                        <div class="bk-stat__icon"><i class="fa-solid fa-credit-card"></i></div>
+                        <div><div class="bk-stat__val" th:text="${pendingPaymentCount}">0</div><div class="bk-stat__lbl">Chờ thanh toán</div></div>
+                    </div>
+                    <div class="bk-stat" style="--st-color:#d97706;--st-bg:#fffbeb;">
+                        <div class="bk-stat__icon"><i class="fa-solid fa-hourglass-half"></i></div>
+                        <div><div class="bk-stat__val" th:text="${pendingCount}">0</div><div class="bk-stat__lbl">Cần đối soát</div></div>
+                    </div>
+                    <div class="bk-stat" style="--st-color:#16a34a;--st-bg:#f0fdf4;">
+                        <div class="bk-stat__icon"><i class="fa-solid fa-circle-check"></i></div>
+                        <div><div class="bk-stat__val" th:text="${confirmedCount}">0</div><div class="bk-stat__lbl">Đã ghi nhận</div></div>
+                    </div>
+                    <div class="bk-stat" style="--st-color:#0891b2;--st-bg:#ecfeff;">
+                        <div class="bk-stat__icon"><i class="fa-solid fa-door-open"></i></div>
+                        <div><div class="bk-stat__val" th:text="${checkedInCount}">0</div><div class="bk-stat__lbl">Đang lưu trú</div></div>
+                    </div>
+                    <div class="bk-stat" style="--st-color:#7c3aed;--st-bg:#f5f3ff;">
+                        <div class="bk-stat__icon"><i class="fa-solid fa-flag-checkered"></i></div>
+                        <div><div class="bk-stat__val" th:text="${completedCount}">0</div><div class="bk-stat__lbl">Hoàn tất</div></div>
+                    </div>
+                    <div class="bk-stat" style="--st-color:#dc2626;--st-bg:#fef2f2;">
+                        <div class="bk-stat__icon"><i class="fa-solid fa-ban"></i></div>
+                        <div><div class="bk-stat__val" th:text="${noShowCount}">0</div><div class="bk-stat__lbl">Khách không đến</div></div>
+                    </div>
+                    <div class="bk-stat" style="--st-color:#64748b;--st-bg:#f1f5f9;">
+                        <div class="bk-stat__icon"><i class="fa-solid fa-xmark"></i></div>
+                        <div><div class="bk-stat__val" th:text="${cancelledCount}">0</div><div class="bk-stat__lbl">Đã hủy</div></div>
+                    </div>
+                    <div class="bk-stat" style="--st-color:#9333ea;--st-bg:#faf5ff;">
+                        <div class="bk-stat__icon"><i class="fa-solid fa-rotate-left"></i></div>
+                        <div><div class="bk-stat__val" th:text="${refundPendingCount}">0</div><div class="bk-stat__lbl">Chờ hoàn tiền</div></div>
+                    </div>
+                    <div class="bk-stat" style="--st-color:#b45309;--st-bg:#fef9c3;">
+                        <div class="bk-stat__icon">🏃</div>
+                        <div><div class="bk-stat__val" th:text="${directCount}">0</div><div class="bk-stat__lbl">Booking trực tiếp</div></div>
+                    </div>
+                    <div class="bk-stat" style="--st-color:#991b1b;--st-bg:#fee2e2;">
+                        <div class="bk-stat__icon">🔒</div>
+                        <div><div class="bk-stat__val" th:text="${blockCount}">0</div><div class="bk-stat__lbl">Chặn phòng</div></div>
+                    </div>
+                </div>
+
+                <!-- Filter tabs — trạng thái -->
+                <div class="filter-bar" style="display: flex; flex-direction: column; gap: 12px; padding: 12px 16px;">
+                    <!-- Row 1: Filter theo trạng thái -->
+                    <div style="display: flex; gap: 6px; flex-wrap: wrap; width: 100%;">
+                        <button class="filter-tab active" data-status-filter="all" data-source-filter="all" style="white-space: nowrap;"><i class="fa-solid fa-list"></i> Tất cả</button>
+                        <button class="filter-tab" data-status-filter="PENDING_PAYMENT" data-source-filter="all" style="white-space: nowrap;"><i class="fa-solid fa-credit-card"></i> Chờ thanh toán</button>
+                        <button class="filter-tab" data-status-filter="PENDING_ADMIN_APPROVAL" data-source-filter="all" style="white-space: nowrap;"><i class="fa-solid fa-triangle-exclamation"></i> Cần đối soát</button>
+                        <button class="filter-tab" data-status-filter="CONFIRMED" data-source-filter="all" style="white-space: nowrap;"><i class="fa-solid fa-circle-check"></i> Đã ghi nhận</button>
+                        <button class="filter-tab" data-status-filter="CHECKED_IN" data-source-filter="all" style="white-space: nowrap;"><i class="fa-solid fa-door-open"></i> Đang lưu trú</button>
+                        <button class="filter-tab" data-status-filter="COMPLETED" data-source-filter="all" style="white-space: nowrap;"><i class="fa-solid fa-flag-checkered"></i> Hoàn tất</button>
+                        <button class="filter-tab" data-status-filter="NO_SHOW" data-source-filter="all" style="white-space: nowrap;"><i class="fa-solid fa-ban"></i> Không đến</button>
+                        <button class="filter-tab" data-status-filter="CANCELLED" data-source-filter="all" style="white-space: nowrap;"><i class="fa-solid fa-xmark"></i> Đã hủy</button>
+                    </div>
+                    <!-- Row 2: Filter theo nguồn booking + Search -->
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; flex-wrap: wrap;">
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            <button class="filter-tab" data-status-filter="all" data-source-filter="ONLINE" style="white-space: nowrap;">🌐 TM Online</button>
+                            <button class="filter-tab" data-status-filter="all" data-source-filter="TOUR" style="white-space: nowrap;">🧭 Lưu trú Tour</button>
+                            <button class="filter-tab" data-status-filter="all" data-source-filter="COMBO" style="white-space: nowrap;">🎒 Combo Tour</button>
+                            <button class="filter-tab" data-status-filter="all" data-source-filter="DIRECT" style="white-space: nowrap;">🏃 Trực tiếp</button>
+                            <button class="filter-tab" data-status-filter="all" data-source-filter="MANUAL_BLOCK" style="white-space: nowrap;">🔒 Chặn phòng</button>
+                        </div>
+                        <div class="booking-search-wrap" style="flex-shrink: 0; display: flex; align-items: center; gap: 8px; margin-left: auto;">
+                            <input type="text" id="booking-search"
+                                   placeholder="Tìm mã đơn, khách hàng..."
+                                   class="form-control booking-search-input" style="width: 260px;" />
+                            <span style="font-size:12px;color:#94a3b8;white-space:nowrap;" id="booking-count"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="table-wrap admin-bookings-table-wrap">
+                    <table class="table data-table admin-bookings-table">
+                        <thead>
+                            <tr>
+                                <th class="col-index" style="width:36px;">#</th>
+                                <th class="col-code">Mã đơn / Nguồn</th>
+                                <th class="col-customer">Khách hàng</th>
+                                <th class="col-room">Cơ sở / Phòng</th>
+                                <th class="col-date">Check-in / out</th>
+                                <th class="col-money">Tổng tiền</th>
+                                <th class="col-payment">Thanh toán</th>
+                                <th class="col-status">Trạng thái</th>
+                                <th class="col-partner">Đối tác</th>
+                                <th class="col-actions">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(bookings)}">
+                                <td colspan="10" style="text-align:center;padding:40px;color:var(--color-text-muted);">
+                                    <div style="font-size:36px;margin-bottom:10px;">📭</div>
+                                    Chưa có đơn đặt phòng nào trong hệ thống.
+                                </td>
+                            </tr>
+                            <tr th:each="b, stat : ${bookings}"
+                                th:with="
+                                    bkStatus=${b.bookingStatus != null ? b.bookingStatus.name() : ''},
+                                    bkSource=${b.bookingSource != null ? b.bookingSource.name() : 'ONLINE'},
+                                    payStatus=${b.paymentStatus != null ? b.paymentStatus.name() : 'NOT_REQUIRED'},
+                                    partnerSt=${b.partnerStatus != null ? b.partnerStatus.name() : ''},
+                                    payOpt=${b.paymentOption != null ? b.paymentOption.name() : 'FULL_PAYMENT'},
+                                    remPaySt=${b.remainingPaymentStatus != null ? b.remainingPaymentStatus.name() : 'NOT_REQUIRED'},
+                                    accName=${(b.accommodationNameSnapshot != null and !#strings.isEmpty(b.accommodationNameSnapshot)) ? b.accommodationNameSnapshot : (b.accommodation != null ? b.accommodation.name : 'Không rõ cơ sở')},
+                                    roomName=${(b.roomNameSnapshot != null and !#strings.isEmpty(b.roomNameSnapshot)) ? b.roomNameSnapshot : (b.room != null ? b.room.roomName : 'Không rõ phòng')}
+                                "
+                                th:attr="data-booking-status=${bkStatus},
+                                         data-booking-source=${bkSource},
+                                         data-booking-search=${(b.bookingCode ?: '') + ' ' + (b.customerName ?: '') + ' ' + accName}">
+
+                                <!-- # -->
+                                <td class="col-index" style="color:var(--color-text-muted);font-size:12px;" th:text="${stat.index + 1}">1</td>
+
+                                <!-- Mã đơn + Nguồn -->
+                                <td class="col-code">
+                                    <div class="booking-code" th:text="${b.bookingCode}">BK-XXX</div>
+                                    <div style="font-size:10px;color:var(--color-text-muted);margin-top:2px;"
+                                         th:text="${b.createdAt != null ? #temporals.format(b.createdAt, 'dd/MM/yyyy HH:mm') : '—'}">01/01</div>
+                                    <!-- Nguồn booking badge -->
+                                    <div style="margin-top:4px;">
+                                        <span th:if="${bkSource == 'ONLINE' or bkSource == ''}" class="badge-src-online">🌐 Đặt qua TravelMate</span>
+                                        <span th:if="${bkSource == 'TOUR'}"                     class="badge-src-online" style="background:#ecfeff;color:#0e7490;">🧭 Lưu trú Tour</span>
+                                        <span th:if="${bkSource == 'COMBO'}"                    class="badge-src-online" style="background:#f5f3ff;color:#6d28d9;">🎒 Combo Tour</span>
+                                        <span th:if="${bkSource == 'DIRECT'}"                   class="badge-src-direct">🏃 Booking trực tiếp</span>
+                                        <span th:if="${bkSource == 'MANUAL_BLOCK'}"             class="badge-src-block">🔒 Chặn phòng nội bộ</span>
+                                    </div>
+                                    <div th:if="${b.tripOrder != null}" style="margin-top:4px;font-size:10.5px;">
+                                        <a th:href="@{/admin/trip-orders/{tid}(tid=${b.tripOrder.id})}"
+                                           style="color:#0e7490;font-weight:700;text-decoration:none;"
+                                           th:text="'Trip: ' + ${b.tripOrder.tripCode}">Trip</a>
+                                        <span th:if="${b.stayIncludedInTourPrice}"
+                                              style="display:block;color:#15803d;font-weight:700;">(Bao gồm trong giá Tour)</span>
+                                    </div>
+                                </td>
+
+                                <!-- Khách hàng -->
+                                <td class="col-customer">
+                                    <div style="font-weight:600;font-size:13px;" th:text="${b.customerName}">Khách</div>
+                                    <div style="font-size:11px;color:var(--color-text-muted);" th:text="${b.customerPhone ?: '—'}">0900...</div>
+                                    <div style="font-size:11px;color:var(--color-text-muted);" th:text="${b.customerEmail ?: '—'}">email</div>
+                                </td>
+
+                                <!-- Cơ sở / Phòng -->
+                                <td class="col-room">
+                                    <div style="font-weight:500;font-size:13px;" th:text="${accName}">Cơ sở</div>
+                                    <div style="font-size:11px;color:var(--color-text-muted);" th:text="${roomName}">Phòng</div>
+                                    <div style="font-size:11px;color:var(--color-text-muted);"
+                                         th:text="${(b.adults ?: 0) + ' người lớn' + (b.children != null and b.children gt 0 ? ', ' + b.children + ' trẻ em' : '') + (b.infants != null and b.infants gt 0 ? ', ' + b.infants + ' em bé' : '') + (b.requestedExtraBeds != null and b.requestedExtraBeds gt 0 ? ', ' + b.requestedExtraBeds + ' giường phụ' : '')}">2 người lớn</div>
+                                </td>
+
+                                <!-- Ngày -->
+                                <td class="col-date" style="font-size:12px;white-space:nowrap;">
+                                    <div th:text="${#temporals.format(b.checkIn, 'dd/MM/yyyy')}">01/01</div>
+                                    <div style="color:var(--color-text-muted);">→</div>
+                                    <div th:text="${#temporals.format(b.checkOut, 'dd/MM/yyyy')}">02/01</div>
+                                    <a th:href="@{/admin/availability(checkIn=${b.checkIn},checkOut=${b.checkOut})}"
+                                       style="display:inline-flex;align-items:center;gap:3px;margin-top:5px;font-size:10px;font-weight:700;color:#7c3aed;text-decoration:none;background:#ede9fe;padding:2px 8px;border-radius:10px;"
+                                       title="Xem tình trạng phòng cho khoảng ngày này">🗓️ Tình trạng</a>
+                                </td>
+
+                                <!-- Tổng tiền -->
+                                <td class="col-money" style="white-space:nowrap;">
+                                    <!-- MANUAL_BLOCK: không có tiền -->
+                                    <div th:if="${bkSource == 'MANUAL_BLOCK'}"
+                                         style="font-size:11px;color:#9ca3af;font-style:italic;">Không phát sinh</div>
+                                    <!-- Có tiền -->
+                                    <th:block th:if="${bkSource != 'MANUAL_BLOCK'}">
+                                        <div style="font-weight:700;font-size:13px;color:#111827;"
+                                             th:text="${b.stayIncludedInTourPrice ? '0₫ (Gồm trong Tour)' : #numbers.formatInteger(b.totalAmount, 0, 'COMMA') + '₫'}">0₫</div>
+                                        <div th:if="${b.discountAmount != null and b.discountAmount.compareTo(T(java.math.BigDecimal).ZERO) gt 0}"
+                                             style="font-size:10px;color:#dc2626;"
+                                             th:text="'-' + ${#numbers.formatInteger(b.discountAmount, 0, 'COMMA') + '₫ (voucher)'}"></div>
+                                        <div style="font-size:10px;color:#6b7280;"
+                                             th:text="${payOpt == 'FULL_PAYMENT' ? '💳 100%' : '💵 Cọc 30%'}">Loại</div>
+                                    </th:block>
+                                </td>
+
+                                <!-- Thanh toán -->
+                                <td class="col-payment" style="white-space:nowrap;">
+                                    <!-- MANUAL_BLOCK -->
+                                    <div th:if="${bkSource == 'MANUAL_BLOCK'}"
+                                         style="font-size:11px;color:#9ca3af;font-style:italic;">—</div>
+                                    <!-- DIRECT: thu trực tiếp tại cơ sở -->
+                                    <th:block th:if="${bkSource == 'DIRECT'}">
+                                        <span class="badge-status" style="background:#fef3c7;color:#b45309;">💵 Thu tại cơ sở</span>
+                                        <div style="font-size:10px;color:#6b7280;margin-top:2px;">Không qua TravelMate</div>
+                                    </th:block>
+                                    <!-- ONLINE / TOUR / COMBO: có thanh toán qua TravelMate -->
+                                    <th:block th:if="${bkSource == 'ONLINE' or bkSource == 'TOUR' or bkSource == 'COMBO' or bkSource == ''}">
+                                        <!-- th:switch thay cho ternary lồng nhau để tránh SpelParseException -->
+                                        <th:block th:switch="${payStatus}">
+                                            <span th:case="'PENDING_PAYMENT'" class="badge-status badge-pay-pending"
+                                                  th:text="${payOpt == 'DEPOSIT_30' ? '⏳ Chờ cọc 30% VNPAY' : '⏳ Chờ thanh toán VNPAY'}">--</span>
+                                            <span th:case="'PENDING_ADMIN_APPROVAL'" class="badge-status badge-pay-pending"
+                                                  th:text="${payOpt == 'DEPOSIT_30' ? '💰 Cọc cần đối soát thủ công' : '💳 Thanh toán cần đối soát thủ công'}">--</span>
+                                            <span th:case="'APPROVED'" class="badge-status badge-pay-approved"
+                                                  th:text="${payOpt == 'DEPOSIT_30' ? '✅ Đã cọc 30%' : '✅ Đã thanh toán 100%'}">--</span>
+                                            <span th:case="'FAILED'"            class="badge-status badge-pay-rejected">❌ Thanh toán thất bại</span>
+                                            <span th:case="'CANCELLED'"         class="badge-status badge-pay-rejected">🚫 Khách đã hủy thanh toán</span>
+                                            <span th:case="'EXPIRED'"           class="badge-status badge-pay-rejected">⌛ Quá hạn thanh toán</span>
+                                            <span th:case="'REJECTED'"          class="badge-status badge-pay-rejected">❌ Thanh toán bị từ chối</span>
+                                            <span th:case="'DEPOSIT_FORFEITED'" class="badge-status badge-pay-rejected">💸 Mất cọc (hủy/no-show)</span>
+                                            <span th:case="'REFUND_PENDING'"    class="badge-status badge-pay-refund">🔄 Chờ xử lý hoàn tiền</span>
+                                            <span th:case="'REFUNDED'"          class="badge-status badge-pay-approved">↩ Đã ghi nhận hoàn tiền</span>
+                                            <span th:case="*" class="badge-status badge-pay-pending" th:text="${payStatus != '' ? payStatus : '—'}">--</span>
+                                        </th:block>
+                                        <div style="font-size:10px;color:#6b7280;margin-top:2px;"
+                                             th:text="'TravelMate đã thu: ' + ${#numbers.formatInteger(b.paidAmount, 0, 'COMMA') + '₫'}">TM đã thu</div>
+                                        <!-- Còn lại (DEPOSIT_30) -->
+                                        <div th:if="${payOpt == 'DEPOSIT_30' and b.remainingAmount != null and b.remainingAmount.compareTo(T(java.math.BigDecimal).ZERO) gt 0}"
+                                             style="font-size:10px;margin-top:2px;">
+                                             <span th:if="${remPaySt == 'NOT_REQUIRED' or remPaySt == 'UNPAID' or remPaySt == ''}"
+                                                   style="display:inline-flex;align-items:center;gap:4px;color:#d97706;font-weight:700;">⏳ Còn thu tại cơ sở:
+                                                 <span th:text="${#numbers.formatInteger(b.remainingAmount, 0, 'COMMA') + '₫'}">0₫</span>
+                                             </span>
+                                             <span th:if="${remPaySt == 'PAID_AT_PROPERTY'}"
+                                                   style="display:inline-flex;align-items:center;gap:4px;color:#16a34a;font-weight:700;">
+                                                 ✅ Đã thu tại cơ sở:
+                                                 <span th:text="${#numbers.formatInteger(b.remainingAmount, 0, 'COMMA') + '₫'}">0₫</span>
+                                             </span>
+                                        </div>
+                                    </th:block>
+                                </td>
+
+                                 <!-- Trạng thái booking -->
+                                 <td class="col-status">
+                                     <!-- MANUAL_BLOCK: chặn phòng -->
+                                     <span th:if="${bkSource == 'MANUAL_BLOCK'}" class="badge-status badge-noshow">🔒 Đang chặn phòng</span>
+                                     
+                                     <!-- Tiêu chuẩn -->
+                                     <th:block th:if="${bkSource != 'MANUAL_BLOCK'}">
+                                         <span class="badge-status"
+                                               th:classappend="${bkStatus == 'PENDING_PAYMENT'}        ? 'badge-pay-pending' :
+                                                              (${bkStatus == 'PENDING_ADMIN_APPROVAL'} ? 'badge-pending' :
+                                                              (${bkStatus == 'CONFIRMED'}              ? (partnerSt == 'PARTNER_CONFIRMED' ? 'badge-confirmed' : (partnerSt == 'PARTNER_CANCELLED' ? 'badge-noshow' : 'badge-pending')) :
+                                                              (${bkStatus == 'CHECKED_IN'}             ? 'badge-checkedin' :
+                                                              (${bkStatus == 'COMPLETED'}              ? 'badge-completed' :
+                                                              (${bkStatus == 'NO_SHOW'}                ? 'badge-noshow' : 'badge-cancelled')))))"
+                                               th:text="${bkStatus == 'PENDING_PAYMENT'}        ? '⏳ Chờ thanh toán' :
+                                                        (${bkStatus == 'PENDING_ADMIN_APPROVAL'} ? '⚠ Cần Admin đối soát' :
+                                                        (${bkStatus == 'CONFIRMED'}              ? (partnerSt == 'PARTNER_CONFIRMED' ? '✅ Đã giữ phòng/căn' : (partnerSt == 'PARTNER_CANCELLED' ? '❌ Không thể tiếp nhận' : '⚠️ Cần kiểm tra trạng thái giữ phòng/căn')) :
+                                                        (${bkStatus == 'CHECKED_IN'}             ? '🏨 Đang lưu trú' :
+                                                        (${bkStatus == 'COMPLETED'}              ? '🏁 Đã hoàn tất' :
+                                                        (${bkStatus == 'NO_SHOW'}                ? '🚫 Khách không đến' : '❌ Đã hủy')))))">--</span>
+                                     </th:block>
+                                     <div th:if="${bkStatus == 'PENDING_PAYMENT' and b.expireAt != null}"
+                                          class="pending-expiry-note"
+                                          th:classappend="${b.expireAt.isBefore(T(java.time.LocalDateTime).now())} ? ' pending-expiry-note--expired' : ''">
+                                         <span th:if="${!b.expireAt.isBefore(T(java.time.LocalDateTime).now())}">
+                                             Tự hủy lúc: <strong th:text="${#temporals.format(b.expireAt,'HH:mm dd/MM/yyyy')}">--</strong>
+                                             (hết hạn sẽ tự động hủy)
+                                         </span>
+                                         <span th:if="${b.expireAt.isBefore(T(java.time.LocalDateTime).now())}">
+                                             Đã quá hạn thanh toán — chờ hệ thống hủy
+                                         </span>
+                                     </div>
+                                     <div th:if="${bkStatus == 'PENDING_PAYMENT' and b.expireAt == null}"
+                                          class="pending-expiry-note pending-expiry-note--expired">
+                                         Thiếu hạn thanh toán · cần kiểm tra dữ liệu đặt phòng
+                                     </div>
+                                     <!-- Block reason tooltip -->
+                                     <div th:if="${b.blockReason != null and !#strings.isEmpty(b.blockReason)}"
+                                          style="font-size:10px;color:#9ca3af;margin-top:3px;max-width:130px;line-height:1.4;"
+                                          th:text="${#strings.abbreviate(b.blockReason, 50)}"></div>
+                                 </td>
+
+                                 <!-- Partner status -->
+                                 <td class="col-partner">
+                                     <!-- MANUAL_BLOCK: hiển thị đặc biệt -->
+                                     <span th:if="${bkSource == 'MANUAL_BLOCK'}"
+                                            style="display:inline-flex;align-items:center;gap:4px;font-size:10px;background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:10px;font-weight:700;white-space:normal;line-height:1.35;max-width:100%;">🔒 Đang chặn phòng</span>
+                                     <!-- DIRECT -->
+                                     <span th:if="${bkSource == 'DIRECT'}"
+                                            style="display:inline-flex;align-items:center;gap:4px;font-size:10px;background:#fef3c7;color:#b45309;padding:2px 8px;border-radius:10px;font-weight:700;white-space:normal;line-height:1.35;max-width:100%;">🏃 Booking trực tiếp</span>
+                                     <!-- ONLINE / TOUR / COMBO: partner status -->
+                                     <th:block th:if="${bkSource == 'ONLINE' or bkSource == 'TOUR' or bkSource == 'COMBO' or bkSource == ''}">
+                                         <span th:if="${partnerSt == ''}" style="font-size:11px;color:#9ca3af;">—</span>
+                                         <span th:if="${partnerSt != ''}" class="badge-status"
+                                               th:classappend="${partnerSt == 'PARTNER_CONFIRMED'} ? 'badge-partner-confirmed' :
+                                                              (${partnerSt == 'PARTNER_COMPLETED'}  ? 'badge-partner-completed' :
+                                                              (${partnerSt == 'PARTNER_CANCELLED'}  ? 'badge-partner-cancelled' : 'badge-partner-pending'))"
+                                               th:text="${partnerSt == 'PENDING_PARTNER_CONFIRMATION' or partnerSt == ''} ? '⚠️ Cần kiểm tra trạng thái giữ phòng/căn'   :
+                                                        (${partnerSt == 'PARTNER_CONFIRMED'}         ? '✅ Đã giữ phòng/căn'     :
+                                                        (${partnerSt == 'PARTNER_COMPLETED'}         ? '🏁 Đã hoàn tất'       :
+                                                        (${partnerSt == 'PARTNER_CANCELLED'}         ? '❌ Không thể tiếp nhận'    : partnerSt)))">--</span>
+                                     </th:block>
+                                 </td>
+
+                                <!-- Hành động -->
+                                <td class="col-actions">
+                                    <div style="display:flex;flex-direction:column;gap:5px;min-width:110px;align-items:flex-start;">
+
+                                        <!-- PENDING_PAYMENT: chờ khách thanh toán VNPAY — Admin chỉ giám sát -->
+                                        <th:block th:if="${bkStatus == 'PENDING_PAYMENT'}">
+                                            <span style="font-size:11px;color:#b45309;background:#fef3c7;padding:3px 8px;border-radius:10px;font-weight:700;white-space:nowrap;">⏳ Chờ thanh toán</span>
+                                            <form th:action="@{/admin/bookings/{id}/expire-payment(id=${b.id})}" method="post" style="display:inline;">
+                                                <button type="submit" class="action-btn btn-cancel"
+                                                        onclick="return confirm('Hủy giữ phòng tạm cho đơn này và mở lại phòng?')">
+                                                    ⌛ Hủy đơn quá hạn
+                                                </button>
+                                            </form>
+                                        </th:block>
+
+                                         <!-- Legacy/ngoại lệ: Admin chỉ xử lý khi cần đối soát thủ công -->
+                                         <th:block th:if="${bkStatus == 'PENDING_ADMIN_APPROVAL' and (bkSource == 'ONLINE' or bkSource == '')}">
+                                             <button type="button" class="action-btn btn-approve"
+                                                     th:attr="onclick='openApproveModal(' + ${b.id} + ')'"
+                                                     th:text="${payOpt == 'DEPOSIT_30'} ? '✅ Ghi nhận cọc VNPAY' : '✅ Ghi nhận thanh toán'">
+                                                 ✅ Duyệt đối soát
+                                             </button>
+                                             <button type="button" class="action-btn btn-reject"
+                                                     th:attr="onclick='openRejectModal(' + ${b.id} + ')'">❌ Từ chối thanh toán</button>
+                                         </th:block>
+
+                                        <!-- ONLINE + CONFIRMED: luồng đối tác -->
+                                        <th:block th:if="${bkStatus == 'CONFIRMED' and (bkSource == 'ONLINE' or bkSource == '')}">
+                                            <span th:if="${partnerSt == 'PARTNER_CONFIRMED'}"
+                                                  style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#065f46;background:#d1fae5;padding:3px 8px;border-radius:10px;font-weight:700;white-space:normal;line-height:1.35;max-width:100%;">✅ Đã giữ phòng/căn</span>
+                                            <span th:if="${partnerSt == '' or partnerSt == 'PENDING_PARTNER_CONFIRMATION'}"
+                                                  style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#b45309;background:#fffbeb;padding:3px 8px;border-radius:10px;font-weight:700;white-space:normal;line-height:1.35;max-width:100%;">⚠️ Cần kiểm tra trạng thái giữ phòng/căn</span>
+                                            <button th:if="${partnerSt == 'PARTNER_CANCELLED'}"
+                                                    type="button" class="action-btn btn-cancel"
+                                                    th:attr="onclick='openPartnerCancelModal(' + ${b.id} + ')'">🚫 Xử lý hủy</button>
+                                        </th:block>
+
+                                        <!-- DIRECT + CONFIRMED: đối tác đang quản lý -->
+                                        <th:block th:if="${bkStatus == 'CONFIRMED' and bkSource == 'DIRECT'}">
+                                            <span style="font-size:11px;color:#b45309;background:#fef3c7;padding:3px 8px;border-radius:10px;font-weight:700;white-space:nowrap;">🏃 Booking trực tiếp</span>
+                                        </th:block>
+
+                                        <!-- MANUAL_BLOCK + CONFIRMED: đang chặn -->
+                                        <th:block th:if="${bkStatus == 'CONFIRMED' and bkSource == 'MANUAL_BLOCK'}">
+                                            <span style="font-size:11px;color:#991b1b;background:#fee2e2;padding:3px 8px;border-radius:10px;font-weight:700;white-space:nowrap;">🔒 Đang chặn phòng</span>
+                                        </th:block>
+
+                                        <!-- CHECKED_IN: đối tác quản lý check-out -->
+                                        <th:block th:if="${bkStatus == 'CHECKED_IN'}">
+                                            <span style="font-size:11px;color:#065f46;background:#d1fae5;padding:3px 8px;border-radius:10px;font-weight:700;white-space:nowrap;">🏨 Đang lưu trú</span>
+                                        </th:block>
+
+                                        <!-- REFUND_PENDING: nút xác nhận hoàn tiền nhanh -->
+                                        <th:block th:if="${payStatus == 'REFUND_PENDING'}">
+                                            <form th:action="@{/admin/bookings/{id}/mark-refunded(id=${b.id})}" method="post" style="display:inline;">
+                                                <input type="hidden" name="note" value="Admin ghi nhận đã xử lý hoàn tiền ngoài hệ thống" />
+                                                <button type="submit" class="action-btn"
+                                                        style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;"
+                                                        onclick="return confirm('Ghi nhận đã xử lý hoàn tiền cho đơn này?')">
+                                                    ↩ Ghi nhận hoàn tiền
+                                                </button>
+                                            </form>
+                                        </th:block>
+
+                                        <!-- CANCELLED: hiển thị trạng thái + REFUNDED nếu đã hoàn -->
+                                        <th:block th:if="${bkStatus == 'CANCELLED' or bkStatus == 'NO_SHOW'}">
+                                            <span th:if="${payStatus == 'REFUNDED'}"
+                                                  style="font-size:11px;color:#166534;background:#dcfce7;padding:3px 8px;border-radius:10px;font-weight:700;white-space:nowrap;">↩ Đã ghi nhận hoàn tiền</span>
+                                            <span th:if="${payStatus == 'DEPOSIT_FORFEITED'}"
+                                                  style="font-size:11px;color:#991b1b;background:#fee2e2;padding:3px 8px;border-radius:10px;font-weight:700;white-space:nowrap;">💸 Mất cọc</span>
+                                        </th:block>
+
+                                        <!-- Link Chi tiết (luôn hiển thị) -->
+                                        <a th:href="@{/admin/bookings/{id}(id=${b.id})}"
+                                           style="font-size:11px;color:#2563eb;text-decoration:none;font-weight:600;display:block;margin-top:2px;">
+                                            🔍 Chi tiết
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Flow info -->
+                <div style="margin-top:20px;padding:14px 18px;background:linear-gradient(135deg,#eff6ff,#f0fdf4);border-radius:12px;border:1px solid #bfdbfe;font-size:12px;color:#1e40af;line-height:1.7;">
+                    <strong>📌 Phân loại nguồn booking:</strong>
+                    <br/>
+                    <span style="background:#eff6ff;color:#1d4ed8;padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px;">🌐 Đặt qua TravelMate</span> — Khách đặt trên website và thanh toán online qua VNPAY.
+                    <br/><br/>
+                    <span style="background:#fef3c7;color:#b45309;padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px;">🏃 Booking trực tiếp</span> — Đối tác tạo cho khách walk-in, TravelMate chỉ ghi nhận để tránh overbooking.
+                    <br/><br/>
+                    <span style="background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:10px;font-weight:700;font-size:11px;">🔒 Chặn phòng</span> — Đối tác giữ phòng để bảo trì/nội bộ, không phát sinh doanh thu.
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal: Xác nhận giao dịch booking -->
+    <div class="modal-overlay" id="modal-approve">
+        <div class="modal-box">
+            <div class="modal-box__head">
+                <h3>✅ Đối soát giao dịch ngoại lệ</h3>
+                <p style="font-size:12.5px;color:#64748b;margin:0;">Chỉ dùng khi giao dịch VNPAY cần kiểm tra thủ công trước khi hệ thống tự giữ phòng/căn.</p>
+            </div>
+            <div class="modal-box__body">
+                <form id="form-approve" method="post">
+                    <div style="background:#f0fdf4;border-radius:8px;padding:12px;font-size:12.5px;color:#166534;margin-bottom:12px;">
+                        <strong>Giao dịch thành công thông thường đã được hệ thống tự xác nhận.</strong>
+                        <br/>Nút này dành cho trường hợp đối soát ngoại lệ; sau khi xác nhận, đối tác sẽ nhận thông báo giữ phòng.
+                        <br/>Chỉ áp dụng cho đơn <strong>TravelMate Online</strong> đang cần đối soát.
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-modal-cancel" onclick="closeModal('modal-approve')">Hủy bỏ</button>
+                        <button type="submit" class="btn-modal-submit" style="background:linear-gradient(135deg,#16a34a,#15803d);">✅ Xác nhận sau đối soát</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Từ chối đơn -->
+    <div class="modal-overlay" id="modal-reject">
+        <div class="modal-box">
+            <div class="modal-box__head">
+                <h3>❌ Từ chối đơn đặt phòng</h3>
+                <p style="font-size:12.5px;color:#64748b;margin:0;">Vui lòng nhập lý do từ chối (user sẽ nhận được thông báo).</p>
+            </div>
+            <div class="modal-box__body">
+                <form id="form-reject" method="post">
+                    <textarea name="rejectReason" rows="4" placeholder="Nhập lý do từ chối..."></textarea>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-modal-cancel" onclick="closeModal('modal-reject')">Hủy bỏ</button>
+                        <button type="submit" class="btn-modal-submit">Xác nhận từ chối</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Xử lý đối tác không thể tiếp nhận khách -->
+    <div class="modal-overlay" id="modal-partner-cancel">
+        <div class="modal-box">
+            <div class="modal-box__head">
+                <h3>🚫 Xử lý đối tác không thể tiếp nhận khách</h3>
+                <p style="font-size:12.5px;color:#64748b;margin:0;">Đối tác báo không thể tiếp nhận khách. Chọn hành động xử lý phù hợp.</p>
+            </div>
+            <div class="modal-box__body">
+                <form id="form-partner-cancel" method="post">
+                    <div style="background:#fef3c7;border-radius:8px;padding:12px;font-size:12.5px;color:#92400e;margin-bottom:12px;">
+                        ⚠️ Sau khi xử lý, booking sẽ bị hủy và phòng được giải phóng trở lại.
+                    </div>
+                    <textarea name="reason" rows="3" placeholder="Nhập lý do hoặc ghi chú (tuỳ chọn)..."></textarea>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-modal-cancel" onclick="closeModal('modal-partner-cancel')">Hủy bỏ</button>
+                        <button type="submit" class="btn-modal-submit" style="background:linear-gradient(135deg,#f97316,#ea580c);">🚫 Xác nhận hủy booking</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="/assets/js/main.js"></script>
+    <script src="/assets/js/admin.js"></script>
+    <script>
+        var statusFilter = 'all';
+        var sourceFilter = 'all';
+
+        function filterBookings() {
+            var q = (document.getElementById('booking-search').value || '').toLowerCase();
+            var visible = 0;
+            document.querySelectorAll('tr[data-booking-status]').forEach(function(row) {
+                var st  = row.dataset.bookingStatus  || '';
+                var src = row.dataset.bookingSource  || 'ONLINE';
+                var sr  = (row.dataset.bookingSearch || '').toLowerCase();
+                var matchStatus = (statusFilter === 'all' || st === statusFilter);
+                var matchSource = (sourceFilter === 'all' || src === sourceFilter);
+                var matchSearch = (!q || sr.includes(q));
+                var show = matchStatus && matchSource && matchSearch;
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            var el = document.getElementById('booking-count');
+            if (el) el.textContent = visible + ' đơn';
+        }
+
+        document.querySelectorAll('[data-status-filter]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('[data-status-filter]').forEach(function(b) { b.classList.remove('active'); });
+                btn.classList.add('active');
+                statusFilter = btn.dataset.statusFilter;
+                sourceFilter = btn.dataset.sourceFilter || 'all';
+                filterBookings();
+            });
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            var urlParams = new URLSearchParams(window.location.search);
+            var paramStatus = urlParams.get('status');
+            if (paramStatus) {
+                var matchBtn = document.querySelector('[data-status-filter="' + paramStatus + '"][data-source-filter="all"]');
+                if (matchBtn) {
+                    document.querySelectorAll('[data-status-filter]').forEach(function(b) { b.classList.remove('active'); });
+                    matchBtn.classList.add('active');
+                    statusFilter = paramStatus;
+                    sourceFilter = 'all';
+                }
+            }
+            filterBookings();
+            document.getElementById('booking-search').addEventListener('input', filterBookings);
+        });
+
+        function openApproveModal(bookingId) {
+            document.getElementById('form-approve').action = '/admin/bookings/' + bookingId + '/approve';
+            document.getElementById('modal-approve').classList.add('open');
+        }
+        function openRejectModal(bookingId) {
+            document.getElementById('form-reject').action = '/admin/bookings/' + bookingId + '/reject';
+            document.getElementById('modal-reject').classList.add('open');
+        }
+        function openPartnerCancelModal(bookingId) {
+            document.getElementById('form-partner-cancel').action = '/admin/bookings/' + bookingId + '/handle-partner-cancelled';
+            document.getElementById('modal-partner-cancel').classList.add('open');
+        }
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('open');
+        }
+        document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
+            overlay.addEventListener('click', function(e) {
+                if (e.target === overlay) overlay.classList.remove('open');
+            });
+        });
+    </script>
+</body>
+</html>

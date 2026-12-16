@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TravelMate - Kho Voucher</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="/assets/css/style.css" />
+    <link rel="stylesheet" href="/assets/css/travel.css" />
+    <link rel="stylesheet" href="/assets/css/voucher.css" />
+    <style>
+        .voucher-code-chip {
+            display: inline-block;
+            background: #f1f5f9;
+            border: 1.5px dashed #94a3b8;
+            border-radius: 6px;
+            padding: 4px 12px;
+            font-family: monospace;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            color: #1e40af;
+            cursor: pointer;
+            transition: background .15s;
+        }
+        .voucher-code-chip:hover { background: #dbeafe; }
+        .voucher-meta { font-size: 12px; color: #64748b; margin-top: 6px; }
+        .voucher-meta span { margin-right: 12px; }
+        .voucher-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+        .voucher-tag {
+            display:inline-flex;
+            align-items:center;
+            gap:5px;
+            padding:5px 9px;
+            border-radius:999px;
+            background:#eff6ff;
+            color:#1d4ed8;
+            font-size:11px;
+            font-weight:800;
+            line-height:1.2;
+        }
+        .voucher-tag.partner { background:#fff7ed; color:#c2410c; }
+        .voucher-tag.scope { background:#f0fdf4; color:#15803d; }
+        .voucher-pay-note {
+            display:block;
+            margin-top:8px;
+            padding:8px 10px;
+            border-radius:8px;
+            background:#f8fafc;
+            color:#475569;
+            font-size:12px;
+            line-height:1.45;
+            font-weight:650;
+        }
+        .campaign-empty { text-align: center; padding: 60px 20px; color: #94a3b8; }
+        .campaign-empty i { font-size: 48px; margin-bottom: 12px; display: block; }
+    </style>
+</head>
+<body>
+    <script src="/assets/js/main.js"></script>
+    <script src="/assets/js/user.js?v=20260603-preview"></script>
+    <div th:replace="~{fragments/user-header :: header(true, 'voucher')}"></div>
+
+
+    <!-- HERO -->
+    <section class="travel-hero">
+        <div class="travel-hero-bg" style="background-image: url('/assets/images/site/vouchers/voucher-hero.jpg');"></div>
+        <div class="travel-hero-overlay"></div>
+        <div class="container travel-hero-content">
+            <h1 class="travel-title-left">KHÁM PHÁ ƯU ĐÃI &amp;</h1>
+            <h1 class="travel-title-right"><span class="text-gradient">KHO VOUCHER</span></h1>
+            <p class="travel-hero-desc">Theo dõi các chương trình khuyến mãi hấp dẫn và lên kế hoạch tiết kiệm cho chuyến đi tiếp theo của bạn.</p>
+        </div>
+        <div class="travel-hero-bottom"></div>
+    </section>
+
+    <!-- MAIN CONTENT -->
+    <section class="campaign-section">
+        <div class="container">
+            <div class="campaign-header">
+                <h2><i class="fa-solid fa-bullhorn text-sky"></i> Chiến Dịch Ưu Đãi Đặc Biệt</h2>
+                <span style="font-size:13px;color:#64748b;" th:text="${#lists.size(publicVouchers)} + ' ưu đãi đang hoạt động'">0 ưu đãi</span>
+            </div>
+
+            <!-- Không có voucher -->
+            <div th:if="${#lists.isEmpty(publicVouchers)}" class="campaign-empty">
+                <i class="fa-solid fa-ticket-slash"></i>
+                <p>Hiện chưa có voucher nào dành cho bạn.<br>Hãy quay lại sau hoặc đặt phòng để nhận ưu đãi riêng!</p>
+            </div>
+
+            <!-- Danh sách voucher từ DB -->
+            <div th:if="${!#lists.isEmpty(publicVouchers)}" class="campaign-grid">
+                <div th:each="v, stat : ${publicVouchers}" class="campaign-card">
+                    <!-- Ảnh bìa + badge giảm giá -->
+                    <div class="campaign-card-img"
+                         th:style="'background-image: url(\'' + ${v.resolveBannerUrl() != null ? v.resolveBannerUrl() : (stat.index % 4 == 0 ? '/assets/images/travel-posts/da-lat-guide.jpg' : stat.index % 4 == 1 ? '/assets/images/accommodations/catalog/resort-exterior.jpg' : stat.index % 4 == 2 ? '/assets/images/travel-posts/phu-quoc-guide.jpg' : '/assets/images/travel-posts/nha-trang-guide.jpg')} + '\')'">
+                        <span class="campaign-card-badge">
+                            Giảm
+                            <th:block th:if="${v.discountType.name() == 'PERCENT'}"
+                                      th:text="${v.discountValue} + '%'"></th:block>
+                            <th:block th:if="${v.discountType.name() == 'FIXED_AMOUNT'}"
+                                      th:text="${#numbers.formatDecimal(v.discountValue, 0, 'COMMA', 0, 'POINT')} + 'đ'"></th:block>
+                        </span>
+                    </div>
+
+                    <div class="campaign-card-body">
+                        <div class="campaign-card-title" th:text="${v.name != null ? v.name : 'Ưu Đãi TravelMate'}">Tên ưu đãi</div>
+
+                        <div class="campaign-card-details">
+                            <div class="campaign-card-details-col">
+                                Thời gian
+                                <strong>
+                                    <span th:if="${v.startDate != null}" th:text="${#temporals.format(v.startDate, 'dd/MM/yy')}">—</span>
+                                    <span th:if="${v.startDate == null}">Ngay hôm nay</span>
+                                    –
+                                    <span th:if="${v.endDate != null}" th:text="${#temporals.format(v.endDate, 'dd/MM/yy')}">—</span>
+                                    <span th:if="${v.endDate == null}">Không hết hạn</span>
+                                </strong>
+                            </div>
+                            <div class="campaign-card-details-col">
+                                Đơn tối thiểu
+                                <strong th:text="${v.minOrderAmount != null && v.minOrderAmount.compareTo(T(java.math.BigDecimal).ZERO) > 0 ? #numbers.formatDecimal(v.minOrderAmount, 0, 'COMMA', 0, 'POINT') + 'đ' : 'Không giới hạn'}">—</strong>
+                            </div>
+                        </div>
+
+                        <!-- Mô tả nếu có -->
+                        <div th:if="${v.description != null && !v.description.isBlank()}"
+                             style="font-size:12px;color:#64748b;margin:8px 0;"
+                             th:text="${v.description}"></div>
+
+                        <div class="voucher-tags">
+                            <span class="voucher-tag scope"
+                                  th:if="${v.voucherScope.name() == 'USER_GLOBAL'}">
+                                <i class="fa-solid fa-globe"></i> Toàn hệ thống
+                            </span>
+                            <span class="voucher-tag scope"
+                                  th:if="${v.voucherScope.name() != 'USER_GLOBAL'}"
+                                  th:text="${v.propertyType != null ? (v.propertyType.name() == 'VILLA' ? 'Theo căn Villa' : (v.propertyType.name() == 'HOMESTAY' ? 'Theo phòng Homestay' : (v.propertyType.name() == 'RESORT' ? 'Theo phòng Resort' : 'Theo phòng khách sạn'))) : 'Theo phòng/căn đối tác chọn'}">
+                                Theo phòng/căn đối tác chọn
+                            </span>
+                            <span class="voucher-tag"
+                                  th:if="${v.costBearer.name() == 'ADMIN'}">
+                                <i class="fa-solid fa-shield-heart"></i> TravelMate tài trợ
+                            </span>
+                            <span class="voucher-tag partner"
+                                  th:if="${v.costBearer.name() == 'PARTNER'}">
+                                <i class="fa-solid fa-store"></i> Đối tác tài trợ
+                            </span>
+                        </div>
+
+                        <span class="voucher-pay-note"
+                              th:if="${v.costBearer.name() == 'ADMIN'}">
+                            Dùng được với thanh toán 100% hoặc cọc 30% nếu đơn đạt điều kiện.
+                        </span>
+                        <span class="voucher-pay-note"
+                              th:if="${v.costBearer.name() == 'PARTNER' and v.discountType.name() == 'PERCENT' and v.discountValue.compareTo(T(java.math.BigDecimal).TEN) > 0}">
+                            Phù hợp nhất khi thanh toán 100%; nếu chọn cọc 30%, hệ thống sẽ kiểm tra lại khi đặt phòng.
+                        </span>
+                        <span class="voucher-pay-note"
+                              th:if="${v.costBearer.name() == 'PARTNER' and (v.discountType.name() != 'PERCENT' or v.discountValue.compareTo(T(java.math.BigDecimal).TEN) <= 0)}">
+                            Có thể dùng với thanh toán 100%; cọc 30% sẽ được kiểm tra theo giá trị đơn thực tế.
+                        </span>
+
+                        <!-- Giảm tối đa (nếu là PERCENT) -->
+                        <div class="voucher-meta" th:if="${v.discountType.name() == 'PERCENT' && v.maxDiscountAmount != null}">
+                            <span>Tối đa: <strong th:text="${#numbers.formatDecimal(v.maxDiscountAmount, 0, 'COMMA', 0, 'POINT')} + 'đ'">—</strong></span>
+                        </div>
+
+                        <!-- Mã voucher — click để copy -->
+                        <div style="margin-top:12px;display:flex;align-items:center;gap:10px;">
+                            <span class="voucher-code-chip"
+                                  th:text="${v.code}"
+                                  th:attr="onclick='copyCode(this, \'' + ${v.code} + '\')'">CODE</span>
+                            <span style="font-size:12px;color:#94a3b8;">← Click để sao chép</span>
+                        </div>
+
+                        <a th:href="@{/accommodations(type=${v.propertyType != null ? v.propertyType.name() : 'HOTEL'}, voucherCode=${v.code})}"
+                           class="campaign-card-btn" style="margin-top:12px;display:block;text-align:center;text-decoration:none;">
+                            Tìm nơi áp dụng &rarr;
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hướng dẫn dùng mã -->
+            <div th:if="${!#lists.isEmpty(publicVouchers)}"
+                 style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:16px 20px;margin-top:24px;font-size:13px;color:#166534;line-height:1.8;">
+                <strong><i class="fa-solid fa-circle-info"></i> Cách sử dụng voucher:</strong><br>
+                1. Chọn phòng &amp; điền thông tin đặt phòng tại <a href="/accommodations" style="color:#15803d;font-weight:600;">/accommodations</a><br>
+                2. Nhập mã voucher vào ô <em>"Mã giảm giá"</em> ở bước xác nhận đặt phòng<br>
+                3. Hệ thống tự động tính giảm giá khi bạn bấm đặt phòng
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+
+
+    <script>
+        // Sidebar toggle
+        [document.getElementById('hamburgerBtn'), document.getElementById('sidebarCloseBtn'), document.getElementById('sidebarOverlay')]
+            .forEach(btn => btn && btn.addEventListener('click', () => {
+                document.getElementById('sidebarMenu').classList.toggle('active');
+                document.getElementById('sidebarOverlay').classList.toggle('active');
+            }));
+
+        // Header user dropdown
+        const headerUserBtn = document.getElementById('headerUserBtn');
+        if (headerUserBtn) {
+            headerUserBtn.addEventListener('click', () =>
+                document.getElementById('headerUserDropdown').classList.toggle('show'));
+        }
+
+        // Copy voucher code
+        function copyCode(el, code) {
+            navigator.clipboard.writeText(code).then(() => {
+                const orig = el.textContent;
+                el.textContent = '✅ Đã sao chép!';
+                setTimeout(() => el.textContent = orig, 1500);
+            });
+        }
+    </script>
+
+    <div th:replace="~{fragments/user-footer :: footer}"></div>
+</body>
+</html>
+
+
+
+
+

@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bảng điều khiển – Đối tác TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/partners.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <style>
+        .admin-content { overflow-x: hidden; }
+        .dash-op-grid {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .dash-op-card {
+            flex: 1;
+            min-width: 100px;
+            text-align: center;
+            border-radius: 12px;
+            padding: 16px 12px;
+            border: 1.5px solid transparent;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+            transition: all 0.2s ease;
+        }
+        .dash-op-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+        }
+        .dash-op-card--free { background: #f0fdf4; border-color: #dcfce7; }
+        .dash-op-card--free:hover { border-color: #16a34a; }
+
+        .dash-op-card--busy { background: #eff6ff; border-color: #dbeafe; }
+        .dash-op-card--busy:hover { border-color: #2563eb; }
+
+        .dash-op-card--online { background: #fff7ed; border-color: #ffedd5; }
+        .dash-op-card--online:hover { border-color: #d97706; }
+
+        .dash-op-card--blocked { background: #fef2f2; border-color: #fee2e2; }
+        .dash-op-card--blocked:hover { border-color: #dc2626; }
+
+        .dash-op-card--total { background: #f5f3ff; border-color: #f3e8ff; }
+        .dash-op-card--total:hover { border-color: #7c3aed; }
+
+        .quick-actions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .action-tile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            background: var(--color-surface, #fff);
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--color-text, #0f172a);
+            font-weight: 600;
+            font-size: 13px;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+        }
+        .action-tile:hover {
+            border-color: var(--color-primary, #1a6b9a);
+            background: var(--color-primary-bg, #eff6ff);
+            color: var(--color-primary, #1a6b9a);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(26, 107, 154, 0.1);
+        }
+        .action-tile__icon {
+            font-size: 16px;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+        .action-tile:hover .action-tile__icon {
+            background: var(--color-primary, #1a6b9a);
+            color: #fff;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-wrapper">
+        <!-- Sidebar -->
+        <aside th:replace="~{fragments/partner-sidebar :: sidebar('dashboard', ${partnerName})}"></aside>
+        <div class="admin-sidebar-overlay"></div>
+
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div style="display: flex; align-items: center; gap: var(--space-4)">
+                    <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                    <h1 class="admin-topbar__title">Bảng điều khiển đối tác</h1>
+                </div>
+                <div class="admin-topbar__actions">
+                    <form th:action="@{/auth/logout}" method="post" style="display:inline;">                        <button type="submit" class="btn btn--ghost btn--sm">🚪 Đăng xuất</button>
+                    </form>
+                </div>
+            </header>
+
+            <main class="admin-content">
+                <div class="page-header">
+                    <div>
+                        <h2 class="page-header__title">
+                            👋 Xin chào, <span th:text="${partnerName}">Đối tác</span>!
+                        </h2>
+                        <p class="page-header__subtitle">
+                            Loại lưu trú đăng ký:
+                            <strong th:text="${partnerPropertyType != null ? partnerPropertyType.name() : 'Chưa đăng ký'}">HOTEL</strong>
+                            · Dữ liệu hệ thống
+                        </p>
+                    </div>
+                    <a href="/partner/accommodations/new" class="btn btn--primary">+ Đăng ký nơi lưu trú mới</a>
+                </div>
+
+                <!-- Stats — Booking -->
+                <h3 style="font-size:14px;font-weight:600;color:var(--color-text-muted);margin-bottom:var(--space-3);text-transform:uppercase;letter-spacing:.05em;">
+                    📋 <span th:text="${'Thống kê đơn đặt ' + (unitLabel ?: 'phòng')}">Thống kê đơn đặt phòng</span>
+                </h3>
+                <div class="stats-grid" style="margin-bottom: var(--space-5);">
+                    <div class="stats-card">
+                        <div class="stats-card__icon stats-card__icon--blue">📋</div>
+                        <div style="width:100%;">
+                            <div class="stats-card__value" th:text="${totalBookings}">0</div>
+                            <div class="stats-card__label">Tổng booking vận hành</div>
+                            <div style="font-size:11px;color:var(--color-text-muted);margin-top:5px;display:flex;gap:8px;flex-wrap:wrap;line-height:1.6;">
+                                <span title="Khách đặt qua TravelMate">🌐 Online: <strong th:text="${onlineBookingCount}">0</strong></span>
+                                <span title="Bạn tự tạo tại quầy">🏃 Trực tiếp: <strong th:text="${directBookingCount}">0</strong></span>
+                                <span title="Chặn bán / bảo trì">🔒 Chặn: <strong th:text="${blockCount}">0</strong></span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stats-card__icon stats-card__icon--amber">⏳</div>
+                        <div>
+                            <div class="stats-card__value" th:text="${pendingConfirmCount}">0</div>
+                            <div class="stats-card__label">Cần kiểm tra</div>
+                        </div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stats-card__icon stats-card__icon--green">✅</div>
+                        <div>
+                            <div class="stats-card__value" th:text="${confirmedCount}">0</div>
+                            <div class="stats-card__label" th:text="${'Đã giữ ' + (unitLabel ?: 'phòng')}">Đã giữ phòng</div>
+                        </div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stats-card__icon stats-card__icon--green">🏁</div>
+                        <div>
+                            <div class="stats-card__value" th:text="${completedCount}">0</div>
+                            <div class="stats-card__label">Hoàn thành</div>
+                        </div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stats-card__icon stats-card__icon--red">⚠️</div>
+                        <div>
+                            <div class="stats-card__value" th:text="${noShowCount}">0</div>
+                            <div class="stats-card__label">Khách không đến</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats — Accommodation -->
+                <h3 style="font-size:14px;font-weight:600;color:var(--color-text-muted);margin-bottom:var(--space-3);text-transform:uppercase;letter-spacing:.05em;">
+                    🏨 Thống kê nơi lưu trú
+                </h3>
+                <div class="stats-grid" style="margin-bottom: var(--space-5);">
+                    <div class="stats-card">
+                        <div class="stats-card__icon stats-card__icon--blue">🏨</div>
+                        <div>
+                            <div class="stats-card__value" th:text="${totalAccom}">0</div>
+                            <div class="stats-card__label">Tổng nơi lưu trú</div>
+                        </div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stats-card__icon stats-card__icon--green">✅</div>
+                        <div>
+                            <div class="stats-card__value" th:text="${approvedAccom}">0</div>
+                            <div class="stats-card__label">Đã duyệt (đang mở bán)</div>
+                        </div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stats-card__icon stats-card__icon--amber">⏳</div>
+                        <div>
+                            <div class="stats-card__value" th:text="${pendingAccom}">0</div>
+                            <div class="stats-card__label">Chờ Admin duyệt listing</div>
+                        </div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stats-card__icon stats-card__icon--red">❌</div>
+                        <div>
+                            <div class="stats-card__value" th:text="${rejectedAccom}">0</div>
+                            <div class="stats-card__label">Bị từ chối</div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Stats — Tài chính -->
+                <h3 style="font-size:14px;font-weight:600;color:var(--color-text-muted);margin-bottom:var(--space-3);text-transform:uppercase;letter-spacing:.05em;">
+                    💰 Tài chính
+                </h3>
+                <div class="stats-grid" style="margin-bottom: var(--space-5);">
+                    <div class="stats-card">
+                        <div class="stats-card__icon stats-card__icon--green">💵</div>
+                        <div>
+                            <div class="stats-card__value" style="color:#16a34a;"
+                                 th:text="${#numbers.formatDecimal(monthlyRevenue,0,'COMMA',0,'POINT')} + 'đ'">0đ</div>
+                            <div class="stats-card__label">Số tiền chờ TravelMate quyết toán</div>
+                        </div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stats-card__icon stats-card__icon--amber">🏦</div>
+                        <div>
+                            <div class="stats-card__value" style="color:#d97706;"
+                                 th:text="${#numbers.formatDecimal(pendingSettlementAmount,0,'COMMA',0,'POINT')} + 'đ'">0đ</div>
+                            <div class="stats-card__label">Quyết toán chờ nhận (<span th:text="${pendingSettlementCount}">0</span> kỳ)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Việc cần xử lý hôm nay -->
+                <h3 style="font-size:14px;font-weight:600;color:var(--color-text-muted);margin-bottom:var(--space-3);text-transform:uppercase;letter-spacing:.05em;">
+                    ⚡ Việc cần xử lý hôm nay
+                </h3>
+                <div style="background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:20px;margin-bottom:var(--space-5);">
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px;">
+                        <!-- Check-in hôm nay -->
+                        <a href="/partner/bookings?filter=needs-action" style="text-decoration:none;">
+                            <div th:style="${checkinTodayCount > 0} ? 'border-radius:12px;padding:16px 12px;text-align:center;background:#eff6ff;border:2px solid #bfdbfe;' : 'border-radius:12px;padding:16px 12px;text-align:center;background:#f9fafb;border:2px solid #e5e7eb;'">
+                                <div style="font-size:26px;font-weight:800;color:#2563eb;" th:text="${checkinTodayCount}">0</div>
+                                <div style="font-size:12px;font-weight:600;color:#374151;margin-top:2px;">🛬 Check-in hôm nay</div>
+                                <div style="font-size:11px;color:#6b7280;margin-top:2px;" th:text="${'Đang chờ nhận ' + (unitLabel ?: 'phòng')}">Đang chờ nhận phòng</div>
+                            </div>
+                        </a>
+                        <!-- Check-out hôm nay -->
+                        <a href="/partner/bookings?filter=needs-action" style="text-decoration:none;">
+                            <div th:style="${checkoutTodayCount > 0} ? 'border-radius:12px;padding:16px 12px;text-align:center;background:#f5f3ff;border:2px solid #ddd6fe;' : 'border-radius:12px;padding:16px 12px;text-align:center;background:#f9fafb;border:2px solid #e5e7eb;'">
+                                <div style="font-size:26px;font-weight:800;color:#7c3aed;" th:text="${checkoutTodayCount}">0</div>
+                                <div style="font-size:12px;font-weight:600;color:#374151;margin-top:2px;">🛫 Check-out hôm nay</div>
+                                <div style="font-size:11px;color:#6b7280;margin-top:2px;" th:text="${'Cần hoàn tất trả ' + (unitLabel ?: 'phòng')}">Cần hoàn tất trả phòng</div>
+                            </div>
+                        </a>
+                        <!-- Legacy/ngoại lệ cần kiểm tra -->
+                        <a href="/partner/bookings?filter=needs-action" style="text-decoration:none;">
+                            <div th:style="${pendingConfirmCount > 0} ? 'border-radius:12px;padding:16px 12px;text-align:center;background:#fffbeb;border:2px solid #fde68a;' : 'border-radius:12px;padding:16px 12px;text-align:center;background:#f9fafb;border:2px solid #e5e7eb;'">
+                                <div style="font-size:26px;font-weight:800;color:#d97706;" th:text="${pendingConfirmCount}">0</div>
+                                <div style="font-size:12px;font-weight:600;color:#374151;margin-top:2px;">⚠️ Cần kiểm tra</div>
+                                <div style="font-size:11px;color:#6b7280;margin-top:2px;" th:text="${'Kiểm tra giữ ' + (unitLabel ?: 'phòng')}">Kiểm tra giữ phòng</div>
+                            </div>
+                        </a>
+                        <!-- Chờ thu 70% còn lại -->
+                        <a href="/partner/bookings?filter=needs-action" style="text-decoration:none;">
+                            <div th:style="${depositPendingCollectCount > 0} ? 'border-radius:12px;padding:16px 12px;text-align:center;background:#fef2f2;border:2px solid #fecaca;' : 'border-radius:12px;padding:16px 12px;text-align:center;background:#f9fafb;border:2px solid #e5e7eb;'">
+                                <div style="font-size:26px;font-weight:800;color:#dc2626;" th:text="${depositPendingCollectCount}">0</div>
+                                <div style="font-size:12px;font-weight:600;color:#374151;margin-top:2px;">💳 Chờ thu 70%</div>
+                                <div style="font-size:11px;color:#6b7280;margin-top:2px;">Đang lưu trú · Còn thu 70% tại cơ sở</div>
+                            </div>
+                        </a>
+                    </div>
+                    <div th:if="${checkinTodayCount == 0 && checkoutTodayCount == 0 && pendingConfirmCount == 0 && depositPendingCollectCount == 0}"
+                         style="text-align:center;padding:10px 0 4px;color:#16a34a;font-weight:600;font-size:13px;">
+                        ✅ Không có việc cấp bách nào hôm nay — tất cả ổn!
+                    </div>
+                </div>
+
+                <!-- Room Status Widget -->
+                <h3 style="font-size:14px;font-weight:600;color:var(--color-text-muted);margin-bottom:var(--space-3);text-transform:uppercase;letter-spacing:.05em;">
+                    🛏️ <span th:text="${'Vận hành ' + (unitLabel ?: 'phòng') + ' hôm nay'}">Vận hành phòng hôm nay</span>
+                </h3>
+                <div style="background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:20px;margin-bottom:var(--space-5);">
+                    <div class="dash-op-grid">
+                        <div class="dash-op-card dash-op-card--free">
+                            <div style="font-size:28px;font-weight:800;color:#16a34a;" th:text="${dashFreeRooms}">0</div>
+                            <div style="font-size:12px;color:#6b7280;font-weight:500;margin-top:2px;">Còn trống</div>
+                        </div>
+                        <div class="dash-op-card dash-op-card--busy">
+                            <div style="font-size:28px;font-weight:800;color:#2563eb;" th:text="${dashCheckedIn}">0</div>
+                            <div style="font-size:12px;color:#6b7280;font-weight:500;margin-top:2px;">Đang có khách</div>
+                        </div>
+                        <div class="dash-op-card dash-op-card--online">
+                            <div style="font-size:28px;font-weight:800;color:#d97706;" th:text="${dashHeldOnline}">0</div>
+                            <div style="font-size:12px;color:#6b7280;font-weight:500;margin-top:2px;">Đặt online</div>
+                        </div>
+                        <div class="dash-op-card dash-op-card--blocked">
+                            <div style="font-size:28px;font-weight:800;color:#dc2626;" th:text="${dashBlocked}">0</div>
+                            <div style="font-size:12px;color:#6b7280;font-weight:500;margin-top:2px;">Chặn / Trực tiếp</div>
+                        </div>
+                        <div class="dash-op-card dash-op-card--total">
+                            <div style="font-size:28px;font-weight:800;color:#7c3aed;" th:text="${dashTotalRooms}">0</div>
+                            <div style="font-size:12px;color:#6b7280;font-weight:500;margin-top:2px;" th:text="${quotaLabel ?: 'Tổng quota TM'}">Tổng quota TM</div>
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                        <a href="/partner/room-status" class="btn btn--primary btn--sm"><span th:text="${'🛏️ Xem chi tiết vận hành ' + (unitLabel ?: 'phòng')}">🛏️ Xem chi tiết vận hành</span></a>
+                        <a href="/partner/direct-booking" class="btn btn--ghost btn--sm">🏃 Tạo booking trực tiếp</a>
+                    </div>
+                </div>
+
+                <!-- Quick actions -->
+                <h3 style="font-size:14px;font-weight:600;color:var(--color-text-muted);margin-bottom:var(--space-3);text-transform:uppercase;letter-spacing:.05em;">
+                    ⚡ Thao tác nhanh
+                </h3>
+                <div class="quick-actions-grid">
+                    <a href="/partner/accommodations" class="action-tile">
+                        <span class="action-tile__icon">🏨</span>
+                        <span>Quản lý nơi lưu trú</span>
+                    </a>
+                    <a href="/partner/accommodations/new" class="action-tile">
+                        <span class="action-tile__icon">＋</span>
+                        <span>Đăng ký listing mới</span>
+                    </a>
+                    <a href="/partner/bookings" class="action-tile">
+                        <span class="action-tile__icon">📋</span>
+                        <span th:text="${'Xem đơn đặt ' + (unitLabel ?: 'phòng')}">Xem đơn đặt phòng</span>
+                    </a>
+                    <a href="/partner/room-status" class="action-tile">
+                        <span class="action-tile__icon">🛏️</span>
+                        <span th:text="${'Vận hành ' + (unitLabel ?: 'phòng')}">Vận hành phòng</span>
+                    </a>
+                    <a href="/partner/revenue" class="action-tile">
+                        <span class="action-tile__icon">💰</span>
+                        <span>Xem doanh thu</span>
+                    </a>
+                    <a href="/partner/settlements" class="action-tile">
+                        <span class="action-tile__icon">🏦</span>
+                        <span>Xem quyết toán</span>
+                    </a>
+                    <a href="/partner/profile" class="action-tile">
+                        <span class="action-tile__icon">👤</span>
+                        <span>Hồ sơ của tôi</span>
+                    </a>
+                </div>
+
+                <!-- Recent bookings -->
+                <div th:if="${not #lists.isEmpty(recentBookings)}">
+                    <h3 style="font-size:15px;font-weight:600;margin-bottom:var(--space-3);"><span th:text="${'📋 Đơn đặt ' + (unitLabel ?: 'phòng') + ' gần nhất'}">📋 Đơn đặt phòng gần nhất</span></h3>
+                    <div class="table-wrap">
+                        <table class="table data-table">
+                            <thead>
+                                <tr>
+                                    <th>Mã booking</th>
+                                    <th>Khách hàng</th>
+                                    <th th:text="${'Cơ sở / ' + (unitLabelCap ?: 'Phòng')}">Khách sạn / Phòng</th>
+                                    <th>Check-in</th>
+                                    <th>Trạng thái</th>
+                                    <th>Trạng thái giữ phòng</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="b : ${recentBookings}">
+                                    <td style="font-family:monospace;font-size:12px;color:var(--color-primary);font-weight:600;"
+                                        th:text="${b.bookingCode}">BK-XXX</td>
+                                    <td>
+                                        <div style="font-weight:600;" th:text="${b.customerName}">Tên khách</div>
+                                        <div style="font-size:12px;color:var(--color-text-muted);" th:text="${b.customerPhone}">SĐT</div>
+                                    </td>
+                                    <td>
+                                        <div style="font-weight:500;" th:text="${b.accommodation.name}">Khách sạn</div>
+                                        <div style="font-size:12px;color:var(--color-text-muted);" th:text="${b.room.roomName}">Phòng</div>
+                                    </td>
+                                    <td th:text="${#temporals.format(b.checkIn, 'dd/MM/yyyy')}">01/01/2026</td>
+                                    <td>
+                                        <span class="badge"
+                                              th:classappend="${b.bookingStatus.name() == 'CONFIRMED' ? 'badge--primary' :
+                                                             b.bookingStatus.name() == 'CHECKED_IN' ? 'badge--info' :
+                                                             b.bookingStatus.name() == 'COMPLETED' ? 'badge--success' :
+                                                             b.bookingStatus.name() == 'NO_SHOW' ? 'badge--danger' : 'badge--muted'}"
+                                             th:text="${b.bookingStatus.name() == 'CONFIRMED' ? 'Đã ghi nhận' :
+                                                        b.bookingStatus.name() == 'CHECKED_IN' ? 'Check-in' :
+                                                        b.bookingStatus.name() == 'COMPLETED' ? 'Hoàn thành' :
+                                                        b.bookingStatus.name() == 'NO_SHOW' ? 'Không đến' : b.bookingStatus.name()}">
+                                            Status
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span th:if="${b.partnerStatus == null}" class="badge badge--muted" style="font-size:11px;">—</span>
+                                        <span th:if="${b.partnerStatus != null && b.partnerStatus.name() == 'PENDING_PARTNER_CONFIRMATION'}"
+                                              class="badge badge--warning" style="font-size:11px;"
+                                              th:text="${'⚠️ Cần kiểm tra trạng thái giữ ' + (unitLabel ?: 'phòng')}">⚠️ Cần kiểm tra trạng thái giữ phòng</span>
+                                        <span th:if="${b.partnerStatus != null && b.partnerStatus.name() == 'PARTNER_CONFIRMED'}"
+                                              class="badge badge--success" style="font-size:11px;"
+                                              th:text="${'✅ Đã giữ ' + (unitLabel ?: 'phòng')}">✅ Đã giữ phòng</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="margin-top: var(--space-3);">
+                        <a href="/partner/bookings" class="btn btn--ghost btn--sm">Xem tất cả đơn →</a>
+                    </div>
+                </div>
+
+                <div th:if="${#lists.isEmpty(recentBookings)}" style="text-align:center;padding:40px;color:var(--color-text-muted);">
+                    <div style="font-size:48px;margin-bottom:12px;">📭</div>
+                    <p th:text="${'Chưa có đơn đặt ' + (unitLabel ?: 'phòng') + ' online nào đã được VNPAY ghi nhận.'}">Chưa có đơn đặt phòng online nào đã được VNPAY ghi nhận.</p>
+                    <p style="font-size:13px;" th:text="${'Đảm bảo nơi lưu trú của bạn đã được Admin duyệt để khách hàng có thể đặt ' + (unitLabel ?: 'phòng') + '.'}">Đảm bảo nơi lưu trú của bạn đã được Admin duyệt để khách hàng có thể đặt phòng.</p>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="/assets/js/main.js"></script>
+    <script src="/assets/js/admin.js"></script>
+</body>
+
+</html>

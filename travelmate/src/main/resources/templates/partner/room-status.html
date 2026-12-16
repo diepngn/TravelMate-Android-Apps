@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title th:text="${(unitStatusTitle ?: 'Tình trạng phòng hôm nay') + ' – Đối tác TravelMate'}">Tình trạng phòng hôm nay – Đối tác TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/partners.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+</head>
+<body>
+<div class="admin-wrapper">
+    <!-- Sidebar -->
+    <aside th:replace="~{fragments/partner-sidebar :: sidebar('room-status', ${partnerName})}"></aside>
+    <div class="admin-sidebar-overlay"></div>
+
+    <div class="admin-main">
+        <header class="admin-topbar">
+            <div style="display:flex;align-items:center;gap:var(--space-4)">
+                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                <h1 class="admin-topbar__title" th:text="${'🏠 ' + (unitStatusTitle ?: 'Tình trạng phòng hôm nay')}">🏠 Tình trạng phòng hôm nay</h1>
+            </div>
+            <div class="admin-topbar__actions">
+                <form th:action="@{/auth/logout}" method="post" style="display:inline;">
+                    <button type="submit" class="btn btn--ghost btn--sm">🚪 Đăng xuất</button>
+                </form>
+            </div>
+        </header>
+
+        <main class="admin-content">
+            <!-- Header -->
+            <div class="page-header">
+                <div>
+                    <h2 class="page-header__title"
+                        th:text="${'🏠 Tình trạng vận hành ' + (unitLabel ?: 'phòng') + ' hôm nay'}">
+                        🏠 Tình trạng vận hành phòng hôm nay
+                    </h2>
+                    <p class="page-header__subtitle">
+                        Ngày <strong th:text="${#temporals.format(today, 'dd/MM/yyyy')}">hôm nay</strong> —
+                        Số lượng mở bán trên TravelMate, khách đang ở, đặt chờ,
+                        <span th:text="${'chặn ' + (unitLabel ?: 'phòng') + ' và còn trống.'}">chặn phòng và còn trống.</span>
+                    </p>
+                </div>
+                <div style="display:flex;gap:8px;">
+                    <a href="/partner/direct-booking" class="btn btn--primary btn--sm">
+                        <i class="fa-solid fa-plus" style="margin-right:4px;"></i> Booking trực tiếp
+                    </a>
+                    <button class="btn btn--outline btn--sm" onclick="document.getElementById('block-modal').style.display='flex'">
+                        <i class="fa-solid fa-ban" style="margin-right:4px;"></i> <span th:text="${blockUnitLabel ?: 'Chặn phòng'}">Chặn phòng</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Flash messages -->
+            <div th:if="${successMessage}" style="margin-bottom:var(--space-4);padding:12px 16px;background:#ecfdf5;border-radius:8px;font-size:13px;color:#065f46;border:1px solid #a7f3d0;">
+                <span th:text="${successMessage}"></span>
+            </div>
+            <div th:if="${errorMessage}" style="margin-bottom:var(--space-4);padding:12px 16px;background:#fef2f2;border-radius:8px;font-size:13px;color:#991b1b;border:1px solid #fecaca;">
+                <span th:text="${errorMessage}"></span>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="stats-grid" style="margin-bottom:var(--space-5);">
+                <div class="stats-card">
+                    <div class="stats-card__icon stats-card__icon--blue">🏨</div>
+                    <div>
+                        <div class="stats-card__value" th:text="${totalRooms}">0</div>
+                        <div class="stats-card__label" th:text="${quotaLabel}">Tổng quota TravelMate</div>
+                    </div>
+                </div>
+                <div class="stats-card">
+                    <div class="stats-card__icon stats-card__icon--green">✅</div>
+                    <div>
+                        <div class="stats-card__value" th:text="${freeRooms}">0</div>
+                        <div class="stats-card__label">Còn trống hôm nay</div>
+                    </div>
+                </div>
+                <div class="stats-card">
+                    <div class="stats-card__icon stats-card__icon--amber">🏃</div>
+                    <div>
+                        <div class="stats-card__value" th:text="${checkedInNow}">0</div>
+                        <div class="stats-card__label">Đang có khách ở</div>
+                    </div>
+                </div>
+                <div class="stats-card">
+                    <div class="stats-card__icon stats-card__icon--blue">📋</div>
+                    <div>
+                        <div class="stats-card__value" th:text="${heldOnline}">0</div>
+                        <div class="stats-card__label" th:text="${'Đặt online / ' + (checkinLabel ?: 'Chờ check-in')}">Đặt online / Chờ check-in</div>
+                    </div>
+                </div>
+                <div class="stats-card">
+                    <div class="stats-card__icon" style="background:#fef3c7;color:#d97706;">🔒</div>
+                    <div>
+                        <div class="stats-card__value" th:text="${blocked}">0</div>
+                        <div class="stats-card__label" th:text="${'Trực tiếp / ' + (blockUnitLabel ?: 'Chặn phòng')}">Trực tiếp / Chặn phòng</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Room Status Table -->
+            <div style="background:#fff;border-radius:12px;border:1px solid #e2e8f0;overflow:hidden;">
+                <div style="padding:16px 20px;border-bottom:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;">
+                    <h3 style="font-size:15px;font-weight:700;color:#0f172a;margin:0;"
+                        th:text="${isVillaPartner} ? '📊 Bảng tình trạng căn villa' : (${isResortPartner} ? '📊 Bảng tình trạng phòng / suite Resort' : '📊 Bảng tình trạng phòng')">
+                        📊 Bảng tình trạng phòng
+                    </h3>
+                    <span style="font-size:12px;color:#64748b;">
+                        Cập nhật theo thời gian thực — mỗi lần tải trang
+                    </span>
+                </div>
+
+                <!-- Empty state -->
+                <div th:if="${#lists.isEmpty(roomStatuses)}" style="text-align:center;padding:60px;color:#94a3b8;">
+                    <div style="font-size:40px;margin-bottom:12px;">🏗️</div>
+                    <div style="font-size:15px;font-weight:600;color:#475569;" th:text="${'Chưa có ' + (unitLabel ?: 'phòng') + ' nào được duyệt'}">Chưa có phòng/căn nào được duyệt</div>
+                    <div style="font-size:13px;margin-top:4px;" th:text="${'Đăng ký cơ sở và ' + (unitLabel ?: 'phòng') + ', chờ Admin duyệt để bắt đầu vận hành.'}">Đăng ký cơ sở và phòng, chờ Admin duyệt để bắt đầu vận hành.</div>
+                    <a href="/partner/accommodations/new" class="btn btn--primary btn--sm" style="margin-top:16px;display:inline-flex;">
+                        + Đăng ký cơ sở mới
+                    </a>
+                </div>
+
+                <div th:if="${!#lists.isEmpty(roomStatuses)}" style="overflow-x:auto;">
+                    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+                        <thead>
+                            <tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0;">
+                                <th style="padding:11px 16px;text-align:left;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;"
+                                    th:text="${isVillaPartner} ? 'Cơ sở / Căn villa' : (${isResortPartner} ? 'Resort / Phòng / suite' : 'Cơ sở / Phòng')">Cơ sở / Phòng</th>
+                                <th style="padding:11px 12px;text-align:center;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;"
+                                    th:text="${isVillaPartner} ? 'Quota căn' : (${isResortPartner} ? 'Quota phòng TM' : 'Quota TM')">Quota TM</th>
+                                <th style="padding:11px 12px;text-align:center;font-size:11px;font-weight:700;color:#2563eb;text-transform:uppercase;">Đang ở</th>
+                                <th style="padding:11px 12px;text-align:center;font-size:11px;font-weight:700;color:#0891b2;text-transform:uppercase;">Đặt online</th>
+                                <th style="padding:11px 12px;text-align:center;font-size:11px;font-weight:700;color:#d97706;text-transform:uppercase;">Trực tiếp</th>
+                                <th style="padding:11px 12px;text-align:center;font-size:11px;font-weight:700;color:#dc2626;text-transform:uppercase;"
+                                    th:text="${blockUnitLabel ?: 'Chặn phòng'}">CHẶN PHÒNG</th>
+                                <th style="padding:11px 12px;text-align:center;font-size:11px;font-weight:700;color:#16a34a;text-transform:uppercase;">Còn trống</th>
+                                <th style="padding:11px 12px;text-align:center;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;">Trạng thái</th>
+                                <th style="padding:11px 12px;text-align:center;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="rs : ${roomStatuses}"
+                                th:style="${!rs.availableForBooking ? 'background:#f8fafc;' : (rs.freeToday == 0 ? 'background:#fef2f2;' : (rs.freeToday <= rs.platformQuantity * 0.3 ? 'background:#fffbeb;' : ''))}">
+
+                                <!-- Cơ sở / Phòng -->
+                                <td style="padding:14px 16px;">
+                                    <div style="font-weight:700;font-size:13px;color:#0f172a;" th:text="${rs.accommodationName}">Cơ sở</div>
+                                    <div style="font-size:12px;color:#64748b;margin-top:2px;">
+                                        <i class="fa-solid fa-door-open" style="font-size:10px;margin-right:3px;"></i>
+                                        <span th:text="${rs.roomName}">Phòng</span>
+                                        <span style="font-size:10px;color:#94a3b8;margin-left:6px;" th:text="'[' + ${rs.roomCode} + ']'">[R101]</span>
+                                    </div>
+                                    <div style="font-size:11px;color:#94a3b8;margin-top:2px;">
+                                        <span th:text="${#numbers.formatDecimal(rs.pricePerNight, 0, 'POINT', 0, 'COMMA')} + '₫/đêm'">0₫/đêm</span>
+                                    </div>
+                                    <div th:if="${roomPolicyMap != null and roomPolicyMap[rs.roomId] != null}" style="font-size:11px;color:#0f3d75;margin-top:4px;max-width:260px;line-height:1.35;"
+                                         th:text="${roomPolicyMap[rs.roomId].policySummary}">Chính sách trẻ em</div>
+                                </td>
+
+                                <!-- Quota TM -->
+                                <td style="padding:12px;text-align:center;">
+                                    <span style="font-size:18px;font-weight:800;color:#0f172a;" th:text="${rs.platformQuantity}">0</span>
+                                    <div style="font-size:10px;color:#94a3b8;margin-top:2px;" th:text="${unitLabel ?: 'phòng'}">phòng</div>
+                                </td>
+
+                                <!-- Đang ở (CHECKED_IN) -->
+                                <td style="padding:12px;text-align:center;">
+                                    <span th:if="${rs.checkedIn > 0}"
+                                          style="display:inline-block;background:#dbeafe;color:#1d4ed8;font-size:16px;font-weight:800;padding:4px 14px;border-radius:8px;"
+                                          th:text="${rs.checkedIn}">0</span>
+                                    <span th:if="${rs.checkedIn == 0}" style="color:#cbd5e1;font-size:14px;">—</span>
+                                </td>
+
+                                <!-- Đặt online (CONFIRMED/PENDING) -->
+                                <td style="padding:12px;text-align:center;">
+                                    <span th:if="${rs.heldOnline > 0}"
+                                          style="display:inline-block;background:#cffafe;color:#0e7490;font-size:16px;font-weight:800;padding:4px 14px;border-radius:8px;"
+                                          th:text="${rs.heldOnline}">0</span>
+                                    <span th:if="${rs.heldOnline == 0}" style="color:#cbd5e1;font-size:14px;">—</span>
+                                </td>
+
+                                <!-- Trực tiếp -->
+                                <td style="padding:12px;text-align:center;">
+                                    <span th:if="${rs.directOccupied > 0}"
+                                          style="display:inline-block;background:#fef3c7;color:#b45309;font-size:16px;font-weight:800;padding:4px 14px;border-radius:8px;"
+                                          th:text="${rs.directOccupied}">0</span>
+                                    <span th:if="${rs.directOccupied == 0}" style="color:#cbd5e1;font-size:14px;">—</span>
+                                </td>
+
+                                <!-- Chặn phòng -->
+                                <td style="padding:12px;text-align:center;">
+                                    <span th:if="${rs.blocked > 0}"
+                                          style="display:inline-block;background:#fee2e2;color:#b91c1c;font-size:16px;font-weight:800;padding:4px 14px;border-radius:8px;"
+                                          th:text="${rs.blocked}">0</span>
+                                    <span th:if="${rs.blocked == 0}" style="color:#cbd5e1;font-size:14px;">—</span>
+                                </td>
+
+                                <!-- Còn trống -->
+                                <td style="padding:12px;text-align:center;">
+                                    <span style="font-size:20px;font-weight:900;"
+                                          th:style="${rs.freeToday == 0 ? 'color:#dc2626;' : (rs.freeToday <= rs.platformQuantity * 0.3 ? 'color:#d97706;' : 'color:#16a34a;')}"
+                                          th:text="${rs.freeToday}">0</span>
+                                </td>
+
+                                <!-- Trạng thái badge -->
+                                <td style="padding:12px;text-align:center;">
+                                    <span th:if="${!rs.availableForBooking}"
+                                          style="background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;border-radius:20px;padding:4px 12px;font-size:11px;font-weight:700;">
+                                        ⏸ Ngừng bán
+                                    </span>
+                                    <span th:if="${rs.availableForBooking and rs.freeToday == 0}"
+                                          style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:20px;padding:4px 12px;font-size:11px;font-weight:700;">
+                                        🔴 <span th:text="${'Hết ' + (unitLabel ?: 'phòng')}">Hết phòng</span>
+                                    </span>
+                                    <span th:if="${rs.availableForBooking and rs.freeToday > 0 and rs.freeToday <= rs.platformQuantity * 0.3}"
+                                          style="background:#fffbeb;color:#d97706;border:1px solid #fde68a;border-radius:20px;padding:4px 12px;font-size:11px;font-weight:700;">
+                                        🟡 Còn ít
+                                    </span>
+                                    <span th:if="${rs.availableForBooking and rs.freeToday > rs.platformQuantity * 0.3}"
+                                          style="background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;border-radius:20px;padding:4px 12px;font-size:11px;font-weight:700;">
+                                        🟢 Còn nhiều
+                                    </span>
+                                </td>
+
+                                <!-- Thao tác -->
+                                <td style="padding:12px;text-align:center;">
+                                    <div style="display:flex;flex-direction:column;gap:5px;min-width:120px;">
+                                        <a th:href="@{/partner/direct-booking(accommodationId=${rs.accommodationId},roomId=${rs.roomId})}"
+                                           style="display:inline-flex;align-items:center;justify-content:center;gap:4px;background:#2563eb;color:#fff;border-radius:7px;padding:6px 10px;font-size:11px;font-weight:700;text-decoration:none;">
+                                            <i class="fa-solid fa-plus"></i> Booking trực tiếp
+                                        </a>
+                                        <button onclick="openBlockModal(this)"
+                                                th:attr="data-acc-id=${rs.accommodationId},data-room-id=${rs.roomId},data-room-name=${rs.roomName}"
+                                                style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:7px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;">
+                                            <i class="fa-solid fa-ban"></i> <span th:text="${blockUnitLabel ?: 'Chặn phòng'}">Chặn phòng</span>
+                                        </button>
+                                        <button type="button" onclick="openChildPolicyModal(this)"
+                                                th:with="cp=${roomPolicyMap != null ? roomPolicyMap[rs.roomId] : null}"
+                                                th:attr="data-room-id=${rs.roomId},
+                                                         data-room-name=${rs.roomName},
+                                                         data-inc-adults=${cp != null ? cp.includedAdults : 2},
+                                                         data-max-adults=${cp != null ? cp.maxAdults : 3},
+                                                         data-max-children=${cp != null ? cp.maxChildren : 2},
+                                                         data-max-occ=${cp != null ? cp.maxOccupancy : 4},
+                                                         data-extra-adult=${cp != null ? cp.extraAdultFee : 250000},
+                                                         data-free-count=${cp != null ? cp.maxFreeChildren : 1},
+                                                         data-free-age=${cp != null ? cp.freeChildMaxAge : 6},
+                                                         data-adult-age=${cp != null ? cp.adultAgeThreshold : 12},
+                                                         data-mode=${cp != null and cp.childPolicyMode != null ? cp.childPolicyMode : 'FIXED_AMOUNT'},
+                                                         data-fee=${cp != null ? cp.childFeeValue : 150000},
+                                                         data-extra-bed=${cp != null ? cp.extraBedAvailable : false},
+                                                         data-extra-bed-fee=${cp != null ? cp.extraBedFee : 250000}"
+                                                style="background:#eaf4ff;color:#086bb8;border:1px solid #bfdbfe;border-radius:7px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;">
+                                            👶 Chính sách TE
+                                        </button>
+                                        <form th:action="@{/partner/rooms/{roomId}/toggle-selling(roomId=${rs.roomId})}" method="post" style="margin:0;">
+                                            <button type="submit"
+                                                    th:onclick="${rs.availableForBooking}
+                                                        ? 'return confirm(\'Tạm ngừng bán online phòng/căn này? Booking hiện có vẫn được giữ nguyên.\')'
+                                                        : 'return confirm(\'Mở bán lại phòng/căn này trên TravelMate?\')'"
+                                                    th:style="${rs.availableForBooking}
+                                                        ? 'width:100%;background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;border-radius:7px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;'
+                                                        : 'width:100%;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:7px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;'">
+                                                <i th:class="${rs.availableForBooking} ? 'fa-solid fa-pause' : 'fa-solid fa-play'"></i>
+                                                <span th:text="${rs.availableForBooking ? 'Tạm ngừng bán' : 'Mở bán lại'}">Tạm ngừng bán</span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Legend -->
+            <div style="margin-top:16px;padding:14px 16px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;">
+                <div style="font-size:12px;color:#475569;font-weight:600;margin-bottom:10px;">📖 Giải thích các cột:</div>
+                <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:#64748b;">
+                    <span>
+                        <strong style="color:#0f172a;" th:text="${isVillaPartner} ? 'Quota căn' : (${isResortPartner} ? 'Quota phòng TM' : 'Quota TM')">Quota TM</strong>
+                        <span th:text="${' = Số ' + (unitLabel ?: 'phòng') + ' mở bán trên TravelMate'}"> = Số phòng mở bán trên TravelMate</span>
+                    </span>
+                    <span>
+                        <strong style="color:#1d4ed8;">Đang ở</strong> = Khách đã check-in, đang lưu trú
+                    </span>
+                    <span>
+                        <strong style="color:#0e7490;">Đặt online</strong>
+                        <span th:text="${' = Quota đang giữ cho đơn online đang thanh toán hoặc đã xác nhận; chi tiết khách hiện sau khi VNPAY hợp lệ'}"> = Quota đang giữ cho đơn online đang thanh toán hoặc đã xác nhận; chi tiết khách hiện sau khi VNPAY hợp lệ</span>
+                    </span>
+                    <span>
+                        <strong style="color:#b45309;">Trực tiếp</strong>
+                        <span th:text="${' = Bạn tự tạo tại ' + (propertyWord ?: 'quầy') + ' (thanh toán trực tiếp, ngoài TravelMate)'}"> = Bạn tự tạo tại quầy (thanh toán trực tiếp, ngoài TravelMate)</span>
+                    </span>
+                    <span>
+                        <strong style="color:#b91c1c;" th:text="${blockUnitLabel ?: 'Chặn phòng'}">Chặn phòng</strong>
+                        <span th:text="${' = Bảo trì / giữ ' + (unitLabel ?: 'phòng') + ' nội bộ (không mở bán online)'}"> = Bảo trì / giữ phòng nội bộ (không mở bán online)</span>
+                    </span>
+                    <span>
+                        <strong style="color:#16a34a;">Còn trống</strong>
+                        <span th:text="${' = Quota − Đang ở − Đặt online − Trực tiếp − ' + (blockUnitLabel ?: 'Chặn phòng')}"> = Quota TM − Đang ở − Đặt online − Trực tiếp − Chặn</span>
+                    </span>
+                    <span>
+                        <strong style="color:#c2410c;">Tạm ngừng bán</strong>
+                        = Tắt mở bán online, không đổi quota gốc và có thể mở lại ngay.
+                    </span>
+                </div>
+            </div>
+
+            <!-- Note: trạng thái không giữ quota -->
+            <div style="margin-top:10px;padding:10px 16px;background:#f0fdf4;border-radius:8px;border:1px solid #bbf7d0;display:flex;align-items:flex-start;gap:10px;">
+                <span style="font-size:16px;flex-shrink:0;">ℹ️</span>
+                <div style="font-size:12px;color:#166534;line-height:1.7;">
+                    <strong>Booking đã No-show, đã Huỷ hoặc đã Hoàn tất sẽ KHÔNG còn giữ <span th:text="${'quota ' + (unitLabel ?: 'phòng')}">quota phòng</span> trên TravelMate.</strong>
+                    Khi bạn xác nhận No-show, hệ thống tự động mở lại quota và <span th:text="${(unitLabel ?: 'phòng') + ' có thể được bán cho khách mới ngay lập tức.'}">phòng có thể được bán cho khách mới ngay lập tức.</span>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Modal: Chặn phòng -->
+<div id="block-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:16px;padding:28px;width:440px;max-width:95vw;box-shadow:0 20px 60px rgba(0,0,0,.2);">
+        <h3 style="font-size:16px;font-weight:700;margin:0 0 16px;color:#0f172a;">
+            🔒 <span th:text="${blockUnitLabel ?: 'Chặn phòng/căn'}">Chặn phòng/căn</span>
+        </h3>
+        <form th:action="@{/partner/block-room}" method="post">
+            <input type="hidden" name="accommodationId" id="block-acc-id" />
+            <input type="hidden" name="roomId" id="block-room-id" />
+
+            <div id="block-room-info" style="font-size:13px;color:#475569;font-weight:600;margin-bottom:12px;background:#f8fafc;padding:8px 12px;border-radius:8px;"></div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+                <div>
+                    <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Từ ngày *</label>
+                    <input type="date" name="checkIn" required
+                           th:attr="min=${#temporals.format(today, 'yyyy-MM-dd')}"
+                           style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;box-sizing:border-box;" />
+                </div>
+                <div>
+                    <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Đến ngày *</label>
+                    <input type="date" name="checkOut" required
+                           style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;box-sizing:border-box;" />
+                </div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+                <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;"><span th:text="${'Số ' + (unitLabel ?: 'phòng') + ' chặn *'}">Số phòng chặn *</span></label>
+                <input type="number" name="roomQuantity" value="1" min="1" max="50" required
+                       style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;box-sizing:border-box;" />
+            </div>
+
+            <div style="margin-bottom:16px;">
+                <label style="font-size:12px;font-weight:600;color:#374151;display:block;margin-bottom:4px;"
+                       th:text="${'Lý do ' + (blockUnitLabel ?: 'chặn phòng')}">Lý do chặn phòng</label>
+                <select name="blockReason" style="width:100%;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;box-sizing:border-box;">
+                    <option th:value="${'Bảo trì ' + (unitLabel ?: 'phòng')}" th:text="${'🔧 Bảo trì ' + (unitLabel ?: 'phòng')}">🔧 Bảo trì phòng</option>
+                    <option value="Sửa chữa nội thất">🛠️ Sửa chữa nội thất</option>
+                    <option value="Vệ sinh tổng thể">🧹 Vệ sinh tổng thể</option>
+                    <option value="Giữ nội bộ">🏢 Giữ nội bộ</option>
+                    <option value="Không bán online">🚫 Không bán online</option>
+                    <option value="Lý do khác">📝 Lý do khác</option>
+                </select>
+            </div>
+
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+                <button type="button" onclick="document.getElementById('block-modal').style.display='none'"
+                        style="padding:9px 18px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-size:13px;font-weight:600;cursor:pointer;color:#374151;">
+                    Hủy
+                </button>
+                <button type="submit"
+                        style="padding:9px 18px;border:none;border-radius:8px;background:#dc2626;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">
+                    🔒 <span th:text="${'Xác nhận ' + (blockUnitLabel ?: 'chặn phòng')}">Xác nhận chặn phòng</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="child-policy-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:16px;padding:24px;width:540px;max-width:95vw;max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.2);">
+        <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;color:#0f3d75;">👶 Chính sách trẻ em &amp; sức chứa</h3>
+        <div id="cp-room-title" style="font-size:13px;color:#64748b;margin-bottom:14px;">Phòng</div>
+        <form id="cp-form" method="post">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+                <div><label style="font-size:12px;font-weight:600;">NL tiêu chuẩn</label><input type="number" name="includedAdults" id="cp-inc-adults" min="1" max="20" required style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">NL tối đa</label><input type="number" name="maxAdults" id="cp-max-adults" min="1" max="20" required style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">TE tối đa</label><input type="number" name="maxChildren" id="cp-max-children" min="0" max="15" required style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">Tổng khách tối đa</label><input type="number" name="maxOccupancy" id="cp-max-occ" min="1" max="25" required style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">Số trẻ miễn phí tối đa</label><input type="number" name="maxFreeChildren" id="cp-free-count" min="0" max="10" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">Tuổi miễn phí (&lt; tuổi)</label><input type="number" name="freeChildMaxAge" id="cp-free-age" min="0" max="15" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">Tuổi tính người lớn (≥)</label><input type="number" name="adultAgeThreshold" id="cp-adult-age" min="6" max="18" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">Phụ thu thêm NL (đ/đêm)</label><input type="number" name="extraAdultFee" id="cp-extra-adult" min="0" step="10000" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">Cách tính TE còn lại</label>
+                    <select name="childPolicyMode" id="cp-mode" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;">
+                        <option value="FIXED_AMOUNT">Cố định (đ/đêm)</option>
+                        <option value="PERCENTAGE">Phần trăm (% giá phòng)</option>
+                        <option value="ADULT_RATE">Tính như thêm NL</option>
+                        <option value="FREE">Miễn phí toàn bộ</option>
+                        <option value="NOT_ALLOWED">Không nhận trẻ ở nhóm trên</option>
+                    </select>
+                </div>
+                <div><label style="font-size:12px;font-weight:600;">Giá trị phụ thu (đ / %)</label><input type="number" name="childFeeValue" id="cp-fee" min="0" step="1" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">Có giường phụ</label>
+                    <select name="extraBedAvailable" id="cp-extra-bed" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;">
+                        <option value="false">Không</option>
+                        <option value="true">Có giường phụ</option>
+                    </select>
+                </div>
+                <div><label style="font-size:12px;font-weight:600;">Phí giường phụ (đ/đêm)</label><input type="number" name="extraBedFee" id="cp-extra-bed-fee" min="0" step="10000" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+                <button type="button" onclick="document.getElementById('child-policy-modal').style.display='none'" style="padding:8px 16px;border:1px solid #d1d5db;border-radius:8px;background:#fff;cursor:pointer;">Hủy</button>
+                <button type="submit" style="padding:8px 16px;border:none;border-radius:8px;background:#086bb8;color:#fff;font-weight:700;cursor:pointer;">Lưu chính sách</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/admin.js"></script>
+<script>
+function openChildPolicyModal(btn) {
+    document.getElementById('cp-form').action = '/partner/rooms/' + btn.dataset.roomId + '/child-policy';
+    document.getElementById('cp-room-title').textContent = 'Phòng: ' + btn.dataset.roomName;
+    document.getElementById('cp-inc-adults').value = btn.dataset.incAdults || 2;
+    document.getElementById('cp-max-adults').value = btn.dataset.maxAdults || 3;
+    document.getElementById('cp-max-children').value = btn.dataset.maxChildren || 2;
+    document.getElementById('cp-max-occ').value = btn.dataset.maxOcc || 4;
+    document.getElementById('cp-free-count').value = btn.dataset.freeCount || 1;
+    document.getElementById('cp-free-age').value = btn.dataset.freeAge || 6;
+    document.getElementById('cp-adult-age').value = btn.dataset.adultAge || 12;
+    document.getElementById('cp-extra-adult').value = btn.dataset.extraAdult || 0;
+    document.getElementById('cp-mode').value = btn.dataset.mode || 'FIXED_AMOUNT';
+    document.getElementById('cp-fee').value = btn.dataset.fee || 0;
+    document.getElementById('cp-extra-bed').value = (btn.dataset.extraBed === 'true') ? 'true' : 'false';
+    document.getElementById('cp-extra-bed-fee').value = btn.dataset.extraBedFee || 0;
+    document.getElementById('child-policy-modal').style.display = 'flex';
+}
+function openBlockModal(btn) {
+    document.getElementById('block-acc-id').value = btn.dataset.accId;
+    document.getElementById('block-room-id').value = btn.dataset.roomId;
+    document.getElementById('block-room-info').textContent = '📌 ' + (/*[[${blockUnitLabel}]]*/ 'Chặn phòng') + ': ' + btn.dataset.roomName;
+    document.getElementById('block-modal').style.display = 'flex';
+}
+</script>
+</body>
+</html>

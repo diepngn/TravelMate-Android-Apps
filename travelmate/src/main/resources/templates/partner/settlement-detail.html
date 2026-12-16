@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chi tiết quyết toán – Partner TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/partners.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <style>
+        @media (min-width: 1025px) {
+            .admin-main {
+                zoom: 0.9 !important;
+                margin-left: 289px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="admin-wrapper">
+    <aside th:replace="~{fragments/partner-sidebar :: sidebar('settlements', ${partnerName})}"></aside>
+    <div class="admin-sidebar-overlay"></div>
+
+    <div class="admin-main">
+        <header class="admin-topbar">
+            <div style="display:flex;align-items:center;gap:var(--space-4)">
+                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                <h1 class="admin-topbar__title">🏦 Chi tiết quyết toán</h1>
+            </div>
+            <div class="admin-topbar__actions">
+                <a href="/partner/wallet" class="btn btn--primary btn--sm">
+                    <i class="fa-solid fa-wallet"></i> Ví quyết toán
+                </a>
+                <form th:action="@{/auth/logout}" method="post" style="display:inline;">
+                    <button type="submit" class="btn btn--ghost btn--sm">🚪 Đăng xuất</button>
+                </form>
+            </div>
+        </header>
+
+        <main class="admin-content">
+            <div class="page-header">
+                <div>
+                    <h2 class="page-header__title">🏦 Chi tiết kỳ quyết toán</h2>
+                    <p class="page-header__subtitle">
+                        Kỳ: <strong th:text="${#temporals.format(settlement.periodStart,'dd/MM/yyyy')} + ' → ' + ${#temporals.format(settlement.periodEnd,'dd/MM/yyyy')}">—</strong>
+                        <span th:if="${settlement.scheduledPayoutDate != null}">
+                            · Chi trả dự kiến:
+                            <strong style="color:#1d4ed8;" th:text="${#temporals.format(settlement.scheduledPayoutDate,'dd/MM/yyyy')}">—</strong>
+                        </span>
+                    </p>
+                </div>
+                <a href="/partner/settlements" class="btn btn--ghost">← Quay lại</a>
+            </div>
+
+            <!-- KPI summary -->
+            <div class="stats-grid" style="margin-bottom:var(--space-5);">
+                <div class="stats-card">
+                    <div class="stats-card__icon stats-card__icon--blue">💵</div>
+                    <div>
+                        <div class="stats-card__value" th:text="${#numbers.formatDecimal(detailTotals.gross,0,'COMMA',0,'POINT')} + 'đ'">0đ</div>
+                <div class="stats-card__label">TravelMate đã thu (ONLINE)</div>
+                    </div>
+                </div>
+                <div class="stats-card">
+                    <div class="stats-card__icon stats-card__icon--amber">📊</div>
+                    <div>
+                        <div class="stats-card__value" th:text="${#numbers.formatDecimal(detailTotals.commission,0,'COMMA',0,'POINT')} + 'đ'">0đ</div>
+                        <div class="stats-card__label">Chiết khấu nền tảng</div>
+                    </div>
+                </div>
+                <div class="stats-card">
+                    <div class="stats-card__icon stats-card__icon--green">💰</div>
+                    <div>
+                        <div class="stats-card__value" style="color:#16a34a;"
+                             th:text="${#numbers.formatDecimal(detailTotals.payout,0,'COMMA',0,'POINT')} + 'đ'">0đ</div>
+                        <div class="stats-card__label">Số tiền nhận được</div>
+                    </div>
+                </div>
+                <div class="stats-card">
+                    <div th:if="${settlement.settlementStatus.name()=='PAID'}" class="stats-card__icon stats-card__icon--green">✅</div>
+                    <div th:if="${settlement.settlementStatus.name()!='PAID'}" class="stats-card__icon stats-card__icon--amber">⏳</div>
+                    <div>
+                        <div class="stats-card__value" style="font-size:16px;"
+                             th:if="${settlement.settlementStatus.name()=='PAID'}" th:text="'Đã ghi nhận chi trả'">—</div>
+                        <div class="stats-card__value" style="font-size:16px;"
+                             th:if="${settlement.settlementStatus.name()!='PAID'}" th:text="'Chờ chi trả'">—</div>
+                        <div class="stats-card__label">Trạng thái quyết toán</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thông tin quyết toán -->
+            <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:var(--space-5);margin-bottom:var(--space-5);">
+                <h3 style="font-size:15px;font-weight:700;margin-bottom:var(--space-4);color:var(--color-primary);">📋 Thông tin quyết toán</h3>
+                <table style="width:100%;border-collapse:collapse;font-size:14px;">
+                    <tr style="border-bottom:1px solid #f3f4f6;">
+                        <td style="padding:10px 0;color:#6b7280;width:200px;">Kỳ quyết toán:</td>
+                        <td style="padding:10px 0;font-weight:600;"
+                            th:text="${#temporals.format(settlement.periodStart,'dd/MM/yyyy')} + ' → ' + ${#temporals.format(settlement.periodEnd,'dd/MM/yyyy')}">—</td>
+                    </tr>
+                    <tr style="border-bottom:1px solid #f3f4f6;">
+                        <td style="padding:10px 0;color:#6b7280;">Tiền TravelMate thu online:</td>
+                        <td style="padding:10px 0;font-weight:600;"
+                            th:text="${#numbers.formatDecimal(detailTotals.gross,0,'COMMA',0,'POINT')} + 'đ'">—</td>
+                    </tr>
+                    <tr style="border-bottom:1px solid #f3f4f6;">
+                        <td style="padding:10px 0;color:#6b7280;">Chiết khấu nền tảng:</td>
+                        <td style="padding:10px 0;color:#dc2626;"
+                            th:text="'- ' + ${#numbers.formatDecimal(detailTotals.commission,0,'COMMA',0,'POINT')} + 'đ'">—</td>
+                    </tr>
+                    <tr th:if="${detailTotals.voucher != null and detailTotals.voucher.compareTo(T(java.math.BigDecimal).ZERO) > 0}" style="border-bottom:1px solid #f3f4f6;">
+                        <td style="padding:10px 0;color:#6b7280;">Voucher partner chịu:</td>
+                        <td style="padding:10px 0;color:#d97706;"
+                            th:text="'- ' + ${#numbers.formatDecimal(detailTotals.voucher,0,'COMMA',0,'POINT')} + 'đ'">—</td>
+                    </tr>
+                    <tr style="border-bottom:2px solid #e5e7eb;background:#f9fafb;">
+                        <td style="padding:12px 0;font-weight:700;">Số tiền nhận được:</td>
+                        <td style="padding:12px 0;font-weight:700;font-size:18px;color:#16a34a;"
+                            th:text="${#numbers.formatDecimal(detailTotals.payout,0,'COMMA',0,'POINT')} + 'đ'">—</td>
+                    </tr>
+                    <tr style="border-bottom:1px solid #f3f4f6;">
+                        <td style="padding:10px 0;color:#6b7280;">Trạng thái:</td>
+                        <td style="padding:10px 0;">
+                            <span th:if="${settlement.settlementStatus.name()=='PAID'}" class="badge badge--success">✅ Đã ghi nhận chi trả</span>
+                            <span th:if="${settlement.settlementStatus.name()!='PAID'}" class="badge badge--warning">⏳ Chờ chi trả</span>
+                        </td>
+                    </tr>
+                    <tr th:if="${settlement.scheduledPayoutDate != null}" style="border-bottom:1px solid #f3f4f6;">
+                        <td style="padding:10px 0;color:#6b7280;">Ngày chi trả dự kiến:</td>
+                        <td style="padding:10px 0;color:#1d4ed8;font-weight:700;"
+                            th:text="${#temporals.format(settlement.scheduledPayoutDate,'dd/MM/yyyy')}">—</td>
+                    </tr>
+                    <tr th:if="${settlement.settlementDate != null}">
+                        <td style="padding:10px 0;color:#6b7280;">Ngày thanh toán:</td>
+                        <td style="padding:10px 0;" th:text="${#temporals.format(settlement.settlementDate,'dd/MM/yyyy HH:mm')}">—</td>
+                    </tr>
+                    <tr th:if="${settlement.note != null and !#strings.isEmpty(settlement.note)}">
+                        <td style="padding:10px 0;color:#6b7280;">Ghi chú Admin:</td>
+                        <td style="padding:10px 0;" th:text="${settlement.note}">—</td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- Booking trong kỳ — Chi tiết tài chính -->
+            <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:var(--space-5);">
+                <h3 style="font-size:15px;font-weight:700;margin-bottom:var(--space-4);color:var(--color-primary);display:flex;align-items:center;gap:8px;">
+                    📋 Chi tiết booking trong kỳ
+                    <span style="font-size:13px;font-weight:400;color:#6b7280;">
+                        (<span th:text="${#lists.size(breakdown)}">0</span> đơn)
+                    </span>
+                </h3>
+                <div th:if="${#lists.isEmpty(breakdown)}" style="text-align:center;padding:32px;color:#6b7280;">
+                    <div style="font-size:36px;opacity:.3;margin-bottom:8px;">📭</div>
+                    Không có booking nào trong kỳ quyết toán này.
+                </div>
+                <div class="table-wrap" th:if="${!#lists.isEmpty(breakdown)}" style="overflow-x:auto;">
+                    <table class="table data-table" style="width:100%;border-collapse:collapse;font-size:13px;">
+                        <thead>
+                            <tr style="background:#f8fafc;">
+                                <th style="padding:10px 14px;font-weight:600;border-bottom:2px solid #e2e8f0;white-space:nowrap;text-align:left;">#</th>
+                                <th style="padding:10px 14px;font-weight:600;border-bottom:2px solid #e2e8f0;white-space:nowrap;text-align:left;">Mã booking</th>
+                                <th style="padding:10px 14px;font-weight:600;border-bottom:2px solid #e2e8f0;white-space:nowrap;text-align:left;">Cơ sở lưu trú</th>
+                                <th style="padding:10px 14px;font-weight:600;border-bottom:2px solid #e2e8f0;white-space:nowrap;text-align:left;">Phòng</th>
+                                <th style="padding:10px 14px;font-weight:600;border-bottom:2px solid #e2e8f0;white-space:nowrap;text-align:left;">Check-in -> Out</th>
+                                <th style="padding:10px 14px;font-weight:600;border-bottom:2px solid #e2e8f0;white-space:nowrap;text-align:left;">Tổng đơn (đ)</th>
+                                <th style="padding:10px 14px;font-weight:600;border-bottom:2px solid #e2e8f0;white-space:nowrap;text-align:left;">TM đã thu (đ)</th>
+                                <th style="padding:10px 14px;font-weight:600;border-bottom:2px solid #e2e8f0;white-space:nowrap;text-align:left;">Tại cơ sở (đ)</th>
+                                <th style="padding:10px 14px;font-weight:600;border-bottom:2px solid #e2e8f0;white-space:nowrap;text-align:left;">TLHH</th>
+                                <th style="padding:10px 14px;font-weight:600;border-bottom:2px solid #e2e8f0;white-space:nowrap;text-align:left;">Hoa hồng (đ)</th>
+                                <th style="padding:10px 14px;font-weight:600;border-bottom:2px solid #e2e8f0;white-space:nowrap;text-align:left;">Voucher</th>
+                                <th style="padding:10px 14px;font-weight:600;border-bottom:2px solid #e2e8f0;white-space:nowrap;text-align:left;">Voucher trừ (đ)</th>
+                                <th style="padding:10px 14px;font-weight:600;border-bottom:2px solid #e2e8f0;white-space:nowrap;text-align:left;">Bạn nhận (đ)</th>
+                                <th style="padding:10px 14px;font-weight:600;border-bottom:2px solid #e2e8f0;white-space:nowrap;text-align:left;">Trạng thái TT</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="item, stat : ${breakdown}" style="border-bottom:1px solid #f1f5f9;">
+                                <td style="padding:10px 14px;color:#6b7280;" th:text="${stat.index + 1}">1</td>
+                                <td style="padding:10px 14px;font-weight:600;font-family:monospace;color:var(--color-primary);white-space:nowrap;" th:text="${item.bookingCode}">BK001</td>
+                                <td style="padding:10px 14px;" th:text="${item.accName}">—</td>
+                                <td style="padding:10px 14px;" th:text="${item.roomName}">—</td>
+                                <td style="padding:10px 14px;white-space:nowrap;">
+                                    <span th:text="${item.checkIn}">—</span>
+                                    <span style="color:#94a3b8;margin:0 2px;">→</span>
+                                    <span th:text="${item.checkOut}">—</span>
+                                </td>
+                                <td style="padding:10px 14px;"
+                                    th:text="${#numbers.formatDecimal(item.totalOrderAmount,0,'COMMA',0,'POINT')}">0</td>
+                                <td style="padding:10px 14px;color:#1d4ed8;font-weight:700;"
+                                    th:text="${#numbers.formatDecimal(item.gross,0,'COMMA',0,'POINT')}">0</td>
+                                <td style="padding:10px 14px;color:#64748b;"
+                                    th:text="${#numbers.formatDecimal(item.onsiteAmount,0,'COMMA',0,'POINT')}">0</td>
+                                <td style="padding:10px 14px;font-size:12px;color:#6b7280;line-height:1.2;white-space:nowrap;">
+                                    <span th:text="${#strings.substringBefore(item.commissionRateDisplay, ' (')}">15%</span>
+                                    <br/>
+                                    <span style="font-size:11px;color:#6b7280;" th:text="'(' + ${#strings.substringAfter(item.commissionRateDisplay, ' (')}">(mặc định), HH trên tổng đơn gốc</span>
+                                </td>
+                                <td style="padding:10px 14px;color:#dc2626;font-weight:600;"
+                                    th:text="${#numbers.formatDecimal(item.commissionAmount,0,'COMMA',0,'POINT')}">0</td>
+                                <td style="padding:10px 14px;font-size:12px;">
+                                    <span th:if="${item.voucherCode != null}" th:text="${item.voucherCode}"
+                                          style="background:#f3f4f6;padding:1px 6px;border-radius:5px;font-family:monospace;"></span>
+                                    <span th:if="${item.voucherCode == null}" style="color:#d1d5db;">—</span>
+                                </td>
+                                <td style="padding:10px 14px;color:#dc2626;font-weight:600;"
+                                    th:text="${item.voucherDeductAmount != null and item.voucherDeductAmount.compareTo(T(java.math.BigDecimal).ZERO) > 0
+                                              ? #numbers.formatDecimal(item.voucherDeductAmount,0,'COMMA',0,'POINT') : '—'}">0</td>
+                                <td style="padding:10px 14px;color:#16a34a;font-weight:700;font-size:14px;"
+                                    th:text="${#numbers.formatDecimal(item.partnerPayout,0,'COMMA',0,'POINT')}">0</td>
+                                <td style="padding:10px 14px;text-align:center;">
+                                    <span th:if="${item.paymentStatusVN == 'Giữ cọc (hủy/no-show)'}"
+                                          style="display:inline-block; text-align:center; line-height:1.2; background:#fee2e2; color:#dc2626; padding:4px 10px; border-radius:20px; font-size:11px; font-weight:600;">
+                                        Giữ cọc<br/><span style="font-size:10px; font-weight:normal;">(hủy/no-show)</span>
+                                    </span>
+                                    <span th:if="${item.paymentStatusVN != 'Giữ cọc (hủy/no-show)'}"
+                                          style="background:#dcfce7;color:#15803d;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap;"
+                                          th:text="${item.paymentStatusVN}">—</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr style="background:#f0fdf4;border-top:2px solid #bbf7d0;">
+                                <td colspan="5" style="padding:12px 14px;text-align:right;font-weight:700;color:#374151;">Tổng cộng:</td>
+                                <td style="padding:12px 14px;">—</td>
+                                <td style="padding:12px 14px;font-weight:700;color:#1d4ed8;"
+                                    th:text="${#numbers.formatDecimal(detailTotals.gross,0,'COMMA',0,'POINT')}">0</td>
+                                <td style="padding:12px 14px;">—</td>
+                                <td style="padding:12px 14px;">—</td>
+                                <td style="padding:12px 14px;font-weight:700;color:#dc2626;"
+                                    th:text="${#numbers.formatDecimal(detailTotals.commission,0,'COMMA',0,'POINT')}">0</td>
+                                <td style="padding:12px 14px;">—</td>
+                                <td style="padding:12px 14px;font-weight:700;color:#dc2626;"
+                                    th:text="${#numbers.formatDecimal(detailTotals.voucher,0,'COMMA',0,'POINT')}">0</td>
+                                <td style="padding:12px 14px;color:#16a34a;font-weight:700;font-size:15px;"
+                                    th:text="${#numbers.formatDecimal(detailTotals.payout,0,'COMMA',0,'POINT')}">0</td>
+                                <td style="padding:12px 14px;">—</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/admin.js"></script>
+</body>
+</html>

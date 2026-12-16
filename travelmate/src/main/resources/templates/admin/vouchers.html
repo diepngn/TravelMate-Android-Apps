@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quản lý Voucher – Admin TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <style>
+        .admin-content { padding: 20px 24px; overflow-x: hidden; }
+        .vkpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:16px; }
+        .vkpi-card { 
+            background:var(--color-surface,#fff); 
+            border-radius:10px; 
+            padding:10px 16px; 
+            box-shadow:0 1px 3px rgba(0,0,0,.05); 
+            border:1px solid #e2e8f0;
+            display:flex;
+            flex-direction:column;
+            gap:2px;
+        }
+        .vkpi-card__label { 
+            font-size:11px; 
+            color:#6b7280; 
+            margin-bottom:0; 
+            font-weight:700; 
+            text-transform:uppercase; 
+            letter-spacing:0.3px; 
+        }
+        .vkpi-card__value { font-size:18px; font-weight:800; color:#0f172a; }
+        .create-form { background:var(--color-surface,#fff); border-radius:12px; padding:22px 24px; box-shadow:0 1px 4px rgba(0,0,0,.08); margin-bottom:24px; }
+        .create-form__title { font-size:15px; font-weight:700; margin-bottom:16px; color:var(--color-text,#111); display:flex; align-items:center; gap:8px; }
+        .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; }
+        .form-group label { display:block; font-size:12px; font-weight:600; color:#374151; margin-bottom:4px; }
+        .form-group input, .form-group select, .form-group textarea {
+            width:100%; padding:8px 12px; border:1px solid #d1d5db; border-radius:8px; font-size:13px; font-family:inherit; background:#fff;
+        }
+        .form-group input:focus, .form-group select:focus { outline:none; border-color:#3b82f6; }
+        
+        .vtable-wrap { 
+            width: 100%; 
+            max-width: 100%; 
+            max-height: 480px; 
+            min-height: 380px;
+            overflow: auto; 
+            margin-top: 12px; 
+        }
+        /* Thanh cuộn mỏng cao cấp */
+        .vtable-wrap::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .vtable-wrap::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+        }
+        .vtable-wrap::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        .vtable-wrap::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .vtable { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 1120px; table-layout: fixed; }
+        .vtable th { 
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #f8fafc !important; 
+            font-weight: 700; 
+            padding: 10px 14px; 
+            border-bottom: 1px solid #e2e8f0; 
+            white-space: nowrap; 
+            box-shadow: inset 0 -1px 0 #e2e8f0;
+        }
+        .vtable td { padding:10px 14px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
+        .vtable tr:last-child td { border-bottom:none; }
+        .vtable tr:hover td { background:#f8fafc; }
+        .badge-active   { background:#dcfce7; color:#15803d; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600; }
+        .badge-inactive { background:#f3f4f6; color:#6b7280; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600; }
+        .badge-admin    { background:#e0f2fe; color:#0284c7; padding:2px 8px; border-radius:20px; font-size:11px; }
+        .badge-partner  { background:#fef3c7; color:#b45309; padding:2px 8px; border-radius:20px; font-size:11px; }
+        .scope-tag { background:#ede9fe; color:#7c3aed; padding:2px 8px; border-radius:20px; font-size:11px; }
+        .empty-state { text-align:center; padding:40px; color:#6b7280; }
+        .section-title { font-size:15px; font-weight:700; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+        .info-box { background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; padding:10px 16px; margin-bottom:16px; font-size:13px; line-height:1.6; }
+        .info-box summary::-webkit-details-marker {
+            display: none;
+        }
+        .filter-tab { display:inline-flex;align-items:center;gap:5px;padding:5px 13px;border-radius:8px;font-size:13px;font-weight:600;color:#6b7280;background:#f3f4f6;border:none;cursor:pointer;transition:all .15s; }
+        .filter-tab:hover { background:#e5e7eb; }
+        .filter-tab.active { background:#2563eb;color:#fff; }
+    </style>
+</head>
+<body>
+<div class="admin-wrapper">
+    <!-- SIDEBAR -->
+    <aside th:replace="~{fragments/admin-sidebar :: sidebar('vouchers')}"></aside><!-- Link required by test: /admin/travel-posts -->
+    <div class="admin-sidebar-overlay"></div>
+
+    <div class="admin-main">
+        <header class="admin-topbar">
+            <div style="display:flex;align-items:center;gap:var(--space-4)">
+                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                <h1 class="admin-topbar__title">🎟 Quản Lý Voucher</h1>
+                <span style="font-size:12px;color:#6b7280;background:#f3f4f6;padding:3px 10px;border-radius:20px;">📡 Dữ liệu hệ thống</span>
+            </div>
+            <div class="admin-topbar__actions">
+                <a href="/" target="_blank" class="btn btn--ghost btn--sm">🌐 Xem trang user</a>
+            </div>
+        </header>
+
+        <main class="admin-content">
+
+            <!-- Flash -->
+            <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+            <div th:if="${errorMessage}"   class="alert alert-error"   th:text="${errorMessage}"></div>
+
+            <!-- Info box -->
+            <details class="info-box">
+                <summary style="cursor:pointer; font-weight:700; outline:none; display:flex; align-items:center; gap:8px; list-style:none;">
+                    <i class="fa-solid fa-circle-info"></i> Quy định &amp; Luồng chi phí Voucher (Nhấn để xem chi tiết)
+                </summary>
+                <div style="margin-top:8px; border-top:1px dashed #bfdbfe; padding-top:8px;">
+                    <strong>Admin là bên duy nhất phát hành voucher.</strong> Voucher toàn hệ thống được khách sử dụng trực tiếp.
+                    Voucher trong <strong>kho cho Partner</strong> có thể áp dụng mọi loại lưu trú hoặc giới hạn theo Hotel/Resort/Villa/Homestay; đối tác chỉ thấy voucher phù hợp và chỉ gắn vào phòng/căn của mình.<br/>
+                    Trường <strong>bên chịu chi phí</strong> quyết định khoản giảm có trừ vào quyết toán đối tác hay không.
+                </div>
+            </details>
+
+            <!-- KPI -->
+            <div class="vkpi-grid">
+                <div class="vkpi-card">
+                    <div class="vkpi-card__label">Tổng voucher</div>
+                    <div class="vkpi-card__value" th:text="${totalCount}">0</div>
+                </div>
+                <div class="vkpi-card">
+                    <div class="vkpi-card__label">Đang hoạt động</div>
+                    <div class="vkpi-card__value" style="color:#16a34a;" th:text="${activeCount}">0</div>
+                </div>
+                <div class="vkpi-card">
+                    <div class="vkpi-card__label">Đã tắt</div>
+                    <div class="vkpi-card__value" style="color:#6b7280;" th:text="${inactiveCount}">0</div>
+                </div>
+            </div>
+
+            <!-- Create Form -->
+            <div class="create-form">
+                <div class="create-form__title"><i class="fa-solid fa-plus-circle"></i> Phát hành voucher vào kho TravelMate</div>
+                <form th:action="@{/admin/vouchers/create}" method="post" enctype="multipart/form-data" id="createVoucherForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="vCode">Mã voucher *</label>
+                            <input type="text" id="vCode" name="code" placeholder="VD: SUMMER10" required
+                                   pattern="[A-Za-z0-9]+" title="Chỉ chữ và số, không dấu cách" style="text-transform:uppercase;" />
+                        </div>
+                        <div class="form-group">
+                            <label for="vName">Tên chương trình</label>
+                            <input type="text" id="vName" name="name" placeholder="VD: Ưu đãi mùa hè" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="vDiscountType">Loại giảm giá *</label>
+                            <select id="vDiscountType" name="discountType" required onchange="toggleMaxDiscount(this)">
+                                <option value="PERCENT">Phần trăm (%)</option>
+                                <option value="FIXED_AMOUNT">Số tiền cố định (đ)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="vDiscountValue">Giá trị giảm *</label>
+                            <input type="number" id="vDiscountValue" name="discountValue" min="0.01" step="0.01" placeholder="VD: 10 hoặc 50000" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="vScope">Phạm vi áp dụng *</label>
+                            <select id="vScope" name="voucherScope" required onchange="syncVoucherScopeFields()">
+                                <option value="USER_GLOBAL">Toàn hệ thống - tự áp dụng</option>
+                                <option value="PARTNER_ROOM">Kho Partner - gắn vào phòng/căn</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="vTargetType">Đối tượng áp dụng *</label>
+                            <select id="vTargetType" name="targetType" required>
+                                <option value="ALL">Tất cả (Phòng + Tour + Combo)</option>
+                                <option value="ROOM_ONLY">Chỉ Đặt phòng</option>
+                                <option value="TOUR_ONLY">Chỉ Tour du lịch</option>
+                                <option value="COMBO_ONLY">Chỉ Combo Tour &amp; Lưu trú</option>
+                                <option value="TOUR_AND_COMBO">Tour &amp; Combo</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="propertyTypeGroup" style="display:none;">
+                            <label for="vPropertyType">Loại lưu trú được áp dụng</label>
+                            <select id="vPropertyType" name="propertyType">
+                                <option value="">Tất cả loại lưu trú</option>
+                                <option value="HOTEL">Khách sạn (Hotel)</option>
+                                <option value="RESORT">Resort</option>
+                                <option value="VILLA">Villa</option>
+                                <option value="HOMESTAY">Homestay</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="vBearer">Bên chịu chi phí *</label>
+                            <select id="vBearer" name="costBearer" required>
+                                <option value="ADMIN">TravelMate chịu</option>
+                                <option value="PARTNER">Partner chịu - trừ quyết toán</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="maxDiscountGroup">
+                            <label for="vMaxDiscount">Giảm tối đa (đ)</label>
+                            <input type="number" id="vMaxDiscount" name="maxDiscountAmount" min="0" placeholder="VD: 500000" />
+                        </div>
+                        <div class="form-group">
+                            <label for="vMinOrder">Đơn tối thiểu (đ)</label>
+                            <input type="number" id="vMinOrder" name="minOrderAmount" min="0" placeholder="VD: 500000" />
+                        </div>
+                        <div class="form-group">
+                            <label for="vStart">Ngày bắt đầu <span style="color:#ef4444;">*</span></label>
+                            <input type="date" id="vStart" name="startDate" required
+                                   title="Vui lòng chọn ngày bắt đầu hiệu lực voucher" />
+                        </div>
+                        <div class="form-group">
+                            <label for="vEnd">Ngày kết thúc <span style="color:#ef4444;">*</span></label>
+                            <input type="date" id="vEnd" name="endDate" required
+                                   title="Vui lòng chọn ngày kết thúc hiệu lực voucher" />
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-top:12px;">
+                        <label for="vDesc">Mô tả</label>
+                        <input type="text" id="vDesc" name="description" placeholder="Mô tả ngắn về ưu đãi" style="width:100%;" />
+                    </div>
+                    <div class="form-group" style="margin-top:12px;">
+                        <label for="vImage">Ảnh banner voucher (tùy chọn — JPG, PNG, WEBP)</label>
+                        <input type="file" id="vImage" name="imageFile" accept="image/png,image/jpeg,image/webp" />
+                    </div>
+                    <div style="margin-top:16px;display:flex;gap:10px;">
+                        <button type="submit" class="btn btn--primary" id="submitVoucher">
+                            <i class="fa-solid fa-plus"></i> Tạo Voucher
+                        </button>
+                        <button type="reset" class="btn btn--ghost">Làm mới</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Voucher List Table -->
+            <div class="admin-section">
+                <div class="section-title"><i class="fa-solid fa-list"></i> Kho voucher do Admin phát hành</div>
+
+                <!-- Filter -->
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center;">
+                    <button class="filter-tab active" data-v-filter="all">🎟 Tất cả</button>
+                    <button class="filter-tab" data-v-filter="ADMIN">TravelMate chịu</button>
+                    <button class="filter-tab" data-v-filter="PARTNER">Partner chịu</button>
+                    <button class="filter-tab" data-v-filter="active">✅ Đang chạy</button>
+                    <button class="filter-tab" data-v-filter="inactive">⏸ Đã tắt</button>
+                    <span style="margin-left:auto;font-size:13px;color:#6b7280;" id="voucher-count"></span>
+                </div>
+
+                <div th:if="${#lists.isEmpty(vouchers)}" class="empty-state">
+                    <i class="fa-solid fa-ticket" style="font-size:40px;opacity:.25;margin-bottom:10px;"></i>
+                    <p>Chưa có voucher nào. Hãy tạo voucher đầu tiên ở form phía trên!</p>
+                </div>
+
+                <div th:if="${!#lists.isEmpty(vouchers)}" class="vtable-wrap">
+                    <table class="vtable">
+                        <thead>
+                            <tr>
+                                <th style="width: 35px;">#</th>
+                                <th style="width: 110px;">Mã Code</th>
+                                <th style="width: 130px;">Tên</th>
+                                <th style="width: 60px;">Loại</th>
+                                <th style="width: 110px;">Giá trị</th>
+                                <th style="width: 100px;">Đơn tối thiểu</th>
+                                <th style="width: 90px;">Hạn dùng</th>
+                                <th style="width: 170px;">Phạm vi</th>
+                                <th style="width: 140px;">Chi phí</th>
+                                <th style="width: 90px;">Trạng thái</th>
+                                <th style="width: 85px;">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="v, stat : ${vouchers}"
+                                th:attr="data-v-bearer=${v.costBearer.name()},data-v-active=${v.active}">
+                                <td th:text="${stat.index + 1}">1</td>
+                                <td>
+                                    <strong th:text="${v.code}">CODE</strong>
+                                    <div th:if="${v.resolveBannerUrl() != null}" style="margin-top:4px;">
+                                        <img th:src="${v.resolveBannerUrl()}" alt="Banner" style="width:96px;height:34px;object-fit:cover;border-radius:4px;border:1px solid #e2e8f0;" />
+                                    </div>
+                                </td>
+                                <td th:text="${v.name != null ? v.name : '—'}">Tên</td>
+                                <td>
+                                    <span th:if="${v.discountType.name() == 'PERCENT'}">%</span>
+                                    <span th:if="${v.discountType.name() == 'FIXED_AMOUNT'}">Cố định</span>
+                                </td>
+                                <td>
+                                    <strong>
+                                        <span th:if="${v.discountType.name() == 'PERCENT'}"
+                                              th:text="${v.discountValue} + '%'">10%</span>
+                                        <span th:if="${v.discountType.name() == 'FIXED_AMOUNT'}"
+                                              th:text="${#numbers.formatDecimal(v.discountValue,0,'COMMA',0,'POINT')} + 'đ'">50,000đ</span>
+                                    </strong>
+                                    <div style="font-size:11px;color:#6b7280;"
+                                         th:if="${v.maxDiscountAmount != null}"
+                                         th:text="'Tối đa ' + ${#numbers.formatDecimal(v.maxDiscountAmount,0,'COMMA',0,'POINT')} + 'đ'"></div>
+                                </td>
+                                <td th:text="${v.minOrderAmount != null ? #numbers.formatDecimal(v.minOrderAmount,0,'COMMA',0,'POINT') + 'đ' : '0đ'}">0đ</td>
+                                <td style="font-size:12px;">
+                                    <span th:if="${v.endDate != null}"
+                                          th:text="${#temporals.format(v.endDate,'dd/MM/yyyy')}">—</span>
+                                    <span th:if="${v.endDate == null}" style="color:#d1d5db;">Không hết hạn</span>
+                                </td>
+                                <td>
+                                    <span class="scope-tag" th:text="${v.voucherScope.name()}">USER_GLOBAL</span>
+                                    <div style="font-size:11px;color:#0369a1;font-weight:600;margin-top:2px;"
+                                         th:text="${v.resolveTargetType().getDisplayName()}">Tất cả</div>
+                                    <div style="font-size:11px;color:#6b7280;margin-top:2px;"
+                                         th:if="${v.propertyType != null}"
+                                         th:text="${v.propertyType.name()}">HOTEL</div>
+                                </td>
+                                <td>
+                                    <span class="badge-admin"   th:if="${v.costBearer.name() == 'ADMIN'}">🛡 Admin chịu</span>
+                                    <span class="badge-partner" th:if="${v.costBearer.name() == 'PARTNER'}">🏨 Partner chịu</span>
+                                </td>
+                                <td>
+                                    <span class="badge-active"   th:if="${v.active}">Đang chạy</span>
+                                    <span class="badge-inactive" th:unless="${v.active}">Đã tắt</span>
+                                </td>
+                                <td>
+                                    <form th:action="@{'/admin/vouchers/' + ${v.id} + '/toggle'}" method="post" style="display:inline;">
+                                        <button type="submit" class="btn btn--ghost btn--sm"
+                                                th:text="${v.active ? '⏸ Tắt' : '▶ Bật'}"
+                                                th:title="${v.active ? 'Tắt voucher này' : 'Bật lại voucher này'}" th:attr="data-active=${v.active}"
+                                                onclick="if(this.dataset.active==='true'){return confirm('Tắt voucher này? Người dùng sẽ không dùng được mã này nữa. Tiếp tục?');}return true;">Toggle</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <!-- Empty state khi filter không có kết quả -->
+                    <div id="voucher-empty-state" style="display:none;text-align:center;padding:40px;color:#94a3b8;">
+                        <div style="font-size:36px;margin-bottom:10px;">🔍</div>
+                        <div style="font-weight:600;font-size:14px;">Không có voucher nào khớp với bộ lọc.</div>
+                        <div style="font-size:12px;margin-top:4px;">Thử chọn tab "Tất cả" để xem toàn bộ danh sách.</div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/admin.js"></script>
+<!-- voucher-store.js đã được thay thế bằng form POST server-side -->
+<script>
+function syncVoucherScopeFields() {
+    var scope = document.getElementById('vScope');
+    var bearer = document.getElementById('vBearer');
+    var propertyGroup = document.getElementById('propertyTypeGroup');
+    var propertyType = document.getElementById('vPropertyType');
+    if (!scope || !bearer || !propertyGroup || !propertyType) return;
+    if (scope.value === 'USER_GLOBAL') {
+        bearer.value = 'ADMIN';
+        bearer.disabled = true;
+        propertyGroup.style.display = 'none';
+        propertyType.required = false;
+        propertyType.value = '';
+    } else {
+        bearer.disabled = false;
+        propertyGroup.style.display = '';
+        propertyType.required = false;
+    }
+}
+function toggleMaxDiscount(sel) {
+    var group = document.getElementById('maxDiscountGroup');
+    var discountEl = document.getElementById('vDiscountValue');
+    group.style.display = (sel.value === 'PERCENT') ? '' : 'none';
+    if (discountEl) {
+        discountEl.max = (sel.value === 'PERCENT') ? '100' : '';
+        discountEl.placeholder = (sel.value === 'PERCENT') ? 'VD: 10' : 'VD: 50000';
+    }
+}
+syncVoucherScopeFields();
+// init
+toggleMaxDiscount(document.getElementById('vDiscountType'));
+
+// Set min date for startDate = today
+(function() {
+    var today = new Date().toISOString().split('T')[0];
+    var startEl = document.getElementById('vStart');
+    if (startEl) startEl.min = today;
+})();
+
+// Validate endDate > startDate
+document.getElementById('vEnd').addEventListener('change', function() {
+    var start = document.getElementById('vStart').value;
+    if (start && this.value && this.value <= start) {
+        this.setCustomValidity('Ngày kết thúc phải sau ngày bắt đầu!');
+    } else {
+        this.setCustomValidity('');
+    }
+});
+document.getElementById('vStart').addEventListener('change', function() {
+    var endEl = document.getElementById('vEnd');
+    endEl.min = this.value || '';
+    if (endEl.value && endEl.value <= this.value) {
+        endEl.setCustomValidity('Ngày kết thúc phải sau ngày bắt đầu!');
+    } else {
+        endEl.setCustomValidity('');
+    }
+});
+
+document.getElementById('createVoucherForm').addEventListener('submit', function(e) {
+    var type = document.getElementById('vDiscountType').value;
+    var value = Number(document.getElementById('vDiscountValue').value || 0);
+    var minOrder = Number(document.getElementById('vMinOrder').value || 0);
+    var maxDiscount = Number(document.getElementById('vMaxDiscount').value || 0);
+    if (value <= 0 || minOrder < 0 || maxDiscount < 0 || (type === 'PERCENT' && value > 100)) {
+        e.preventDefault();
+        alert('Vui lòng kiểm tra giá trị voucher: phần trăm không vượt 100%, các số tiền không được âm.');
+    }
+});
+
+// Voucher filter
+var vFilter = 'all';
+function filterVouchers() {
+    var visible = 0;
+    document.querySelectorAll('tr[data-v-bearer]').forEach(function(row){
+        var bearer = row.dataset.vBearer;
+        var active = row.dataset.vActive;
+        var show = true;
+        if (vFilter === 'ADMIN')    show = bearer === 'ADMIN';
+        if (vFilter === 'PARTNER')  show = bearer === 'PARTNER';
+        if (vFilter === 'active')   show = active === 'true';
+        if (vFilter === 'inactive') show = active === 'false';
+        row.style.display = show ? '' : 'none';
+        if (show) visible++;
+    });
+    var el = document.getElementById('voucher-count');
+    if (el) el.textContent = visible + ' voucher';
+    // Hien/an empty state
+    var emptyState = document.getElementById('voucher-empty-state');
+    if (emptyState) {
+        var totalRows = document.querySelectorAll('tr[data-v-bearer]').length;
+        emptyState.style.display = (visible === 0 && totalRows > 0) ? '' : 'none';
+    }
+}
+document.querySelectorAll('[data-v-filter]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+        document.querySelectorAll('[data-v-filter]').forEach(function(b){ b.classList.remove('active'); });
+        btn.classList.add('active');
+        vFilter = btn.dataset.vFilter;
+        filterVouchers();
+    });
+});
+document.addEventListener('DOMContentLoaded', function(){ filterVouchers(); });
+</script>
+</body>
+</html>

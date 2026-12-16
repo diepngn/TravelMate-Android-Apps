@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title th:text="${isVillaPartner} ? 'Tiện nghi căn villa – Partner TravelMate' : (${isResortPartner} ? 'Tiện nghi phòng / suite Resort – Partner TravelMate' : 'Tiện nghi phòng – Partner TravelMate')">Tiện nghi phòng – Partner TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/partners.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <style>
+        .amenity-card {
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            color: #334155;
+            background: #fff;
+            transition: border-color .15s, background .15s;
+            user-select: none;
+        }
+        .amenity-card:hover { border-color: #93c5fd; background: #f0f9ff; }
+        .amenity-card.checked { border-color: #2563eb; background: #eff6ff; color: #1e40af; }
+        .amenity-card input[type=checkbox] {
+            width: 16px; height: 16px;
+            accent-color: #2563eb;
+            flex-shrink: 0;
+        }
+        .group-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: #2563eb;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1.5px solid #dbeafe;
+        }
+        .amenity-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .room-chip {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 5px 12px; border-radius: 20px;
+            font-size: 12px; font-weight: 600;
+            background: #f1f5f9; color: #334155;
+            border: 1px solid #e2e8f0;
+            cursor: pointer; transition: all .15s;
+        }
+        .room-chip:hover, .room-chip.active {
+            background: #eff6ff; color: #1d4ed8; border-color: #93c5fd;
+        }
+        .room-chip.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+        #room-search-input:focus {
+            border-color: #2563eb !important;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+        #room-list {
+            max-height: 480px;
+            overflow-y: auto;
+        }
+        #room-list::-webkit-scrollbar {
+            width: 5px;
+        }
+        #room-list::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 3px;
+        }
+        #room-list::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        #room-list::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        @media (min-width: 1025px) {
+            .admin-main {
+                zoom: 0.9 !important;
+                margin-left: 260px !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="admin-wrapper">
+    <!-- Sidebar -->
+    <aside th:replace="~{fragments/partner-sidebar :: sidebar('amenities', ${partnerName})}"></aside>
+    <div class="admin-sidebar-overlay"></div>
+
+    <div class="admin-main">
+        <header class="admin-topbar">
+            <div style="display: flex; align-items: center; gap: var(--space-4)">
+                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                <h1 class="admin-topbar__title"
+                    th:text="${isVillaPartner} ? '🏡 Tiện nghi căn villa' : (${isResortPartner} ? '🌴 Tiện nghi phòng / suite Resort' : '🏷 Tiện nghi phòng')">
+                    🏷 Tiện nghi phòng
+                </h1>
+            </div>
+            <div class="admin-topbar__actions">
+                <a href="/partner/accommodations" class="btn btn--ghost btn--sm">← Quay lại</a>
+                <form th:action="@{/auth/logout}" method="post" style="display:inline;">
+                    <button type="submit" class="btn btn--ghost btn--sm">🚪 Đăng xuất</button>
+                </form>
+            </div>
+        </header>
+
+        <main class="admin-content">
+            <div class="page-header">
+                <div>
+                    <h2 class="page-header__title"
+                        th:text="${isVillaPartner} ? '🏡 Quản lý tiện nghi căn villa' : (${isResortPartner} ? '🌴 Quản lý tiện nghi phòng / suite Resort' : '🏷 Quản lý tiện nghi phòng')">
+                        🏷 Quản lý tiện nghi phòng
+                    </h2>
+                    <p class="page-header__subtitle"
+                       th:text="${isVillaPartner} ? 'Chọn căn → tích tiện nghi → Lưu cập nhật. Tiện nghi căn villa sẽ hiển thị cho khách khi xem chi tiết.' : (${isResortPartner} ? 'Chọn phòng hoặc suite → tích tiện nghi → Lưu cập nhật. Tiện nghi Resort sẽ hiển thị cho khách khi xem chi tiết.' : 'Chọn phòng → tích tiện nghi → Lưu cập nhật. Tiện nghi sẽ hiển thị cho khách khi xem chi tiết phòng.')">
+                    </p>
+                </div>
+            </div>
+
+            <!-- Flash messages -->
+            <div th:if="${successMessage}" style="margin-bottom:var(--space-4);padding:12px 16px;background:#ecfdf5;border-radius:8px;font-size:13px;color:#065f46;border:1px solid #a7f3d0;">
+                <span th:text="${successMessage}"></span>
+            </div>
+            <div th:if="${errorMessage}" style="margin-bottom:var(--space-4);padding:12px 16px;background:#fef2f2;border-radius:8px;font-size:13px;color:#991b1b;border:1px solid #fecaca;">
+                <span th:text="${errorMessage}"></span>
+            </div>
+
+            <div style="margin-bottom:var(--space-4);padding:14px 16px;background:#fff7ed;border-radius:8px;border:1px solid #fed7aa;font-size:13px;color:#9a3412;line-height:1.6;">
+                <strong>
+                    <i class="fa-solid fa-circle-info" style="margin-right:6px;"></i>
+                    Lưu ý nghiệp vụ:
+                </strong>
+                <span th:text="${'Cập nhật tiện nghi ' + (unitLabel ?: 'phòng') + ' chỉ ảnh hưởng thông tin hiển thị của ' + (unitLabel ?: 'phòng') + ', không tự động thay đổi hạng sao của nơi lưu trú.'}">Cập nhật tiện nghi phòng chỉ ảnh hưởng thông tin hiển thị của phòng, không tự động thay đổi hạng sao của nơi lưu trú.</span>
+                Nếu cần thay đổi hạng sao hoặc thông tin cấp cơ sở, vui lòng gửi yêu cầu hỗ trợ để Admin xem xét.
+            </div>
+
+            <!-- Empty state -->
+            <div th:if="${myRooms == null or #lists.isEmpty(myRooms)}"
+                 style="text-align:center;padding:60px 20px;color:#64748b;">
+                <div style="font-size:48px;margin-bottom:12px;" th:text="${isVillaPartner} ? '🏡' : '🛏'">🛏</div>
+                <div style="font-weight:600;font-size:16px;margin-bottom:8px;"
+                     th:text="${isVillaPartner} ? 'Chưa có căn villa nào được duyệt' : (${isResortPartner} ? 'Chưa có phòng / suite Resort nào được duyệt' : 'Chưa có phòng nào được duyệt')">
+                    Chưa có phòng nào được duyệt
+                </div>
+                <p style="font-size:13px;"
+                   th:text="${isVillaPartner} ? 'Căn villa phải được Admin duyệt (APPROVED) mới cập nhật tiện nghi được.' : (${isResortPartner} ? 'Phòng / suite Resort phải được Admin duyệt (APPROVED) mới cập nhật tiện nghi được.' : 'Phòng phải được Admin duyệt (APPROVED) mới cập nhật tiện nghi được.')">
+                    Phòng phải được Admin duyệt (APPROVED) mới cập nhật tiện nghi được.
+                </p>
+                <a href="/partner/accommodations" class="btn btn--primary" style="margin-top:16px;">
+                    ← Về quản lý nơi lưu trú
+                </a>
+            </div>
+
+            <!-- Layout 2 cột: danh sách phòng + form tiện nghi -->
+            <div th:if="${myRooms != null and !#lists.isEmpty(myRooms)}"
+                 style="display:grid;grid-template-columns:280px 1fr;gap:var(--space-5);align-items:start;">
+
+                <div class="chart-card" style="position:sticky;top:20px;">
+                    <div class="chart-card__header">
+                        <h3 class="chart-card__title" style="font-size:14px;"
+                            th:text="${isVillaPartner} ? '🏡 Căn villa của bạn' : (${isResortPartner} ? '🌴 Phòng / suite Resort của bạn' : '🛏 Phòng của bạn')">
+                            🛏 Phòng của bạn
+                        </h3>
+                    </div>
+                    <!-- Thanh bộ lọc tìm kiếm nhanh -->
+                    <div style="padding: 10px 12px 6px 12px; border-bottom: 1px solid #f1f5f9; position: relative;">
+                        <input type="text" id="room-search-input" placeholder="🔍 Tìm theo mã hoặc tên..." 
+                               style="width: 100%; padding: 8px 12px 8px 30px; border: 1.5px solid #cbd5e1; border-radius: 20px; font-size: 12px; outline: none; transition: border-color 0.15s;"
+                               oninput="filterRoomsList()"/>
+                        <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 22px; top: 20px; font-size: 12px; color: #94a3b8;"></i>
+                    </div>
+                    <div style="padding:12px;display:flex;flex-direction:column;gap:6px;" id="room-list">
+                        <!-- Placeholder không tìm thấy kết quả -->
+                        <div id="no-rooms-found" style="display:none; text-align:center; padding:20px; color:#94a3b8; font-size:12px; font-style:italic;">
+                            🔍 Không tìm thấy kết quả
+                        </div>
+                        <div th:each="room, stat : ${myRooms}"
+                             class="room-chip"
+                             th:classappend="${stat.first} ? 'active' : ''"
+                             th:attr="data-room-id=${room.id},onclick='selectRoom(this,' + ${room.id} + ')'"
+                             th:id="'chip-' + ${room.id}">
+                            <span th:text="${room.roomCode}" style="font-family:monospace;font-size:11px;color:inherit;">CODE</span>
+                            <span th:text="${room.roomName}" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Tên phòng</span>
+                            <!-- Badge số tiện nghi đã có -->
+                            <span th:if="${room.amenities != null and !#lists.isEmpty(room.amenities)}"
+                                  th:text="${#lists.size(room.amenities)}"
+                                  style="background:#2563eb;color:#fff;border-radius:10px;font-size:10px;padding:1px 6px;font-weight:700;flex-shrink:0;">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cột phải: form tiện nghi -->
+                <div id="amenity-form-area">
+                    <div th:each="room, stat : ${myRooms}"
+                         th:id="'form-' + ${room.id}"
+                         th:style="${stat.first ? '' : 'display:none;'}">
+
+                        <div class="chart-card" style="margin-bottom:var(--space-4);">
+                            <div class="chart-card__header" style="background:linear-gradient(135deg,#eff6ff,#f0fdf4);">
+                                <div>
+                                    <h3 class="chart-card__title" th:text="${room.roomName}">Tên phòng</h3>
+                                    <div style="font-size:12px;color:#64748b;margin-top:2px;">
+                                        <span style="font-family:monospace;font-weight:600;" th:text="${room.roomCode}">CODE</span>
+                                        &nbsp;·&nbsp;
+                                        <span th:text="${room.bedType ?: 'N/A'}">Giường</span>
+                                        &nbsp;·&nbsp;
+                                        <span th:text="${room.capacity} + ' khách'">2 khách</span>
+                                        &nbsp;·&nbsp;
+                                        <span th:text="${#numbers.formatDecimal(room.pricePerNight, 0, 'COMMA', 0, 'POINT')} + 'đ/đêm'">0đ</span>
+                                    </div>
+                                </div>
+                                <!-- Hiển thị tiện nghi hiện tại -->
+                                <div th:if="${room.amenities != null and !#lists.isEmpty(room.amenities)}"
+                                     style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">
+                                    <span th:each="a : ${room.amenities}"
+                                          style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;background:#dcfce7;color:#166534;border-radius:12px;font-size:11px;font-weight:600;">
+                                        <span th:text="${a.icon}">🔧</span>
+                                        <span th:text="${a.name}">Tiện nghi</span>
+                                    </span>
+                                </div>
+                                <div th:if="${room.amenities == null or #lists.isEmpty(room.amenities)}"
+                                     style="margin-top:8px;font-size:12px;color:#94a3b8;font-style:italic;">
+                                    Chưa có tiện nghi nào. Hãy chọn bên dưới.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Form cập nhật tiện nghi -->
+                        <form th:action="@{/partner/amenities/{id}(id=${room.id})}" method="post"
+                              class="chart-card">
+                            <div class="chart-card__header">
+                                <h3 class="chart-card__title">✏️ Chọn tiện nghi</h3>
+                            </div>
+                            <div style="padding:var(--space-5);">
+
+                                <div th:each="entry : ${amenityGroups}" style="margin-bottom:20px;">
+                                    <div class="group-title" th:text="${entry.key}">Nhóm</div>
+                                    <div class="amenity-grid">
+                                        <label th:each="amenity : ${entry.value}"
+                                               class="amenity-card"
+                                               th:classappend="${room.amenities != null and #lists.contains(room.amenities, amenity)} ? 'checked' : ''"
+                                               onclick="toggleAmenityCard(this)">
+                                            <input type="checkbox" name="amenityIds"
+                                                   th:value="${amenity.id}"
+                                                   th:checked="${room.amenities != null and #lists.contains(room.amenities, amenity)}" />
+                                            <span th:text="${amenity.icon + ' ' + amenity.name}">icon Tên</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div style="display:flex;gap:12px;margin-top:var(--space-4);padding-top:var(--space-4);border-top:1px solid #e2e8f0;">
+                                    <button type="submit" class="btn btn--primary">
+                                        💾 Lưu tiện nghi
+                                    </button>
+                                    <button type="button" class="btn btn--ghost"
+                                            onclick="selectAll(this.closest('form'))">
+                                        ☑ Chọn tất cả
+                                    </button>
+                                    <button type="button" class="btn btn--ghost"
+                                            onclick="clearAll(this.closest('form'))">
+                                        ☐ Bỏ chọn tất cả
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hướng dẫn -->
+            <div style="margin-top:var(--space-4);padding:12px 16px;background:#f0f9ff;border-radius:8px;font-size:12px;color:#0369a1;border:1px solid #bae6fd;">
+                <strong>📌 Lưu ý:</strong>
+                <span th:text="${isVillaPartner} ? 'Tiện nghi bạn khai báo sẽ hiển thị trong trang chi tiết căn villa khi khách hàng xem và đặt.' : (${isResortPartner} ? 'Tiện nghi bạn khai báo sẽ hiển thị tại trang chi tiết phòng / suite Resort khi khách hàng đặt phòng.' : 'Tiện nghi bạn khai báo sẽ hiển thị trong trang chi tiết phòng khi khách hàng xem và đặt phòng.')">
+                    Tiện nghi bạn khai báo sẽ hiển thị trong trang chi tiết phòng khi khách hàng xem và đặt phòng.
+                </span>
+                <span th:text="${'Khai báo đúng thực tế giúp tăng uy tín và số lượng ' + (bookingUnitLabel ?: 'đặt phòng') + '. Nếu gỡ tiện nghi quan trọng như WiFi, máy lạnh, phòng tắm riêng, thang máy, bãi đỗ xe, nhà hàng, hồ bơi hoặc spa, ' + (unitLabel ?: 'phòng') + ' sẽ chờ Admin xem xét lại trước khi hiển thị cho khách.'}">Khai báo đúng thực tế giúp tăng uy tín và số lượng đặt phòng. Nếu gỡ tiện nghi quan trọng, phòng sẽ chờ Admin xem xét lại trước khi hiển thị cho khách.</span>
+                Bạn cũng có thể khai báo tiện nghi ngay khi
+                <a href="/partner/accommodations" style="color:#2563eb;font-weight:600;"
+                   th:text="${isVillaPartner} ? 'thêm căn villa mới' : (${isResortPartner} ? 'thêm loại phòng / suite mới' : 'thêm phòng mới')">thêm phòng mới</a>.
+            </div>
+        </main>
+    </div>
+</div>
+
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/admin.js"></script>
+<script>
+    function filterRoomsList() {
+        const query = document.getElementById('room-search-input').value.toLowerCase().trim();
+        const chips = document.querySelectorAll('#room-list .room-chip');
+        let hasResults = false;
+        chips.forEach(chip => {
+            const code = chip.querySelector('span:first-child').textContent.toLowerCase();
+            const name = chip.querySelector('span:nth-child(2)').textContent.toLowerCase();
+            if (code.includes(query) || name.includes(query)) {
+                chip.style.setProperty('display', 'inline-flex', 'important');
+                hasResults = true;
+            } else {
+                chip.style.setProperty('display', 'none', 'important');
+            }
+        });
+        document.getElementById('no-rooms-found').style.display = hasResults ? 'none' : 'block';
+    }
+
+    function selectRoom(chip, roomId) {
+        // Ẩn tất cả form
+        document.querySelectorAll('#amenity-form-area > div').forEach(function(d) {
+            d.style.display = 'none';
+        });
+        // Bỏ active tất cả chip
+        document.querySelectorAll('.room-chip').forEach(function(c) {
+            c.classList.remove('active');
+        });
+        // Hiện form của phòng được chọn
+        var target = document.getElementById('form-' + roomId);
+        if (target) target.style.display = '';
+        chip.classList.add('active');
+    }
+
+    function toggleAmenityCard(label) {
+        var cb = label.querySelector('input[type=checkbox]');
+        cb.checked = !cb.checked;
+        label.classList.toggle('checked', cb.checked);
+    }
+
+    function selectAll(form) {
+        form.querySelectorAll('input[type=checkbox]').forEach(function(cb) {
+            cb.checked = true;
+            cb.closest('label').classList.add('checked');
+        });
+    }
+
+    function clearAll(form) {
+        form.querySelectorAll('input[type=checkbox]').forEach(function(cb) {
+            cb.checked = false;
+            cb.closest('label').classList.remove('checked');
+        });
+    }
+</script>
+</body>
+</html>

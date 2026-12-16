@@ -1,0 +1,90 @@
+﻿<!doctype html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Add voucher - Partner TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/partners.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+</head>
+
+<body>
+    <div class="admin-wrapper">
+        <aside th:replace="~{fragments/partner-sidebar :: sidebar('vouchers', ${partnerName})}"></aside>
+        <div class="admin-sidebar-overlay"></div>
+
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div style="display: flex; align-items: center; gap: var(--space-4)">
+                    <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                    <h1 class="admin-topbar__title">Add voucher cho phòng</h1>
+                </div>
+            </header>
+            <main class="admin-content">
+                <div class="partner-grid">
+                    <section class="partner-panel">
+                        <div class="partner-panel__body">
+                            <div class="page-header" style="margin-bottom: var(--space-6)">
+                                <div>
+                                    <h2 class="page-header__title">Chọn voucher admin cho phòng</h2>
+                                    <p class="page-header__subtitle">
+                                        Partner chỉ có thể gán voucher cho các phòng đã được Admin duyệt.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <form id="partner-voucher-form" class="partner-form">
+                                <div class="form-group">
+                                    <label class="form-label">Phòng đã được duyệt</label>
+                                    <select class="form-control" id="partner-voucher-room" name="roomId"></select>
+                                </div>
+
+                                <div class="partner-note" id="partner-voucher-room-summary">
+                                    <div class="partner-note__title">Thông tin phòng</div>
+                                    <div class="partner-note__list">Chọn một phòng để xem voucher có thể gán.</div>
+                                </div>
+
+                                <div class="partner-form__section">
+                                    <div class="partner-form__heading">Voucher admin đang hoạt động</div>
+                                    <div class="partner-voucher-options" id="partner-voucher-options"></div>
+                                </div>
+
+                                <div class="partner-form__actions">
+                                    <a href="/partner/rooms" class="btn btn--ghost">Về danh sách phòng</a>
+                                    <button class="btn btn--primary" type="submit">Lưu voucher cho phòng</button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+
+                    <aside class="partner-shell">
+                        <section class="partner-panel">
+                            <div class="partner-panel__body">
+                                <div class="partner-form__heading" style="margin-bottom: var(--space-4)">
+                                    Voucher đang gán
+                                </div>
+                                <div class="partner-chip-list" id="partner-voucher-list"></div>
+                            </div>
+                        </section>
+                    </aside>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="/assets/js/main.js"></script>
+    <script src="/assets/js/admin.js"></script>
+    <script src="/assets/js/room-store.js"></script>
+    <script src="/assets/js/voucher-store.js"></script>
+    <script src="/assets/js/partners.js"></script>
+</body>
+
+</html>

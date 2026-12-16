@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kho voucher áp dụng phòng/căn - Partner TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/partners.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <style>
+        .voucher-flow { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:22px; }
+        .flow-step { background:#fff; border:1px solid #dbeafe; border-radius:14px; padding:15px; display:flex; gap:12px; }
+        .flow-number { width:32px; height:32px; flex-shrink:0; display:flex; align-items:center; justify-content:center; border-radius:50%; background:#2563eb; color:#fff; font-weight:800; }
+        .flow-step strong { display:block; color:#0f172a; margin-bottom:4px; font-size:14px; }
+        .flow-step span { display:block; color:#64748b; font-size:12px; line-height:1.45; }
+        .policy-box { background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; padding:14px 18px; margin-bottom:22px; color:#1e3a8a; font-size:13px; line-height:1.65; }
+        .panel { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:20px; margin-bottom:22px; }
+        .panel-title { display:flex; align-items:center; gap:9px; margin:0 0 16px; color:#0f172a; font-size:17px; font-weight:750; }
+        .catalog-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(315px,1fr)); gap:14px; }
+        .voucher-card { border:1px solid #dbeafe; border-radius:14px; padding:16px; background:linear-gradient(140deg,#fff,#f8fbff); }
+        .voucher-card__top { display:flex; justify-content:space-between; gap:10px; margin-bottom:10px; }
+        .voucher-code { padding:6px 10px; border-radius:8px; background:#dbeafe; color:#1d4ed8; font-weight:800; letter-spacing:.04em; }
+        .bearer-admin { background:#ecfdf5; color:#047857; }
+        .bearer-partner { background:#fff7ed; color:#c2410c; }
+        .bearer { padding:5px 9px; border-radius:20px; font-size:11px; font-weight:700; white-space:nowrap; }
+        .voucher-card h3 { margin:0 0 7px; font-size:15px; color:#0f172a; }
+        .voucher-card p { margin:0 0 12px; color:#64748b; font-size:12px; min-height:34px; line-height:1.45; }
+        .conditions { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+        .condition { padding:5px 8px; border-radius:7px; background:#f1f5f9; color:#334155; font-size:11px; font-weight:600; }
+        .assign-form { display:flex; gap:8px; border-top:1px dashed #cbd5e1; padding-top:12px; }
+        .assign-form select { flex:1; min-width:0; border:1px solid #cbd5e1; border-radius:8px; padding:9px 10px; color:#334155; background:#fff; }
+        .assign-form button { border:0; border-radius:8px; padding:9px 13px; color:#fff; background:#2563eb; font-weight:700; cursor:pointer; white-space:nowrap; }
+        .assignment-table { width:100%; border-collapse:collapse; font-size:13px; }
+        .assignment-table th { text-align:left; padding:11px; background:#f8fafc; color:#475569; }
+        .assignment-table td { padding:12px 11px; border-top:1px solid #f1f5f9; vertical-align:middle; }
+        .active-pill { padding:4px 9px; background:#dcfce7; color:#15803d; border-radius:18px; font-weight:700; font-size:11px; }
+        .off-pill { padding:4px 9px; background:#f1f5f9; color:#64748b; border-radius:18px; font-weight:700; font-size:11px; }
+        .empty { text-align:center; padding:34px 12px; color:#64748b; }
+        @media (max-width:900px) { .voucher-flow { grid-template-columns:1fr; } }
+    </style>
+</head>
+<body>
+<div class="admin-wrapper">
+    <aside th:replace="~{fragments/partner-sidebar :: sidebar('vouchers', ${partnerName})}"></aside>
+    <div class="admin-sidebar-overlay"></div>
+    <div class="admin-main">
+        <header class="admin-topbar">
+            <div style="display:flex;align-items:center;gap:16px">
+                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                <h1 class="admin-topbar__title"><i class="fa-solid fa-ticket"></i> Kho voucher áp dụng <span th:text="${unitLabel ?: 'phòng/căn'}">phòng/căn</span></h1>
+            </div>
+            <a href="/" target="_blank" class="btn btn--ghost btn--sm">Xem trang khách hàng</a>
+        </header>
+        <main class="admin-content">
+            <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+            <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
+
+            <div class="voucher-flow">
+                <div class="flow-step">
+                    <div class="flow-number">1</div>
+                    <div><strong>Admin phát hành</strong><span>TravelMate thiết lập mã, điều kiện và bên chịu chi phí.</span></div>
+                </div>
+                <div class="flow-step">
+                    <div class="flow-number">2</div>
+                    <div><strong>Đối tác chọn <span th:text="${unitLabel ?: 'phòng/căn'}">phòng/căn</span></strong><span>Chỉ gắn vào <span th:text="${unitLabel ?: 'phòng/căn'}">phòng/căn</span> đã duyệt thuộc cơ sở của bạn.</span></div>
+                </div>
+                <div class="flow-step">
+                    <div class="flow-number">3</div>
+                    <div><strong>Khách sử dụng</strong><span>Giảm đúng điều kiện; quyết toán tự trừ nếu đối tác chịu.</span></div>
+                </div>
+            </div>
+
+            <div class="policy-box">
+                <strong>Quy định voucher:</strong> Đối tác không tự phát hành hoặc thay đổi giá trị voucher.
+                Kho bên dưới chỉ hiển thị voucher đúng loại lưu trú đã đăng ký của bạn hoặc voucher áp dụng cho tất cả loại.
+                Voucher ghi <strong>TravelMate chịu</strong> không trừ quyết toán; voucher ghi
+                <strong>Đối tác chịu</strong> sẽ trừ đúng số tiền giảm khi booking hoàn tất quyết toán.
+            </div>
+
+            <section class="panel">
+                <h2 class="panel-title"><i class="fa-solid fa-box-open" style="color:#2563eb"></i> Kho voucher có thể gắn vào <span th:text="${unitLabel ?: 'phòng/căn'}">phòng/căn</span></h2>
+                <div th:if="${#lists.isEmpty(catalog)}" class="empty">
+                    <i class="fa-solid fa-ticket" style="font-size:32px;opacity:.35"></i>
+                    <p>Hiện chưa có voucher theo phòng/căn đang hiệu lực do Admin phát hành.</p>
+                </div>
+                <div class="catalog-grid" th:unless="${#lists.isEmpty(catalog)}">
+                    <article class="voucher-card" th:each="v : ${catalog}">
+                        <div class="voucher-card__top">
+                            <span class="voucher-code" th:text="${v.code}">CODE</span>
+                            <span class="bearer"
+                                  th:classappend="${v.costBearer.name() == 'PARTNER' ? ' bearer-partner' : ' bearer-admin'}"
+                                  th:text="${v.costBearer.name() == 'PARTNER' ? 'Đối tác chịu' : 'TravelMate chịu'}">TravelMate chịu</span>
+                        </div>
+                        <h3 th:text="${v.name}">Tên ưu đãi</h3>
+                        <p th:text="${v.description != null ? v.description : 'Ưu đãi do TravelMate phát hành.'}">Mô tả</p>
+                        <div class="conditions">
+                            <span class="condition"
+                                  th:text="${v.discountType.name() == 'PERCENT'
+                                  ? 'Giảm ' + v.discountValue.stripTrailingZeros().toPlainString() + '%'
+                                  : 'Giảm ' + #numbers.formatDecimal(v.discountValue,0,'COMMA',0,'POINT') + 'đ'}">Giảm</span>
+                            <span class="condition" th:if="${v.maxDiscountAmount != null}"
+                                  th:text="'Tối đa ' + ${#numbers.formatDecimal(v.maxDiscountAmount,0,'COMMA',0,'POINT')} + 'đ'">Tối đa</span>
+                            <span class="condition"
+                                  th:text="'Đơn từ ' + ${#numbers.formatDecimal(v.minOrderAmount,0,'COMMA',0,'POINT')} + 'đ'">Đơn từ</span>
+                            <span class="condition" th:text="${v.propertyType != null ? v.propertyType.name() : 'TẤT CẢ LOẠI'}">HOTEL</span>
+                            <span class="condition" th:text="'Đến ' + ${#temporals.format(v.endDate,'dd/MM/yyyy')}">Hạn</span>
+                        </div>
+                        <form class="assign-form" method="post" th:action="@{/partner/vouchers/assign}">
+                            <input type="hidden" name="voucherId" th:value="${v.id}" />
+                            <select name="roomId" required>
+                                <option value="" th:text="${'Chọn ' + (unitLabel ?: 'phòng/căn') + ' áp dụng'}">Chọn phòng/căn áp dụng</option>
+                                <option th:each="r : ${rooms}" th:value="${r.id}"
+                                        th:text="${r.accommodation.name + ' - ' + r.roomName}">Phòng</option>
+                            </select>
+                            <button type="submit" th:disabled="${#lists.isEmpty(rooms)}" th:text="${'Gắn vào ' + (unitLabel ?: 'phòng/căn')}">Gắn vào phòng/căn</button>
+                        </form>
+                    </article>
+                </div>
+            </section>
+
+            <section class="panel">
+                <h2 class="panel-title"><i class="fa-solid fa-link" style="color:#16a34a"></i> Voucher đã gắn vào phòng/căn của tôi</h2>
+                <div th:if="${#lists.isEmpty(assignments)}" class="empty">
+                    Chưa gắn voucher nào. Chọn một ưu đãi trong kho phía trên để bắt đầu.
+                </div>
+                <div style="overflow-x:auto" th:unless="${#lists.isEmpty(assignments)}">
+                    <table class="assignment-table">
+                        <thead><tr><th>Mã voucher</th><th>Phòng/căn hiển thị</th><th>Điều kiện chính</th><th>Chi phí</th><th>Trạng thái</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="a : ${assignments}">
+                            <td><strong th:text="${a.voucher.code}" style="color:#1d4ed8">CODE</strong></td>
+                            <td>
+                                <strong th:text="${a.room.roomName}">Phòng</strong>
+                                <div style="color:#64748b;font-size:11px" th:text="${a.room.accommodation.name}">Cơ sở</div>
+                            </td>
+                            <td th:text="${a.voucher.discountType.name() == 'PERCENT'
+                                ? 'Giảm ' + a.voucher.discountValue.stripTrailingZeros().toPlainString() + '%'
+                                : 'Giảm ' + #numbers.formatDecimal(a.voucher.discountValue,0,'COMMA',0,'POINT') + 'đ'}">Điều kiện</td>
+                            <td th:text="${a.voucher.costBearer.name() == 'PARTNER' ? 'Đối tác chịu' : 'TravelMate chịu'}">Chi phí</td>
+                            <td><span th:class="${a.active ? 'active-pill' : 'off-pill'}"
+                                      th:text="${a.active ? 'Đang áp dụng' : 'Đã ngừng'}">Đang áp dụng</span></td>
+                            <td>
+                                <form th:if="${a.active}" method="post" th:action="@{/partner/vouchers/assignments/{id}/remove(id=${a.id})}">
+                                    <button class="btn btn--ghost btn--sm" type="submit"
+                                            onclick="return confirm('Ngừng áp dụng voucher này cho phòng/căn?')">Ngừng áp dụng</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/admin.js"></script>
+</body>
+</html>

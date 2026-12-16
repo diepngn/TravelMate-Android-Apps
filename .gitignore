@@ -1,10 +1,64 @@
-*.iml
-.gradle/
-**/build/
+# ── Environment & Secrets ─────────────────────────────────────────────────
+.env
+.env.local
+.env.*
+*.env
+travelmate/.env
+travelmate/.env.*
+travelmate/src/main/resources/application-local.properties
 local.properties
+*.jks
+*.keystore
+*.p12
+
+# ── IDE, Tooling & Temp Artifacts ─────────────────────────────────────────
+.antigravity/
+.claude/
+.github/modernize/
+.vscode/
 .idea/
+*.iml
 .kotlin/
 .DS_Store
+.codex_tmp/
+browser-test-artifacts/
+_render_temp/
+render_tmp/
+render_tmp_codex/
+render_tmp_manual/
+run-logs/
+mysql-run/
+TravelMate_CLEAN_READY_DEMO/
+TravelMate_CLEAN_READY_DEMO.zip
+_archive_frontend_legacy/
+codex_chat_cleanup_backup_*/
+travelmate/_trash_review/
+CHAT_SESSIONS_*.csv
+CHAT_SESSIONS_*.md
+ShowSchema.class
+ShowSchema.java
+travelmate/fix_acc_header.py
+
+# ── Backend Maven & Logs (travelmate/) ────────────────────────────────────
+travelmate/target/
+**/target/
+.m2/
+m2repo_test/
+*.log
+spring-boot.log
+travelmate/logs/
+
+# ── Frontend React / Vite (travelmate-web/) ───────────────────────────────
+/package.json
+node_modules/
+**/node_modules/
+travelmate-web/dist/
+travelmate-web/dist-ssr/
+
+# ── Android / Gradle (travelmate-android/ & travelmate-partner/) ──────────
+.gradle/
+**/.gradle/
+**/build/
 *.apk
 *.aab
 *.hprof

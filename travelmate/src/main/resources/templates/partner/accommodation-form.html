@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title th:text="${partnerPropertyType != null && partnerPropertyType.name() == 'RESORT' ? 'Đăng Ký Resort Mới – Partner TravelMate' :
+                       partnerPropertyType != null && partnerPropertyType.name() == 'VILLA'  ? 'Đăng Ký Villa Mới – Partner TravelMate' :
+                       partnerPropertyType != null && partnerPropertyType.name() == 'HOMESTAY' ? 'Đăng Ký Homestay Mới – Partner TravelMate' :
+                       'Đăng Ký Nơi Lưu Trú Mới – Partner TravelMate'}">Đăng Ký Nơi Lưu Trú Mới – Partner TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/partners.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <style>
+        /* Base page layout adjustments */
+        @media (min-width: 1025px) {
+            .admin-main {
+                zoom: 0.95 !important;
+                margin-left: 260px !important;
+            }
+        }
+        
+        /* Modern visual aesthetics overrides and premium tokens */
+        :root {
+            --brand-primary: #4f46e5;
+            --brand-primary-hover: #4338ca;
+            --brand-secondary: #06b6d4;
+            --neutral-bg-subtle: #f8fafc;
+            --border-glow: rgba(79, 70, 229, 0.15);
+            --transition-smooth: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .admin-content {
+            padding: var(--space-6) !important;
+            background-color: #f8fafc !important;
+        }
+
+        /* 2-column layout grid */
+        .partner-grid-layout {
+            display: grid;
+            grid-template-columns: 1.62fr 1fr;
+            gap: var(--space-6);
+            align-items: start;
+        }
+
+        @media (max-width: 1100px) {
+            .partner-grid-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Clean Page Header */
+        .page-header {
+            margin-bottom: var(--space-6);
+            background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+            padding: var(--space-5) var(--space-6);
+            border-radius: var(--radius-xl, 16px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px -1px rgba(0, 0, 0, 0.01);
+        }
+        
+        .page-header__title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #0f172a;
+            letter-spacing: -0.02em;
+            margin-bottom: 6px;
+        }
+
+        .page-header__subtitle {
+            font-size: 14px;
+            color: #64748b;
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        /* Form Card Styling */
+        .form-card {
+            background: #ffffff;
+            border-radius: var(--radius-xl, 16px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.03), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
+            overflow: hidden;
+            transition: var(--transition-smooth);
+        }
+
+        .form-card:hover {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.05), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .form-card__header {
+            padding: var(--space-5) var(--space-6);
+            border-bottom: 1px solid #f1f5f9;
+            background: linear-gradient(to right, #ffffff, #f8fafc);
+        }
+
+        .form-card__title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0;
+        }
+
+        .form-card__body {
+            padding: var(--space-6) !important;
+        }
+
+        /* Form inputs polish */
+        .form-group label {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .form-control {
+            border: 1.5px solid #e2e8f0 !important;
+            border-radius: 10px !important;
+            padding: 11px 14px !important;
+            font-size: 14px !important;
+            color: #0f172a !important;
+            background-color: #ffffff !important;
+            transition: var(--transition-smooth) !important;
+            width: 100% !important;
+        }
+
+        .form-control:focus {
+            border-color: var(--brand-primary) !important;
+            box-shadow: 0 0 0 4px var(--border-glow) !important;
+            outline: none !important;
+            background-color: #ffffff !important;
+        }
+
+        .form-control::placeholder {
+            color: #94a3b8 !important;
+            font-size: 13.5px !important;
+        }
+
+        /* Custom star rating dropdown */
+        select.form-control {
+            appearance: none !important;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3e%3cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3e%3c/svg%3e") !important;
+            background-repeat: no-repeat !important;
+            background-position: right 14px center !important;
+            background-size: 16px !important;
+            padding-right: 40px !important;
+            cursor: pointer !important;
+        }
+
+        /* Custom File Upload Dropzone styling */
+        .custom-upload-zone {
+            border: 2.5px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            background: #f8fafc;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .custom-upload-zone:hover {
+            border-color: var(--brand-primary);
+            background: #f5f3ff;
+        }
+
+        .custom-upload-icon {
+            font-size: 32px;
+            margin-bottom: 2px;
+            display: inline-block;
+            transition: transform 0.2s;
+        }
+
+        .custom-upload-zone:hover .custom-upload-icon {
+            transform: translateY(-3px);
+        }
+
+        /* Custom buttons styling */
+        .btn-gradient {
+            background: linear-gradient(135deg, var(--brand-primary) 0%, #6366f1 100%);
+            color: #ffffff !important;
+            font-weight: 600;
+            padding: 12px 24px;
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2), 0 2px 4px -1px rgba(79, 70, 229, 0.1);
+            transition: var(--transition-smooth);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .btn-gradient:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.3), 0 4px 6px -2px rgba(79, 70, 229, 0.2);
+            filter: brightness(1.05);
+        }
+
+        .btn-gradient:active {
+            transform: translateY(0);
+        }
+
+        .btn-neutral {
+            background: #f1f5f9;
+            color: #475569 !important;
+            font-weight: 600;
+            padding: 12px 24px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            transition: var(--transition-smooth);
+            text-align: center;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            text-decoration: none;
+        }
+
+        .btn-neutral:hover {
+            background: #e2e8f0;
+            color: #1e293b !important;
+            transform: translateY(-1px);
+        }
+
+        /* Sidebar Containers & Sticky Cards */
+        .sidebar-sticky-wrapper {
+            position: sticky;
+            top: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-5);
+        }
+
+        .sidebar-card {
+            background: #ffffff;
+            border-radius: var(--radius-xl, 16px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px -1px rgba(0, 0, 0, 0.01);
+            overflow: hidden;
+            padding: var(--space-5);
+            transition: var(--transition-smooth);
+        }
+
+        .sidebar-card:hover {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.04), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+        }
+
+        .sidebar-card__title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: var(--space-4);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Dynamic Custom Alert box styling */
+        .alert-card {
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            line-height: 1.5;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            border: 1px solid transparent;
+        }
+
+        .alert-card--info {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+            color: #1e40af;
+        }
+
+        .alert-card--info .alert-icon {
+            color: #2563eb;
+            font-size: 18px;
+            margin-top: 2px;
+        }
+
+        .alert-card--purple {
+            background: linear-gradient(135deg, #fdf4ff 0%, #f5f3ff 100%);
+            border-color: #e9d5ff;
+            color: #6b21a8;
+        }
+
+        .alert-card--purple .alert-icon {
+            color: #9333ea;
+            font-size: 18px;
+            margin-top: 2px;
+        }
+
+        .alert-card--error {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: #991b1b;
+        }
+        
+        .alert-card--error .alert-icon {
+            color: #ef4444;
+            font-size: 18px;
+            margin-top: 2px;
+        }
+
+        /* Modern Stepper component */
+        .stepper-timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+            padding-left: 8px;
+        }
+
+        .stepper-timeline::before {
+            content: '';
+            position: absolute;
+            left: 21px;
+            top: 24px;
+            bottom: 24px;
+            width: 2px;
+            background: #e2e8f0;
+            z-index: 1;
+        }
+
+        .stepper-item {
+            display: flex;
+            gap: 16px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .stepper-icon-wrap {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 12px;
+            flex-shrink: 0;
+            transition: var(--transition-smooth);
+        }
+
+        /* Styles for current step */
+        .stepper-item--current .stepper-icon-wrap {
+            background: var(--brand-primary);
+            color: #ffffff;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.2);
+        }
+
+        .stepper-item--current .stepper-content__title {
+            color: #0f172a;
+            font-weight: 700;
+        }
+
+        /* Styles for next/pending steps */
+        .stepper-item--pending .stepper-icon-wrap {
+            background: #f1f5f9;
+            color: #64748b;
+            border: 1px solid #cbd5e1;
+        }
+
+        .stepper-item--pending .stepper-content__title {
+            color: #475569;
+            font-weight: 600;
+        }
+
+        .stepper-content {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stepper-content__title {
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .stepper-content__desc {
+            font-size: 12.5px;
+            color: #64748b;
+            line-height: 1.4;
+        }
+
+        /* Hover animation for navigation */
+        .admin-topbar__actions .btn--ghost {
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 6px 12px;
+            transition: var(--transition-smooth);
+        }
+
+        .admin-topbar__actions .btn--ghost:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+            color: #0f172a !important;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-wrapper">
+        <aside th:replace="~{fragments/partner-sidebar :: sidebar('accommodations-new', ${partnerName})}"></aside>
+        <div class="admin-sidebar-overlay"></div>
+
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div style="display: flex; align-items: center; gap: var(--space-4)">
+                    <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                    <h1 class="admin-topbar__title"
+                        th:text="${partnerPropertyType != null && partnerPropertyType.name() == 'RESORT' ? '🌴 Đăng ký Resort mới' :
+                                  partnerPropertyType != null && partnerPropertyType.name() == 'VILLA'  ? '⛰️ Đăng ký Villa mới' :
+                                  partnerPropertyType != null && partnerPropertyType.name() == 'HOMESTAY' ? '🏠 Đăng ký Homestay mới' :
+                                  '+ Đăng ký nơi lưu trú mới'}">Đăng ký nơi lưu trú mới</h1>
+                </div>
+                <div class="admin-topbar__actions">
+                    <a href="/partner/accommodations" class="btn btn--ghost btn--sm">← Quay lại</a>
+                    <form th:action="@{/auth/logout}" method="post" style="display:inline;">                        <button type="submit" class="btn btn--ghost btn--sm">🚪 Đăng xuất</button>
+                    </form>
+                </div>
+            </header>
+
+            <main class="admin-content">
+                <!-- Page Header Card -->
+                <div class="page-header">
+                    <div>
+                        <h2 class="page-header__title"
+                            th:text="${partnerPropertyType != null && partnerPropertyType.name() == 'RESORT' ? '🌴 Đăng ký Resort mới' :
+                                      partnerPropertyType != null && partnerPropertyType.name() == 'VILLA'  ? '⛰️ Đăng ký Villa mới' :
+                                      partnerPropertyType != null && partnerPropertyType.name() == 'HOMESTAY' ? '🏠 Đăng ký Homestay mới' :
+                                      '🏨 Đăng ký nơi lưu trú mới'}">🏨 Đăng ký nơi lưu trú mới</h2>
+                        <p class="page-header__subtitle">
+                            Sau khi gửi, thông tin đăng ký sẽ ở trạng thái <strong>Chờ Admin duyệt</strong>.
+                            Khách hàng sẽ chỉ thấy nơi lưu trú của bạn trên hệ thống sau khi Admin phê duyệt.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Two Column Layout -->
+                <div class="partner-grid-layout">
+                    
+                    <!-- Left Column: The Form Card -->
+                    <div class="form-card">
+                        <div class="form-card__header">
+                            <h3 class="form-card__title">
+                                <i class="fa-regular fa-clipboard-list" style="color: var(--brand-primary); font-size: 18px;"></i>
+                                Thông tin nơi lưu trú
+                            </h3>
+                        </div>
+                        <div class="form-card__body">
+                            <form th:action="@{/partner/accommodations/new}" method="post" enctype="multipart/form-data">
+                                <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4);">
+                                    
+                                    <div class="form-group" style="grid-column: 1 / -1;">
+                                        <label class="form-label">Tên nơi lưu trú <span style="color:#ef4444;">*</span></label>
+                                        <input type="text" name="name" class="form-control"
+                                               th:placeholder="${accommodationNamePlaceholder ?: 'VD: LATA Hotel & Apartments'}"
+                                               required maxlength="200" />
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="form-label">Loại lưu trú <span style="color:#ef4444;">*</span></label>
+                                        <!-- Locked according to partnerPropertyType -->
+                                        <input type="hidden" name="propertyType"
+                                               th:value="${partnerPropertyType != null ? partnerPropertyType.name() : 'HOTEL'}" />
+                                        <input type="text" class="form-control"
+                                               th:value="${partnerPropertyType != null ? partnerPropertyType.name() : 'Chưa đăng ký'}"
+                                               readonly
+                                               style="background: #f8fafc; cursor: not-allowed; opacity: 0.8; border-color: #cbd5e1 !important;" />
+                                        <small style="color:var(--color-text-muted);font-size:11px; margin-top: 4px; display: block;">
+                                            Loại lưu trú cố định theo đăng ký. Liên hệ Admin để thay đổi.
+                                        </small>
+                                    </div>
+
+                                    <div class="form-group" style="grid-column: 1 / -1;">
+                                        <label class="form-label">Địa chỉ chi tiết</label>
+                                        <input type="text" name="address" class="form-control"
+                                               placeholder="VD: 15 Phan Bội Châu, Phường 1" maxlength="500" />
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="form-label">Thành phố <span style="color:#ef4444;">*</span></label>
+                                        <input type="text" name="city" class="form-control"
+                                               placeholder="VD: Đà Lạt, Hà Nội, Đà Nẵng..."
+                                               required maxlength="100" />
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="form-label">Ảnh đại diện (Thumbnail)</label>
+                                        <div style="display:flex;flex-direction:column;gap:8px;">
+                                            <label for="thumbnailFile" class="custom-upload-zone">
+                                                <span class="custom-upload-icon">🖼️</span>
+                                                <span id="thumbnailFileName" style="font-weight: 500; font-size: 13.5px; color: #475569;">Chọn ảnh từ máy tính...</span>
+                                                <span style="font-size: 11px; color: #94a3b8;">Hỗ trợ JPG, PNG, WEBP</span>
+                                            </label>
+                                            <input type="file" id="thumbnailFile" name="thumbnailFile"
+                                                   accept="image/*"
+                                                   style="display:none;"
+                                                   onchange="previewThumbnail(this)" />
+                                            <!-- Image Preview -->
+                                            <div id="thumbnailPreviewWrap" style="display:none;margin-top:8px;position:relative;">
+                                                <img id="thumbnailPreview" src="" alt="Preview"
+                                                     style="max-width:100%;max-height:160px;border-radius:10px;border:1px solid #e2e8f0;object-fit:cover;box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);" />
+                                                <button type="button" onclick="clearThumbnail()"
+                                                        style="display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-size:12px;color:#ef4444;background:none;border:none;cursor:pointer;padding:0;font-weight: 600;"><i class="fa-solid fa-trash-can"></i> Xoá ảnh</button>
+                                            </div>
+                                        </div>
+                                        <small style="color:var(--color-text-muted);font-size:11px; margin-top: 4px; display: block; line-height: 1.4;">
+                                            <span th:text="${'Ảnh này dùng làm ảnh đại diện của nơi lưu trú. Ảnh từng ' + (unitLabel ?: 'phòng') + ' sẽ được thêm ở bước tạo ' + (unitLabel ?: 'phòng') + '.'}">Ảnh này dùng làm ảnh đại diện của nơi lưu trú. Ảnh từng phòng sẽ được thêm ở bước tạo phòng.</span>
+                                        </small>
+                                    </div>
+
+                                    <div class="form-group" style="grid-column: 1 / -1;">
+                                        <label class="form-label">Mô tả nơi lưu trú</label>
+                                        <textarea name="description" class="form-control" rows="5"
+                                                  placeholder="Mô tả ngắn về nơi lưu trú, tiện nghi nổi bật, vị trí, dịch vụ đi kèm..."></textarea>
+                                    </div>
+                                </div>
+
+                                <!-- Actions -->
+                                <div style="display:flex;gap:var(--space-3);margin-top:var(--space-5);border-top:1px solid #f1f5f9;padding-top:var(--space-5);">
+                                    <button type="submit" class="btn-gradient">
+                                        <i class="fa-solid fa-paper-plane"></i> Gửi đăng ký (Chờ Admin duyệt)
+                                    </button>
+                                    <a href="/partner/accommodations" class="btn-neutral">Hủy</a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Sidebar context & rules -->
+                    <div class="sidebar-container">
+                        <div class="sidebar-sticky-wrapper">
+                            
+                            <!-- Info box -->
+                            <div class="alert-card alert-card--info">
+                                <div class="alert-icon"><i class="fa-solid fa-circle-info"></i></div>
+                                <div>
+                                    <div style="font-weight: 700; margin-bottom: 4px;">Lưu ý về tài khoản</div>
+                                    Tài khoản của bạn được đăng ký quản lý loại:
+                                    <strong th:text="${partnerPropertyType != null ? partnerPropertyType.name() : 'Chưa đăng ký'}">HOTEL</strong>.
+                                    Bạn chỉ được đăng ký nơi lưu trú cùng loại này.
+                                </div>
+                            </div>
+
+                            <!-- Resort-specific contextual note -->
+                            <div th:if="${partnerPropertyType != null && partnerPropertyType.name() == 'RESORT'}" class="alert-card alert-card--purple">
+                                <div class="alert-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+                                <div>
+                                    <div style="font-weight: 700; margin-bottom: 4px;">Gợi ý cho Resort</div>
+                                    Sau khi listing được Admin duyệt, bạn sẽ thêm các loại phòng (Deluxe, Suite, Pool Villa Suite...) với giá và tiện nghi riêng.
+                                    Commission mặc định Resort: <strong>18%</strong> (có thể override theo từng loại phòng).
+                                </div>
+                            </div>
+
+                            <!-- Flash error messages -->
+                            <div th:if="${errorMessage}" class="alert-card alert-card--error">
+                                <div class="alert-icon"><i class="fa-solid fa-circle-exclamation"></i></div>
+                                <div>
+                                    <div style="font-weight: 700; margin-bottom: 4px;">Đã xảy ra lỗi</div>
+                                    <span th:text="${errorMessage}"></span>
+                                </div>
+                            </div>
+
+                            <!-- Stepper timeline component -->
+                            <div class="sidebar-card">
+                                <div class="sidebar-card__title">
+                                    <i class="fa-solid fa-route" style="color: var(--brand-primary); font-size: 15px;"></i>
+                                    Quy trình đăng ký & hiển thị
+                                </div>
+                                <div class="stepper-timeline">
+                                    <!-- Step 1: Current -->
+                                    <div class="stepper-item stepper-item--current">
+                                        <div class="stepper-icon-wrap">1</div>
+                                        <div class="stepper-content">
+                                            <div class="stepper-content__title">Đăng ký tổng quan</div>
+                                            <div class="stepper-content__desc">Điền thông tin và gửi yêu cầu đăng ký cơ bản (tên, địa chỉ, thành phố, ảnh đại diện).</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Step 2: Pending -->
+                                    <div class="stepper-item stepper-item--pending">
+                                        <div class="stepper-icon-wrap">2</div>
+                                        <div class="stepper-content">
+                                            <div class="stepper-content__title">Admin duyệt listing</div>
+                                            <div class="stepper-content__desc">Admin sẽ kiểm tra tính xác thực và phê duyệt listing của bạn. Khách hàng chưa thể xem khi còn chờ duyệt.</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Step 3: Pending -->
+                                    <div class="stepper-item stepper-item--pending">
+                                        <div class="stepper-icon-wrap">3</div>
+                                        <div class="stepper-content">
+                                            <div class="stepper-content__title" th:text="${(addUnitLabel ?: 'Thêm phòng') + ' & tiện nghi'}">Thêm phòng & tiện nghi</div>
+                                            <div class="stepper-content__desc" th:text="${'Khai báo ảnh ' + (unitLabel ?: 'phòng') + ', giá, quota, tiện ích cụ thể của phòng.'}">Khai báo ảnh phòng, giá, quota và tiện nghi chi tiết.</div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Step 4: Pending -->
+                                    <div class="stepper-item stepper-item--pending">
+                                        <div class="stepper-icon-wrap">4</div>
+                                        <div class="stepper-content">
+                                            <div class="stepper-content__title" th:text="${(unitLabelCap ?: 'Phòng') + ' được mở bán'}">Phòng được mở bán</div>
+                                            <div class="stepper-content__desc" th:text="${'Sau khi thêm phòng, Admin duyệt phòng trước khi khách có thể bắt đầu ' + (bookingUnitLabel ?: 'đặt phòng') + '.'}">Admin duyệt phòng trước khi khách đặt.</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="/assets/js/main.js"></script>
+    <script src="/assets/js/admin.js"></script>
+    <script>
+        function previewThumbnail(input) {
+            const file = input.files[0];
+            const nameEl = document.getElementById('thumbnailFileName');
+            const previewWrap = document.getElementById('thumbnailPreviewWrap');
+            const previewImg  = document.getElementById('thumbnailPreview');
+            if (file) {
+                nameEl.textContent = file.name;
+                const reader = new FileReader();
+                reader.onload = e => {
+                    previewImg.src = e.target.result;
+                    previewWrap.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        function clearThumbnail() {
+            const input = document.getElementById('thumbnailFile');
+            const nameEl = document.getElementById('thumbnailFileName');
+            const previewWrap = document.getElementById('thumbnailPreviewWrap');
+            const previewImg  = document.getElementById('thumbnailPreview');
+            input.value = '';
+            nameEl.textContent = 'Chọn ảnh từ máy tính...';
+            previewImg.src = '';
+            previewWrap.style.display = 'none';
+        }
+    </script>
+</body>
+
+</html>

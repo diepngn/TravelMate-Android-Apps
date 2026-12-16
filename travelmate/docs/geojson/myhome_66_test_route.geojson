@@ -1,0 +1,55 @@
+﻿{
+    "features":  [
+                     {
+                         "properties":  {
+                                            "name":  "MyHome DiAn Hotel",
+                                            "durationSeconds":  255,
+                                            "provider":  "OPENROUTESERVICE",
+                                            "distanceMeters":  355,
+                                            "stepsCount":  3,
+                                            "coordinateCount":  5
+                                        },
+                         "type":  "Feature",
+                         "geometry":  {
+                                          "coordinates":  [
+                                                              [
+                                                                  106.753598,
+                                                                  10.905202
+                                                              ],
+                                                              [
+                                                                  106.753582,
+                                                                  10.903888
+                                                              ],
+                                                              [
+                                                                  106.753828,
+                                                                  10.903861
+                                                              ],
+                                                              [
+                                                                  106.754184,
+                                                                  10.903762
+                                                              ],
+                                                              [
+                                                                  106.75542,
+                                                                  10.903392
+                                                              ]
+                                                          ],
+                                          "type":  "LineString"
+                                      }
+                     },
+                     {
+                         "properties":  {
+                                            "role":  "db_center_unverified_entrance",
+                                            "destinationName":  "MyHome DiAn Hotel"
+                                        },
+                         "type":  "Feature",
+                         "geometry":  {
+                                          "coordinates":  [
+                                                              106.75543493804942,
+                                                              10.903438
+                                                          ],
+                                          "type":  "Point"
+                                      }
+                     }
+                 ],
+    "type":  "FeatureCollection"
+}

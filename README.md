@@ -1,12 +1,13 @@
-# 🚀 TravelMate Mobile Ecosystem — Customer & Partner Apps
+# 🚀 TravelMate Ecosystem — Backend, Web & Mobile Apps
 
-[![Platform](https://img.shields.io/badge/Platform-Android-green.svg)](https://developer.android.com/)
+[![Platform](https://img.shields.io/badge/Platform-Spring_Boot_%7C_React_%7C_Android-blue.svg)](https://github.com/diepnguyen5947-prog/TravelMate-Android-Apps)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0+-purple.svg)](https://kotlinlang.org/)
 [![Jetpack Compose](https://img.shields.io/badge/Jetpack_Compose-Material3-blue.svg)](https://developer.android.com/jetpack/compose)
 [![Backend](https://img.shields.io/badge/Backend-Spring_Boot_3-brightgreen.svg)](https://spring.io/)
+[![Frontend](https://img.shields.io/badge/Frontend-React_19_%2B_Vite-61DAFB.svg)](https://react.dev/)
 [![Concurrency](https://img.shields.io/badge/Concurrency-Java_RMI_%2B_Serialization-orange.svg)](https://docs.oracle.com/javase/8/docs/technotes/guides/rmi/)
 
-> Hệ sinh thái 2 ứng dụng di động độc lập dành cho **Khách du lịch (TravelMate Customer App)** và **Chủ cơ sở lưu trú (TravelMate Partner App)**, được xây dựng hoàn toàn bằng **Jetpack Compose**, **Material Design 3**, kết nối hệ thống **Spring Boot REST API** và cơ chế đồng thời **Java RMI Server** ngăn chặn tranh chấp phòng.
+> Hệ sinh thái **TravelMate** hợp nhất trọn bộ Backend + Web + Mobile trong một repository: **Backend & Admin/Partner Portal (`travelmate`)**, **Customer Web React (`travelmate-web`)**, **Customer App Android (`travelmate-android`)**, và **Partner App Android (`travelmate-partner`)**.
 
 ---
 
@@ -97,8 +98,10 @@ Tương tự như mô hình ứng dụng của các tập đoàn công nghệ l�
 ## 📂 Cấu trúc Thư mục (Directory Structure)
 
 ```
-TravelMate-Android-Apps/                     # Workspace Android CHÍNH THỨC (Git root)
-├── travelmate-android/                     # Ứng dụng Khách hàng
+TravelMate-Android-Apps/                     # Monorepo chính thức toàn hệ thống (Git root)
+├── travelmate/                             # Backend Spring Boot, REST API v1, Java RMI, Admin & Partner Web
+├── travelmate-web/                         # Customer Web Frontend (React + Vite)
+├── travelmate-android/                     # Ứng dụng Khách hàng (Kotlin + Compose + module AR)
 │   ├── app/
 │   │   ├── src/main/
 │   │   │   ├── AndroidManifest.xml
@@ -134,7 +137,9 @@ TravelMate-Android-Apps/                     # Workspace Android CHÍNH THỨC (
 │   │   └── build.gradle.kts
 │   └── settings.gradle.kts
 │
-└── README.md                               # Tài liệu hướng dẫn & quy chuẩn phát triển UI/UX
+├── AGENTS.md                               # Quy chuẩn phát triển toàn hệ thống
+├── README_DEMO.md                          # Hướng dẫn chạy Backend & Web Demo
+└── README.md                               # Tài liệu tổng quan monorepo (App + Web)
 ```
 
 ---
@@ -178,9 +183,9 @@ TravelMate-Android-Apps/                     # Workspace Android CHÍNH THỨC (
 
 ## 📐 Quy chuẩn Phát triển UI/UX & Workspace Chính thức
 
-### 1. Workspace chính thức duy nhất
-- **Android Apps (`Customer` & `Partner`)**: `C:\Users\diepn\AndroidStudioProjects\TravelMate-Android-Apps` (Git remote `origin`: `diepnguyen5947-prog/TravelMate-Android-Apps`).
-- **Backend & Web (`Spring Boot`, `Admin/Partner Web`, `travelmate-web`)**: `C:\Users\diepn\Downloads\TravelMate_DACN`.
+### 1. Repository hợp nhất toàn hệ thống
+- **GitHub chung (`origin`):** `https://github.com/diepnguyen5947-prog/TravelMate-Android-Apps` (gồm cả `travelmate`, `travelmate-web`, `travelmate-android`, `travelmate-partner`).
+- **Thư mục cục bộ:** `C:\Users\diepn\AndroidStudioProjects\TravelMate-Android-Apps` (Monorepo đầy đủ) và `C:\Users\diepn\Downloads\TravelMate_DACN` (Backend & Web).
 
 ### 2. Quy tắc UI/UX bắt buộc cho mọi lần cập nhật tiếp theo (Customer App, Partner App & Web)
 1. **Hạn chế chữ & Progressive Disclosure**: Màn hình chính/card tóm tắt chỉ giữ thông tin cốt lõi; ưu tiên Accordion, Bottom Sheet, Expandable Card và màn chi tiết khi người dùng nhấn; không lặp lại nội dung và không xóa dữ liệu nghiệp vụ do Admin nhập.

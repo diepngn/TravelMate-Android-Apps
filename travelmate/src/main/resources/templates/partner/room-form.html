@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title th:text="${isVillaPartner} ? 'Thêm Căn Villa Mới – Partner TravelMate' : (${isResortPartner} ? 'Thêm Phòng / Suite Resort – Partner TravelMate' : 'Thêm Phòng Mới – Partner TravelMate')">Thêm Phòng Mới – Partner TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/partners.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <style>
+        body.partner-room-form-page .admin-content {
+            padding: 18px 24px 22px;
+        }
+        body.partner-room-form-page .page-header {
+            margin-bottom: 16px;
+        }
+        body.partner-room-form-page .page-header__title {
+            font-size: 26px;
+            line-height: 1.2;
+        }
+        body.partner-room-form-page .room-form-card {
+            max-width: none !important;
+            width: 100%;
+            border-radius: 10px;
+        }
+        body.partner-room-form-page .room-form-body {
+            padding: 18px !important;
+        }
+        body.partner-room-form-page .room-form-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            gap: 14px !important;
+            align-items: start;
+        }
+        body.partner-room-form-page .room-form-wide {
+            grid-column: span 2;
+        }
+        body.partner-room-form-page .room-form-full {
+            grid-column: 1 / -1;
+        }
+        body.partner-room-form-page .form-group {
+            margin-bottom: 0;
+        }
+        body.partner-room-form-page .form-label {
+            margin-bottom: 7px;
+        }
+        body.partner-room-form-page .form-control {
+            min-height: 40px;
+        }
+        body.partner-room-form-page textarea.form-control {
+            min-height: 118px;
+            resize: vertical;
+        }
+        body.partner-room-form-page .room-amenity-panel {
+            margin-top: 16px !important;
+            padding: 16px !important;
+            border-radius: 10px !important;
+        }
+        body.partner-room-form-page .room-amenity-group {
+            margin-bottom: 12px !important;
+        }
+        body.partner-room-form-page .room-form-actions {
+            margin-top: 14px !important;
+            justify-content: flex-end;
+        }
+        .room-upload-zone {
+            border: 1.5px dashed #93c5fd;
+            border-radius: 12px;
+            background: #f8fbff;
+            min-height: 118px;
+            padding: 16px;
+            display: flex;
+            gap: 14px;
+            align-items: center;
+            cursor: pointer;
+            transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+        }
+        .room-upload-zone:hover {
+            border-color: #2563eb;
+            background: #eff6ff;
+            box-shadow: 0 8px 22px rgba(37, 99, 235, .08);
+        }
+        .room-upload-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            background: #dbeafe;
+            color: #1d4ed8;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+        .room-upload-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 3px;
+        }
+        .room-upload-sub {
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.45;
+        }
+        .room-upload-preview {
+            display: none;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+        .room-upload-thumb {
+            width: 120px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            background: #fff;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, .06);
+        }
+        .room-upload-thumb img {
+            width: 100%;
+            height: 82px;
+            object-fit: cover;
+            display: block;
+        }
+        .room-upload-thumb span {
+            display: block;
+            padding: 6px 8px;
+            font-size: 11px;
+            color: #475569;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .room-upload-clear {
+            display: none;
+            margin-top: 8px;
+            border: none;
+            background: transparent;
+            color: #dc2626;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 0;
+        }
+        @media (max-width: 1280px) {
+            body.partner-room-form-page .room-form-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+            body.partner-room-form-page .room-form-wide {
+                grid-column: 1 / -1;
+            }
+        }
+        @media (max-width: 760px) {
+            body.partner-room-form-page .admin-content {
+                padding: 14px 12px 18px;
+            }
+            body.partner-room-form-page .room-form-grid {
+                grid-template-columns: 1fr !important;
+            }
+            body.partner-room-form-page .room-form-wide,
+            body.partner-room-form-page .room-form-full {
+                grid-column: 1 / -1;
+            }
+            body.partner-room-form-page .room-form-actions {
+                justify-content: stretch;
+                flex-direction: column;
+            }
+            body.partner-room-form-page .room-form-actions .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body class="partner-room-form-page">
+    <div class="admin-wrapper">
+        <aside th:replace="~{fragments/partner-sidebar :: sidebar('accommodations', ${partnerName})}"></aside>
+        <div class="admin-sidebar-overlay"></div>
+
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div style="display: flex; align-items: center; gap: var(--space-4)">
+                    <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                    <h1 class="admin-topbar__title" th:text="${isVillaPartner} ? '🏡 Thêm căn villa mới' : (${isResortPartner} ? '🌴 Thêm loại phòng / suite Resort' : '🛏 Thêm phòng mới')">🛏 Thêm phòng mới</h1>
+                </div>
+                <div class="admin-topbar__actions">
+                    <a href="/partner/accommodations" class="btn btn--ghost btn--sm">← Quay lại</a>
+                    <form th:action="@{/auth/logout}" method="post" style="display:inline;">                        <button type="submit" class="btn btn--ghost btn--sm">🚪 Đăng xuất</button>
+                    </form>
+                </div>
+            </header>
+
+            <main class="admin-content">
+                <div class="page-header">
+                    <div>
+                        <h2 class="page-header__title"
+                            th:text="${(isVillaPartner ? '🏡 Thêm căn villa cho: ' : (isResortPartner ? '🌴 Thêm phòng / suite cho Resort: ' : '🛏 Thêm phòng cho: ')) + accommodation.name}">
+                            🛏 Thêm phòng cho: Tên cơ sở
+                        </h2>
+                        <p class="page-header__subtitle"
+                           th:text="${(unitLabelCap ?: 'Phòng') + ' mới tạo sẽ ở trạng thái ⟳ Chờ Admin duyệt. Sau khi Admin phê duyệt, khách hàng mới có thể đặt ' + (unitLabel ?: 'phòng') + '.'}">
+                            Phòng mới tạo sẽ ở trạng thái ⟳ Chờ Admin duyệt.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Flash messages -->
+                <div th:if="${errorMessage}" style="margin-bottom: var(--space-4); padding: 12px 16px; background: #fef2f2; border-radius: 8px; font-size: 13px; color: #991b1b; border: 1px solid #fecaca;">
+                    <span th:text="${errorMessage}"></span>
+                </div>
+
+                <!-- Accommodation info banner -->
+                <div style="margin-bottom: var(--space-4); padding: 14px 16px; background: #ecfdf5; border-radius: 8px; border: 1px solid #a7f3d0; font-size: 13px; color: #065f46; display:flex; gap: 12px; align-items: center;">
+                    <span style="font-size:24px;">🏨</span>
+                    <div>
+                        <div style="font-weight:600;" th:text="${accommodation.name}">Tên KS</div>
+                        <div th:text="${(accommodation.address ?: '') + ' — ' + (accommodation.city ?: '')}">Địa chỉ</div>
+                        <div>
+                            <span class="badge badge--success" style="font-size:11px;">✅ Đã duyệt</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form -->
+                <div class="chart-card room-form-card" style="max-width: 720px;">
+                    <div class="chart-card__header">
+                        <h3 class="chart-card__title"
+                            th:text="${isVillaPartner} ? '📝 Thông tin căn villa mới' : (${isResortPartner} ? '📝 Thông tin loại phòng / suite mới' : '📝 Thông tin phòng mới')">
+                            📝 Thông tin phòng mới
+                        </h3>
+                    </div>
+                    <div class="review-panel__body room-form-body" style="padding: var(--space-5);">
+                        <form th:action="@{/partner/accommodations/{id}/rooms/new(id=${accommodation.id})}" method="post" enctype="multipart/form-data">
+                            <div class="room-form-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4);">
+
+                                <div class="form-group">
+                                    <label class="form-label">
+                                        <span th:text="${isVillaPartner} ? 'Mã căn (Villa Code)' : (${isResortPartner} ? 'Mã phòng / suite (Room Code)' : 'Mã phòng (Room Code)')">
+                                            Mã phòng (Room Code)
+                                        </span>
+                                        <span style="color:#ef4444;">*</span>
+                                    </label>
+                                    <input type="text" name="roomCode" class="form-control"
+                                           th:placeholder="${isVillaPartner} ? 'VD: GHV-GARDEN, ANV-BEACH' : (${isResortPartner} ? 'VD: VNT-DLX, VNT-SUI' : 'VD: LATA-STD')"
+                                           required maxlength="50"
+                                           style="text-transform:uppercase;" />
+                                    <small style="color:var(--color-text-muted);font-size:11px;"
+                                           th:text="${isVillaPartner} ? 'Mã duy nhất cho căn villa. VD: GHV-GARDEN, ANV-FOREST...' : (${isResortPartner} ? 'Mã duy nhất cho loại phòng / suite Resort. VD: VNT-DLX, VNT-SUI...' : 'Mã duy nhất, dùng để sinh mã booking. VD: LATA-STD, TMG-SUI...')">
+                                        Mã duy nhất, dùng để sinh mã booking.
+                                    </small>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">
+                                        <span th:text="${isVillaPartner} ? 'Tên căn / loại căn' : (${isResortPartner} ? 'Tên loại phòng / suite' : 'Tên phòng')">Tên phòng</span>
+                                        <span style="color:#ef4444;">*</span>
+                                    </label>
+                                    <input type="text" name="roomName" class="form-control"
+                                           th:placeholder="${isVillaPartner} ? 'VD: Garden Pool Villa, Beachfront Pool Villa' : (${isResortPartner} ? 'VD: Deluxe Ocean View, Junior Suite Beachfront' : 'VD: Phòng Tiêu Chuẩn Giường King')"
+                                           required maxlength="200" />
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Loại giường</label>
+                                    <input type="text" name="bedType" class="form-control"
+                                           placeholder="VD: 1 giường King, 2 giường đơn..." maxlength="100" />
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Sức chứa (người) <span style="color:#ef4444;">*</span></label>
+                                    <input type="number" name="capacity" class="form-control"
+                                           min="1" max="20" value="2" required />
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Giá/đêm (VND) <span style="color:#ef4444;">*</span></label>
+                                    <input type="number" name="pricePerNight" class="form-control"
+                                           min="10000" step="10000" placeholder="VD: 650000" required />
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">
+                                        <span th:text="${isVillaPartner} ? 'Số lượng căn mở bán trên TravelMate (Quota TM)' : 'Số lượng mở bán trên TravelMate (Quota TM)'">
+                                            Số lượng mở bán trên TravelMate
+                                        </span>
+                                        <span style="color:#ef4444;">*</span>
+                                    </label>
+                                    <input type="number" name="availableQuantity" class="form-control"
+                                           min="0" max="100" value="1" required />
+                                    <small th:if="${isVillaPartner}" style="color:#059669;font-size:11px;display:block;margin-top:3px;">
+                                        🏡 Villa thường có quota = 1 (một căn). Nếu cùng loại căn có nhiều bản, đặt số tương ứng.
+                                    </small>
+                                    <small th:if="${propertyWord == 'homestay'}" style="color:#0d9488;font-size:11px;display:block;margin-top:3px;">
+                                        🏠 Homestay đang quản lý theo <strong>từng phòng</strong>. Không thêm hạng "nguyên căn" cùng lúc với phòng riêng khi chưa có cơ chế khóa đồng bộ toàn cơ sở.
+                                    </small>
+                                    <small th:if="${isResortPartner}" style="color:#0369a1;font-size:11px;display:block;margin-top:3px;">
+                                        🌴 Quota là số phòng cùng loại hoặc suite đang mở bán trên TravelMate; hệ thống trừ theo lịch đặt để tránh bán trùng.
+                                    </small>
+                                </div>
+
+                                <div class="form-group room-form-wide">
+                                    <label class="form-label"
+                                           th:text="${isVillaPartner} ? 'Ảnh căn villa' : (${isResortPartner} ? 'Ảnh phòng / suite Resort' : 'Ảnh phòng')">Ảnh phòng</label>
+                                    <input type="hidden" name="imageUrl" value="" />
+                                    <label for="roomImages" class="room-upload-zone">
+                                        <span class="room-upload-icon"><i class="fa-regular fa-images"></i></span>
+                                        <span>
+                                            <span id="roomUploadTitle" class="room-upload-title">Chọn ảnh từ máy tính</span>
+                                            <span class="room-upload-sub"
+                                                  th:text="${'Tải lên tối đa 3 ảnh JPG, PNG hoặc WEBP. Ảnh đầu tiên sẽ làm ảnh đại diện ' + (unitLabel ?: 'phòng') + '.'}">
+                                                Tải lên tối đa 3 ảnh JPG, PNG hoặc WEBP.
+                                            </span>
+                                        </span>
+                                    </label>
+                                    <input type="file" id="roomImages" name="roomImages"
+                                           accept="image/png,image/jpeg,image/webp"
+                                           multiple style="display:none;"
+                                           onchange="previewRoomImages(this)" />
+                                    <div id="roomUploadPreview" class="room-upload-preview"></div>
+                                    <button id="roomUploadClear" type="button" class="room-upload-clear" onclick="clearRoomImages()">
+                                        <i class="fa-solid fa-trash-can"></i> Xóa ảnh đã chọn
+                                    </button>
+                                    <small style="color:var(--color-text-muted);font-size:11px;display:block;margin-top:8px;line-height:1.45;">
+                                        <span th:text="${'Có thể bỏ trống và bổ sung ảnh sau. Khi Admin duyệt ' + (unitLabel ?: 'phòng') + ', ảnh này sẽ hiển thị ở chi tiết nơi lưu trú.'}">
+                                            Có thể bỏ trống và bổ sung ảnh sau.
+                                        </span>
+                                    </small>
+                                 </div>
+
+                                 <div class="form-group room-form-wide">
+                                     <label class="form-label"
+                                            th:text="${isVillaPartner} ? 'Mô tả căn villa' : (${isResortPartner} ? 'Mô tả phòng / suite Resort' : 'Mô tả phòng')">
+                                         Mô tả phòng
+                                     </label>
+                                     <textarea name="description" class="form-control" rows="3"
+                                               th:placeholder="${isVillaPartner} ? 'Mô tả view, không gian, đặc điểm nổi bật của căn villa...' : (${isResortPartner} ? 'Mô tả view biển, quyền lợi resort và tiện nghi nổi bật của phòng / suite...' : 'Mô tả tiện nghi nổi bật của phòng...')">
+                                     </textarea>
+                                 </div>
+
+                                 <!-- ★ Loại phòng/căn (RoomCategory) -->
+                                 <div class="form-group">
+                                     <label class="form-label">
+                                         <span th:text="${isVillaPartner} ? 'Loại căn' : (${isResortPartner} ? 'Phân hạng phòng / suite' : 'Loại phòng')">Loại phòng</span>
+                                         <span style="color:#ef4444;">*</span>
+                                     </label>
+                                     <select name="roomCategory" class="form-control">
+                                         <option th:each="cat : ${roomCategories}"
+                                                 th:value="${cat.name()}"
+                                                 th:text="${isVillaPartner ?
+                                                           (cat.name() == 'STANDARD' ? '🌿 Căn tiêu chuẩn (STANDARD)' :
+                                                           cat.name() == 'DELUXE'   ? '✨ Căn Deluxe (DELUXE)' :
+                                                           cat.name() == 'FAMILY'   ? '👨‍👩‍👧 Căn gia đình (FAMILY)' :
+                                                           cat.name() == 'VIP'      ? '💎 Căn VIP (VIP)' :
+                                                           cat.name() == 'SUITE'    ? '🌟 Căn Luxury/Suite (SUITE)' : '📦 Khác (OTHER)') :
+                                                           (cat.name() == 'STANDARD' ? '🏷 Phòng tiêu chuẩn (STANDARD)' :
+                                                           cat.name() == 'DELUXE'   ? '✨ Phòng Deluxe (DELUXE)' :
+                                                           cat.name() == 'FAMILY'   ? '👨‍👩‍👧 Phòng gia đình (FAMILY)' :
+                                                           cat.name() == 'VIP'      ? '💎 Phòng VIP (VIP)' :
+                                                           cat.name() == 'SUITE'    ? '🌟 Phòng Suite (SUITE)' : '📦 Khác (OTHER)')}">
+                                         </option>
+                                     </select>
+                                     <small style="color:var(--color-text-muted);font-size:11px;"
+                                            th:text="${isVillaPartner} ? 'Phân loại căn villa ảnh hưởng đến hiển thị và rate commission.' : 'Loại phòng ảnh hưởng đến rate commission nếu bạn đặt commission riêng.'">
+                                         Loại phòng ảnh hưởng đến rate commission.
+                                     </small>
+                                 </div>
+
+                                 <!-- ★ Commission riêng (override) -->
+                                 <div class="form-group">
+                                     <label class="form-label">Commission riêng (%)</label>
+                                     <div style="display:flex;align-items:center;gap:8px;">
+                                         <input type="number" name="commissionRateOverride"
+                                                class="form-control"
+                                                min="0" max="100" step="0.01"
+                                                placeholder="Để trống để dùng mức mặc định"
+                                                style="flex:1;" />
+                                         <span style="color:var(--color-text-muted);font-weight:600;font-size:14px;">%</span>
+                                     </div>
+                                     <small style="color:#0369a1;font-size:11px;display:flex;align-items:center;gap:4px;margin-top:4px;">
+                                         <span>ℹ</span>
+                                         <span>Nếu để trống, hệ thống dùng commission mặc định theo loại lưu trú
+                                         (<span th:text="${accommodation.propertyType != null ? accommodation.propertyType.name() : 'HOTEL'}">HOTEL</span>).
+                                         Có thể đặt rate riêng cho phòng/căn đặc biệt (VD: VIP, Suite, Beachfront...).</span>
+                                     </small>
+                                 </div>
+                            </div>
+
+                            <!-- ★ CHÍNH SÁCH TRẺ EM & SỨC CHỨA PHÒNG -->
+                            <details class="room-form-full" style="margin-top:var(--space-5);padding:16px 20px;background:#f0f7ff;border-radius:12px;border:1px solid #bfdbfe;">
+                                <summary style="font-weight:700;font-size:14px;color:#0f3d75;cursor:pointer;">
+                                    👶 Chính sách trẻ em, sức chứa &amp; giường phụ (Khuyến nghị cấu hình rõ ràng)
+                                </summary>
+                                <div class="room-form-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;">
+                                    <div class="form-group">
+                                        <label class="form-label">Người lớn tiêu chuẩn</label>
+                                        <input type="number" name="includedAdults" class="form-control" min="1" max="20" value="2" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Người lớn tối đa</label>
+                                        <input type="number" name="maxAdults" class="form-control" min="1" max="20" value="3" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Trẻ em tối đa</label>
+                                        <input type="number" name="maxChildren" class="form-control" min="0" max="15" value="2" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Tổng khách tối đa</label>
+                                        <input type="number" name="maxOccupancy" class="form-control" min="1" max="25" value="4" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Trẻ em miễn phí tối đa (số trẻ)</label>
+                                        <input type="number" name="maxFreeChildren" class="form-control" min="0" max="10" value="1" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Tuổi miễn phí tối đa (&lt; tuổi)</label>
+                                        <input type="number" name="freeChildMaxAge" class="form-control" min="0" max="15" value="6" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Tuổi tính như người lớn (≥)</label>
+                                        <input type="number" name="adultAgeThreshold" class="form-control" min="6" max="18" value="12" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Cách tính phụ thu trẻ em</label>
+                                        <select name="childPolicyMode" class="form-control">
+                                            <option value="FIXED_AMOUNT" selected>Số tiền cố định / đêm (đ)</option>
+                                            <option value="PERCENTAGE">Phần trăm giá phòng (%)</option>
+                                            <option value="ADULT_RATE">Tính như thêm người lớn</option>
+                                            <option value="FREE">Miễn phí toàn bộ trẻ em</option>
+                                            <option value="NOT_ALLOWED">Không tiếp nhận trẻ em ở nhóm trên</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Giá trị phụ thu (đ hoặc %)</label>
+                                        <input type="number" name="childFeeValue" class="form-control" min="0" step="1000" value="150000" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Phụ thu thêm người lớn (đ/đêm)</label>
+                                        <input type="number" name="extraAdultFee" class="form-control" min="0" step="10000" value="250000" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Hỗ trợ giường phụ</label>
+                                        <select name="extraBedAvailable" class="form-control">
+                                            <option value="false" selected>Không</option>
+                                            <option value="true">Có giường phụ</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Phí giường phụ (đ/đêm)</label>
+                                        <input type="number" name="extraBedFee" class="form-control" min="0" step="10000" value="250000" />
+                                    </div>
+                                </div>
+                            </details>
+
+                            <!-- ★ TIỆN NGHI PHÒNG / CĂN -->
+                            <div class="room-amenity-panel room-form-full"
+                                 th:if="${amenityGroups != null and !amenityGroups.isEmpty()}"
+                                 style="margin-top:var(--space-5);padding:20px;background:#f8fafc;border-radius:12px;border:1px solid #e2e8f0;">
+                                <div style="font-weight:700;font-size:15px;color:#0f172a;margin-bottom:4px;"
+                                     th:text="${isVillaPartner} ? '🏡 Tiện nghi căn villa' : (${isResortPartner} ? '🌴 Tiện nghi phòng / suite Resort' : '🏷 Tiện nghi phòng')">
+                                    🏷 Tiện nghi phòng
+                                </div>
+                                <div style="font-size:12px;color:#64748b;margin-bottom:16px;">
+                                    <span th:text="${'Chọn các tiện nghi có trong ' + (unitLabel ?: 'phòng') + ' để khách hàng biết trước khi ' + (bookingUnitLabel ?: 'đặt phòng') + '. Không bắt buộc — có thể cập nhật sau.'}">Chọn các tiện nghi có trong phòng để khách hàng biết trước khi đặt. Không bắt buộc — có thể cập nhật sau.</span>
+                                </div>
+
+                                <div class="room-amenity-group" th:each="entry : ${amenityGroups}" style="margin-bottom:18px;">
+                                    <div style="font-size:13px;font-weight:700;color:#2563eb;margin-bottom:10px;padding-bottom:4px;border-bottom:1px solid #dbeafe;">
+                                        <span th:text="${entry.key}">Nhóm</span>
+                                    </div>
+                                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;">
+                                        <label th:each="amenity : ${entry.value}"
+                                               style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:#fff;border:1.5px solid #e2e8f0;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:#334155;transition:border-color .15s;"
+                                               onmouseover="this.style.borderColor='#93c5fd'"
+                                               onmouseout="this.querySelector('input').checked ? this.style.borderColor='#2563eb' : this.style.borderColor='#e2e8f0'">
+                                            <input type="checkbox" name="amenityIds"
+                                                   th:value="${amenity.id}"
+                                                   style="width:16px;height:16px;accent-color:#2563eb;flex-shrink:0;"
+                                                   onchange="this.closest('label').style.borderColor = this.checked ? '#2563eb' : '#e2e8f0';
+                                                             this.closest('label').style.background = this.checked ? '#eff6ff' : '#fff';" />
+                                            <span th:text="${amenity.icon + ' ' + amenity.name}">icon Tên</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Actions -->
+                            <div class="room-form-actions" style="display:flex;gap:var(--space-3);margin-top:var(--space-4);">
+                                <button type="submit" class="btn btn--primary"
+                                        th:text="${isVillaPartner} ? '✅ Thêm căn villa ngay' : (${isResortPartner} ? '✅ Gửi phòng / suite chờ duyệt' : '✅ Thêm phòng ngay')">
+                                    ✅ Thêm phòng ngay
+                                </button>
+                                <a href="/partner/accommodations" class="btn btn--ghost">Hủy</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        function previewRoomImages(input) {
+            const preview = document.getElementById('roomUploadPreview');
+            const clearBtn = document.getElementById('roomUploadClear');
+            const title = document.getElementById('roomUploadTitle');
+            preview.innerHTML = '';
+
+            const files = Array.from(input.files || []);
+            if (files.length > 3) {
+                alert('Chỉ được chọn tối đa 3 ảnh cho mỗi phòng/căn.');
+                clearRoomImages();
+                return;
+            }
+
+            const invalid = files.find(file => !['image/jpeg', 'image/png', 'image/webp'].includes(file.type));
+            if (invalid) {
+                alert('Chỉ hỗ trợ ảnh JPG, PNG hoặc WEBP.');
+                clearRoomImages();
+                return;
+            }
+
+            if (files.length === 0) {
+                clearRoomImages();
+                return;
+            }
+
+            title.textContent = files.length === 1 ? files[0].name : files.length + ' ảnh đã chọn';
+            preview.style.display = 'flex';
+            clearBtn.style.display = 'inline-flex';
+
+            files.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = function (event) {
+                    const item = document.createElement('div');
+                    const img = document.createElement('img');
+                    const caption = document.createElement('span');
+                    item.className = 'room-upload-thumb';
+                    img.src = event.target.result;
+                    img.alt = 'Ảnh phòng đã chọn';
+                    caption.textContent = (index === 0 ? 'Ảnh đại diện: ' : '') + file.name;
+                    item.appendChild(img);
+                    item.appendChild(caption);
+                    preview.appendChild(item);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function clearRoomImages() {
+            const input = document.getElementById('roomImages');
+            const preview = document.getElementById('roomUploadPreview');
+            const clearBtn = document.getElementById('roomUploadClear');
+            const title = document.getElementById('roomUploadTitle');
+            input.value = '';
+            preview.innerHTML = '';
+            preview.style.display = 'none';
+            clearBtn.style.display = 'none';
+            title.textContent = 'Chọn ảnh từ máy tính';
+        }
+    </script>
+    <script src="/assets/js/main.js"></script>
+    <script src="/assets/js/admin.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nơi Lưu Trú Của Tôi – Partner TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/partners.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <style>
+        body.partner-accommodations-page .admin-content {
+            overflow-x: hidden;
+            padding: 12px 18px 16px;
+        }
+        body.partner-accommodations-page .page-header {
+            margin-bottom: 10px;
+        }
+        body.partner-accommodations-page .stats-grid {
+            gap: 10px;
+            margin-bottom: 12px !important;
+        }
+        body.partner-accommodations-page .stats-card {
+            min-height: 56px;
+            padding: 10px 12px;
+        }
+        body.partner-accommodations-page .table-wrap {
+            overflow-x: hidden;
+        }
+        body.partner-accommodations-page .partner-accommodations-table {
+            width: 100%;
+            min-width: 1180px;
+            table-layout: fixed;
+            font-size: 12px;
+        }
+        body.partner-accommodations-page .partner-accommodations-table th,
+        body.partner-accommodations-page .partner-accommodations-table td {
+            padding: 8px 8px;
+            vertical-align: middle;
+        }
+        body.partner-accommodations-page .partner-accommodation-name,
+        body.partner-accommodations-page .partner-accommodation-address {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        body.partner-accommodations-page .partner-status-note {
+            max-width: 190px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        body.partner-accommodations-page .partner-actions {
+            display: flex;
+            gap: 5px;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: flex-end;
+            white-space: nowrap;
+        }
+        body.partner-accommodations-page .partner-actions .btn,
+        body.partner-accommodations-page .partner-actions .badge {
+            font-size: 11px !important;
+            padding: 4px 8px !important;
+            border-radius: 6px;
+        }
+        @media (min-width: 1025px) {
+            .admin-main {
+                zoom: 0.92 !important;
+                margin-left: 260px !important;
+            }
+        }
+    </style>
+</head>
+
+<body class="partner-accommodations-page">
+    <div class="admin-wrapper">
+        <aside th:replace="~{fragments/partner-sidebar :: sidebar('accommodations', ${partnerName})}"></aside>
+        <div class="admin-sidebar-overlay"></div>
+
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div style="display: flex; align-items: center; gap: var(--space-4)">
+                    <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                    <h1 class="admin-topbar__title"
+                        th:text="${partnerPropertyType != null && partnerPropertyType.name() == 'RESORT' ? '🌴 Nơi lưu trú của tôi' :
+                                  partnerPropertyType != null && partnerPropertyType.name() == 'VILLA'  ? '⛰️ Nơi lưu trú của tôi' :
+                                  partnerPropertyType != null && partnerPropertyType.name() == 'HOMESTAY' ? '🏠 Nơi lưu trú của tôi' : '🏨 Nơi lưu trú của tôi'}">🏨 Nơi lưu trú của tôi</h1>
+                </div>
+                <div class="admin-topbar__actions">
+                    <a href="/partner/accommodations/new" class="btn btn--primary btn--sm">+ Đăng ký mới</a>
+                    <form th:action="@{/auth/logout}" method="post" style="display:inline;">                        <button type="submit" class="btn btn--ghost btn--sm">🚪 Đăng xuất</button>
+                    </form>
+                </div>
+            </header>
+
+            <main class="admin-content">
+                <div class="page-header">
+                    <div>
+                        <h2 class="page-header__title"
+                            th:text="${partnerPropertyType != null && partnerPropertyType.name() == 'RESORT' ? '🌴 Danh sách Resort của bạn' :
+                                      partnerPropertyType != null && partnerPropertyType.name() == 'VILLA'  ? '⛰️ Danh sách Villa của bạn' :
+                                      partnerPropertyType != null && partnerPropertyType.name() == 'HOMESTAY' ? '🏠 Danh sách Homestay của bạn' : '🏨 Danh sách nơi lưu trú của bạn'}">🏨 Danh sách nơi lưu trú của bạn</h2>
+                        <p class="page-header__subtitle">
+                            Loại đăng ký: <strong th:text="${partnerPropertyType != null ? partnerPropertyType.name() : 'Chưa đăng ký'}">HOTEL</strong>
+                            · <span th:text="${'Chỉ listing APPROVED mới hiển thị cho khách hàng ' + (bookingUnitLabel ?: 'đặt phòng') + '.'}">Chỉ listing APPROVED mới hiển thị cho khách hàng đặt phòng.</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Flash messages -->
+                <div th:if="${successMessage}" style="margin-bottom: var(--space-4); padding: 12px 16px; background: #ecfdf5; border-radius: 8px; font-size: 13px; color: #065f46; border: 1px solid #a7f3d0;">
+                    <span th:text="${successMessage}"></span>
+                </div>
+                <div th:if="${errorMessage}" style="margin-bottom: var(--space-4); padding: 12px 16px; background: #fef2f2; border-radius: 8px; font-size: 13px; color: #991b1b; border: 1px solid #fecaca;">
+                    <span th:text="${errorMessage}"></span>
+                </div>
+
+                <!-- Stats row -->
+                <div class="stats-grid" style="margin-bottom: var(--space-5);">
+                    <div class="stats-card">
+                        <div class="stats-card__icon stats-card__icon--blue">🏨</div>
+                        <div>
+                            <div class="stats-card__value" th:text="${#lists.size(accommodations)}">0</div>
+                            <div class="stats-card__label">Tổng nơi lưu trú</div>
+                        </div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stats-card__icon stats-card__icon--green">✅</div>
+                        <div>
+                            <div class="stats-card__value" th:text="${approvedCount}">0</div>
+                            <div class="stats-card__label">Đã duyệt</div>
+                        </div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stats-card__icon stats-card__icon--amber">⏳</div>
+                        <div>
+                            <div class="stats-card__value" th:text="${pendingCount}">0</div>
+                            <div class="stats-card__label">Chờ Admin duyệt listing</div>
+                        </div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stats-card__icon stats-card__icon--red">❌</div>
+                        <div>
+                            <div class="stats-card__value" th:text="${rejectedCount}">0</div>
+                            <div class="stats-card__label">Bị từ chối</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="table-wrap">
+                    <table class="table data-table partner-accommodations-table">
+                        <thead>
+                            <tr>
+                                <th style="white-space: nowrap; width: 19%;">Tên nơi lưu trú</th>
+                                <th style="white-space: nowrap; width: 8%;">Loại</th>
+                                <th style="white-space: nowrap; width: 8%;">Thành phố</th>
+                                <th style="white-space: nowrap; width: 9%;">Đánh giá</th>
+                                <th th:text="${'Số ' + (unitLabelCap ?: 'Phòng')}" style="white-space: nowrap; width: 8%;">Số Phòng</th>
+                                <th style="white-space: nowrap; width: 18%;">Trạng thái</th>
+                                <th style="white-space: nowrap; width: 8%;">Ngày tạo</th>
+                                <th style="white-space: nowrap; width: 22%; text-align:right;">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Không có data -->
+                            <tr th:if="${#lists.isEmpty(accommodations)}">
+                                <td colspan="8" style="text-align:center;padding:40px;color:var(--color-text-muted);">
+                                    <div style="font-size:48px;margin-bottom:12px;">🏗</div>
+                                    <p style="font-weight:600;margin-bottom:8px;">Bạn chưa đăng ký nơi lưu trú nào</p>
+                                    <p style="font-size:13px;margin-bottom:16px;">Nhấn nút bên dưới để bắt đầu đăng ký và chờ Admin duyệt.</p>
+                                    <a href="/partner/accommodations/new" class="btn btn--primary">+ Đăng ký nơi lưu trú đầu tiên</a>
+                                </td>
+                            </tr>
+                            <!-- Render từng row từ MySQL -->
+                            <tr th:each="acc : ${accommodations}">
+                                <td>
+                                    <div class="partner-accommodation-name" style="font-weight:600; white-space: nowrap;" th:text="${acc.name}">Tên</div>
+                                    <div class="partner-accommodation-address" style="font-size:11px;color:var(--color-text-muted); white-space: nowrap;"
+                                         th:text="${acc.address ?: '--'}">Địa chỉ</div>
+                                </td>
+                                <td style="white-space: nowrap;">
+                                    <span class="badge badge--primary"
+                                          th:text="${acc.propertyType.name() == 'HOTEL' ? '🏨 Hotel' :
+                                                    acc.propertyType.name() == 'VILLA' ? '⛰ Villa' :
+                                                    acc.propertyType.name() == 'HOMESTAY' ? '🏠 Homestay' : '🌴 Resort'}">
+                                        Loại
+                                    </span>
+                                </td>
+                                <td style="white-space: nowrap;" th:text="${acc.city ?: '--'}">TP</td>
+                                <td style="white-space: nowrap;">
+                                    <div th:if="${acc.reviewCount != null and acc.reviewCount > 0}">
+                                        <strong th:text="${#numbers.formatDecimal(acc.rating != null ? acc.rating : 0, 1, 1)} + '/10'">8.6/10</strong>
+                                        <div style="font-size:11px;color:var(--color-text-muted);" th:text="${acc.reviewCount} + ' đánh giá'">0 đánh giá</div>
+                                    </div>
+                                    <span th:if="${acc.reviewCount == null or acc.reviewCount == 0}">Chưa có đánh giá</span>
+                                </td>
+                                <td style="text-align:center;font-weight:600;color:var(--color-primary); white-space: nowrap;">
+                                    <span th:text="${roomCountMap[acc.id] ?: 0}">0</span>
+                                    <span style="font-size:11px;font-weight:400;color:var(--color-text-muted);" th:text="${' ' + (unitLabel ?: 'phòng')}"> phòng</span>
+                                    <div th:if="${(approvedRoomCountMap[acc.id] ?: 0) > 0}"
+                                         style="font-size:10.5px;color:#16a34a;margin-top:3px;font-weight:600;"
+                                         th:text="${'✅ ' + (approvedRoomCountMap[acc.id] ?: 0) + ' đã duyệt'}">✅ 1 đã duyệt</div>
+                                    <div th:if="${(pendingRoomCountMap[acc.id] ?: 0) > 0}"
+                                         style="font-size:10.5px;color:#d97706;margin-top:3px;font-weight:600;"
+                                         th:text="${'⏳ ' + (pendingRoomCountMap[acc.id] ?: 0) + ' chờ duyệt'}">⏳ 1 chờ duyệt</div>
+                                </td>
+                                <td style="white-space: nowrap;">
+                                    <span class="badge"
+                                          th:classappend="${acc.approvalStatus.name() == 'PENDING' ? 'badge--warning' :
+                                                          (acc.approvalStatus.name() == 'APPROVED' and (approvedRoomCountMap[acc.id] ?: 0) > 0) ? 'badge--success' :
+                                                          acc.approvalStatus.name() == 'APPROVED' ? 'badge--warning' : 'badge--danger'}"
+                                          th:text="${acc.approvalStatus.name() == 'PENDING' ? '⏳ Chờ Admin duyệt listing' :
+                                                    (acc.approvalStatus.name() == 'APPROVED' and (approvedRoomCountMap[acc.id] ?: 0) > 0) ? '✅ Đã duyệt — Đang mở bán' :
+                                                    acc.approvalStatus.name() == 'APPROVED' ? '⏳ Chờ duyệt phòng' :
+                                                    '❌ Bị từ chối — Liên hệ Admin'}">
+                                        Trạng thái
+                                    </span>
+                                    <!-- Giải thích khi bị từ chối -->
+                                    <div th:if="${acc.approvalStatus.name() == 'REJECTED'}"
+                                         class="partner-status-note" style="font-size:11px;color:#dc2626;margin-top:4px; white-space: nowrap;">
+                                        Liên hệ Admin để biết lý do.
+                                    </div>
+                                    <!-- Giải thích khi đang pending -->
+                                    <div th:if="${acc.approvalStatus.name() == 'PENDING'}"
+                                         class="partner-status-note" style="font-size:11px;color:#d97706;margin-top:4px; white-space: nowrap;">
+                                        Khách hàng chưa thấy listing này.
+                                    </div>
+                                    <div th:if="${acc.approvalStatus.name() == 'APPROVED' and (approvedRoomCountMap[acc.id] ?: 0) == 0}"
+                                         class="partner-status-note" style="font-size:11px;color:#d97706;margin-top:4px; white-space: nowrap;">
+                                        Khách hàng chưa thấy phòng/căn mới cho tới khi Admin duyệt.
+                                    </div>
+                                </td>
+                                <td style="font-size:12px;color:var(--color-text-muted); white-space: nowrap;">
+                                    <span th:if="${acc.createdAt != null}"
+                                          th:text="${#temporals.format(acc.createdAt, 'dd/MM/yyyy')}">--</span>
+                                    <span th:if="${acc.createdAt == null}">--</span>
+                                </td>
+                                <td>
+                                    <div class="partner-actions">
+                                        <!-- Xem trang public nếu APPROVED -->
+                                        <a th:if="${acc.approvalStatus.name() == 'APPROVED' and (approvedRoomCountMap[acc.id] ?: 0) > 0}"
+                                           th:href="@{/accommodations/{id}(id=${acc.id})}"
+                                           target="_blank" class="btn btn--ghost btn--sm"
+                                           style="font-size:12px;padding:5px 10px;" title="Xem trang public">
+                                            🔗 Xem
+                                        </a>
+                                        <span th:if="${acc.approvalStatus.name() == 'APPROVED' and (approvedRoomCountMap[acc.id] ?: 0) == 0}"
+                                              class="badge badge--warning" style="font-size:11px;">⏳ Chưa public phòng</span>
+                                        <!-- Thêm phòng/căn CHỈ khi APPROVED -->
+                                         <a th:if="${acc.approvalStatus.name() == 'APPROVED'}"
+                                            th:href="@{/partner/accommodations/{id}/rooms/new(id=${acc.id})}"
+                                            class="btn btn--sm"
+                                            style="background:#2563eb;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:12px;"
+                                            th:text="${(isVillaPartner ? '🏡 ' : '🛏 ') + (addUnitLabel ?: 'Thêm phòng')}">
+                                             🛏 Thêm phòng
+                                         </a>
+                                        <a th:if="${acc.approvalStatus.name() == 'APPROVED'}"
+                                           th:href="@{/partner/support(action='listing-change',accommodationId=${acc.id})}"
+                                           class="btn btn--ghost btn--sm"
+                                           style="font-size:12px;padding:5px 10px;color:#0f766e;border-color:#99f6e4;background:#f0fdfa;" title="Yêu cầu chỉnh sửa/ngừng bán">
+                                            <i class="fa-solid fa-pen-to-square" style="margin-right:4px;"></i>
+                                            Chỉnh sửa
+                                        </a>
+                                        <a th:if="${acc.approvalStatus.name() == 'APPROVED'}"
+                                           th:href="@{/partner/room-status}"
+                                           class="btn btn--ghost btn--sm"
+                                           style="font-size:12px;padding:5px 10px;color:#c2410c;border-color:#fed7aa;background:#fff7ed;" title="Ngừng bán nhanh">
+                                            <i class="fa-solid fa-pause" style="margin-right:4px;"></i>
+                                            Ngừng bán
+                                        </a>
+                                         <!-- Nếu PENDING: hiển thị badge chờ -->
+                                         <span th:if="${acc.approvalStatus.name() == 'PENDING'}"
+                                               class="badge badge--warning" style="font-size:11px;">⏳ Chờ Admin duyệt</span>
+                                        <!-- Nếu REJECTED: gợi ý liên hệ admin -->
+                                        <span th:if="${acc.approvalStatus.name() == 'REJECTED'}"
+                                              class="badge badge--danger" style="font-size:11px;">❌ Liên hệ Admin</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Info box -->
+                <!-- Resort ownership rule banner (chỉ hiện với partner RESORT) -->
+                <div th:if="${propertyWord == 'resort'}"
+                     style="margin-top: var(--space-5); padding: 14px 18px; background: linear-gradient(135deg,#fdf2f8,#ede9fe); border-radius: 10px; border: 2px solid #c084fc; font-size: 13px; color: #6b21a8; display:flex; align-items:flex-start; gap:12px;">
+                    <span style="font-size:22px;flex-shrink:0;">🌴</span>
+                    <div>
+                        <strong style="font-size:13.5px;">Quy tắc sở hữu tài khoản RESORT:</strong>
+                        <span> Tài khoản RESORT chỉ quản lý các cơ sở loại Resort. Nếu cần đăng ký loại lưu trú khác (Hotel, Villa, Homestay), vui lòng liên hệ Admin để tạo tài khoản Partner phù hợp.</span>
+                        <div style="margin-top:6px; font-size:12px; color:#9333ea;">
+                            <i class="fa-solid fa-circle-info" style="margin-right:4px;"></i>
+                            Resort quản lý nhiều <strong>loại phòng/suite</strong> (không phải thuê nguyên căn như Villa). Mỗi loại phòng sẽ cần Admin duyệt riêng trước khi khách đặt.
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: var(--space-4); padding: 16px; background: #eff6ff; border-radius: 8px; border: 1px solid #bfdbfe; font-size: 13px; color: #1d4ed8;">
+                    <strong>💡 Lưu ý:</strong>
+                    <ul style="margin: 8px 0 0 16px; line-height: 1.6;">
+                        <li>Listing mới sẽ ở trạng thái <strong>Chờ Admin duyệt listing</strong> sau khi bạn đăng ký.</li>
+                        <li th:text="${'Sau khi Admin duyệt, khách hàng mới thấy và có thể ' + (bookingUnitLabel ?: 'đặt phòng') + '.'}">Sau khi Admin duyệt, khách hàng mới thấy và có thể đặt phòng.</li>
+                        <li th:text="${'Bạn chỉ có thể thêm ' + (unitLabel ?: 'phòng') + ' cho listing đã được Admin duyệt.'}">Bạn chỉ có thể thêm phòng cho listing đã được Admin duyệt.</li>
+                        <li>
+                            Tài khoản <strong th:text="${partnerPropertyType != null ? partnerPropertyType.name() : 'chưa đăng ký'}">RESORT</strong>
+                            chỉ quản lý các cơ sở cùng loại. Nếu cần đăng loại khác, vui lòng liên hệ Admin để tạo tài khoản Partner phù hợp.
+                        </li>
+                        <li>Không xóa cứng nơi lưu trú/phòng/căn đã có lịch sử booking. Bạn có thể vào <strong>Tình trạng phòng</strong> để tạm ngừng/mở bán online từng phòng/căn; nếu cần chỉnh sửa lớn hoặc ngừng bán dài hạn, hãy gửi yêu cầu hỗ trợ để Admin xử lý.</li>
+                        <li>Loại lưu trú đăng ký: <strong th:text="${partnerPropertyType != null ? partnerPropertyType.name() : 'Chưa đăng ký'}">HOTEL</strong> (không thể thay đổi).</li>
+                        <li th:if="${isVillaPartner}" style="color:#059669;font-weight:600;">
+                            🏡 <strong>Villa được đặt theo căn.</strong>
+                            Khi một căn đã được giữ trong khoảng ngày, toàn bộ căn đó sẽ không còn trống cho booking khác.
+                        </li>
+                        <li th:if="${propertyWord == 'homestay'}" style="color:#0d9488;font-weight:600;">
+                            🏠 <strong>Demo Homestay theo phòng:</strong>
+                            Không bán đồng thời phòng riêng và nguyên căn trong phiên bản hiện tại.
+                            Nghiệp vụ nguyên căn chỉ nên bật khi có logic tự chặn toàn bộ phòng cùng cơ sở trong kỳ đặt.
+                        </li>
+                        <li th:if="${propertyWord == 'resort'}" style="color:#7c3aed;font-weight:600;">
+                            🌴 <strong>Resort quản lý theo loại phòng/suite:</strong>
+                            Resort có thể có nhiều loại phòng (Deluxe, Suite, Pool Villa Suite...). "Pool Villa" hay "Garden Villa Suite" trong Resort là
+                            <em>tên loại phòng nội khu</em>, khác với loại hình <strong>Villa độc lập</strong> trong hệ thống.
+                            Commission mặc định cho Resort: <strong>18%</strong>.
+                        </li>
+                    </ul>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="/assets/js/main.js"></script>
+    <script src="/assets/js/admin.js"></script>
+</body>
+
+</html>

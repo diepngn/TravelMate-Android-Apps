@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TravelMate - Khởi đầu mọi hành trình</title>
+
+    <!-- Font Google -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&subset=vietnamese&display=swap"
+        rel="stylesheet" />
+
+    <!-- Icon FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+    <link rel="stylesheet" href="/assets/css/style.css" />
+    <link rel="stylesheet" href="/assets/css/tours-web.css" />
+    <style>
+        /* ===== HOME DATE INPUTS ===== */
+        .home-date-inline { gap: 10px; align-items: stretch; padding: 0; background: transparent; border: 0; box-shadow: none; }
+        .home-date-item { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; background: #fff; }
+        .home-date-item > i { color: #2563eb; font-size: 0.95rem; flex-shrink: 0; }
+        .field .home-date-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; width: 100%; margin: 0; text-transform: none; letter-spacing: 0; }
+        .field .home-date-copy span { font-size: 0.68rem; font-weight: 700; color: #64748b; text-transform: uppercase; }
+        .home-date-copy input[type="date"] { width: 100%; border: 0; outline: none; background: transparent; font-size: 0.875rem; font-family: "Montserrat", sans-serif; color: #0f172a; font-weight: 650; min-width: 0; }
+        .home-date-copy input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.75; }
+        @media (max-width: 680px) { .home-date-inline { flex-direction: column; } }
+        /* ===== NOTIFICATION BELL ===== */
+        .notif-wrap{position:relative;display:flex;align-items:center;margin-right:2px}
+        .notif-btn{background:none;border:none;cursor:pointer;color:#fff;font-size:1.2rem;padding:6px 8px;border-radius:8px;position:relative;transition:background 0.15s}
+        .notif-btn:hover{background:rgba(255,255,255,0.15)}
+        .notif-badge{position:absolute;top:2px;right:2px;background:#ef4444;color:#fff;font-size:0.6rem;font-weight:700;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 4px;line-height:1;pointer-events:none}
+        .notif-dropdown{position:absolute;top:calc(100% + 8px);right:0;width:340px;background:#fff;border-radius:14px;box-shadow:0 8px 32px rgba(0,0,0,0.18);z-index:9999;overflow:hidden;border:1px solid #e2e8f0}
+        .notif-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;border-bottom:1px solid #f1f5f9}
+        .notif-head-title{font-weight:700;font-size:0.95rem;color:#0f172a}
+        .notif-read-all{background:none;border:none;font-size:0.78rem;font-weight:600;color:#2563eb;cursor:pointer;font-family:inherit;padding:0}
+        .notif-read-all:hover{text-decoration:underline}
+        .notif-list{max-height:340px;overflow-y:auto}
+        .notif-empty{text-align:center;color:#94a3b8;font-size:0.85rem;padding:24px 16px;margin:0}
+        .notif-item{display:flex;gap:10px;padding:12px 16px;border-bottom:1px solid #f8fafc;cursor:pointer;transition:background 0.12s;text-decoration:none;color:inherit}
+        .notif-item:hover{background:#f8fafc}
+        .notif-item.unread{background:#eff6ff}
+        .notif-item.unread:hover{background:#dbeafe}
+        .notif-item-icon{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.85rem;flex-shrink:0;margin-top:2px}
+        .notif-icon-review{background:#fef9c3;color:#d97706}
+        .notif-icon-confirm{background:#dcfce7;color:#16a34a}
+        .notif-icon-checkin{background:#dbeafe;color:#2563eb}
+        .notif-icon-system{background:#f1f5f9;color:#64748b}
+        .notif-item-body{flex:1;min-width:0}
+        .notif-item-title{font-weight:700;font-size:0.82rem;color:#0f172a;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .notif-item.unread .notif-item-title{color:#1d4ed8}
+        .notif-item-msg{font-size:0.77rem;color:#64748b;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+        .notif-item-time{font-size:0.7rem;color:#94a3b8;margin-top:4px}
+    </style>
+</head>
+
+<body>
+    <script src="/assets/js/main.js"></script>
+    <script src="/assets/js/user.js?v=20260603-preview"></script>
+    <div th:replace="~{fragments/user-header :: header(false, 'home')}"></div>
+
+
+    <!-- ===== HERO / BANNER ===== -->
+    <section class="hero-section">
+        <div class="hero-slider">
+            <div class="slide-track">
+                <!-- Slides sử dụng ảnh thực tế -->
+                <div class="slide" style="background-image: url('/assets/images/MienBac/NB.jpg');"></div>
+                <div class="slide"
+                    style="background-image: url('/assets/images/MienBac/Sapa.jpg');">
+                </div>
+                <div class="slide" style="background-image: url('/assets/images/MienBac/CBang.jpg');"></div>
+                <div class="slide" style="background-image: url('/assets/images/resort.jpg');"></div>
+                <div class="slide" style="background-image: url('/assets/images/homestay-o-da-lat.jpg');">
+                </div>
+                <div class="slide" style="background-image: url('/assets/images/homestay-sapa.jpg');"></div>
+
+
+                <!-- Lặp lại để chạy mượt -->
+                <div class="slide" style="background-image: url('/assets/images/MienBac/NB.jpg');"></div>
+                <div class="slide"
+                    style="background-image: url('/assets/images/MienBac/Sapa.jpg');">
+                </div>
+                <div class="slide" style="background-image: url('/assets/images/MienBac/CBang.jpg');"></div>
+                <div class="slide" style="background-image: url('/assets/images/resort.jpg');"></div>
+                <div class="slide" style="background-image: url('/assets/images/homestay-o-da-lat.jpg');">
+                </div>
+                <div class="slide" style="background-image: url('/assets/images/homestay-sapa.jpg');"></div>
+
+
+            </div>
+        </div>
+
+        <div class="hero-overlay"></div>
+
+        <div class="container relative-z">
+            <div class="hero-content">
+                <h1>KHỞI ĐẦU MỌI HÀNH TRÌNH <br><span class="text-gradient">KHÁM PHÁ VÀ TẬN HƯỞNG KỲ NGHỈ TRỌN
+                        VẸN</span></h1>
+            </div>
+        </div>
+
+        <!-- Hiệu ứng gradient mờ xuống section dưới -->
+        <div class="hero-bottom-fade"></div>
+    </section>
+
+    <!-- ===== SEARCH PANEL ===== -->
+    <section class="search-section">
+        <div class="container">
+            <div class="search-card">
+                <div class="search-tabs">
+                    <button type="button" class="tab active" data-type="hotel"><i class="fa-solid fa-hotel"></i>
+                        Khách sạn</button>
+                    <button type="button" class="tab" data-type="villa"><i class="fa-solid fa-mountain"></i>
+                        Villa</button>
+                    <button type="button" class="tab" data-type="homestay"><i class="fa-solid fa-house-chimney"></i>
+                        Homestay</button>
+                    <button type="button" class="tab" data-type="resort"><i class="fa-solid fa-umbrella-beach"></i>
+                        Resort</button>
+                    <button type="button" class="tab" data-type="tour"><i class="fa-solid fa-compass"></i>
+                        Tour du lịch</button>
+                    <button type="button" class="tab" data-type="travel"><i class="fa-solid fa-map-location-dot"></i>
+                        Gợi ý du lịch</button>
+                </div>
+                <form class="search-form" id="mainSearchForm" action="/accommodations" method="get">
+                    <div class="stay-search-fields" id="staySearchFields" style="display:contents;">
+                    <!-- Hidden inputs — JS sẽ gán giá trị trước khi submit -->
+                    <!-- type: loại lưu trú (HOTEL/VILLA/HOMESTAY/RESORT) theo tab đang active -->
+                    <input type="hidden" name="type" id="hiddenType" value="HOTEL" />
+                    <!-- adults / children / rooms theo bộ đếm khách -->
+                    <input type="hidden" name="adults" id="hiddenAdults" value="2" />
+                    <input type="hidden" name="children" id="hiddenChildren" value="0" />
+                    <input type="hidden" name="rooms" id="hiddenRooms" value="1" />
+
+                    <div class="field">
+                        <label>Thành phố, điểm đến</label>
+                        <div class="input-wrap">
+                            <i class="fa-solid fa-location-dot"></i>
+                            <input type="text" id="destInput" name="keyword" placeholder="VD: Đà Lạt, Nha Trang, Hội An, Phú Quốc..." />
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label>Ngày nhận - Trả phòng</label>
+                        <div class="input-wrap home-date-inline">
+                            <div class="home-date-item">
+                                <i class="fa-regular fa-calendar-check"></i>
+                                <label class="home-date-copy" for="homeCheckInPicker">
+                                    <span>Nhận phòng</span>
+                                    <input type="date" id="homeCheckInPicker" name="checkIn" />
+                                </label>
+                            </div>
+                            <div class="home-date-item">
+                                <i class="fa-regular fa-calendar-xmark"></i>
+                                <label class="home-date-copy" for="homeCheckOutPicker">
+                                    <span>Trả phòng</span>
+                                    <input type="date" id="homeCheckOutPicker" name="checkOut" />
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label>Khách & Phòng</label>
+                        <div class="input-wrap guest-input" tabindex="0">
+                            <i class="fa-solid fa-user"></i>
+                            <div class="fake-input" id="guestDisplay">2 Khách, 1 Phòng</div>
+
+                            <!-- Popup Khách -->
+                            <div class="popup-box guest-popup">
+                                <div class="guest-row">
+                                    <div class="guest-info">
+                                        <p class="g-title">Người lớn</p>
+                                        <p class="g-desc">Từ 18 tuổi</p>
+                                    </div>
+                                    <div class="guest-controls">
+                                        <button type="button" class="guest-btn decrement"
+                                            data-target="adults">-</button>
+                                        <span class="guest-count" id="count-adults">2</span>
+                                        <button type="button" class="guest-btn increment"
+                                            data-target="adults">+</button>
+                                    </div>
+                                </div>
+
+                                <div class="guest-row">
+                                    <div class="guest-info">
+                                        <p class="g-title">Trẻ em</p>
+                                        <p class="g-desc">Từ 0-17 tuổi</p>
+                                    </div>
+                                    <div class="guest-controls">
+                                        <button type="button" class="guest-btn decrement"
+                                            data-target="children">-</button>
+                                        <span class="guest-count" id="count-children">0</span>
+                                        <button type="button" class="guest-btn increment"
+                                            data-target="children">+</button>
+                                    </div>
+                                </div>
+
+                                <div class="guest-row border-top">
+                                    <div class="guest-info">
+                                        <p class="g-title">Số phòng</p>
+                                    </div>
+                                    <div class="guest-controls">
+                                        <button type="button" class="guest-btn decrement" data-target="rooms">-</button>
+                                        <span class="guest-count" id="count-rooms">1</span>
+                                        <button type="button" class="guest-btn increment" data-target="rooms">+</button>
+                                    </div>
+                                </div>
+                                <div id="homeChildAgesWrap" style="display:none;padding:8px 0;border-top:1px dashed #e2e8f0;">
+                                    <div style="font-size:0.76rem;font-weight:700;color:#0F3D75;margin-bottom:6px;">Độ tuổi từng trẻ em (0–17 tuổi)</div>
+                                    <div id="homeChildAgesGrid" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+                                </div>
+                                <div id="homeHiddenAgesHost"></div>
+                                <button type="button" class="btn-apply close-popup">Xong</button>
+                            </div>
+                        </div>
+                    </div>
+                    </div>
+
+                    <div class="tour-home-search-fields" id="tourSearchFields" hidden>
+                        <div class="field" style="flex:1.25; min-width:170px;">
+                            <label for="tourHomeDestInput">Điểm đến Tour</label>
+                            <div class="input-wrap">
+                                <i class="fa-solid fa-location-dot"></i>
+                                <input type="text" id="tourHomeDestInput" name="destination" disabled
+                                       placeholder="VD: Đà Lạt, Nha Trang, Phú Quốc..." />
+                            </div>
+                        </div>
+                        <div class="field" style="flex:1; min-width:165px;">
+                            <label for="tourHomeDepLocInput">Điểm khởi hành</label>
+                            <div class="input-wrap">
+                                <i class="fa-solid fa-bus"></i>
+                                <select id="tourHomeDepLocInput" name="departureLocation" disabled
+                                        style="width:100%; min-width:0; border:0; outline:none; background:transparent; font-family:inherit; font-size:0.9rem; font-weight:600; color:#0f172a;">
+                                    <option value="">Tất cả điểm đi</option>
+                                    <option th:each="loc : ${tourDepartureLocations}" th:value="${loc}" th:text="${loc}">TP. Hồ Chí Minh</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="field" style="flex:1; min-width:160px;">
+                            <label for="tourHomeDateInput">Ngày khởi hành</label>
+                            <div class="input-wrap">
+                                <input type="date" id="tourHomeDateInput" name="departureDate" disabled
+                                       style="border:0; outline:none; background:transparent; font-family:inherit; font-size:0.88rem; font-weight:650; color:#0f172a; width:100%; min-width:0;" />
+                            </div>
+                        </div>
+                        <div class="field" style="flex:0.85; min-width:145px;">
+                            <label for="tourHomeAdultsInput">Người lớn / Trẻ em</label>
+                            <div class="input-wrap" style="gap:6px;">
+                                <input type="number" id="tourHomeAdultsInput" name="adults" min="1" max="30" value="2" disabled
+                                       title="Người lớn" aria-label="Số người lớn"
+                                       style="width:52px; border:1px solid #e2e8f0; border-radius:7px; padding:4px 6px; font-weight:700; text-align:center;" />
+                                <span style="font-size:0.78rem; color:#64748b;">NL</span>
+                                <input type="number" id="tourHomeChildrenInput" name="children" min="0" max="20" value="0" disabled
+                                       title="Trẻ em" aria-label="Số trẻ em"
+                                       style="width:52px; border:1px solid #e2e8f0; border-radius:7px; padding:4px 6px; font-weight:700; text-align:center;" />
+                                <span style="font-size:0.78rem; color:#64748b;">TE</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="search-btn">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <span class="btn-text">TÌM KIẾM</span>
+                    </button>
+                </form>
+                <div id="homeSearchHint" style="margin-top:10px;font-size:0.78rem;color:#64748B;text-align:left;font-weight:500;">
+                    <i class="fa-solid fa-circle-info"></i> Nếu chưa nhập điểm đến, TravelMate mặc định gợi ý <strong>Đà Lạt</strong>.
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- ===== PROMO BANNER ===== -->
+    <section class="promo-section" th:if="${heroVoucher != null}">
+        <div class="container">
+            <div class="promo-card" th:with="heroDiscount=${heroVoucher.discountType.name() == 'PERCENT' ? #numbers.formatDecimal(heroVoucher.discountValue, 1, 'POINT', 0, 'COMMA') + '%' : #numbers.formatDecimal(heroVoucher.discountValue, 1, 'POINT', 0, 'COMMA') + 'đ'}">
+                <div class="promo-left">
+                    <img src="/assets/images/resort.jpg" alt="Ưu đãi TravelMate" class="promo-img" />
+                    <div class="promo-img-overlay"></div>
+                    <div class="promo-badge"><i class="fa-solid fa-tag"></i> Voucher nổi bật từ TravelMate</div>
+                    <div class="promo-title">
+                        <p th:text="${heroVoucher.name}">Ưu đãi TravelMate</p>
+                        <h2>Nhập mã <span th:text="${heroVoucher.code}">SUMMER10</span></h2>
+                    </div>
+                </div>
+
+                <div class="promo-right">
+                    <div class="promo-ticket">
+                        <div class="ticket-label">DEAL CÓ HẠN</div>
+                        <div class="ticket-value">
+                            <span class="ticket-percent" th:text="${heroDiscount}">10%</span>
+                            <span class="ticket-text">GIẢM</span>
+                        </div>
+                        <div class="ticket-note" th:text="${heroVoucher.description}">Điều kiện áp dụng</div>
+                    </div>
+                    <a th:href="@{/vouchers}" class="promo-btn">Nhận deal ngay</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== VOUCHER LIST ===== -->
+    <section class="voucher-section" th:if="${publicVouchers != null and !#lists.isEmpty(publicVouchers)}">
+        <div class="container">
+            <div class="section-header voucher-header">
+                <div class="header-icon bg-amber-light text-amber"><i class="fa-solid fa-gift"></i></div>
+                <div>
+                    <h2>Phiếu giảm giá đang áp dụng</h2>
+                    <p>Mã ưu đãi nổi bật dành cho khách đặt phòng trên TravelMate.</p>
+                </div>
+            </div>
+
+            <div class="voucher-grid">
+                <div class="voucher-card" th:each="v, stat : ${publicVouchers}">
+                    <div class="v-circle opacity-10" th:classappend="${stat.index % 3 == 0} ? ' bg-sky' : (${stat.index % 3 == 1} ? ' bg-amber' : ' bg-emerald')"></div>
+                    <div class="v-meta">
+                        <div class="v-icon" th:classappend="${stat.index % 3 == 0} ? ' bg-sky' : (${stat.index % 3 == 1} ? ' bg-amber' : ' bg-emerald')">
+                            <i class="fa-solid fa-ticket"></i>
+                        </div>
+                        <div class="v-info">
+                            <h3 th:text="${v.discountType.name() == 'PERCENT' ? 'Giảm ' + #numbers.formatDecimal(v.discountValue, 1, 'POINT', 0, 'COMMA') + '%' : 'Giảm ' + #numbers.formatDecimal(v.discountValue, 1, 'POINT', 0, 'COMMA') + 'đ'}">Giảm giá</h3>
+                            <p th:text="${v.name}">Tên voucher</p>
+                        </div>
+                    </div>
+                    <div class="v-note" th:text="${v.description}">Mô tả voucher</div>
+                    <div class="v-divider"></div>
+                    <div class="v-action">
+                        <span class="v-code" th:text="${v.code}">CODE</span>
+                        <button type="button" class="copy-btn">Copy</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== FEATURED TOURS ===== -->
+    <section class="featured-tours-section" id="featuredToursSection" th:if="${featuredTours != null and !#lists.isEmpty(featuredTours)}">
+        <div class="container">
+            <div class="section-header-between">
+                <div class="section-header-left">
+                    <div class="header-icon bg-sky-light text-sky"><i class="fa-solid fa-compass"></i></div>
+                    <div>
+                        <h2 style="margin:0 0 4px;">Tour &amp; Combo nổi bật</h2>
+                        <p style="margin:0; color:#64748B; font-size:0.92rem;">Khởi hành liên tục, giữ suất trực tiếp và đồng bộ ưu đãi lưu trú.</p>
+                    </div>
+                </div>
+                <a th:href="@{/tours}" class="tm-btn tm-btn--secondary">
+                    Xem tất cả <i class="fa-solid fa-arrow-right"></i>
+                </a>
+            </div>
+
+            <div class="tour-grid">
+                <article class="tour-card" th:each="t : ${featuredTours}">
+                    <a class="tour-card__media" th:href="@{/tours/{id}(id=${t.id()})}">
+                        <img th:src="${!#strings.isEmpty(t.thumbnailUrl()) ? t.thumbnailUrl() : '/assets/images/resort.jpg'}"
+                             th:alt="${t.name()}" loading="lazy"
+                             onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                        <div class="tour-card__top-badges">
+                            <span class="tm-badge tm-badge--dark" th:text="${t.tourTypeLabel()}">Loại tour</span>
+                            <span class="tm-badge tm-badge--success"
+                                  th:if="${t.availableDeparturesCount() > 0}"
+                                  th:text="${'Còn ' + t.totalRemainingSlots() + ' suất'}">Còn chỗ</span>
+                            <span class="tm-badge tm-badge--danger"
+                                  th:if="${t.availableDeparturesCount() <= 0}">Hết chỗ</span>
+                        </div>
+                    </a>
+
+                    <div class="tour-card__body">
+                        <h3 class="tour-card__title">
+                            <a th:href="@{/tours/{id}(id=${t.id()})}" th:text="${t.name()}">Tên Tour</a>
+                        </h3>
+
+                        <div class="tour-card__facts">
+                            <div class="tour-card__fact">
+                                <i class="fa-solid fa-location-dot"></i>
+                                <span th:text="${'Khởi hành: ' + (!#strings.isEmpty(t.departureLocation()) ? t.departureLocation() : 'Đang cập nhật')}">Khởi hành</span>
+                            </div>
+                            <div class="tour-card__fact">
+                                <i class="fa-regular fa-clock"></i>
+                                <span th:text="${'Thời lượng: ' + (!#strings.isEmpty(t.durationLabel()) ? t.durationLabel() : (t.days() + ' ngày'))}">Thời lượng</span>
+                            </div>
+                            <div class="tour-card__fact" th:if="${t.nextDepartureDate() != null}">
+                                <i class="fa-regular fa-calendar"></i>
+                                <span th:text="${'Ngày gần nhất: ' + #temporals.format(t.nextDepartureDate(), 'dd/MM/yyyy')}">Ngày</span>
+                            </div>
+                        </div>
+
+                        <div class="tour-card__footer">
+                            <div>
+                                <div class="tour-card__price-label">Giá người lớn từ</div>
+                                <div class="tour-card__price-val tm-vnd"
+                                     th:text="${#numbers.formatDecimal(t.startingAdultPrice(), 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</div>
+                            </div>
+                            <a th:href="@{/tours/{id}(id=${t.id()})}" class="tm-btn tm-btn--primary tm-btn--sm">
+                                Đặt ngay <i class="fa-solid fa-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== DESTINATIONS GRID ===== -->
+    <section class="destinations-section">
+        <div class="container">
+            <div class="section-header dest-header center">
+                <div class="header-icon bg-sky-light text-sky mx-auto mb-4"><i class="fa-solid fa-map"></i></div>
+                <h2>ĐIỂM ĐẾN YÊU THÍCH</h2>
+                <p>Chọn một điểm đến để tìm nơi lưu trú phù hợp và xem gợi ý du lịch liên quan.</p>
+            </div>
+
+            <div class="destinations-tabs">
+                <button type="button" class="dest-tab active" data-region="north">Miền Bắc</button>
+                <button type="button" class="dest-tab" data-region="central">Miền Trung</button>
+                <button type="button" class="dest-tab" data-region="south">Miền Nam</button>
+            </div>
+
+            <div class="dest-panel active" id="panel-north">
+                <div class="dest-empty" th:if="${#lists.isEmpty(northDestinations)}">Chưa có điểm đến miền Bắc đang hiển thị.</div>
+                <div class="dest-grid dest-grid-north" th:unless="${#lists.isEmpty(northDestinations)}">
+                    <a th:each="d, stat : ${northDestinations}"
+                       th:href="@{/accommodations(type='HOTEL',keyword=${d.name})}"
+                       class="dest-item di-animate"
+                       th:classappend="${stat.index == 0} ? ' span-2 row-2' : (${stat.index == 6} ? ' span-2' : '')"
+                       th:title="${d.shortDescription}">
+                        <img th:src="${#strings.isEmpty(d.imageUrl) ? '/assets/images/resort.jpg' : d.imageUrl}" th:alt="${d.name}" />
+                        <div class="dest-overlay"></div>
+                        <div class="dest-content">
+                            <h3 th:text="${d.name}">Điểm đến</h3>
+                            <div class="dest-icon"><i class="fa-solid fa-arrow-right"></i></div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <div class="dest-panel" id="panel-central">
+                <div class="dest-empty" th:if="${#lists.isEmpty(centralDestinations)}">Chưa có điểm đến miền Trung đang hiển thị.</div>
+                <div class="dest-grid dest-grid-central" th:unless="${#lists.isEmpty(centralDestinations)}">
+                    <a th:each="d, stat : ${centralDestinations}"
+                       th:href="@{/accommodations(type='HOTEL',keyword=${d.name})}"
+                       class="dest-item di-animate"
+                       th:classappend="${stat.index == 1} ? ' row-2' : (${stat.index == 5} ? ' span-2' : '')"
+                       th:title="${d.shortDescription}">
+                        <img th:src="${#strings.isEmpty(d.imageUrl) ? '/assets/images/resort.jpg' : d.imageUrl}" th:alt="${d.name}" />
+                        <div class="dest-overlay"></div>
+                        <div class="dest-content">
+                            <h3 th:text="${d.name}">Điểm đến</h3>
+                            <div class="dest-icon"><i class="fa-solid fa-arrow-right"></i></div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+
+            <div class="dest-panel" id="panel-south">
+                <div class="dest-empty" th:if="${#lists.isEmpty(southDestinations)}">Chưa có điểm đến miền Nam đang hiển thị.</div>
+                <div class="dest-grid dest-grid-south" th:unless="${#lists.isEmpty(southDestinations)}">
+                    <a th:each="d, stat : ${southDestinations}"
+                       th:href="@{/accommodations(type='HOTEL',keyword=${d.name})}"
+                       class="dest-item di-animate"
+                       th:classappend="${stat.index == 2} ? ' span-2 row-2' : (${stat.index > 4} ? ' span-2' : '')"
+                       th:title="${d.shortDescription}">
+                        <img th:src="${#strings.isEmpty(d.imageUrl) ? '/assets/images/resort.jpg' : d.imageUrl}" th:alt="${d.name}" />
+                        <div class="dest-overlay"></div>
+                        <div class="dest-content">
+                            <h3 th:text="${d.name}">Điểm đến</h3>
+                            <div class="dest-icon"><i class="fa-solid fa-arrow-right"></i></div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+<!-- ===== JAVASCRIPT ===== -->
+    <script>
+        // 1. Header scroll effect
+        window.addEventListener('scroll', () => {
+            const header = document.getElementById('header');
+            if (window.scrollY > 50) {
+                header.classList.add('scrolled');
+            } else {
+                header.classList.remove('scrolled');
+            }
+        });
+
+        // 2. Search Tabs — đổi placeholder + ghi nhận loại lưu trú vào hidden input
+        const searchTabs = document.querySelectorAll('.search-tabs .tab');
+        const destInput = document.getElementById('destInput');
+        const hiddenType = document.getElementById('hiddenType');
+
+        const placeholders = {
+            hotel:     'Ví dụ: Khách sạn Mường Thanh',
+            villa:     'Ví dụ: Villa ven biển Nha Trang',
+            homestay:  'Ví dụ: Homestay cổ Hội An',
+            resort:    'Ví dụ: Resort cao cấp Phú Quốc',
+            tour:      'VD: Đà Lạt, Nha Trang, Phú Quốc...',
+            travel:    'Ví dụ: Đà Lạt, Nha Trang, Hội An...'
+        };
+
+        const typeMap = {
+            hotel:     'HOTEL',
+            villa:     'VILLA',
+            homestay:  'HOMESTAY',
+            resort:    'RESORT',
+            tour:      'TOUR',
+            travel:    'HOTEL'
+        };
+
+        const searchBtnLabels = {
+            hotel:     'TÌM KHÁCH SẠN',
+            villa:     'TÌM VILLA',
+            homestay:  'TÌM HOMESTAY',
+            resort:    'TÌM RESORT',
+            tour:      'TÌM TOUR',
+            travel:    'XEM GỢI Ý'
+        };
+
+        const staySearchFields = document.getElementById('staySearchFields');
+        const tourSearchFields = document.getElementById('tourSearchFields');
+        const homeSearchHint   = document.getElementById('homeSearchHint');
+        const tourDateInput    = document.getElementById('tourHomeDateInput');
+
+        function toggleSearchMode(tabType) {
+            const isTour = (tabType === 'tour');
+            if (staySearchFields) {
+                staySearchFields.hidden = isTour;
+                staySearchFields.querySelectorAll('input, select').forEach(el => { el.disabled = isTour; });
+            }
+            if (tourSearchFields) {
+                tourSearchFields.hidden = !isTour;
+                tourSearchFields.querySelectorAll('input, select').forEach(el => { el.disabled = !isTour; });
+            }
+            if (homeSearchHint) {
+                homeSearchHint.style.display = isTour ? 'none' : '';
+            }
+            const formEl = document.getElementById('mainSearchForm');
+            if (formEl) {
+                formEl.action = isTour ? '/tours' : (tabType === 'travel' ? '/travel' : '/accommodations');
+            }
+        }
+
+        // Khởi tạo nhãn nút tìm kiếm theo tab active mặc định (hotel)
+        const initActiveTab = document.querySelector('.search-tabs .tab.active');
+        if (initActiveTab) {
+            const btnText = document.querySelector('.search-btn .btn-text');
+            if (btnText) btnText.textContent = searchBtnLabels[initActiveTab.dataset.type] || 'TÌM KIẾM';
+            toggleSearchMode(initActiveTab.dataset.type);
+        }
+
+        searchTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                searchTabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                if (destInput && placeholders[tab.dataset.type]) {
+                    destInput.placeholder = placeholders[tab.dataset.type];
+                }
+                hiddenType.value = typeMap[tab.dataset.type] || 'HOTEL';
+                toggleSearchMode(tab.dataset.type);
+                const btnText = document.querySelector('.search-btn .btn-text');
+                if (btnText) btnText.textContent = searchBtnLabels[tab.dataset.type] || 'TÌM KIẾM';
+            });
+        });
+
+        // 3. Date inputs — nhập trực tiếp, không dùng calendar popup custom
+        const checkInPicker  = document.getElementById('homeCheckInPicker');
+        const checkOutPicker = document.getElementById('homeCheckOutPicker');
+
+        const _today = new Date();
+        _today.setHours(0, 0, 0, 0);
+        const _tomorrow = new Date(_today.getTime() + 86400000);
+
+        function formatDateISO(d) {
+            return d.getFullYear() + '-' +
+                   String(d.getMonth() + 1).padStart(2, '0') + '-' +
+                   String(d.getDate()).padStart(2, '0');
+        }
+
+        // Khởi tạo giá trị mặc định
+        checkInPicker.value  = formatDateISO(_today);
+        checkInPicker.min    = formatDateISO(_today);
+        checkOutPicker.value = formatDateISO(_tomorrow);
+        checkOutPicker.min   = formatDateISO(_tomorrow);
+        if (tourDateInput) {
+            tourDateInput.min = formatDateISO(_today);
+        }
+
+        // Cập nhật min của checkOut khi checkIn thay đổi
+        checkInPicker.addEventListener('change', function () {
+            if (!this.value) return;
+            const ciDate = new Date(this.value + 'T00:00:00');
+            const minOut = new Date(ciDate.getTime() + 86400000);
+            const minOutStr = formatDateISO(minOut);
+            checkOutPicker.min = minOutStr;
+            if (checkOutPicker.value <= this.value) {
+                checkOutPicker.value = minOutStr;
+            }
+        });
+
+        checkOutPicker.addEventListener('change', function () {
+            if (!checkInPicker.value || !this.value) return;
+            if (this.value <= checkInPicker.value) {
+                const minOut = new Date(checkInPicker.value + 'T00:00:00');
+                minOut.setDate(minOut.getDate() + 1);
+                this.value = formatDateISO(minOut);
+            }
+        });
+
+        // Safety net: ngay trước khi form submit, đảm bảo tab, ngày và khách/phòng hợp lệ
+        document.getElementById('mainSearchForm').addEventListener('submit', function (e) {
+            const activeTab = document.querySelector('.search-tabs .tab.active');
+            const tabType = activeTab ? activeTab.dataset.type : 'hotel';
+            if (tabType === 'tour') {
+                this.action = '/tours';
+                if (tourDateInput && tourDateInput.value) {
+                    const todayNorm = new Date();
+                    todayNorm.setHours(0, 0, 0, 0);
+                    const pickedDep = new Date(tourDateInput.value + 'T00:00:00');
+                    if (pickedDep < todayNorm) {
+                        e.preventDefault();
+                        showSearchError('Ngày khởi hành không được ở trong quá khứ.');
+                        return;
+                    }
+                }
+                return;
+            }
+            // Loại lưu trú: lấy từ tab đang active
+            if (activeTab) {
+                hiddenType.value = typeMap[tabType] || 'HOTEL';
+                this.action = tabType === 'travel' ? '/travel' : '/accommodations';
+            }
+            // Khách/phòng: lấy từ state hiện tại
+            document.getElementById('hiddenAdults').value   = state.adults;
+            document.getElementById('hiddenChildren').value = state.children;
+            document.getElementById('hiddenRooms').value    = state.rooms;
+            if (!destInput.value.trim()) {
+                destInput.value = 'Đà Lạt';
+            }
+
+            // Kiểm tra ngày hợp lệ trước khi submit
+            const todayNorm = new Date();
+            todayNorm.setHours(0,0,0,0);
+            const checkInDate = new Date(checkInPicker.value + 'T00:00:00');
+            const checkOutDate = new Date(checkOutPicker.value + 'T00:00:00');
+            if (!checkInPicker.value || !checkOutPicker.value) {
+                e.preventDefault();
+                showSearchError('Vui lòng chọn ngày nhận phòng và ngày trả phòng.');
+                return;
+            }
+            if (checkInDate < todayNorm) {
+                e.preventDefault();
+                showSearchError('Ngày nhận phòng không được là ngày trong quá khứ. Vui lòng chọn lại.');
+                return;
+            }
+            if (checkOutDate <= checkInDate) {
+                e.preventDefault();
+                showSearchError('Ngày trả phòng phải sau ngày nhận phòng. Vui lòng chọn lại.');
+                return;
+            }
+        });
+
+        function showSearchError(msg) {
+            let errEl = document.getElementById('search-date-error');
+            if (!errEl) {
+                errEl = document.createElement('div');
+                errEl.id = 'search-date-error';
+                errEl.style.cssText = 'background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:8px;padding:10px 16px;font-size:0.85rem;font-weight:600;margin-top:10px;text-align:center;';
+                document.querySelector('.search-card').appendChild(errEl);
+            }
+            errEl.textContent = msg;
+            errEl.style.display = 'block';
+            setTimeout(() => { errEl.style.display = 'none'; }, 5000);
+        }
+
+        // 4. Guest Popup
+        const guestWrap = document.querySelector('.guest-input');
+
+        function closeGuestPopup() {
+            guestWrap.classList.remove('active');
+        }
+
+        guestWrap.addEventListener('click', (e) => {
+            if (e.target.closest('.popup-box')) return;
+            const isActive = guestWrap.classList.contains('active');
+            closeGuestPopup();
+            if (!isActive) guestWrap.classList.add('active');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.guest-input')) {
+                closeGuestPopup();
+            }
+        });
+
+        document.querySelectorAll('.close-popup').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                closeGuestPopup();
+            });
+        });
+
+        // 5. Guest Counter
+        const state = { adults: 2, children: 0, rooms: 1, childAges: [] };
+        const guestDisplay = document.getElementById('guestDisplay');
+
+        function syncHomeChildAgeSelects(containerId, hiddenHostId, count, agesArr, isDisabled) {
+            const wrap = document.getElementById('homeChildAgesWrap');
+            const grid = document.getElementById(containerId);
+            const host = document.getElementById(hiddenHostId);
+            if (!grid || !host) return;
+            while (agesArr.length < count) agesArr.push(6);
+            if (agesArr.length > count) agesArr.length = count;
+            if (wrap) wrap.style.display = count > 0 ? 'block' : 'none';
+            grid.innerHTML = '';
+            host.innerHTML = '';
+            agesArr.forEach((ageVal, idx) => {
+                const item = document.createElement('div');
+                item.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:74px;';
+                const lbl = document.createElement('label');
+                lbl.style.cssText = 'font-size:0.7rem;color:#64748B;font-weight:600;';
+                lbl.textContent = 'Trẻ ' + (idx + 1);
+                const sel = document.createElement('select');
+                sel.style.cssText = 'padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.76rem;background:#fff;';
+                for (let a = 0; a <= 17; a++) {
+                    const opt = document.createElement('option');
+                    opt.value = String(a);
+                    opt.textContent = a + ' tuổi';
+                    if (a === Number(ageVal)) opt.selected = true;
+                    sel.appendChild(opt);
+                }
+                const hid = document.createElement('input');
+                hid.type = 'hidden';
+                hid.name = 'childrenAges';
+                hid.value = String(ageVal);
+                hid.disabled = Boolean(isDisabled);
+                sel.addEventListener('change', () => {
+                    agesArr[idx] = Number(sel.value);
+                    hid.value = sel.value;
+                });
+                sel.addEventListener('click', (ev) => ev.stopPropagation());
+                item.appendChild(lbl);
+                item.appendChild(sel);
+                grid.appendChild(item);
+                host.appendChild(hid);
+            });
+        }
+
+        function updateGuestDisplay() {
+            guestDisplay.textContent = `${state.adults + state.children} Khách, ${state.rooms} Phòng`;
+            document.getElementById('count-adults').textContent   = state.adults;
+            document.getElementById('count-children').textContent = state.children;
+            document.getElementById('count-rooms').textContent    = state.rooms;
+
+            // Đồng bộ vào hidden inputs để form submit truyền đúng số khách/phòng
+            document.getElementById('hiddenAdults').value   = state.adults;
+            document.getElementById('hiddenChildren').value = state.children;
+            document.getElementById('hiddenRooms').value    = state.rooms;
+            const stayDisabled = document.getElementById('hiddenChildren').disabled;
+            syncHomeChildAgeSelects('homeChildAgesGrid', 'homeHiddenAgesHost', state.children, state.childAges, stayDisabled);
+        }
+
+        document.querySelectorAll('.guest-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const target = btn.dataset.target;
+                const isIncrement = btn.classList.contains('increment');
+
+                if (isIncrement) {
+                    if (target === 'adults' && state.adults < 20) state.adults++;
+                    if (target === 'children' && state.children < 10) state.children++;
+                    if (target === 'rooms' && state.rooms < 10) state.rooms++;
+                } else {
+                    if (target === 'adults' && state.adults > 1) state.adults--;
+                    if (target === 'children' && state.children > 0) state.children--;
+                    if (target === 'rooms' && state.rooms > 1) state.rooms--;
+                }
+                updateGuestDisplay();
+            });
+        });
+
+        // 5. Copy Voucher
+        document.querySelectorAll('.copy-btn').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const code = this.previousElementSibling.textContent;
+                navigator.clipboard.writeText(code);
+
+                const originalText = this.textContent;
+                this.textContent = 'Đã copy!';
+                this.style.backgroundColor = '#d1fae5';
+                this.style.color = '#059669';
+
+                setTimeout(() => {
+                    this.textContent = originalText;
+                    this.style.backgroundColor = '';
+                    this.style.color = '';
+                }, 2000);
+            });
+        });
+
+        // 6. Destination Panels – animated region switcher
+        (function () {
+            const destTabs = document.querySelectorAll('.dest-tab');
+            const panels = document.querySelectorAll('.dest-panel');
+            const STAGGER = 55; // ms giữa mỗi ô
+
+            // Trigger animate-in cho các ô trong panel vừa hiện
+            function animateIn(panel) {
+                const items = panel.querySelectorAll('.di-animate');
+                items.forEach((item, i) => {
+                    item.style.transition = 'none';
+                    item.style.transform = 'scale(0.75)';
+                    item.style.opacity = '0';
+                    // Force reflow
+                    void item.offsetWidth;
+                    setTimeout(() => {
+                        item.style.transition = `transform 0.42s cubic-bezier(0.34,1.56,0.64,1) ${i * STAGGER}ms,
+                                                  opacity   0.35s ease ${i * STAGGER}ms`;
+                        item.style.transform = 'scale(1)';
+                        item.style.opacity = '1';
+                    }, 10);
+                });
+            }
+
+            // Animate-out ô của panel hiện tại rồi gọi callback
+            function animateOut(panel, callback) {
+                const items = panel.querySelectorAll('.di-animate');
+                const total = items.length;
+                if (total === 0) { callback(); return; }
+                let done = 0;
+                items.forEach((item, i) => {
+                    const delay = (total - 1 - i) * (STAGGER * 0.5);
+                    item.style.transition = `transform 0.28s ease ${delay}ms,
+                                              opacity   0.25s ease ${delay}ms`;
+                    item.style.transform = 'scale(0.75)';
+                    item.style.opacity = '0';
+                    setTimeout(() => {
+                        done++;
+                        if (done === total) callback();
+                    }, 280 + delay + 10);
+                });
+            }
+
+            let switching = false;
+
+            destTabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    if (switching) return;
+                    const targetRegion = tab.dataset.region;
+                    const activeTab = document.querySelector('.dest-tab.active');
+                    const activePanel = document.querySelector('.dest-panel.active');
+                    const targetPanel = document.getElementById('panel-' + targetRegion);
+
+                    if (!targetPanel || activePanel === targetPanel) return;
+
+                    switching = true;
+
+                    // Update tab active
+                    destTabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+
+                    // Animate old panel out -> show new panel -> animate new panel in
+                    animateOut(activePanel, () => {
+                        activePanel.classList.remove('active');
+                        targetPanel.classList.add('active');
+                        animateIn(targetPanel);
+                        switching = false;
+                    });
+                });
+            });
+
+            // Animate-in trang đầu
+            const firstPanel = document.querySelector('.dest-panel.active');
+            if (firstPanel) animateIn(firstPanel);
+        })();
+    </script>
+
+    <!-- ===== HAMBURGER SIDEBAR SCRIPT ===== -->
+    <script>
+        (function () {
+            const hamburgerBtn = document.getElementById('hamburgerBtn');
+            const sidebarMenu = document.getElementById('sidebarMenu');
+            const sidebarOverlay = document.getElementById('sidebarOverlay');
+            const sidebarCloseBtn = document.getElementById('sidebarCloseBtn');
+
+            function openSidebar() {
+                sidebarMenu.classList.add('active');
+                sidebarOverlay.classList.add('active');
+                hamburgerBtn.setAttribute('aria-expanded', 'true');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function closeSidebar() {
+                sidebarMenu.classList.remove('active');
+                sidebarOverlay.classList.remove('active');
+                hamburgerBtn.setAttribute('aria-expanded', 'false');
+                document.body.style.overflow = '';
+            }
+
+            hamburgerBtn.addEventListener('click', openSidebar);
+            sidebarCloseBtn.addEventListener('click', closeSidebar);
+            sidebarOverlay.addEventListener('click', closeSidebar);
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') closeSidebar();
+            });
+        })();
+
+    </script>
+    <div th:replace="~{fragments/user-footer :: footer}"></div>
+</body>
+
+</html>
+
+
+
+

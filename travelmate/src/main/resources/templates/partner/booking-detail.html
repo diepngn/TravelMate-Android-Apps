@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title th:text="${'Chi tiết đơn đặt ' + (unitLabel ?: 'phòng') + ' – Partner TravelMate'}">Chi tiết đơn đặt phòng – Partner TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/partners.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+</head>
+<body>
+<div class="admin-wrapper">
+    <aside th:replace="~{fragments/partner-sidebar :: sidebar('bookings', ${partnerName})}"></aside>
+    <div class="admin-sidebar-overlay"></div>
+
+    <div class="admin-main">
+        <header class="admin-topbar">
+            <div style="display:flex;align-items:center;gap:var(--space-4)">
+                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                <h1 class="admin-topbar__title" th:text="${'📋 Chi tiết đơn đặt ' + (unitLabel ?: 'phòng')}">📋 Chi tiết đơn đặt phòng</h1>
+            </div>
+            <div class="admin-topbar__actions">
+                <form th:action="@{/auth/logout}" method="post" style="display:inline;">
+                    <button type="submit" class="btn btn--ghost btn--sm">🚪 Đăng xuất</button>
+                </form>
+            </div>
+        </header>
+
+        <main class="admin-content">
+            <div class="page-header">
+                <div>
+                    <h2 class="page-header__title" th:text="'📋 Booking: ' + ${booking.bookingCode}">Chi tiết</h2>
+                    <p class="page-header__subtitle" th:text="${'Thông tin chi tiết đơn đặt ' + (unitLabel ?: 'phòng') + ' từ MySQL.'}">Thông tin chi tiết đơn đặt phòng từ MySQL.</p>
+                </div>
+                <a href="/partner/bookings" class="btn btn--ghost">← Quay lại danh sách</a>
+            </div>
+
+            <!-- Thông tin khách hàng -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4);margin-bottom:var(--space-5);">
+                <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:var(--space-5);">
+                    <h3 style="font-size:15px;font-weight:700;margin-bottom:var(--space-4);color:var(--color-primary);">👤 Thông tin khách hàng</h3>
+                    <table style="width:100%;border-collapse:collapse;font-size:14px;">
+                        <tr><td style="padding:8px 0;color:#6b7280;width:140px;">Tên khách:</td><td style="padding:8px 0;font-weight:600;" th:text="${booking.customerName}">—</td></tr>
+                        <tr><td style="padding:8px 0;color:#6b7280;">Số điện thoại:</td><td style="padding:8px 0;" th:text="${booking.customerPhone}">—</td></tr>
+                        <tr><td style="padding:8px 0;color:#6b7280;">Email:</td><td style="padding:8px 0;" th:text="${booking.customerEmail}">—</td></tr>
+                        <tr><td style="padding:8px 0;color:#6b7280;">Số người lớn:</td><td style="padding:8px 0;" th:text="${booking.adults} + ' người'">—</td></tr>
+                        <tr><td style="padding:8px 0;color:#6b7280;">Trẻ em / Em bé:</td><td style="padding:8px 0;" th:text="${(booking.children ?: 0) + ' trẻ em' + ((booking.infants != null and booking.infants gt 0) ? ', ' + booking.infants + ' em bé' : '')}">—</td></tr>
+                        <tr th:if="${booking.childrenAgesJson != null and booking.childrenAgesJson != '[]'}"><td style="padding:8px 0;color:#6b7280;">Tuổi trẻ em:</td><td style="padding:8px 0;" th:text="${booking.childrenAgesJson}">—</td></tr>
+                        <tr th:if="${booking.requestedExtraBeds != null and booking.requestedExtraBeds gt 0}"><td style="padding:8px 0;color:#6b7280;">Giường phụ:</td><td style="padding:8px 0;" th:text="${booking.requestedExtraBeds} + ' giường'">—</td></tr>
+                    </table>
+                </div>
+                <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:var(--space-5);">
+                    <h3 style="font-size:15px;font-weight:700;margin-bottom:var(--space-4);color:var(--color-primary);">🏨 Thông tin lưu trú</h3>
+                    <table style="width:100%;border-collapse:collapse;font-size:14px;">
+                        <tr><td style="padding:8px 0;color:#6b7280;width:140px;">Cơ sở:</td><td style="padding:8px 0;font-weight:600;" th:text="${booking.accommodationNameSnapshot ?: (booking.accommodation != null ? booking.accommodation.name : '—')}">—</td></tr>
+                        <tr><td style="padding:8px 0;color:#6b7280;" th:text="${(unitLabelCap ?: 'Phòng') + ':'}">Phòng:</td><td style="padding:8px 0;" th:text="${booking.roomNameSnapshot ?: (booking.room != null ? booking.room.roomName : '—')}">—</td></tr>
+                        <tr th:if="${booking.pricingPolicySummarySnapshot != null}"><td style="padding:8px 0;color:#6b7280;">Chính sách áp dụng:</td><td style="padding:8px 0;font-size:12.5px;color:#475569;" th:text="${booking.pricingPolicySummarySnapshot}">—</td></tr>
+                        <tr><td style="padding:8px 0;color:#6b7280;" th:text="${'Số ' + (unitLabel ?: 'phòng') + ' đặt:'}">Số phòng đặt:</td><td style="padding:8px 0;" th:text="${booking.roomQuantity + ' ' + (unitLabel ?: 'phòng')}">—</td></tr>
+                        <tr><td style="padding:8px 0;color:#6b7280;" th:text="${'Ngày nhận ' + (unitLabel ?: 'phòng') + ':'}">Nhận phòng:</td><td style="padding:8px 0;font-weight:600;color:#16a34a;" th:text="${#temporals.format(booking.checkIn,'dd/MM/yyyy')}">—</td></tr>
+                        <tr><td style="padding:8px 0;color:#6b7280;" th:text="${'Ngày trả ' + (unitLabel ?: 'phòng') + ':'}">Trả phòng:</td><td style="padding:8px 0;font-weight:600;color:#dc2626;" th:text="${#temporals.format(booking.checkOut,'dd/MM/yyyy')}">—</td></tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tài chính & Trạng thái -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4);margin-bottom:var(--space-5);">
+                <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:var(--space-5);">
+                    <h3 style="font-size:15px;font-weight:700;margin-bottom:var(--space-4);color:var(--color-primary);">💰 Thông tin thanh toán</h3>
+
+                    <!-- Nguồn booking badge -->
+                    <div style="margin-bottom:12px;">
+                        <span th:if="${booking.bookingSource == null or booking.bookingSource.name() == 'ONLINE'}"
+                              style="background:#eff6ff;color:#1d4ed8;border-radius:20px;padding:3px 12px;font-size:11px;font-weight:700;">
+                            🌐 Booking TravelMate Online
+                        </span>
+                        <span th:if="${booking.bookingSource != null and booking.bookingSource.name() == 'DIRECT'}"
+                              style="background:#fef3c7;color:#b45309;border-radius:20px;padding:3px 12px;font-size:11px;font-weight:700;">
+                            🏃 Booking trực tiếp tại cơ sở
+                        </span>
+                        <span th:if="${booking.bookingSource != null and booking.bookingSource.name() == 'MANUAL_BLOCK'}"
+                              style="background:#fee2e2;color:#dc2626;border-radius:20px;padding:3px 12px;font-size:11px;font-weight:700;">
+                            <span th:text="${'🔒 Chặn ' + (unitLabel ?: 'phòng') + ' / bảo trì'}">🔒 Chặn phòng/bảo trì</span>
+                        </span>
+                    </div>
+
+                    <table style="width:100%;border-collapse:collapse;font-size:14px;">
+                        <tr th:if="${booking.roomBaseSubtotalSnapshot != null and booking.roomBaseSubtotalSnapshot.compareTo(T(java.math.BigDecimal).ZERO) gt 0}">
+                            <td style="padding:6px 0;color:#6b7280;">Tiền phòng cơ bản:</td>
+                            <td style="padding:6px 0;" th:text="${#numbers.formatDecimal(booking.roomBaseSubtotalSnapshot,0,'POINT',0,'COMMA')} + '₫'">—</td>
+                        </tr>
+                        <tr th:if="${booking.extraAdultFeeSnapshot != null and booking.extraAdultFeeSnapshot.compareTo(T(java.math.BigDecimal).ZERO) gt 0}">
+                            <td style="padding:6px 0;color:#6b7280;">Phụ thu thêm người lớn:</td>
+                            <td style="padding:6px 0;" th:text="${#numbers.formatDecimal(booking.extraAdultFeeSnapshot,0,'POINT',0,'COMMA')} + '₫'">—</td>
+                        </tr>
+                        <tr th:if="${booking.childSurchargeSnapshot != null and booking.childSurchargeSnapshot.compareTo(T(java.math.BigDecimal).ZERO) gt 0}">
+                            <td style="padding:6px 0;color:#6b7280;">Phụ thu trẻ em:</td>
+                            <td style="padding:6px 0;" th:text="${#numbers.formatDecimal(booking.childSurchargeSnapshot,0,'POINT',0,'COMMA')} + '₫'">—</td>
+                        </tr>
+                        <tr th:if="${booking.extraBedFeeSnapshot != null and booking.extraBedFeeSnapshot.compareTo(T(java.math.BigDecimal).ZERO) gt 0}">
+                            <td style="padding:6px 0;color:#6b7280;">Phụ thu giường phụ:</td>
+                            <td style="padding:6px 0;" th:text="${#numbers.formatDecimal(booking.extraBedFeeSnapshot,0,'POINT',0,'COMMA')} + '₫'">—</td>
+                        </tr>
+                        <tr><td style="padding:8px 0;color:#6b7280;width:160px;">Tổng tiền đơn:</td>
+                            <td style="padding:8px 0;font-weight:700;font-size:16px;color:var(--color-primary);"
+                                th:if="${booking.bookingSource == null or booking.bookingSource.name() == 'ONLINE'}"
+                                th:text="${#numbers.formatDecimal(booking.totalAmount,0,'POINT',0,'COMMA')} + '₫'">—</td>
+                            <td style="padding:8px 0;font-weight:700;font-size:14px;color:#b45309;"
+                                th:if="${booking.bookingSource != null and booking.bookingSource.name() == 'DIRECT'}"
+                                th:text="${#numbers.formatDecimal(booking.totalAmount,0,'POINT',0,'COMMA')} + '₫ (thu tại cơ sở)'">—</td>
+                            <td style="padding:8px 0;font-size:13px;color:#dc2626;"
+                                th:if="${booking.bookingSource != null and booking.bookingSource.name() == 'MANUAL_BLOCK'}">
+                                <span style="background:#fee2e2;color:#dc2626;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;">🔒 Không phát sinh thanh toán</span>
+                            </td></tr>
+
+                        <!-- ===== ONLINE booking: hiển thị đầy đủ thanh toán TravelMate ===== -->
+                        <th:block th:if="${booking.bookingSource == null or booking.bookingSource.name() == 'ONLINE'}">
+                            <!-- FULL_PAYMENT -->
+                            <tr th:if="${booking.paymentOption.name() == 'FULL_PAYMENT'}">
+                                <td style="padding:8px 0;color:#6b7280;">Hình thức:</td>
+                                <td style="padding:8px 0;"><span style="background:#f0fdf4;color:#166534;border-radius:8px;padding:2px 10px;font-size:12px;font-weight:700;">💳 Thanh toán 100% qua TravelMate</span></td></tr>
+                            <tr th:if="${booking.paymentOption.name() == 'FULL_PAYMENT'}">
+                                <td style="padding:8px 0;color:#6b7280;">Đã thanh toán qua TravelMate:</td>
+                                <td style="padding:8px 0;font-weight:700;color:#16a34a;font-size:15px;"
+                                    th:text="${#numbers.formatDecimal(booking.paidAmount,0,'POINT',0,'COMMA')} + '₫'">—</td></tr>
+
+                            <!-- DEPOSIT_30 -->
+                            <tr th:if="${booking.paymentOption.name() == 'DEPOSIT_30'}">
+                                <td style="padding:8px 0;color:#6b7280;">Hình thức:</td>
+                                <td style="padding:8px 0;"><span style="background:#fffbeb;color:#92400e;border-radius:8px;padding:2px 10px;font-size:12px;font-weight:700;">💰 Cọc 30% qua TravelMate</span></td></tr>
+                            <tr th:if="${booking.paymentOption.name() == 'DEPOSIT_30'}">
+                                <td style="padding:8px 0;color:#6b7280;">Cọc đã thanh toán qua TravelMate:</td>
+                                <td style="padding:8px 0;font-weight:700;color:#16a34a;font-size:15px;"
+                                    th:text="${#numbers.formatDecimal(booking.paidAmount,0,'POINT',0,'COMMA')} + '₫'">—</td></tr>
+                            <tr th:if="${booking.paymentOption.name() == 'DEPOSIT_30' and booking.remainingAmount != null and booking.remainingAmount.compareTo(T(java.math.BigDecimal).ZERO) gt 0}">
+                                <td style="padding:8px 0;color:#6b7280;">Cần thu tại cơ sở (70%):</td>
+                                <td style="padding:8px 0;font-weight:700;color:#dc2626;font-size:15px;"
+                                    th:text="${#numbers.formatDecimal(booking.remainingAmount,0,'POINT',0,'COMMA')} + '₫'">—</td></tr>
+                            <tr th:if="${booking.paymentOption.name() == 'DEPOSIT_30'}">
+                                <td style="padding:8px 0;color:#6b7280;">Trạng thái thu:</td>
+                                <td style="padding:8px 0;">
+                                    <span th:if="${booking.remainingPaymentStatus == null or booking.remainingPaymentStatus.name() == 'UNPAID'}"
+                                          style="background:#fef2f2;color:#dc2626;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:700;">
+                                        ⏳ Chưa thu tại cơ sở
+                                    </span>
+                                    <span th:if="${booking.remainingPaymentStatus != null and booking.remainingPaymentStatus.name() == 'PAID_AT_PROPERTY'}"
+                                          style="background:#f0fdf4;color:#16a34a;border-radius:8px;padding:3px 10px;font-size:12px;font-weight:700;">
+                                        ✅ Đã thu tại cơ sở
+                                    </span>
+                                    <span th:if="${booking.remainingPaidAt != null}"
+                                          style="font-size:11px;color:#94a3b8;margin-left:6px;"
+                                          th:text="'lúc ' + ${#temporals.format(booking.remainingPaidAt,'HH:mm dd/MM/yyyy')}">—</span>
+                                </td></tr>
+
+                            <!-- Voucher / Giảm giá -->
+                            <tr th:if="${booking.voucherCode != null}">
+                                <td style="padding:8px 0;color:#6b7280;">Voucher:</td>
+                                <td style="padding:8px 0;"><span class="badge badge--primary" th:text="${booking.voucherCode}">VOUCHER</span></td></tr>
+                            <tr th:if="${booking.discountAmount != null and booking.discountAmount.compareTo(T(java.math.BigDecimal).ZERO) gt 0}">
+                                <td style="padding:8px 0;color:#6b7280;">Giảm giá:</td>
+                                <td style="padding:8px 0;color:#dc2626;font-weight:600;"
+                                    th:text="'- ' + ${#numbers.formatDecimal(booking.discountAmount,0,'POINT',0,'COMMA')} + '₫'">—</td></tr>
+                        </th:block>
+
+                        <!-- ===== DIRECT booking: thu trực tiếp tại cơ sở ===== -->
+                        <th:block th:if="${booking.bookingSource != null and booking.bookingSource.name() == 'DIRECT'}">
+                            <tr>
+                                <td style="padding:8px 0;color:#6b7280;">Hình thức:</td>
+                                <td style="padding:8px 0;">
+                                    <span style="background:#fef3c7;color:#b45309;border-radius:8px;padding:2px 10px;font-size:12px;font-weight:700;">🏃 Booking trực tiếp tại cơ sở</span>
+                                </td></tr>
+                            <tr>
+                                <td style="padding:8px 0;color:#6b7280;">Tổng thu tại cơ sở:</td>
+                                <td style="padding:8px 0;font-weight:700;color:#b45309;font-size:15px;"
+                                    th:text="${#numbers.formatDecimal(booking.totalAmount,0,'POINT',0,'COMMA')} + '₫'">—</td></tr>
+                            <tr>
+                                <td colspan="2" style="padding:10px 0 0;">
+                                    <div style="background:#fef9c3;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;font-size:12px;color:#92400e;line-height:1.7;">
+                                        <strong>ℹ️ Lưu ý:</strong>
+                                        Booking trực tiếp <strong>không phát sinh thanh toán online qua TravelMate</strong>.
+                                        Tiền thu từ khách trực tiếp tại cơ sở.
+                                        <strong>Không tính commission / không vào quyết toán.</strong>
+                                    </div>
+                                </td></tr>
+                        </th:block>
+
+                        <!-- ===== MANUAL_BLOCK: chặn căn/bảo trì ===== -->
+                        <th:block th:if="${booking.bookingSource != null and booking.bookingSource.name() == 'MANUAL_BLOCK'}">
+                            <tr>
+                                <td style="padding:8px 0;color:#6b7280;">Loại:</td>
+                                <td style="padding:8px 0;">
+                                    <span th:text="${'🔒 Chặn ' + (unitLabel ?: 'phòng') + ' / Bảo trì'}"
+                                          style="background:#fee2e2;color:#b91c1c;border-radius:8px;padding:2px 10px;font-size:12px;font-weight:700;">🔒 Chặn phòng</span>
+                                </td></tr>
+                            <tr th:if="${booking.blockReason != null and !#strings.isEmpty(booking.blockReason)}">
+                                <td style="padding:8px 0;color:#6b7280;">Lý do chặn:</td>
+                                <td style="padding:8px 0;color:#374151;" th:text="${booking.blockReason}">—</td></tr>
+                            <tr>
+                                <td colspan="2" style="padding:10px 0 0;">
+                                    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:10px 14px;font-size:12px;color:#991b1b;line-height:1.7;">
+                                        <strong>ℹ️ Lưu ý:</strong>
+                                        Chặn <span th:text="${unitLabel ?: 'phòng'}">phòng</span> <strong>không phát sinh thanh toán</strong>.
+                                        Khoảng thời gian này <strong>không tính doanh thu, không tính commission, không quyết toán</strong>.
+                                    </div>
+                                </td></tr>
+                        </th:block>
+                    </table>
+                </div>
+                <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:var(--space-5);">
+                    <h3 style="font-size:15px;font-weight:700;margin-bottom:var(--space-4);color:var(--color-primary);">📊 Trạng thái</h3>
+                    <table style="width:100%;border-collapse:collapse;font-size:14px;">
+                        <tr><td style="padding:8px 0;color:#6b7280;width:160px;">Trạng thái booking:</td>
+                            <td style="padding:8px 0;">
+                                <span class="badge"
+                                      th:classappend="${booking.bookingStatus.name()=='CONFIRMED'?'badge--primary':booking.bookingStatus.name()=='CHECKED_IN'?'badge--info':booking.bookingStatus.name()=='COMPLETED'?'badge--success':booking.bookingStatus.name()=='NO_SHOW'?'badge--danger':booking.bookingStatus.name()=='PENDING_PAYMENT'?'badge--warning':booking.bookingStatus.name()=='PENDING_ADMIN_APPROVAL'?'badge--warning':'badge--muted'}"
+                                      th:text="${booking.bookingStatus.name()=='PENDING_PAYMENT'?'⏳ Chờ khách thanh toán VNPAY':booking.bookingStatus.name()=='PENDING_ADMIN_APPROVAL'?'⚠ Cần đối soát':booking.bookingStatus.name()=='CONFIRMED'?'✅ Booking đã ghi nhận':booking.bookingStatus.name()=='CHECKED_IN'?'🏨 Khách đang lưu trú':booking.bookingStatus.name()=='COMPLETED'?'🏁 Hoàn thành':booking.bookingStatus.name()=='NO_SHOW'?'🚫 Không đến':'❌ Đã hủy'}">—</span>
+                            </td></tr>
+                        <tr><td style="padding:8px 0;color:#6b7280;">Trạng thái thanh toán:</td>
+                            <td style="padding:8px 0;">
+                                <span th:switch="${booking.paymentStatus.name()}">
+                                    <span th:case="'PENDING_PAYMENT'" style="background:#e0f2fe;color:#0369a1;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:700;">⏳ Chờ khách thanh toán VNPAY</span>
+                                    <span th:case="'PENDING_ADMIN_APPROVAL'" style="background:#fffbeb;color:#92400e;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:700;">⚠ Cần Admin đối soát thanh toán</span>
+                                    <span th:case="'APPROVED'" style="background:#f0fdf4;color:#166534;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:700;">✅ VNPAY đã ghi nhận thanh toán</span>
+                                    <span th:case="'NOT_REQUIRED'" style="background:#f1f5f9;color:#475569;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:700;">➖ Thu trực tiếp tại cơ sở</span>
+                                    <span th:case="'FAILED'" style="background:#fef2f2;color:#991b1b;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:700;">❌ Thanh toán VNPAY thất bại</span>
+                                    <span th:case="'EXPIRED'" style="background:#f1f5f9;color:#6b7280;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:700;">⌛ Quá hạn thanh toán</span>
+                                    <span th:case="'DEPOSIT_FORFEITED'" style="background:#fef2f2;color:#991b1b;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:700;">🔒 Cọc bị giữ (Hủy/no-show)</span>
+                                    <span th:case="'CANCELLED'" style="background:#f1f5f9;color:#6b7280;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:700;">❌ Đã hủy</span>
+                                    <span th:case="'REFUND_PENDING'" style="background:#fffbeb;color:#b45309;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:700;">↩ Chờ hoàn tiền</span>
+                                    <span th:case="'REFUNDED'" style="background:#f0fdf4;color:#166534;border-radius:6px;padding:2px 9px;font-size:12px;font-weight:700;">✅ Đã ghi nhận hoàn tiền</span>
+                                    <span th:case="*" th:text="${booking.paymentStatus.name()}" style="color:#64748b;font-size:12px;">—</span>
+                                </span>
+                            </td></tr>
+                        <tr><td style="padding:8px 0;color:#6b7280;">Trạng thái giữ phòng/căn:</td>
+                            <td style="padding:8px 0;">
+                                <span th:if="${booking.partnerStatus == null}" class="badge badge--muted">⏳ Chưa giữ phòng/căn</span>
+                                <span th:if="${booking.partnerStatus != null}" class="badge"
+                                      th:classappend="${booking.partnerStatus.name() == 'PARTNER_CONFIRMED' or booking.partnerStatus.name() == 'PARTNER_COMPLETED' ? ' badge--success' :
+                                                       booking.partnerStatus.name() == 'PARTNER_CANCELLED' ? ' badge--danger' : ' badge--warning'}"
+                                      th:text="${booking.partnerStatus.name() == 'PENDING_PARTNER_CONFIRMATION' ? '⚠️ Cần kiểm tra trạng thái giữ ' + (unitLabel ?: 'phòng') :
+                                                booking.partnerStatus.name() == 'PARTNER_CONFIRMED'            ? '✅ Đã giữ ' + (unitLabel ?: 'phòng') :
+                                                booking.partnerStatus.name() == 'PARTNER_COMPLETED'            ? '🏁 Đã hoàn tất'       :
+                                                booking.partnerStatus.name() == 'PARTNER_CANCELLED'            ? '❌ Đã từ chối'         : booking.partnerStatus.name()}">—</span>
+                            </td></tr>
+                        <tr><td style="padding:8px 0;color:#6b7280;">Mã booking:</td>
+                            <td style="padding:8px 0;font-family:monospace;font-weight:600;" th:text="${booking.bookingCode}">—</td></tr>
+                        <tr><td style="padding:8px 0;color:#6b7280;">Ngày tạo:</td>
+                            <td style="padding:8px 0;" th:text="${booking.createdAt != null ? #temporals.format(booking.createdAt,'dd/MM/yyyy HH:mm') : '--'}">—</td></tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Ghi chú -->
+            <div th:if="${booking.note != null and !#strings.isEmpty(booking.note)}"
+                 style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:var(--space-4);margin-bottom:var(--space-5);">
+                <strong>📝 Ghi chú:</strong>
+                <p style="margin:8px 0 0;font-size:14px;" th:text="${booking.note}">—</p>
+            </div>
+
+            <!-- ===== THAO TÁC VẬN HÀNH PARTNER ===== -->
+
+            <!-- CONFIRMED + PENDING: legacy/ngoại lệ cần TravelMate kiểm tra -->
+            <div th:if="${booking.bookingStatus.name()=='CONFIRMED' and (booking.partnerStatus==null or booking.partnerStatus.name()=='PENDING_PARTNER_CONFIRMATION')}"
+                 style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:20px;margin-bottom:16px;">
+                <h3 style="font-size:14px;font-weight:700;color:#1e40af;margin-bottom:10px;"
+                    th:text="${'⚠️ Cần kiểm tra trạng thái giữ ' + (unitLabel ?: 'phòng')}">⚠️ Cần kiểm tra trạng thái giữ phòng</h3>
+                <p style="font-size:13px;color:#3b82f6;margin-bottom:14px;">
+                    Luồng thanh toán online hiện tự động giữ
+                    <span th:text="${unitLabel ?: 'phòng'}">phòng</span>.
+                    Nếu đơn vẫn ở trạng thái này, TravelMate cần kiểm tra lại dữ liệu vận hành.
+                </p>
+            </div>
+
+            <!-- CONFIRMED + PARTNER_CONFIRMED: MANUAL_BLOCK — Đang chặn phòng/căn -->
+            <div th:if="${booking.bookingStatus.name()=='CONFIRMED' and booking.partnerStatus != null and booking.partnerStatus.name()=='PARTNER_CONFIRMED' and booking.bookingSource != null and booking.bookingSource.name()=='MANUAL_BLOCK'}"
+                 style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:20px;margin-bottom:16px;">
+                <h3 style="font-size:14px;font-weight:700;color:#991b1b;margin-bottom:10px;"
+                    th:text="${'🔒 ' + (unitLabelCap ?: 'Phòng') + ' đang bị chặn'}">🔒 Phòng đang bị chặn</h3>
+                <div style="background:#fff;border-radius:8px;padding:12px 16px;margin-bottom:14px;font-size:13px;">
+                    <strong>Lý do chặn:</strong>
+                    <span style="color:#374151;margin-left:6px;"
+                          th:text="${booking.blockReason != null ? booking.blockReason : 'Không có ghi chú'}">—</span>
+                </div>
+                <p style="font-size:13px;color:#dc2626;margin-bottom:14px;">
+                    <span th:text="${unitLabelCap ?: 'Phòng'}">Phòng</span> này đang bị chặn từ
+                    <strong th:text="${#temporals.format(booking.checkIn,'dd/MM/yyyy')}">—</strong>
+                    đến <strong th:text="${#temporals.format(booking.checkOut,'dd/MM/yyyy')}">—</strong>.
+                    Nhấn <strong th:text="${'Bỏ chặn ' + (unitLabel ?: 'phòng')}">Bỏ chặn phòng</strong> để mở lại cho khách đặt online.
+                </p>
+                <form th:action="@{/partner/bookings/{id}/cancel-block(id=${booking.id})}" method="post">
+                    <button type="submit"
+                            style="background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;border:none;border-radius:8px;padding:10px 22px;font-size:13px;font-weight:700;cursor:pointer;"
+                            onclick="return confirm('Bỏ chặn mục này? Lịch trống sẽ được mở lại để khách đặt online.')">
+                        🔓 Bỏ chặn <span th:text="${unitLabel ?: 'phòng'}">phòng</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- CONFIRMED + PARTNER_CONFIRMED: DIRECT — Tiếp nhận khách trực tiếp -->
+            <div th:if="${booking.bookingStatus.name()=='CONFIRMED' and booking.partnerStatus != null and booking.partnerStatus.name()=='PARTNER_CONFIRMED' and booking.bookingSource != null and booking.bookingSource.name()=='DIRECT'}"
+                 th:with="checkInReady=${booking.checkIn == null or !booking.checkIn.isAfter(T(java.time.LocalDate).now())}"
+                 style="background:#fefce8;border:1px solid #fde68a;border-radius:12px;padding:20px;margin-bottom:16px;">
+                <h3 style="font-size:14px;font-weight:700;color:#92400e;margin-bottom:10px;">🏃 Booking trực tiếp — Tiếp nhận khách</h3>
+                <p style="font-size:13px;color:#b45309;margin-bottom:14px;">
+                    <span th:if="${checkInReady}">
+                        Booking được tạo trực tiếp tại cơ sở. Khi khách đến, nhấn <strong>Check-in</strong>.
+                        Khách có thể huỷ booking này nếu không đến.
+                    </span>
+                    <span th:unless="${checkInReady}">
+                        Booking được tạo trực tiếp tại cơ sở. Chưa tới ngày nhận
+                        <span th:text="${unitLabel ?: 'phòng'}">phòng</span>, thao tác check-in sẽ mở từ
+                        <strong th:text="${#temporals.format(booking.checkIn,'dd/MM/yyyy')}">--</strong>.
+                    </span>
+                </p>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <div th:unless="${checkInReady}"
+                         style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:8px;padding:10px 14px;font-size:13px;font-weight:700;">
+                        ⏳ Chưa tới ngày nhận <span th:text="${unitLabel ?: 'phòng'}">phòng</span>.
+                        Check-in mở từ
+                        <span th:text="${#temporals.format(booking.checkIn,'dd/MM/yyyy')}">--</span>
+                    </div>
+                    <form th:if="${checkInReady}" th:action="@{/partner/bookings/{id}/check-in(id=${booking.id})}" method="post">
+                        <button type="submit"
+                                style="background:linear-gradient(135deg,#059669,#047857);color:#fff;border:none;border-radius:8px;padding:10px 22px;font-size:14px;font-weight:700;cursor:pointer;"
+                                onclick="return confirm('Xác nhận khách đã đến và thực hiện check-in?')">
+                            🏨 Check-in khách
+                        </button>
+                    </form>
+                    <form th:action="@{/partner/bookings/{id}/cancel-direct(id=${booking.id})}" method="post">
+                        <button type="submit"
+                            style="background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;border-radius:8px;padding:10px 22px;font-size:13px;font-weight:700;cursor:pointer;"
+                                onclick="return confirm('Huỷ booking trực tiếp này? Lịch trống sẽ được giải phóng.')">
+                            ❌ Huỷ booking trực tiếp
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- CONFIRMED + PARTNER_CONFIRMED: ONLINE — Check-in + No-show -->
+            <div th:if="${booking.bookingStatus.name()=='CONFIRMED' and booking.partnerStatus != null and booking.partnerStatus.name()=='PARTNER_CONFIRMED' and (booking.bookingSource == null or booking.bookingSource.name()=='ONLINE')}"
+                 th:with="checkInReady=${booking.checkIn == null or !booking.checkIn.isAfter(T(java.time.LocalDate).now())}"
+                 style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:20px;margin-bottom:16px;">
+                <h3 style="font-size:14px;font-weight:700;color:#065f46;margin-bottom:10px;">🏨 Bước 2 — Tiếp nhận khách</h3>
+                <p style="font-size:13px;color:#059669;margin-bottom:14px;">
+                    <span th:if="${checkInReady}">
+                        Đã giữ <span th:text="${unitLabel ?: 'phòng'}">phòng</span> trên hệ thống. Khi khách đến, nhấn <strong>Check-in</strong>.
+                        Nếu khách không đến, nhấn <strong>Báo No-show</strong>.
+                    </span>
+                    <span th:unless="${checkInReady}">
+                        Đã giữ <span th:text="${unitLabel ?: 'phòng'}">phòng</span> trên hệ thống. Chưa tới ngày nhận
+                        <span th:text="${unitLabel ?: 'phòng'}">phòng</span>, thao tác check-in/no-show sẽ mở từ
+                        <strong th:text="${#temporals.format(booking.checkIn,'dd/MM/yyyy')}">--</strong>.
+                    </span>
+                </p>
+
+                <!-- Thông tin còn lại nếu cọc 30% -->
+                <div th:if="${booking.paymentOption.name() == 'DEPOSIT_30' and booking.remainingAmount != null and booking.remainingAmount.compareTo(T(java.math.BigDecimal).ZERO) gt 0}"
+                     style="background:#fef9c3;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:13px;">
+                    <strong>💰 Nhắc nhở:</strong> Khách cọc 30% — còn lại
+                    <strong style="color:#dc2626;"
+                            th:text="${#numbers.formatDecimal(booking.remainingAmount,0,'COMMA',0,'POINT')} + 'đ'">0đ</strong>
+                    cần thu tại cơ sở khi check-in.
+                </div>
+
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <div th:unless="${checkInReady}"
+                         style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:8px;padding:10px 14px;font-size:13px;font-weight:700;">
+                        ⏳ Chưa tới ngày nhận <span th:text="${unitLabel ?: 'phòng'}">phòng</span>.
+                        Check-in / No-show mở từ
+                        <span th:text="${#temporals.format(booking.checkIn,'dd/MM/yyyy')}">--</span>
+                    </div>
+
+                    <!-- DEPOSIT_30: mở modal check-in để xác nhận thu 70% -->
+                    <th:block th:if="${checkInReady and booking.paymentOption != null and booking.paymentOption.name() == 'DEPOSIT_30'}">
+                        <button type="button"
+                                onclick="document.getElementById('detail-checkin-modal').style.display='flex'"
+                                style="background:linear-gradient(135deg,#059669,#047857);color:#fff;border:none;border-radius:8px;padding:10px 22px;font-size:14px;font-weight:700;cursor:pointer;">
+                            🏨 Check-in khách
+                        </button>
+                    </th:block>
+
+                    <!-- FULL_PAYMENT: check-in thông thường -->
+                    <th:block th:if="${checkInReady and (booking.paymentOption == null or booking.paymentOption.name() == 'FULL_PAYMENT')}">
+                        <form th:action="@{/partner/bookings/{id}/check-in(id=${booking.id})}" method="post">
+                            <button type="submit"
+                                    style="background:linear-gradient(135deg,#059669,#047857);color:#fff;border:none;border-radius:8px;padding:10px 22px;font-size:14px;font-weight:700;cursor:pointer;"
+                                    onclick="return confirm('Xác nhận khách đã đến và thực hiện check-in?\n\nThao tác này không thể hoàn tác.')">
+                                🏨 Check-in khách
+                            </button>
+                        </form>
+                    </th:block>
+
+                    <!-- No-show: CHỈ hiển thị cho đơn cọc 30% -->
+                    <th:block th:if="${checkInReady and booking.paymentOption != null and booking.paymentOption.name() == 'DEPOSIT_30'}">
+                        <button type="button"
+                                onclick="document.getElementById('detail-noshow-modal').style.display='flex'"
+                                style="background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;border-radius:8px;padding:10px 22px;font-size:13px;font-weight:700;cursor:pointer;">
+                            🚫 No-show &amp; Mở lại <span th:text="${unitLabel ?: 'phòng'}">phòng</span> (Giữ cọc 30%)
+                        </button>
+                    </th:block>
+                </div>
+            </div>
+
+            <!-- Modal: Check-in cọc 30% -->
+            <div id="detail-checkin-modal"
+                 style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:1001;align-items:center;justify-content:center;">
+                <div style="background:#fff;border-radius:16px;padding:28px;max-width:460px;width:92%;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+                    <h3 style="font-size:16px;font-weight:700;color:#065f46;margin:0 0 6px;">🏨 Xác nhận Check-in — Đơn cọc 30%</h3>
+                    <p style="font-size:13px;color:#64748b;margin:0 0 16px;">
+                        Khách <strong th:text="${booking.customerName}">—</strong> đã đến check-in.
+                    </p>
+                    <div style="background:#fef9c3;border:1px solid #fde68a;border-radius:8px;padding:12px 14px;margin-bottom:16px;font-size:13px;color:#92400e;">
+                        <div style="font-weight:700;margin-bottom:6px;">💰 Nhắc nhở thu tiền còn lại tại cơ sở</div>
+                        <div>Khách đã cọc 30% qua TravelMate.
+                            Số tiền cần thu tại cơ sở:
+                            <strong style="color:#dc2626;font-size:15px;"
+                                    th:text="${#numbers.formatDecimal(booking.remainingAmount,0,'COMMA',0,'POINT')} + '₫'">0₫</strong>
+                        </div>
+                    </div>
+                    <form th:action="@{/partner/bookings/{id}/check-in-with-confirm(id=${booking.id})}" method="post">
+                        <div style="margin-bottom:14px;">
+                            <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#374151;cursor:pointer;">
+                                <input type="checkbox" name="remainingConfirmed" value="true" required
+                                       style="width:16px;height:16px;accent-color:#059669;" />
+                                <span>Đã thu đủ phần còn lại tại cơ sở ngay khi check-in <strong style="color:#dc2626;">*</strong></span>
+                            </label>
+                            <div style="font-size:11px;color:#dc2626;margin-top:4px;margin-left:24px;">Bắt buộc xác nhận thu đủ 70% trước khi hoàn tất check-in đơn cọc.</div>
+                        </div>
+                        <input type="hidden" name="remainingNote" value="Xác nhận thu tại cơ sở khi check-in" />
+                        <div style="display:flex;gap:10px;justify-content:flex-end;">
+                            <button type="button"
+                                    onclick="document.getElementById('detail-checkin-modal').style.display='none'"
+                                    style="background:#f1f5f9;color:#475569;border:none;border-radius:8px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;">
+                                Huỷ
+                            </button>
+                            <button type="submit"
+                                    style="background:linear-gradient(135deg,#059669,#047857);color:#fff;border:none;border-radius:8px;padding:10px 22px;font-size:13px;font-weight:700;cursor:pointer;">
+                                ✅ Xác nhận Check-in
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Modal: Xác nhận No-show (chỉ hiển thị cho đơn cọc 30%) -->
+            <div id="detail-noshow-modal"
+                 style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:1001;align-items:center;justify-content:center;">
+                <div style="background:#fff;border-radius:16px;padding:28px;max-width:480px;width:92%;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+                    <h3 style="font-size:16px;font-weight:700;color:#991b1b;margin:0 0 6px;">🚫 Xác nhận Khách Không Đến (No-show)</h3>
+                    <p style="font-size:13px;color:#64748b;margin:0 0 16px;">
+                        Khách <strong th:text="${booking.customerName}">—</strong> đã không đến check-in
+                        (<strong style="color:#92400e;">Đơn cọc 30%</strong>).
+                    </p>
+                    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:14px;margin-bottom:18px;">
+                        <div style="font-size:13px;font-weight:700;color:#991b1b;margin-bottom:10px;">Hệ thống sẽ thực hiện:</div>
+                        <ul style="margin:0;padding-left:18px;font-size:13px;color:#7f1d1d;line-height:2.2;">
+                            <li>Chuyển booking sang trạng thái <strong>No-show</strong></li>
+                            <li>Giữ lại <strong style="color:#dc2626;">toàn bộ cọc 30%</strong> theo chính sách hủy đơn</li>
+                            <li><strong th:text="${'Mở lại quota ' + (unitLabel ?: 'phòng')}">Mở lại quota phòng</strong> trên TravelMate để đón khách mới</li>
+                            <li>Booking này <strong>không thể đánh giá</strong> sau khi no-show</li>
+                        </ul>
+                    </div>
+                    <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:12px;color:#92400e;">
+                        <strong>💰 Cọc 30%:</strong>
+                        <span th:text="${#numbers.formatDecimal(booking.paidAmount,0,'POINT',0,'COMMA')} + '₫'">—</span>
+                        sẽ được giữ lại và tính vào quyết toán kỳ tiếp theo.
+                    </div>
+                    <form th:action="@{/partner/bookings/{id}/report-no-show(id=${booking.id})}" method="post">
+                        <div style="display:flex;gap:10px;justify-content:flex-end;">
+                            <button type="button"
+                                    onclick="document.getElementById('detail-noshow-modal').style.display='none'"
+                                    style="background:#f1f5f9;color:#475569;border:none;border-radius:8px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;">
+                                Huỷ — Khách chưa hẹn đến
+                            </button>
+                            <button type="submit"
+                                    style="background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;border:none;border-radius:8px;padding:10px 22px;font-size:13px;font-weight:700;cursor:pointer;">
+                                🚫 Xác nhận No-show &amp; Mở lại <span th:text="${unitLabel ?: 'phòng'}">phòng</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- CHECKED_IN + PARTNER_CONFIRMED: Check-out -->
+            <div th:if="${booking.bookingStatus.name()=='CHECKED_IN' and booking.partnerStatus != null and booking.partnerStatus.name()=='PARTNER_CONFIRMED'}"
+                 style="background:#f5f3ff;border:1px solid #ddd6fe;border-radius:12px;padding:20px;margin-bottom:16px;">
+                <h3 style="font-size:14px;font-weight:700;color:#5b21b6;margin-bottom:10px;">🏁 Bước 3 — Hoàn tất lưu trú</h3>
+                <p style="font-size:13px;color:#7c3aed;margin-bottom:14px;">
+                    Khách đang lưu trú. Khi khách check-out, nhấn <strong>Check-out / Hoàn tất</strong> để kết thúc đơn.
+                </p>
+
+                <!-- Cảnh báo chưa thu 70% -->
+                <div th:if="${booking.paymentOption != null and booking.paymentOption.name() == 'DEPOSIT_30' and booking.remainingPaymentStatus != null and booking.remainingPaymentStatus.name() == 'UNPAID'}"
+                     style="background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:12px 16px;margin-bottom:14px;">
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+                        <span style="font-size:16px;">⚠️</span>
+                        <strong style="font-size:13px;color:#c2410c;">Chưa xác nhận thu phần còn lại!</strong>
+                    </div>
+                    <p style="font-size:13px;color:#7c3aed;margin:0 0 12px;">
+                        Khách đặt cọc 30% — còn
+                        <strong style="color:#dc2626;"
+                                th:text="${#numbers.formatDecimal(booking.remainingAmount,0,'COMMA',0,'POINT')} + 'đ'">0đ</strong>
+                        cần thu tại cơ sở trước khi check-out.
+                    </p>
+                    <button type="button"
+                            onclick="document.getElementById('confirm-remaining-modal').style.display='flex'"
+                            style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;border-radius:8px;padding:10px 22px;font-size:13px;font-weight:700;cursor:pointer;">
+                        💰 Xác nhận thu phần còn lại tại cơ sở
+                    </button>
+                </div>
+
+                <!-- Đã thu 70% -->
+                <div th:if="${booking.paymentOption != null and booking.paymentOption.name() == 'DEPOSIT_30' and booking.remainingPaymentStatus != null and booking.remainingPaymentStatus.name() == 'PAID_AT_PROPERTY'}"
+                     style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:13px;">
+                    <span style="color:#16a34a;font-weight:600;">✅ Đã thu đủ phần còn lại tại cơ sở</span>
+                    <span style="color:#6b7280;margin-left:8px;"
+                          th:if="${booking.remainingPaidAt != null}"
+                          th:text="'(' + ${#temporals.format(booking.remainingPaidAt,'dd/MM/yyyy HH:mm')} + ')'"></span>
+                    <span th:if="${booking.remainingPaymentNote != null and !#strings.isEmpty(booking.remainingPaymentNote)}"
+                          style="display:block;color:#4b5563;margin-top:4px;"
+                          th:text="'Ghi chú: ' + ${booking.remainingPaymentNote}"></span>
+                </div>
+
+                <form th:action="@{/partner/bookings/{id}/check-out(id=${booking.id})}" method="post">
+                    <button type="submit"
+                            style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border:none;border-radius:8px;padding:10px 22px;font-size:14px;font-weight:700;cursor:pointer;"
+                            onclick="return confirm('Xác nhận hoàn tất lưu trú cho đơn này?')">
+                        🏁 Check-out / Hoàn tất lưu trú
+                    </button>
+                </form>
+            </div>
+
+            <!-- Modal: Xác nhận thu phần còn lại -->
+            <div id="confirm-remaining-modal"
+                 style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center;">
+                <div style="background:#fff;border-radius:16px;padding:28px;max-width:440px;width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+                    <h3 style="font-size:16px;font-weight:700;color:#1e293b;margin:0 0 6px;">💰 Xác nhận thu phần còn lại</h3>
+                    <p style="font-size:13px;color:#64748b;margin:0 0 16px;">
+                        Xác nhận bạn đã thu
+                        <strong style="color:#dc2626;"
+                                th:text="${#numbers.formatDecimal(booking.remainingAmount,0,'COMMA',0,'POINT')} + 'đ'">0đ</strong>
+                        từ khách tại cơ sở.
+                    </p>
+                    <form th:action="@{/partner/bookings/{id}/confirm-remaining(id=${booking.id})}" method="post">
+                        <div style="margin-bottom:14px;">
+                            <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:6px;">
+                                Ghi chú (tuỳ chọn)
+                            </label>
+                            <textarea name="paymentNote" rows="3"
+                                      placeholder="VD: Khách thanh toán tiền mặt lúc 14:30..."
+                                      style="width:100%;border:1px solid #d1d5db;border-radius:8px;padding:8px 12px;font-size:13px;resize:none;box-sizing:border-box;"></textarea>
+                        </div>
+                        <div style="display:flex;gap:10px;justify-content:flex-end;">
+                            <button type="button"
+                                    onclick="document.getElementById('confirm-remaining-modal').style.display='none'"
+                                    style="background:#f1f5f9;color:#475569;border:none;border-radius:8px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;">
+                                Huỷ
+                            </button>
+                            <button type="submit"
+                                    style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;border:none;border-radius:8px;padding:10px 22px;font-size:13px;font-weight:700;cursor:pointer;">
+                                ✅ Xác nhận đã thu
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- COMPLETED -->
+            <div th:if="${booking.bookingStatus.name()=='COMPLETED'}"
+                 style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:16px;margin-bottom:16px;">
+                <p style="font-size:13px;color:#16a34a;font-weight:600;">✅ Đơn đã hoàn tất. Cảm ơn bạn đã phục vụ khách hàng!</p>
+            </div>
+
+            <!-- NO_SHOW: Commission Breakdown -->
+            <div th:if="${booking.bookingStatus.name()=='NO_SHOW'}"
+                 style="margin-bottom:16px;">
+
+                <!-- Header -->
+                <div style="background:linear-gradient(135deg,#7c3aed,#6d28d9);border-radius:10px 10px 0 0;padding:12px 16px;display:flex;align-items:center;gap:8px;">
+                    <span style="font-size:18px;">🚫</span>
+                    <div>
+                        <div style="color:#fff;font-size:14px;font-weight:700;">Khách Không Đến — No-show</div>
+                        <div style="color:#ddd6fe;font-size:11px;">Hoa hồng tính theo tổng đơn gốc, quyết toán từ phần cọc TravelMate đã thu</div>
+                    </div>
+                </div>
+
+                <!-- Breakdown body -->
+                <div style="background:#faf5ff;border:1px solid #e9d5ff;border-top:none;border-radius:0 0 10px 10px;padding:16px;">
+
+                    <!-- Rate badge -->
+                    <div style="margin-bottom:12px;">
+                        <span style="font-size:11px;font-weight:600;color:#6d28d9;background:#ede9fe;padding:3px 10px;border-radius:20px;"
+                              th:text="${noShowIsRoomOverride} ? '🔧 Tỷ lệ tùy chỉnh ' + (unitLabel ?: 'phòng') : '📋 Tỷ lệ theo loại lưu trú'">
+                            Nguồn tỷ lệ
+                        </span>
+                    </div>
+
+                    <!-- 3 stat rows -->
+                    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;">
+                        <!-- Forfeited -->
+                        <div style="background:#fff;border:1px solid #e9d5ff;border-radius:8px;padding:10px 12px;text-align:center;">
+                            <div style="font-size:10px;color:#6b7280;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;">Cọc giữ lại</div>
+                            <div style="font-size:14px;font-weight:800;color:#1e1b4b;"
+                                 th:text="${#numbers.formatInteger(noShowForfeited, 0, 'COMMA')} + ' đ'">288,000 đ</div>
+                        </div>
+                        <!-- Commission -->
+                        <div style="background:#fdf4ff;border:1px solid #e9d5ff;border-radius:8px;padding:10px 12px;text-align:center;">
+                            <div style="font-size:10px;color:#7c3aed;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;">
+                                Hoa hồng (<span th:text="${noShowCommissionRate}">15</span>%)
+                            </div>
+                            <div style="font-size:14px;font-weight:800;color:#7c3aed;"
+                                 th:text="'- ' + ${#numbers.formatInteger(noShowCommission, 0, 'COMMA')} + ' đ'">- 43,200 đ</div>
+                            <div style="font-size:10px;color:#7c3aed;margin-top:3px;"
+                                 th:text="${'Tổng đơn gốc: ' + #numbers.formatInteger(noShowCommissionBase, 0, 'COMMA') + ' đ'}">Tổng đơn gốc</div>
+                        </div>
+                        <!-- Partner payout -->
+                        <div style="background:#f0fdf4;border:2px solid #86efac;border-radius:8px;padding:10px 12px;text-align:center;">
+                            <div style="font-size:10px;color:#15803d;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;font-weight:700;">Đối tác nhận về</div>
+                            <div style="font-size:15px;font-weight:800;color:#15803d;"
+                                 th:text="${#numbers.formatInteger(noShowPartnerPayout, 0, 'COMMA')} + ' đ'">244,800 đ</div>
+                        </div>
+                    </div>
+
+                    <!-- Info note -->
+                    <div style="padding:8px 12px;background:#fff7ed;border:1px solid #fed7aa;border-radius:6px;font-size:11px;color:#92400e;display:flex;gap:6px;">
+                        <span>ℹ️</span>
+                        <span>Khoản tiền này sẽ được thanh toán trong kỳ quyết toán tháng tiếp theo. Kiểm tra trang <strong>Doanh thu & Quyết toán</strong> để xem tiến trình.</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CANCELLED -->
+            <div th:if="${booking.bookingStatus.name()=='CANCELLED'}"
+                 style="background:#fef2f2;border:1px solid #fecaca;border-radius:12px;padding:16px;margin-bottom:16px;">
+                <p style="font-size:13px;color:#dc2626;font-weight:600;">❌ Đơn đã bị hủy.</p>
+            </div>
+
+            <!-- Ghi chú (cho mọi trạng thái còn active) -->
+            <div th:if="${booking.bookingStatus.name()=='CONFIRMED' or booking.bookingStatus.name()=='CHECKED_IN'}"
+                 style="margin-bottom:16px;">
+                <form th:action="@{/partner/bookings/{id}/add-note(id=${booking.id})}" method="post" style="display:flex;gap:8px;">
+                    <input type="text" name="note" placeholder="Ghi chú vận hành (tình trạng phòng, yêu cầu đặc biệt...)"
+                           th:placeholder="${'Ghi chú vận hành (tình trạng ' + (unitLabel ?: 'phòng') + ', yêu cầu đặc biệt...)'}"
+                           required minlength="2" maxlength="200"
+                           style="padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;flex:1;" />
+                    <button type="submit" class="btn btn--ghost">📝 Lưu ghi chú</button>
+                </form>
+            </div>
+
+            <div>
+                <a href="/partner/bookings" class="btn btn--ghost">← Quay lại danh sách</a>
+            </div>
+        </main>
+    </div>
+</div>
+<script src="/assets/js/main.js"></script>
+<script src="/assets/js/admin.js"></script>
+</body>
+</html>

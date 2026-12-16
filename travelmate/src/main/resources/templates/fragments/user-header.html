@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<th:block th:fragment="header(staticHeader, activeMenu)">
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <aside class="sidebar-menu" id="sidebarMenu" role="dialog" aria-label="Menu điều hướng">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <div class="s-logo-icon"><i class="fa-solid fa-building"></i></div>
+                <span class="s-logo-text">TRAVEL<span>MATE</span></span>
+            </div>
+            <button class="sidebar-close-btn" id="sidebarCloseBtn" type="button" aria-label="Đóng menu">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="sidebar-nav-label" th:text="#{nav.function}">Chức năng</div>
+            <a th:href="@{/accommodations}" th:classappend="${activeMenu == 'hotels'} ? 'active-sidebar' : ''">
+                <span class="s-icon"><i class="fa-solid fa-bed"></i></span>
+                <span th:text="#{nav.book}">Đặt phòng</span>
+            </a>
+            <a th:href="@{/tours}" th:classappend="${activeMenu == 'tours'} ? 'active-sidebar' : ''">
+                <span class="s-icon"><i class="fa-solid fa-compass"></i></span>
+                <span th:text="#{nav.tours}">Tour du lịch</span>
+            </a>
+            <a th:href="@{/travel}" th:classappend="${activeMenu == 'travel'} ? 'active-sidebar' : ''">
+                <span class="s-icon"><i class="fa-solid fa-map-location-dot"></i></span>
+                <span th:text="#{nav.travel}">Gợi ý du lịch</span>
+            </a>
+            <a th:href="@{/news}" th:classappend="${activeMenu == 'news'} ? 'active-sidebar' : ''">
+                <span class="s-icon"><i class="fa-solid fa-newspaper"></i></span>
+                <span th:text="#{nav.news}">Tin tức</span>
+            </a>
+            <a th:href="@{/contact}" th:classappend="${activeMenu == 'contact'} ? 'active-sidebar' : ''">
+                <span class="s-icon"><i class="fa-solid fa-headset"></i></span>
+                <span th:text="#{nav.contact}">Liên hệ</span>
+            </a>
+            <a th:href="@{/vouchers}" th:classappend="${activeMenu == 'voucher'} ? 'active-sidebar' : ''">
+                <span class="s-icon"><i class="fa-solid fa-ticket"></i></span>
+                <span th:text="#{nav.voucher}">Kho voucher</span>
+            </a>
+            <a th:if="${!isAdmin}" th:href="@{/my-bookings}" th:classappend="${activeMenu == 'bookings'} ? 'active-sidebar' : ''">
+                <span class="s-icon"><i class="fa-solid fa-suitcase-rolling"></i></span>
+                <span th:text="#{nav.myBookings}">Đơn đặt của tôi</span>
+            </a>
+            <a th:if="${isAdmin}" th:href="@{/admin/dashboard}">
+                <span class="s-icon"><i class="fa-solid fa-gauge-high"></i></span>
+                <span>Quay về Admin</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-divider"></div>
+
+        <div class="sidebar-auth" id="sidebarAuth">
+            <a th:href="@{/auth/login}" class="btn-login-side" sec:authorize="isAnonymous()">
+                <i class="fa-solid fa-right-to-bracket"></i> <span th:text="#{auth.login}">Đăng nhập</span>
+            </a>
+            <a th:href="@{/auth/register}" class="btn-register-side" sec:authorize="isAnonymous()">
+                <i class="fa-solid fa-user-plus"></i> <span th:text="#{auth.register}">Đăng ký</span>
+            </a>
+            <form method="post" th:action="@{/auth/logout}" sec:authorize="isAuthenticated()" style="width:100%">
+                <button type="submit" class="btn-logout-side">
+                    <i class="fa-solid fa-right-from-bracket"></i> <span th:text="#{auth.logout}">Đăng xuất</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <header id="header" th:class="${staticHeader} ? 'header header-static' : 'header'">
+        <div class="container navbar">
+            <div class="logo-wrapper">
+                <a th:href="@{/}" class="logo" aria-label="TravelMate">
+                    <div class="logo-icon"><i class="fa-solid fa-building"></i></div>
+                    <span class="logo-text">
+                        <span class="logo-blue">TRAVEL</span><span class="logo-yellow">MATE</span>
+                    </span>
+                </a>
+                <button class="hamburger-btn" id="hamburgerBtn" type="button" aria-label="Mở menu" aria-expanded="false">
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                </button>
+            </div>
+
+            <nav class="menu" aria-label="Điều hướng chính">
+                <ul class="menu-list">
+                    <li><a th:href="@{/}" th:classappend="${activeMenu == 'home'} ? 'active-menu' : ''"><span th:text="#{nav.home}">TRANG CHỦ</span></a></li>
+                    <li><a th:href="@{/accommodations}" th:classappend="${activeMenu == 'hotels'} ? 'active-menu' : ''"><span th:text="#{nav.book}">ĐẶT PHÒNG</span></a></li>
+                    <li><a th:href="@{/tours}" th:classappend="${activeMenu == 'tours'} ? 'active-menu' : ''"><span th:text="#{nav.tours}">TOUR DU LỊCH</span></a></li>
+                    <li><a th:href="@{/travel}" th:classappend="${activeMenu == 'travel'} ? 'active-menu' : ''"><span th:text="#{nav.travel}">GỢI Ý DU LỊCH</span></a></li>
+                    <li th:if="${!isAdmin}">
+                        <a th:href="@{/my-bookings}" class="my-booking" th:classappend="${activeMenu == 'bookings'} ? 'active-menu' : ''">
+                            <i class="fa-solid fa-suitcase-rolling"></i> <span th:text="#{nav.orders}">ĐƠN ĐẶT</span>
+                        </a>
+                    </li>
+                    <li th:if="${isAdmin}">
+                        <a th:href="@{/admin/dashboard}" class="my-booking">
+                            <i class="fa-solid fa-gauge-high"></i> <span>QUAY VỀ ADMIN</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="header-actions">
+                <div class="language-switch" th:attr="aria-label=#{locale.label}">
+                    <i class="fa-solid fa-globe"></i>
+                    <a href="?lang=vi"
+                       th:classappend="${#locale.language == 'vi'} ? 'active' : ''">VN</a>
+                    <span>/</span>
+                    <a href="?lang=en"
+                       th:classappend="${#locale.language == 'en'} ? 'active' : ''">EN</a>
+                </div>
+                <a th:href="@{/auth/login}" class="login-btn" sec:authorize="isAnonymous()"
+                   th:text="#{auth.login}">ĐĂNG NHẬP</a>
+
+                <div class="notif-wrap" id="notifWrap" sec:authorize="isAuthenticated()">
+                    <button class="notif-btn" id="notifBtn" type="button" aria-label="Thông báo">
+                        <i class="fa-solid fa-bell"></i>
+                        <span class="notif-badge" id="notifBadge" style="display:none;"></span>
+                    </button>
+                    <div class="notif-dropdown" id="notifDropdown" style="display:none;">
+                        <div class="notif-head">
+                            <span class="notif-head-title" th:text="#{notification.title}">Thông báo</span>
+                            <button type="button" class="notif-read-all" id="notifReadAll"
+                                    th:text="#{notification.readAll}">Đọc hết</button>
+                        </div>
+                        <div class="notif-list" id="notifList">
+                            <p class="notif-empty" th:text="#{notification.empty}">Không có thông báo</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="header-user" id="headerUser" sec:authorize="isAuthenticated()">
+                    <button class="header-user-btn" id="headerUserBtn" type="button"
+                            th:with="displayName=${!#strings.isEmpty(#authentication.principal.fullName) ? #authentication.principal.fullName : (!#strings.isEmpty(#authentication.principal.username) ? #authentication.principal.username : 'U')},
+                                     avatarInitial=${#strings.toUpperCase(#strings.substring(displayName, 0, 1))}">
+                        <div class="header-avatar"
+                             th:classappend="${!#strings.isEmpty(#authentication.principal.avatarUrl)} ? ' has-photo' : ''">
+                            <span class="header-avatar-fallback" th:text="${avatarInitial}">U</span>
+                            <img th:if="${!#strings.isEmpty(#authentication.principal.avatarUrl)}"
+                                 th:src="${#authentication.principal.avatarUrl}"
+                                 th:alt="${displayName + ' avatar'}"
+                                 referrerpolicy="no-referrer"
+                                 loading="lazy"
+                                 decoding="async"
+                                 onerror="this.remove();this.closest('.header-avatar').classList.remove('has-photo');" />
+                        </div>
+                        <span class="header-user-name" th:text="${displayName}">User</span>
+                        <i class="fa-solid fa-chevron-down header-chevron"></i>
+                    </button>
+                    <div class="header-user-dropdown" id="headerUserDropdown">
+                        <a th:if="${!isAdmin}" th:href="@{/profile}" class="dropdown-item">
+                            <i class="fa-solid fa-user-gear"></i> <span th:text="#{auth.profile}">Hồ sơ của tôi</span>
+                        </a>
+                        <a th:if="${!isAdmin}" th:href="@{/my-bookings}" class="dropdown-item">
+                            <i class="fa-solid fa-bed"></i> <span th:text="#{nav.myBookings}">Đặt phòng của tôi</span>
+                        </a>
+                        <a th:if="${isAdmin}" th:href="@{/admin/dashboard}" class="dropdown-item">
+                            <i class="fa-solid fa-gauge-high"></i> <span>Admin Dashboard</span>
+                        </a>
+                        <a th:if="${isAdmin}" th:href="@{/admin/bookings}" class="dropdown-item">
+                            <i class="fa-solid fa-calendar-check"></i> <span>Quản lý booking</span>
+                        </a>
+                        <a th:if="${isAdmin}" th:href="@{/admin/vouchers}" class="dropdown-item">
+                            <i class="fa-solid fa-ticket"></i> <span>Quản lý voucher</span>
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <form method="post" th:action="@{/auth/logout}">
+                            <button type="submit" class="dropdown-item dropdown-logout">
+                                <i class="fa-solid fa-right-from-bracket"></i> <span th:text="#{auth.logout}">Đăng xuất</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+</th:block>
+</body>
+</html>

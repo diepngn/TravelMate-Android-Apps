@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title th:text="${tourUnavailable ? 'Tour không khả dụng — TravelMate' : tour.name() + ' — TravelMate'}">Chi tiết Tour — TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="/assets/css/style.css" />
+    <link rel="stylesheet" href="/assets/css/tours-web.css" />
+</head>
+
+<body style="background:#F5F7FA; color:#142438;">
+
+    <div th:replace="~{fragments/user-header :: header(true, 'tours')}"></div>
+
+    <!-- Unavailable Fallback -->
+    <main class="tm-wrap" th:if="${tourUnavailable}" style="padding: 40px 20px 64px;">
+        <div class="tour-panel" style="text-align:center; padding:40px 24px;">
+            <i class="fa-solid fa-circle-exclamation" style="font-size:2.6rem; color:#DC2626; margin-bottom:12px;"></i>
+            <h1 style="margin:0 0 8px; font-size:1.35rem;">Tour hiện không khả dụng</h1>
+            <p style="margin:0 0 20px; color:#64748B;" th:text="${unavailableMessage}">Tour này hiện đã ngừng kinh doanh hoặc không tồn tại.</p>
+            <a th:href="@{/tours}" class="tm-btn tm-btn--primary">Khám phá các Tour khác</a>
+
+            <div class="tour-grid" th:if="${fallbackTours != null and !#lists.isEmpty(fallbackTours)}" style="margin-top:28px; text-align:left;">
+                <article class="tour-card" th:each="t : ${fallbackTours}">
+                    <a class="tour-card__media" th:href="@{/tours/{id}(id=${t.id()})}">
+                        <img th:src="${!#strings.isEmpty(t.thumbnailUrl()) ? t.thumbnailUrl() : '/assets/images/resort.jpg'}"
+                             th:alt="${t.name()}" loading="lazy" onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                    </a>
+                    <div class="tour-card__body">
+                        <h3 class="tour-card__title"><a th:href="@{/tours/{id}(id=${t.id()})}" th:text="${t.name()}">Tour</a></h3>
+                        <div class="tour-card__footer">
+                            <div class="tour-card__price-val tm-vnd" th:text="${#numbers.formatDecimal(t.startingAdultPrice(), 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</div>
+                            <a th:href="@{/tours/{id}(id=${t.id()})}" class="tm-btn tm-btn--secondary tm-btn--sm">Xem Tour</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </main>
+
+    <!-- Main Detail Page -->
+    <main class="tm-wrap" th:unless="${tourUnavailable}" style="padding-top: 20px;">
+        <nav style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:0.84rem; color:#64748B; margin-bottom:14px;" aria-label="Breadcrumb">
+            <a th:href="@{/}" style="color:#086BB8; text-decoration:none; font-weight:600;">Trang chủ</a>
+            <span>/</span>
+            <a th:href="@{/tours}" style="color:#086BB8; text-decoration:none; font-weight:600;">Tour du lịch</a>
+            <span>/</span>
+            <span th:text="${tour.tourCode()}" style="font-weight:700; color:#142438;">TOUR</span>
+        </nav>
+
+        <div class="mb-alert mb-alert-error" th:if="${noAvailableDeparture}" style="margin-bottom:16px; background:#FEF2F2; border:1px solid #FECACA; color:#DC2626; padding:12px 16px; border-radius:12px; font-weight:600;">
+            <i class="fa-solid fa-circle-info"></i> Tour hiện chưa có lịch khởi hành nào đang mở bán hoặc còn chỗ. Vui lòng chọn ngày khác hoặc khám phá tour tương tự.
+        </div>
+
+        <div class="mb-alert mb-alert-error" th:if="${errorMessage}" th:text="${errorMessage}" style="margin-bottom:16px; background:#FEF2F2; border:1px solid #FECACA; color:#DC2626; padding:12px 16px; border-radius:12px; font-weight:600;"></div>
+
+        <!-- Gallery Hero -->
+        <div class="tour-gallery-hero">
+            <div class="tour-gallery-main" onclick="openTourPhoto(0)">
+                <img th:src="${gallery[0]}" th:alt="${tour.name()}" onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+            </div>
+            <div class="tour-gallery-side">
+                <div class="tour-gallery-thumb" onclick="openTourPhoto(1)">
+                    <img th:src="${gallery.size() > 1 ? gallery[1] : gallery[0]}" th:alt="${tour.name()}" onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                </div>
+                <div class="tour-gallery-thumb" onclick="openTourPhoto(2)">
+                    <img th:src="${gallery.size() > 2 ? gallery[2] : gallery[0]}" th:alt="${tour.name()}" onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                </div>
+            </div>
+        </div>
+
+        <div class="tour-detail-layout">
+            <!-- Left Content (65%) -->
+            <div>
+                <section class="tour-panel">
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                        <span class="tm-badge tm-badge--primary" th:text="${tour.tourTypeLabel()}">Loại tour</span>
+                        <span class="tm-badge tm-badge--muted" th:if="${tour.categoryName() != null}" th:text="${tour.categoryName()}">Danh mục</span>
+                        <span class="tm-badge tm-badge--muted" th:text="${tour.tourCode()}">CODE</span>
+                    </div>
+                    <h1 style="margin:0 0 10px; font-size:clamp(1.35rem, 2.5vw, 1.75rem); font-weight:800; line-height:1.3;" th:text="${tour.name()}">Tên Tour</h1>
+                    <p style="margin:0; color:#475569; font-size:0.95rem; line-height:1.6;" th:text="${!#strings.isEmpty(tour.description()) ? tour.description() : tour.shortDescription()}">Mô tả tour</p>
+
+                    <div class="tour-kv-grid">
+                        <div class="tour-kv-item">
+                            <div class="tour-kv-item__label">Điểm khởi hành</div>
+                            <div class="tour-kv-item__value" th:text="${tour.departureLocation()}">TP.HCM</div>
+                        </div>
+                        <div class="tour-kv-item">
+                            <div class="tour-kv-item__label">Hành trình điểm đến</div>
+                            <div class="tour-kv-item__value" th:text="${!#strings.isEmpty(tour.destinationsText()) ? tour.destinationsText() : tour.destinationSummary()}">Đà Lạt</div>
+                        </div>
+                        <div class="tour-kv-item">
+                            <div class="tour-kv-item__label">Thời lượng</div>
+                            <div class="tour-kv-item__value" th:text="${tour.durationLabel()}">3 ngày 2 đêm</div>
+                        </div>
+                        <div class="tour-kv-item">
+                            <div class="tour-kv-item__label">Phương tiện &amp; Đơn vị</div>
+                            <div class="tour-kv-item__value" th:text="${(!#strings.isEmpty(tour.transportMode()) ? tour.transportMode() : 'Xe du lịch') + ' | ' + (!#strings.isEmpty(tour.organizerName()) ? tour.organizerName() : 'TravelMate')}">Xe</div>
+                        </div>
+                    </div>
+
+                    <div th:if="${!#strings.isEmpty(tour.highlights())}" style="margin-top:14px; padding:12px 14px; background:#EAF4FF; border-radius:12px; color:#0F3D75; font-size:0.9rem;">
+                        <strong style="display:block; margin-bottom:4px;"><i class="fa-solid fa-sparkles"></i> Điểm nhấn hành trình</strong>
+                        <span th:text="${tour.highlights()}">Điểm nhấn</span>
+                    </div>
+                </section>
+
+                <!-- Itinerary Accordion -->
+                <section class="tour-panel" th:if="${tour.itineraryDays() != null and !#lists.isEmpty(tour.itineraryDays())}">
+                    <h2 class="tour-panel__title"><i class="fa-solid fa-map-signs"></i> Lịch trình từng ngày</h2>
+                    <details class="tour-itinerary-item" th:each="day, stat : ${tour.itineraryDays()}" th:open="${stat.index == 0}">
+                        <summary>
+                            <span th:text="${'Ngày ' + day.dayNumber() + ': ' + day.title()}">Ngày 1</span>
+                            <span class="tm-badge tm-badge--muted" th:if="${!#strings.isEmpty(day.destinationCity())}" th:text="${day.destinationCity()}">Điểm</span>
+                        </summary>
+                        <div class="tour-itinerary-body">
+                            <p style="margin:0 0 8px;" th:if="${!#strings.isEmpty(day.description())}" th:text="${day.description()}">Mô tả</p>
+                            <div style="display:flex; flex-direction:column; gap:6px; font-size:0.84rem; color:#475569;">
+                                <div th:if="${!#strings.isEmpty(day.attractions())}"><i class="fa-solid fa-location-dot" style="color:#086BB8; width:16px;"></i> <strong>Tham quan:</strong> <span th:text="${day.attractions()}">Địa điểm</span></div>
+                                <div th:if="${!#strings.isEmpty(day.meals())}"><i class="fa-solid fa-utensils" style="color:#086BB8; width:16px;"></i> <strong>Bữa ăn:</strong> <span th:text="${day.meals()}">Sáng, Trưa</span></div>
+                                <div th:if="${!#strings.isEmpty(day.stayCity())}"><i class="fa-solid fa-bed" style="color:#086BB8; width:16px;"></i> <strong>Lưu trú tại:</strong> <span th:text="${day.stayCity()}">Đà Lạt</span></div>
+                            </div>
+                        </div>
+                    </details>
+                </section>
+
+                <!-- Stay Segments Preview -->
+                <section class="tour-panel" th:if="${stayPreview != null and stayPreview.segments() != null and !#lists.isEmpty(stayPreview.segments())}">
+                    <h2 class="tour-panel__title"><i class="fa-solid fa-hotel"></i> Chặng lưu trú &amp; khách sạn đối tác liên kết</h2>
+                    <p style="margin:0 0 14px; font-size:0.88rem; color:#64748B;">Bạn sẽ chọn khách sạn và hạng phòng cụ thể ở bước 2 của quy trình đặt Tour (cập nhật tồn kho thời gian thực).</p>
+
+                    <div th:each="segWrap : ${stayPreview.segments()}" style="border:1px solid #E2E8F0; border-radius:12px; padding:14px; margin-bottom:12px; background:#F8FAFC;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+                            <div>
+                                <div style="font-weight:800; font-size:0.95rem; color:#142438;" th:text="${segWrap.segment().title()}">Chặng</div>
+                                <div style="font-size:0.82rem; color:#64748B;" th:text="${segWrap.segment().destinationCity() + ' — ' + segWrap.segment().nights() + ' đêm'}">Đà Lạt</div>
+                            </div>
+                            <span class="tm-badge tm-badge--success" th:if="${segWrap.segment().stayIncludedInTourPrice()}">Đã bao gồm trong giá Tour</span>
+                            <span class="tm-badge tm-badge--primary" th:unless="${segWrap.segment().stayIncludedInTourPrice()}">Chọn phòng &amp; hưởng ưu đãi Combo</span>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+                            <a th:each="acc : ${segWrap.accommodations()}"
+                               th:href="@{/accommodations/{id}(id=${acc.accommodationId()})}"
+                               style="display:flex; gap:10px; align-items:center; padding:10px; background:#fff; border:1px solid #E2E8F0; border-radius:10px; text-decoration:none; color:inherit;">
+                                <img th:src="${!#strings.isEmpty(acc.thumbnailUrl()) ? acc.thumbnailUrl() : '/assets/images/resort.jpg'}"
+                                     th:alt="${acc.accommodationName()}"
+                                     style="width:58px; height:58px; border-radius:8px; object-fit:cover; flex-shrink:0;"
+                                     onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                                <div style="min-width:0; flex:1;">
+                                    <div style="font-weight:700; font-size:0.86rem; color:#142438; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" th:text="${acc.accommodationName()}">Tên KS</div>
+                                    <div style="font-size:0.78rem; color:#64748B;" th:text="${acc.city()}">Thành phố</div>
+                                    <div style="font-size:0.78rem; font-weight:700; color:#C76508;" th:if="${acc.comboDiscountPercent() != null and acc.comboDiscountPercent().doubleValue() > 0}"
+                                         th:text="${'Ưu đãi Combo -' + acc.comboDiscountPercent().stripTrailingZeros().toPlainString() + '%'}">Giảm</div>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Included / Excluded / Policy -->
+                <section class="tour-panel">
+                    <h2 class="tour-panel__title"><i class="fa-solid fa-shield-check"></i> Dịch vụ &amp; Chính sách hủy</h2>
+                    <details class="tour-itinerary-item" open>
+                        <summary>Bao gồm &amp; Không bao gồm</summary>
+                        <div class="tour-itinerary-body" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px;">
+                            <div>
+                                <div style="font-weight:700; color:#168447; margin-bottom:6px;"><i class="fa-solid fa-circle-check"></i> Dịch vụ bao gồm</div>
+                                <div th:text="${!#strings.isEmpty(tour.includedServices()) ? tour.includedServices() : 'Theo chương trình công bố.'}">Bao gồm</div>
+                            </div>
+                            <div>
+                                <div style="font-weight:700; color:#DC2626; margin-bottom:6px;"><i class="fa-solid fa-circle-xmark"></i> Không bao gồm</div>
+                                <div th:text="${!#strings.isEmpty(tour.excludedServices()) ? tour.excludedServices() : 'Chi phí cá nhân ngoài chương trình.'}">Không bao gồm</div>
+                            </div>
+                        </div>
+                    </details>
+                    <details class="tour-itinerary-item" open>
+                        <summary>Chính sách hoàn hủy &amp; điều chỉnh</summary>
+                        <div class="tour-itinerary-body">
+                            <p style="margin:0 0 6px;" th:text="${!#strings.isEmpty(tour.cancellationPolicy()) ? tour.cancellationPolicy() : 'Hủy đúng hạn trước giờ khởi hành được miễn phí hủy.'}">Chính sách</p>
+                            <div style="font-size:0.84rem; color:#0F3D75; font-weight:700;"
+                                 th:text="${'Mốc hủy miễn phí: Trước giờ khởi hành tối thiểu ' + (tour.freeCancelHoursBefore() != null ? tour.freeCancelHoursBefore() : 72) + ' giờ.'}">72h</div>
+                        </div>
+                    </details>
+                </section>
+
+                <!-- Reviews -->
+                <section class="tour-panel">
+                    <h2 class="tour-panel__title"><i class="fa-solid fa-star"></i> Đánh giá từ khách hàng đã trải nghiệm</h2>
+                    <div th:if="${#lists.isEmpty(reviews)}" style="color:#64748B; font-size:0.9rem;">Chưa có đánh giá nào được công khai cho tour này.</div>
+                    <div th:unless="${#lists.isEmpty(reviews)}" style="display:flex; flex-direction:column; gap:12px;">
+                        <div th:each="r : ${reviews}" style="padding:12px 14px; border:1px solid #E2E8F0; border-radius:12px; background:#F8FAFC;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                                <strong style="font-size:0.9rem;" th:text="${r.authorName()}">Khách</strong>
+                                <span class="tm-badge tm-badge--warning" th:text="${r.rating() + ' ★'}">5 ★</span>
+                            </div>
+                            <p style="margin:0; font-size:0.88rem; color:#334155;" th:text="${r.comment()}">Nội dung</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Sticky Panel (35%) -->
+            <aside class="tour-sticky-sidebar">
+                <div class="tour-panel">
+                    <h2 class="tour-panel__title"><i class="fa-regular fa-calendar-check"></i> Chọn lịch khởi hành &amp; Đặt Tour</h2>
+
+                    <div th:if="${#lists.isEmpty(departures)}" style="padding:14px; background:#FEF2F2; border-radius:10px; color:#DC2626; font-size:0.88rem; font-weight:600; margin-bottom:12px;">
+                        Hiện chưa có lịch khởi hành mở bán trong thời gian tới.
+                    </div>
+
+                    <div id="depListContainer" th:unless="${#lists.isEmpty(departures)}">
+                        <div th:each="dep : ${departures}"
+                             class="dep-option-card"
+                             th:classappend="${(dep.id() == selectedDepartureId ? ' is-selected' : '') + (!dep.bookable() ? ' is-disabled' : '')}"
+                             th:attr="data-dep-id=${dep.id()},
+                                      data-adult-price=${dep.adultPrice()},
+                                      data-child-price=${dep.childPrice()},
+                                      data-remaining=${dep.remainingSlots()},
+                                      data-bookable=${dep.bookable()},
+                                      data-meeting=${dep.meetingPoint()},
+                                      data-time=${dep.departureTime()}"
+                             onclick="selectDepartureCard(this)">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                                <strong style="font-size:0.92rem; color:#142438;" th:text="${#temporals.format(dep.departureDate(), 'dd/MM/yyyy') + (dep.departureTime() != null ? ' · ' + dep.departureTime() : '')}">18/12/2026</strong>
+                                <span class="tm-badge tm-badge--success" th:if="${dep.bookable()}" th:text="${'Còn ' + dep.remainingSlots() + ' suất'}">Còn chỗ</span>
+                                <span class="tm-badge tm-badge--danger" th:unless="${dep.bookable()}" th:text="${dep.statusLabel()}">Hết chỗ</span>
+                            </div>
+                            <div style="font-size:0.8rem; color:#64748B; margin-top:4px;" th:text="${'Mã: ' + dep.departureCode() + (dep.meetingPoint() != null ? ' — Đón: ' + dep.meetingPoint() : '')}">Mã</div>
+                        </div>
+                    </div>
+
+                    <!-- Separate Adult & Child Price Rows -->
+                    <div style="margin:14px 0; padding:12px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px;">
+                        <div class="price-row-split">
+                            <span th:text="${'Giá người lớn (từ ' + (tour.childPolicy != null ? tour.childPolicy.adultMinAge : 12) + ' tuổi)'}">Giá người lớn (từ 12 tuổi)</span>
+                            <strong class="tm-vnd" style="color:#C76508;" id="detailAdultPrice"
+                                    th:text="${#numbers.formatDecimal(tour.startingAdultPrice(), 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong>
+                        </div>
+                        <div class="price-row-split">
+                            <span th:text="${'Giá trẻ em (' + (tour.childPolicy != null ? tour.childPolicy.childMinAge : 2) + '–' + (tour.childPolicy != null ? (tour.childPolicy.adultMinAge - 1) : 11) + ' tuổi)'}">Giá trẻ em</span>
+                            <strong class="tm-vnd" style="color:#C76508;" id="detailChildPrice"
+                                    th:text="${#numbers.formatDecimal(tour.baseChildPrice(), 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong>
+                        </div>
+                        <div class="price-row-split" th:if="${tour.childPolicy != null and tour.childPolicy.infantMaxAge gt 0}">
+                            <span th:text="${'Giá em bé (dưới ' + tour.childPolicy.infantMaxAge + ' tuổi)'}">Giá em bé</span>
+                            <strong class="tm-vnd" style="color:#168447;" id="detailInfantPrice"
+                                    th:text="${tour.baseInfantPrice != null and tour.baseInfantPrice.doubleValue() > 0 ? #numbers.formatDecimal(tour.baseInfantPrice(), 1, 'POINT', 0, 'COMMA') + ' đ' : 'Miễn phí'}">Miễn phí</strong>
+                        </div>
+                    </div>
+                    <div th:if="${tour.childPolicy != null and tour.childPolicy.policySummary != null}"
+                         style="background:#EAF4FF;border:1px solid #BFDBFE;border-radius:10px;padding:10px 12px;font-size:0.8rem;color:#0F3D75;line-height:1.45;margin-bottom:12px;"
+                         th:text="${tour.childPolicy.policySummary}">Chính sách trẻ em Tour</div>
+
+                    <!-- Guest Controls -->
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;">
+                        <div>
+                            <label for="detailAdultsInput" style="display:block; font-size:0.78rem; font-weight:700; margin-bottom:5px;">Người lớn</label>
+                            <input type="number" id="detailAdultsInput" min="1" max="30" th:value="${adults}"
+                                   style="width:100%; height:44px; border:1px solid #E2E8F0; border-radius:10px; padding:0 12px; font-weight:700; box-sizing:border-box;"
+                                   onchange="recalcDetailEstimate()" />
+                        </div>
+                        <div>
+                            <label for="detailChildrenInput" style="display:block; font-size:0.78rem; font-weight:700; margin-bottom:5px;">Trẻ em (0–17t)</label>
+                            <input type="number" id="detailChildrenInput" min="0" max="20" th:value="${children}"
+                                   style="width:100%; height:44px; border:1px solid #E2E8F0; border-radius:10px; padding:0 12px; font-weight:700; box-sizing:border-box;"
+                                   onchange="onDetailChildrenChanged()" oninput="onDetailChildrenChanged()" />
+                        </div>
+                    </div>
+                    <div id="detailChildAgesBox" style="display:none;margin-bottom:14px;padding:10px 12px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;">
+                        <div style="font-size:0.76rem;font-weight:700;color:#0F3D75;margin-bottom:6px;">Tuổi từng trẻ em (0–17 tuổi)</div>
+                        <div id="detailChildAgesGrid" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px;">
+                        <span style="font-size:0.86rem; color:#64748B; font-weight:600;">Tạm tính vé Tour</span>
+                        <span id="detailEstimateTotal" class="tm-vnd" style="font-size:1.35rem; font-weight:800; color:#C76508;">0 đ</span>
+                    </div>
+
+                    <div th:if="${isAdmin}" style="padding:12px; background:#FEF9C3; border-radius:10px; color:#A16207; font-size:0.84rem; font-weight:600; text-align:center;">
+                        Admin đang xem trước trang khách hàng. Dùng tài khoản User để đặt Tour.
+                    </div>
+
+                    <button th:unless="${isAdmin}" type="button" id="btnProceedTourBooking"
+                            class="tm-btn tm-btn--primary" style="width:100%; min-height:48px; font-size:0.96rem;"
+                            th:disabled="${#lists.isEmpty(openDepartures)}"
+                            onclick="proceedToTourBooking()">
+                        <i class="fa-solid fa-paper-plane"></i> Đặt Tour ngay
+                    </button>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- Lightbox Modal -->
+    <div id="tourPhotoModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.88); z-index:9999; align-items:center; justify-content:center; padding:20px;"
+         onclick="if(event.target===this) closeTourPhoto()">
+        <div style="position:relative; max-width:920px; width:100%; text-align:center;">
+            <button type="button" onclick="closeTourPhoto()" aria-label="Đóng"
+                    style="position:absolute; top:-42px; right:0; background:#fff; border:none; width:36px; height:36px; border-radius:50%; cursor:pointer; font-weight:800;">✕</button>
+            <img id="tourModalImg" src="" alt="" style="max-width:100%; max-height:80vh; border-radius:14px;" />
+        </div>
+    </div>
+
+    <div th:replace="~{fragments/user-footer :: footer}"></div>
+    <div th:replace="~{fragments/user-floating-actions :: floatingActions}"></div>
+
+    <script th:inline="javascript" th:unless="${tourUnavailable}">
+        const TOUR_ID = /*[[${tour.id()}]]*/ 0;
+        const GALLERY_URLS = /*[[${gallery}]]*/ [];
+        let selectedDepId = /*[[${selectedDepartureId}]]*/ null;
+
+        function fmtVnd(num) {
+            return Math.round(Number(num || 0)).toLocaleString('vi-VN') + ' đ';
+        }
+
+        function openTourPhoto(idx) {
+            if (!GALLERY_URLS.length) return;
+            const img = document.getElementById('tourModalImg');
+            img.src = GALLERY_URLS[Math.min(idx, GALLERY_URLS.length - 1)] || GALLERY_URLS[0];
+            document.getElementById('tourPhotoModal').style.display = 'flex';
+        }
+
+        function closeTourPhoto() {
+            document.getElementById('tourPhotoModal').style.display = 'none';
+        }
+
+        function selectDepartureCard(el) {
+            if (el.dataset.bookable !== 'true') return;
+            document.querySelectorAll('.dep-option-card').forEach(c => c.classList.remove('is-selected'));
+            el.classList.add('is-selected');
+            selectedDepId = Number(el.dataset.depId);
+            recalcDetailEstimate();
+        }
+
+        const TOUR_CHILD_POLICY = /*[[${tour.childPolicy()}]]*/ null;
+        let detailChildAges = Array.isArray(/*[[${childrenAges}]]*/ []) ? [.../*[[${childrenAges}]]*/ []] : [];
+
+        function syncDetailChildAgesUI() {
+            const count = Math.max(0, Math.min(20, Number(document.getElementById('detailChildrenInput')?.value || 0)));
+            const box = document.getElementById('detailChildAgesBox');
+            const grid = document.getElementById('detailChildAgesGrid');
+            if (!box || !grid) return;
+            while (detailChildAges.length < count) detailChildAges.push(7);
+            if (detailChildAges.length > count) detailChildAges.length = count;
+            box.style.display = count > 0 ? 'block' : 'none';
+            grid.innerHTML = '';
+            detailChildAges.forEach((ageVal, idx) => {
+                const wrap = document.createElement('div');
+                wrap.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:74px;';
+                const lbl = document.createElement('label');
+                lbl.style.cssText = 'font-size:0.7rem;color:#64748B;font-weight:600;';
+                lbl.textContent = 'Trẻ ' + (idx + 1);
+                const sel = document.createElement('select');
+                sel.style.cssText = 'padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.78rem;background:#fff;';
+                for (let a = 0; a <= 17; a++) {
+                    const opt = document.createElement('option');
+                    opt.value = String(a);
+                    opt.textContent = a + ' tuổi';
+                    if (a === Number(ageVal)) opt.selected = true;
+                    sel.appendChild(opt);
+                }
+                sel.addEventListener('change', () => {
+                    detailChildAges[idx] = Number(sel.value);
+                    recalcDetailEstimate();
+                });
+                wrap.appendChild(lbl);
+                wrap.appendChild(sel);
+                grid.appendChild(wrap);
+            });
+        }
+
+        function onDetailChildrenChanged() {
+            syncDetailChildAgesUI();
+            recalcDetailEstimate();
+        }
+
+        let _detailQuoteTimer = null;
+        function recalcDetailEstimate() {
+            const activeCard = document.querySelector('.dep-option-card.is-selected') || document.querySelector('.dep-option-card');
+            const adultPrice = activeCard ? Number(activeCard.dataset.adultPrice || 0) : 0;
+            const childPrice = activeCard ? Number(activeCard.dataset.childPrice || 0) : 0;
+            const infantPrice = activeCard && activeCard.dataset.infantPrice !== undefined
+                ? Number(activeCard.dataset.infantPrice || 0)
+                : Number((TOUR_CHILD_POLICY && TOUR_CHILD_POLICY.baseInfantPrice) || 0);
+            const adults = Math.max(1, Number(document.getElementById('detailAdultsInput')?.value || 1));
+            const children = Math.max(0, Number(document.getElementById('detailChildrenInput')?.value || 0));
+
+            const adultEl = document.getElementById('detailAdultPrice');
+            const childEl = document.getElementById('detailChildPrice');
+            const infantEl = document.getElementById('detailInfantPrice');
+            const estEl = document.getElementById('detailEstimateTotal');
+            if (adultEl && activeCard) adultEl.textContent = fmtVnd(adultPrice);
+            if (childEl && activeCard) childEl.textContent = fmtVnd(childPrice);
+            if (infantEl) infantEl.textContent = infantPrice > 0 ? fmtVnd(infantPrice) : 'Miễn phí';
+
+            if (!selectedDepId) {
+                if (estEl) estEl.textContent = fmtVnd(adults * adultPrice + children * childPrice);
+                return;
+            }
+            if (_detailQuoteTimer) clearTimeout(_detailQuoteTimer);
+            _detailQuoteTimer = setTimeout(async () => {
+                try {
+                    const resp = await fetch('/api/v1/trip-orders/quote', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({
+                            tourId: TOUR_ID,
+                            departureId: selectedDepId,
+                            adults,
+                            children,
+                            childrenAges: detailChildAges.slice(0, children),
+                            paymentOption: 'FULL_PAYMENT',
+                            staySelections: []
+                        })
+                    });
+                    const json = await resp.json();
+                    if (resp.ok && json && json.data && estEl) {
+                        estEl.textContent = fmtVnd(json.data.tourSubtotal || json.data.totalAmount || 0);
+                    }
+                } catch (ignored) {}
+            }, 140);
+        }
+
+        function proceedToTourBooking() {
+            const adults = Math.max(1, Number(document.getElementById('detailAdultsInput')?.value || 1));
+            const children = Math.max(0, Number(document.getElementById('detailChildrenInput')?.value || 0));
+            const params = new URLSearchParams({
+                tourId: String(TOUR_ID),
+                adults: String(adults),
+                children: String(children)
+            });
+            detailChildAges.slice(0, children).forEach(a => params.append('childrenAges', String(a)));
+            if (selectedDepId) params.set('departureId', String(selectedDepId));
+            window.location.href = '/tour-booking?' + params.toString();
+        }
+
+        syncDetailChildAgesUI();
+        recalcDetailEstimate();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title th:text="${'Chi tiết đơn ' + order.tripCode() + ' — TravelMate'}">Chi tiết đơn Tour — TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="/assets/css/style.css" />
+    <link rel="stylesheet" href="/assets/css/tours-web.css" />
+</head>
+
+<body style="background:#F5F7FA; color:#142438;">
+
+    <div th:replace="~{fragments/user-header :: header(true, 'bookings')}"></div>
+
+    <main class="tm-wrap" style="padding-top: 24px; padding-bottom: 64px;"
+          th:with="tb=${!#lists.isEmpty(order.tourBookings()) ? order.tourBookings().get(0) : null}">
+
+        <nav style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:0.84rem; color:#64748B; margin-bottom:14px;">
+            <a th:href="@{/}" style="color:#086BB8; text-decoration:none; font-weight:600;">Trang chủ</a>
+            <span>/</span>
+            <a th:href="@{/my-bookings(tab='tours')}" style="color:#086BB8; text-decoration:none; font-weight:600;">Đơn đặt của tôi</a>
+            <span>/</span>
+            <span th:text="${order.tripCode()}" style="font-weight:700; color:#142438;">TRP</span>
+        </nav>
+
+        <div id="todAlert" style="display:none; padding:13px 16px; border-radius:12px; font-weight:700; margin-bottom:16px;"></div>
+        <div th:if="${errorMessage}" th:text="${errorMessage}" style="background:#FEF2F2; border:1px solid #FECACA; color:#DC2626; padding:13px 16px; border-radius:12px; font-weight:700; margin-bottom:16px;"></div>
+
+        <!-- Order Header Card -->
+        <section class="tour-panel">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap;">
+                <div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                        <span class="tm-badge tm-badge--primary" th:text="${order.tripCode()}">TRP-001</span>
+                        <span class="tm-badge"
+                              th:classappend="${order.orderStatus() == 'CONFIRMED' or order.orderStatus() == 'COMPLETED' ? ' tm-badge--success' : (order.orderStatus() == 'CANCELLED' or order.orderStatus() == 'EXPIRED' ? ' tm-badge--danger' : ' tm-badge--warning')}"
+                              th:text="${tripOrderStatusLabel}">Trạng thái</span>
+                        <span class="tm-badge tm-badge--muted" th:text="${paymentStatusLabel}">Thanh toán</span>
+                    </div>
+                    <h1 style="margin:0 0 6px; font-size:1.35rem; font-weight:800;"
+                        th:text="${tb != null ? tb.tourName() : 'Đơn du lịch TravelMate'}">Tên Tour</h1>
+                    <div style="font-size:0.86rem; color:#64748B;">
+                        Ngày tạo đơn: <strong th:text="${#temporals.format(order.createdAt(), 'dd/MM/yyyy HH:mm')}">14/12/2026</strong>
+                        <span th:if="${order.expireAt() != null and order.orderStatus() == 'PENDING_PAYMENT'}">
+                            — Hết hạn thanh toán: <strong style="color:#DC2626;" th:text="${#temporals.format(order.expireAt(), 'dd/MM/yyyy HH:mm')}">14/12</strong>
+                        </span>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <a th:if="${order.orderStatus() == 'PENDING_PAYMENT'}"
+                       th:href="@{/payment/vnpay/create/trip-order/{id}(id=${order.id()})}"
+                       class="tm-btn tm-btn--primary">
+                        <i class="fa-solid fa-credit-card"></i> Thanh toán VNPAY ngay
+                    </a>
+                    <button th:if="${order.canCancel()}" type="button" class="tm-btn tm-btn--danger-outline"
+                            onclick="confirmCancelTripOrder()">
+                        <i class="fa-solid fa-circle-xmark"></i> Hủy đơn
+                    </button>
+                    <button th:if="${order.canReview()}" type="button" class="tm-btn tm-btn--secondary"
+                            onclick="document.getElementById('todReviewBox').style.display='block'">
+                        <i class="fa-solid fa-star"></i> Đánh giá Tour
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Review Box (when COMPLETED & not reviewed) -->
+        <section id="todReviewBox" class="tour-panel" style="display:none; background:#FFFBEB; border-color:#FDE68A;">
+            <h2 class="tour-panel__title"><i class="fa-solid fa-star"></i> Gửi đánh giá trải nghiệm Tour</h2>
+            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
+                <label for="todReviewRating" style="font-weight:700;">Điểm đánh giá:</label>
+                <select id="todReviewRating" style="height:44px; border:1px solid #F59E0B; border-radius:10px; padding:0 12px; font-weight:700; background:#fff;">
+                    <option value="5">5 ★ — Tuyệt vời</option>
+                    <option value="4">4 ★ — Rất tốt</option>
+                    <option value="3">3 ★ — Hài lòng</option>
+                    <option value="2">2 ★ — Trung bình</option>
+                    <option value="1">1 ★ — Cần cải thiện</option>
+                </select>
+            </div>
+            <textarea id="todReviewComment" rows="3" placeholder="Chia sẻ cảm nhận về lịch trình, hướng dẫn viên và lưu trú..."
+                      style="width:100%; border:1px solid #E2E8F0; border-radius:10px; padding:10px 12px; font-family:inherit; box-sizing:border-box; margin-bottom:10px;"></textarea>
+            <button type="button" class="tm-btn tm-btn--primary" onclick="submitTripOrderReview()">Gửi đánh giá</button>
+        </section>
+
+        <div class="tour-detail-layout" style="padding-top:0;">
+            <div>
+                <!-- Tour Snapshot -->
+                <section class="tour-panel" th:if="${tb != null}">
+                    <h2 class="tour-panel__title"><i class="fa-solid fa-route"></i> Thông tin hành trình Tour</h2>
+                    <div class="tour-kv-grid">
+                        <div class="tour-kv-item">
+                            <div class="tour-kv-item__label">Mã Tour / Lịch khởi hành</div>
+                            <div class="tour-kv-item__value" th:text="${tb.tourCode() + ' (' + tb.departureCode() + ')'}">CODE</div>
+                        </div>
+                        <div class="tour-kv-item">
+                            <div class="tour-kv-item__label">Thời gian khởi hành — kết thúc</div>
+                            <div class="tour-kv-item__value" th:text="${#temporals.format(tb.departureDate(), 'dd/MM/yyyy') + ' → ' + #temporals.format(tb.returnDate(), 'dd/MM/yyyy')}">Ngày</div>
+                        </div>
+                        <div class="tour-kv-item">
+                            <div class="tour-kv-item__label">Giờ &amp; Điểm đón</div>
+                            <div class="tour-kv-item__value" th:text="${(tb.departureTime() != null ? tb.departureTime() + ' · ' : '') + (tb.meetingPoint() != null ? tb.meetingPoint() : tb.departureLocation())}">Điểm đón</div>
+                        </div>
+                        <div class="tour-kv-item">
+                            <div class="tour-kv-item__label">Số lượng khách</div>
+                            <div class="tour-kv-item__value" th:text="${tb.adults() + ' người lớn' + (tb.children() > 0 ? ', ' + tb.children() + ' trẻ em' : '') + (tb.infants() != null and tb.infants() > 0 ? ', ' + tb.infants() + ' em bé' : '')}">2 người lớn</div>
+                        </div>
+                    </div>
+                    <div th:if="${tb.pricingPolicySummary() != null}"
+                         style="margin-top:12px;padding:10px 12px;background:#EAF4FF;border:1px solid #BFDBFE;border-radius:10px;font-size:0.82rem;color:#0F3D75;"
+                         th:text="${tb.pricingPolicySummary()}">Chính sách áp dụng</div>
+
+                    <div th:if="${tb.itinerarySnapshot() != null and !#lists.isEmpty(tb.itinerarySnapshot())}" style="margin-top:16px;">
+                        <h3 style="font-size:0.95rem; margin:0 0 10px;">Lịch trình đã lưu tại thời điểm đặt</h3>
+                        <details class="tour-itinerary-item" th:each="day : ${tb.itinerarySnapshot()}">
+                            <summary th:text="${'Ngày ' + day.dayNumber() + ': ' + day.title()}">Ngày 1</summary>
+                            <div class="tour-itinerary-body" th:text="${day.description() != null ? day.description() : day.attractions()}">Mô tả</div>
+                        </details>
+                    </div>
+                </section>
+
+                <!-- Room Bookings Segments -->
+                <section class="tour-panel" th:if="${!#lists.isEmpty(order.roomBookings())}">
+                    <h2 class="tour-panel__title"><i class="fa-solid fa-hotel"></i> Chặng lưu trú đã đồng bộ</h2>
+                    <div th:each="rb : ${order.roomBookings()}" style="border:1px solid #E2E8F0; border-radius:12px; padding:14px; margin-bottom:12px; background:#F8FAFC;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+                            <div>
+                                <div style="font-size:0.78rem; font-weight:700; color:#086BB8;" th:text="${rb.bookingCode() + (rb.segmentTitle() != null ? ' — ' + rb.segmentTitle() : '')}">BK</div>
+                                <strong style="font-size:0.98rem;" th:text="${rb.accommodationName()}">Hotel</strong>
+                                <div style="font-size:0.84rem; color:#475569;" th:text="${rb.roomQuantity() + ' phòng ' + rb.roomName() + (rb.extraBedCount() != null and rb.extraBedCount() > 0 ? ' · ' + rb.extraBedCount() + ' giường phụ' : '')}">Phòng</div>
+                                <div style="font-size:0.82rem; color:#64748B;" th:text="${'Nhận ' + #temporals.format(rb.checkIn(), 'dd/MM/yyyy') + ' → Trả ' + #temporals.format(rb.checkOut(), 'dd/MM/yyyy')}">Ngày</div>
+                                <div th:if="${rb.pricingPolicySummary() != null}" style="font-size:0.78rem;color:#0F3D75;margin-top:4px;" th:text="${rb.pricingPolicySummary()}">Chính sách phòng</div>
+                            </div>
+                            <div style="text-align:right;">
+                                <span class="tm-badge tm-badge--primary" th:if="${rb.partnerStatusLabel() != null}" th:text="${rb.partnerStatusLabel()}">Trạng thái đối tác</span>
+                                <div style="margin-top:6px; font-weight:800; color:#C76508;" class="tm-vnd"
+                                     th:text="${rb.stayIncludedInTourPrice() ? '0 đ (Gồm trong Tour)' : #numbers.formatDecimal(rb.totalAmount(), 1, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Passengers -->
+                <section class="tour-panel" th:if="${tb != null and !#lists.isEmpty(tb.passengers())}">
+                    <h2 class="tour-panel__title"><i class="fa-solid fa-users"></i> Danh sách hành khách</h2>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px;">
+                        <div th:each="pax : ${tb.passengers()}" style="padding:10px 12px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px;">
+                            <div style="font-weight:700; font-size:0.9rem;" th:text="${pax.fullName()}">Tên</div>
+                            <div style="font-size:0.78rem; color:#64748B;" th:text="${pax.passengerType() == 'CHILD' ? 'Trẻ em' : 'Người lớn'}">Người lớn</div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Financial Summary Sidebar -->
+            <aside class="tour-sticky-sidebar">
+                <div class="tour-panel">
+                    <h2 class="tour-panel__title"><i class="fa-solid fa-file-invoice-dollar"></i> Chi tiết tài chính</h2>
+                    <div class="price-row-split">
+                        <span>Tiền vé Tour</span>
+                        <strong class="tm-vnd" th:text="${#numbers.formatDecimal(order.tourSubtotal(), 1, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</strong>
+                    </div>
+                    <div class="price-row-split">
+                        <span>Lưu trú theo chặng</span>
+                        <strong class="tm-vnd" th:text="${#numbers.formatDecimal(order.accommodationSubtotal(), 1, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</strong>
+                    </div>
+                    <div class="price-row-split" th:if="${order.discountAmount() != null and order.discountAmount().doubleValue() > 0}">
+                        <span th:text="${'Voucher ' + (order.voucherCode() != null ? order.voucherCode() : '')}">Giảm giá</span>
+                        <strong class="tm-vnd" style="color:#168447;" th:text="${'-' + #numbers.formatDecimal(order.discountAmount(), 1, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</strong>
+                    </div>
+                    <div class="price-row-split" style="font-weight:800;">
+                        <span>Tổng đơn hàng</span>
+                        <span class="tm-vnd" th:text="${#numbers.formatDecimal(order.totalAmount(), 1, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</span>
+                    </div>
+                    <div class="price-row-split">
+                        <span>Đã thanh toán</span>
+                        <strong class="tm-vnd" style="color:#168447;" th:text="${#numbers.formatDecimal(order.paidAmount(), 1, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</strong>
+                    </div>
+                    <div class="price-row-split" th:if="${order.remainingAmount() != null and order.remainingAmount().doubleValue() > 0}">
+                        <span>Còn lại</span>
+                        <strong class="tm-vnd" style="color:#C76508;" th:text="${#numbers.formatDecimal(order.remainingAmount(), 1, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</strong>
+                    </div>
+                    <div th:if="${order.refundNote() != null}" style="margin-top:12px; padding:10px 12px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; font-size:0.84rem; color:#334155;" th:text="${order.refundNote()}"></div>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <div th:replace="~{fragments/user-footer :: footer}"></div>
+    <div th:replace="~{fragments/user-floating-actions :: floatingActions}"></div>
+
+    <script th:inline="javascript">
+        const ORDER_ID = /*[[${order.id()}]]*/ 0;
+        const FREE_CANCEL_HOURS = /*[[${order.freeCancelHoursBefore() != null ? order.freeCancelHoursBefore() : 72}]]*/ 72;
+
+        function showTodAlert(msg, isError) {
+            const box = document.getElementById('todAlert');
+            if (!box) return;
+            box.textContent = msg;
+            box.style.display = 'block';
+            box.style.background = isError ? '#FEF2F2' : '#ECFDF5';
+            box.style.border = isError ? '1px solid #FECACA' : '1px solid #A7F3D0';
+            box.style.color = isError ? '#DC2626' : '#168447';
+        }
+
+        async function confirmCancelTripOrder() {
+            const ok = window.confirm('Bạn có chắc muốn hủy đơn du lịch này? Hủy trước ' + FREE_CANCEL_HOURS + ' giờ khởi hành được áp dụng chính sách hoàn 100%; sau mốc này phí hủy là 30%.');
+            if (!ok) return;
+            try {
+                const resp = await fetch('/api/v1/trip-orders/' + ORDER_ID + '/cancel', { method: 'POST' });
+                const json = await resp.json();
+                if (resp.ok) {
+                    window.location.reload();
+                } else {
+                    showTodAlert((json && json.message) || 'Không thể hủy đơn.', true);
+                }
+            } catch (e) {
+                showTodAlert('Lỗi kết nối khi hủy đơn.', true);
+            }
+        }
+
+        async function submitTripOrderReview() {
+            const rating = Number(document.getElementById('todReviewRating')?.value || 5);
+            const comment = (document.getElementById('todReviewComment')?.value || '').trim();
+            try {
+                const resp = await fetch('/api/v1/trip-orders/' + ORDER_ID + '/review', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ rating, comment })
+                });
+                const json = await resp.json();
+                if (resp.ok) {
+                    window.location.reload();
+                } else {
+                    showTodAlert((json && json.message) || 'Không thể gửi đánh giá.', true);
+                }
+            } catch (e) {
+                showTodAlert('Lỗi kết nối khi gửi đánh giá.', true);
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quản lý đánh giá – Admin TravelMate</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/base.css" />
+    <link rel="stylesheet" href="/assets/css/layout.css" />
+    <link rel="stylesheet" href="/assets/css/components.css" />
+    <link rel="stylesheet" href="/assets/css/admin.css" />
+    <link rel="stylesheet" href="/assets/css/responsive.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <style>
+        .review-score { display:inline-flex;align-items:center;justify-content:center;min-width:48px;padding:4px 9px;border-radius:999px;background:#fff7ed;color:#c2410c;font-size:0.82rem;font-weight:800;border:1px solid #fed7aa; }
+        .review-comment { font-size: 13px; color: #334155; max-width: 350px; line-height: 1.5; }
+        .filter-tab { display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:8px;font-size:13px;font-weight:600;color:#6b7280;background:#f3f4f6;border:none;cursor:pointer;transition:all .15s; }
+        .filter-tab:hover { background:#e5e7eb; }
+        .filter-tab.active { background:#f59e0b;color:#fff; }
+        .badge-hidden { display:inline-block;margin-top:3px;background:#fee2e2;color:#b91c1c;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px; }
+        .admin-content { overflow-x: hidden; }
+        .admin-reviews-table-wrap {
+            overflow-x: auto;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 20px;
+        }
+        .admin-reviews-table {
+            min-width: 1200px;
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            background: #fff;
+        }
+        .admin-reviews-table th,
+        .admin-reviews-table td {
+            padding: 10px 12px;
+            vertical-align: middle;
+            border-bottom: 1px solid #f1f5f9;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="admin-wrapper">
+        <!-- Sidebar -->
+        <aside th:replace="~{fragments/admin-sidebar :: sidebar('reviews')}"></aside><!-- Link required by test: /admin/travel-posts -->
+        <div class="admin-sidebar-overlay"></div>
+
+        <div class="admin-main">
+            <!-- Topbar -->
+            <header class="admin-topbar">
+                <div style="display: flex; align-items: center; gap: var(--space-4)">
+                    <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
+                    <h1 class="admin-topbar__title">⭐ Quản lý đánh giá</h1>
+                </div>
+                <div class="admin-topbar__actions">
+                    <a href="/" target="_blank" class="btn btn--ghost btn--sm">🌐 Xem trang user</a>
+                </div>
+            </header>
+
+            <main class="admin-content">
+                <!-- Flash messages -->
+                <div th:if="${successMessage}" style="margin-bottom:var(--space-4);padding:12px 16px;background:#ecfdf5;border-radius:8px;font-size:13px;color:#065f46;border:1px solid #a7f3d0;">
+                    <span th:text="${successMessage}"></span>
+                </div>
+                <div th:if="${errorMessage}" style="margin-bottom:var(--space-4);padding:12px 16px;background:#fef2f2;border-radius:8px;font-size:13px;color:#991b1b;border:1px solid #fecaca;">
+                    <span th:text="${errorMessage}"></span>
+                </div>
+
+                <!-- Stats -->
+                <div class="stats-grid" style="margin-bottom: var(--space-5);">
+                    <div class="stats-card">
+                        <div class="stats-card__icon" style="background:#fef3c7;color:#d97706;">⭐</div>
+                        <div>
+                            <div class="stats-card__value" th:text="${totalCount}">0</div>
+                            <div class="stats-card__label">Tổng đánh giá</div>
+                        </div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stats-card__icon" style="background:#dcfce7;color:#15803d;">👁</div>
+                        <div>
+                            <div class="stats-card__value" th:text="${visibleCount}">0</div>
+                            <div class="stats-card__label">Đang hiển thị</div>
+                        </div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stats-card__icon" style="background:#fce7f3;color:#9d174d;">🙈</div>
+                        <div>
+                            <div class="stats-card__value" th:text="${hiddenCount}">0</div>
+                            <div class="stats-card__label">Đã ẩn</div>
+                        </div>
+                    </div>
+                    <div class="stats-card">
+                        <div class="stats-card__icon" style="background:#dbeafe;color:#2563eb;">📊</div>
+                        <div>
+                            <div class="stats-card__value" th:text="${avgRating} + ' điểm'">0 điểm</div>
+                            <div class="stats-card__label">Điểm trung bình</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter bar -->
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center;">
+                    <button class="filter-tab active" data-score-filter="all">Tất cả</button>
+                    <button class="filter-tab" data-score-filter="excellent">9 đến 10 điểm</button>
+                    <button class="filter-tab" data-score-filter="good">7 đến 8 điểm</button>
+                    <button class="filter-tab" data-score-filter="average">5 đến 6 điểm</button>
+                    <button class="filter-tab" data-score-filter="low">Dưới 5 điểm</button>
+                    <input type="text" id="review-search" class="form-control" placeholder="🔍 Tìm theo khách, cơ sở..." style="width:220px;" />
+                    <span style="margin-left:auto;font-size:13px;color:#6b7280;" id="review-count"></span>
+                </div>
+
+                <!-- Table -->
+                <div class="table-wrap admin-reviews-table-wrap">
+                    <table class="table data-table admin-reviews-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Khách hàng</th>
+                                <th>Cơ sở lưu trú</th>
+                                <th>Mã booking</th>
+                                <th>Đánh giá</th>
+                                <th>Nội dung</th>
+                                <th>Ngày</th>
+                                <th>Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(reviews)}">
+                                <td colspan="8" style="text-align:center;padding:32px;color:var(--color-text-muted);">
+                                    <div style="font-size:32px;margin-bottom:8px;">📭</div>
+                                    Chưa có đánh giá nào trong hệ thống.
+                                </td>
+                            </tr>
+                            <tr th:each="r, stat : ${reviews}"
+                                th:attr="data-score=${r.rating},data-review-search=${r.user.name + ' ' + r.accommodation.name}"
+                                th:style="${r.isHidden} ? 'opacity:0.55;background:#fafafa;' : ''">
+                                <td th:text="${stat.index + 1}" style="color:var(--color-text-muted);">1</td>
+                                <!-- Khách hàng -->
+                                <td>
+                                    <div style="font-weight:600;" th:text="${r.user.name}">User</div>
+                                    <div style="font-size:11px;color:var(--color-text-muted);" th:text="${r.user.email}">email</div>
+                                </td>
+                                <!-- Cơ sở lưu trú -->
+                                <td>
+                                    <div style="font-weight:500;" th:text="${r.accommodation.name}">Khách sạn</div>
+                                    <div style="font-size:12px;color:var(--color-text-muted);" th:text="${r.accommodation.city}">Thành phố</div>
+                                </td>
+                                <!-- Mã booking -->
+                                <td style="font-family:monospace;font-size:12px;color:var(--color-primary);font-weight:600;"
+                                    th:text="${r.booking.bookingCode}">BK-XXX</td>
+                                <!-- Rating -->
+                                <td>
+                                    <div class="review-score" th:text="${r.rating} + ' điểm'">10 điểm</div>
+                                    <span th:if="${r.isHidden}" class="badge-hidden">🙈 Đã ẩn</span>
+                                </td>
+                                <!-- Comment -->
+                                <td>
+                                    <div class="review-comment" th:text="${r.comment}">Nội dung</div>
+                                </td>
+                                <!-- Ngày -->
+                                <td style="font-size:12px;color:var(--color-text-muted);white-space:nowrap;"
+                                    th:text="${#temporals.format(r.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+                                <!-- Hành động -->
+                                <td>
+                                    <!-- Nếu chưa ẩn: nút Ẩn khỏi trang User -->
+                                    <form th:if="${!r.isHidden}"
+                                          th:action="@{/admin/reviews/{id}/delete(id=${r.id})}"
+                                          method="post" style="display:inline;">
+                                        <button type="submit"
+                                                style="background:#6b7280;color:#fff;border:none;border-radius:7px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;"
+                                                onclick="return confirm('Ẩn đánh giá này khỏi trang User? Rating cơ sở sẽ được tính lại. Admin có thể hiện lại bất kỳ lúc nào.')">
+                                            🙈 Ẩn khỏi User
+                                        </button>
+                                    </form>
+                                    <!-- Nếu đã ẩn: nút Hiện lại -->
+                                    <form th:if="${r.isHidden}"
+                                          th:action="@{/admin/reviews/{id}/unhide(id=${r.id})}"
+                                          method="post" style="display:inline;">
+                                        <button type="submit"
+                                                style="background:#059669;color:#fff;border:none;border-radius:7px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;"
+                                                onclick="return confirm('Hiện lại đánh giá này? Rating cơ sở lưu trú sẽ được cập nhật.')">
+                                            👁 Hiện lại
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Note -->
+                <div style="margin-top:var(--space-4);padding:12px 16px;background:#f0f9ff;border-radius:8px;font-size:12px;color:#0369a1;border:1px solid #bae6fd;">
+                    <strong>📌 Lưu ý:</strong>
+                    Ẩn đánh giá <strong>không xóa vật lý</strong> — admin có thể hiện lại bất kỳ lúc nào.
+                    Khi ẩn/hiện, hệ thống tự động <strong>tính lại rating</strong> cho cơ sở lưu trú.
+                    User chỉ có thể đánh giá booking đã <strong>COMPLETED</strong>, mỗi booking chỉ được đánh giá 1 lần.
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="/assets/js/main.js"></script>
+    <script src="/assets/js/admin.js"></script>
+    <script>
+        var scoreFilter = 'all';
+        function scoreMatches(score, filter) {
+            var value = Number(score || 0);
+            if (filter === 'all') return true;
+            if (filter === 'excellent') return value >= 9;
+            if (filter === 'good') return value >= 7 && value < 9;
+            if (filter === 'average') return value >= 5 && value < 7;
+            if (filter === 'low') return value < 5;
+            return true;
+        }
+        function filterReviews() {
+            var q = (document.getElementById('review-search').value || '').toLowerCase();
+            var visible = 0;
+            document.querySelectorAll('tr[data-score]').forEach(function(row){
+                var score = row.dataset.score;
+                var search = (row.dataset.reviewSearch || '').toLowerCase();
+                var show = scoreMatches(score, scoreFilter) && (!q || search.includes(q));
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            var el = document.getElementById('review-count');
+            if (el) el.textContent = visible + ' đánh giá';
+        }
+        document.querySelectorAll('[data-score-filter]').forEach(function(btn){
+            btn.addEventListener('click', function(){
+                document.querySelectorAll('[data-score-filter]').forEach(function(b){ b.classList.remove('active'); });
+                btn.classList.add('active');
+                scoreFilter = btn.dataset.scoreFilter;
+                filterReviews();
+            });
+        });
+        document.addEventListener('DOMContentLoaded', function(){
+            filterReviews();
+            document.getElementById('review-search').addEventListener('input', filterReviews);
+        });
+    </script>
+</body>
+
+</html>

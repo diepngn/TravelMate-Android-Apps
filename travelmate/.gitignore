@@ -1,0 +1,79 @@
+HELP.md
+
+# Maven / Java build output
+target/
+build/
+out/
+*.class
+*.jar.original
+!**/src/main/**/target/
+!**/src/test/**/target/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# Runtime logs
+*.log
+*.gz
+logs/
+app.log*
+server-*.log
+
+# Local generated/test artifacts
+_trash_review/
+browser-test-artifacts/
+codex_chat_cleanup_backup_*/
+.m2/
+m2repo_test/
+*.tmp
+*.temp
+~*
+tmp/
+temp/
+.codex_tmp/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+nbbuild/
+dist/
+nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+### Local secrets ###
+.env
+.env.local
+.env.*
+*.env
+application-local.properties
+src/main/resources/application-local.properties
+
+### Chat Session Exports ###
+CHAT_SESSIONS_*.csv
+CHAT_SESSIONS_*.md
+
+# Keep official demo/report material tracked when needed.
+!docs/
+!README_DEMO.md
+!README_RUN_DEMO.md
