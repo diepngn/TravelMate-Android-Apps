@@ -1,0 +1,160 @@
+/* ==========================================================================
+   TravelMate Admin V2.0 — Motion & Animation System
+   Durations aligned to spec:
+     Hover: 120-180ms | Nav: 200-300ms | Page: 180-250ms
+     Drawer: 240-320ms | Modal: 180-240ms | Counter: 450-700ms
+     Chart: 500-800ms | Theme: 250-350ms
+   ========================================================================== */
+
+.tm-page-enter {
+  animation: tmPageEnter var(--tm-t-page) var(--tm-ease) both;
+}
+
+@keyframes tmPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Subtle button ripple */
+.tm-ripple {
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+  transform: scale(0.1);
+  opacity: 0.7;
+}
+
+:root[data-theme="dark"] .tm-ripple {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* Modal & Popover Entrance */
+.tm-dialog[open] {
+  animation: tmDialogEnter var(--tm-t-modal) var(--tm-ease) both;
+}
+
+.tm-dialog[open]::backdrop {
+  animation: tmFadeIn 180ms ease-out both;
+}
+
+.tm-popover:not([hidden]),
+.tm-search-dropdown:not([hidden]) {
+  animation: tmPopoverEnter 190ms var(--tm-ease) both;
+  transform-origin: top right;
+}
+
+.tm-toast {
+  animation: tmToastEnter 220ms var(--tm-ease) both;
+}
+
+@keyframes tmDialogEnter {
+  from { opacity: 0; transform: scale(0.96) translateY(6px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes tmPopoverEnter {
+  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes tmToastEnter {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes tmFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Theme View Transition */
+:root[data-theme-transition]::view-transition {
+  pointer-events: none;
+}
+
+:root[data-theme-transition]::view-transition-old(root),
+:root[data-theme-transition]::view-transition-new(root) {
+  animation-duration: var(--tm-t-theme);
+  animation-timing-function: ease-in-out;
+}
+
+/* Chart SVG draw animation */
+.tm-chart-line {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tm-chart-area {
+  transition: opacity 420ms ease;
+}
+
+.tm-donut-seg {
+  transition: stroke-dashoffset 650ms var(--tm-ease);
+}
+
+/* Counter digit roll */
+.tm-counter-digit {
+  display: inline-block;
+  clip-path: inset(0 -0.15em);
+}
+
+.tm-counter-reel {
+  position: relative;
+  display: block;
+}
+
+.tm-counter-trail {
+  position: absolute;
+  inset: auto 0 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.tm-counter-trail > span {
+  display: block;
+  block-size: 1lh;
+}
+
+.tm-counter-trail > span::before {
+  content: attr(data-digit);
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .tm-page-enter,
+  .tm-dialog[open],
+  .tm-dialog[open]::backdrop,
+  .tm-popover:not([hidden]),
+  .tm-search-dropdown:not([hidden]),
+  .tm-toast,
+  .tm-skeleton {
+    animation: none !important;
+  }
+
+  .tm-sidebar,
+  .tm-main,
+  .tm-nav-indicator,
+  .tm-submenu-pill,
+  .tm-drawer,
+  .tm-drawer-backdrop,
+  .tm-btn,
+  .tm-kpi-card,
+  .tm-donut-seg {
+    transition: none !important;
+  }
+
+  .tm-ripple,
+  .tm-counter-trail {
+    display: none !important;
+  }
+}

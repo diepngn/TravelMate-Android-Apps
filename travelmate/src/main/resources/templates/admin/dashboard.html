@@ -1,483 +1,372 @@
 <!doctype html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Dashboard – Admin TravelMate</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/assets/css/base.css" />
-    <link rel="stylesheet" href="/assets/css/layout.css" />
-    <link rel="stylesheet" href="/assets/css/components.css" />
-    <link rel="stylesheet" href="/assets/css/admin.css" />
-    <link rel="stylesheet" href="/assets/css/responsive.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-    <style>
-        /* ── Dashboard Overrides ── */
-        .dash-section-label {
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: .08em;
-            color: #94a3b8;
-            margin: 28px 0 12px;
-        }
-        .dash-kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            gap: 14px;
-            margin-bottom: 0;
-        }
-        @media(max-width:1280px){ .dash-kpi-grid{ grid-template-columns: repeat(3,1fr); } }
-        @media(max-width:768px) { .dash-kpi-grid{ grid-template-columns: repeat(2,1fr); } }
-
-        .kpi-card {
-            background: #fff;
-            border-radius: 14px;
-            padding: 18px 16px 16px;
-            border: 1px solid #f1f5f9;
-            box-shadow: 0 1px 4px rgba(0,0,0,.06);
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            text-decoration: none;
-            color: inherit;
-            transition: transform .18s, box-shadow .18s;
-            position: relative;
-            overflow: hidden;
-        }
-        .kpi-card::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0;
-            height: 3px;
-            border-radius: 14px 14px 0 0;
-            background: var(--kpi-color, #2563eb);
-        }
-        .kpi-card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 24px rgba(0,0,0,.1);
-        }
-        .kpi-icon {
-            width: 40px; height: 40px;
-            border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 18px;
-            background: var(--kpi-bg, #eff6ff);
-            color: var(--kpi-color, #2563eb);
-            flex-shrink: 0;
-        }
-        .kpi-value {
-            font-size: 26px;
-            font-weight: 800;
-            color: #0f172a;
-            line-height: 1;
-        }
-        .kpi-label {
-            font-size: 12px;
-            color: #64748b;
-            font-weight: 500;
-            line-height: 1.3;
-        }
-        .kpi-arrow {
-            position: absolute;
-            right: 14px; top: 50%;
-            transform: translateY(-50%);
-            color: #cbd5e1;
-            font-size: 16px;
-        }
-
-        /* Row-2 wide cards */
-        .dash-row2 {
-            display: grid;
-            grid-template-columns: repeat(3,1fr);
-            gap: 14px;
-            margin-bottom: 0;
-        }
-        @media(max-width:900px){ .dash-row2{ grid-template-columns: 1fr 1fr; } }
-
-        /* Row-3 */
-        .dash-row3 {
-            display: grid;
-            grid-template-columns: repeat(6,1fr);
-            gap: 14px;
-            margin-bottom: 0;
-        }
-        @media(max-width:1280px){ .dash-row3{ grid-template-columns: repeat(3,1fr); } }
-        @media(max-width:768px) { .dash-row3{ grid-template-columns: repeat(2,1fr); } }
-
-        /* Revenue card big */
-        .kpi-card--revenue {
-            flex-direction: row;
-            align-items: center;
-            gap: 16px;
-        }
-        .kpi-card--revenue .kpi-value { font-size: 20px; }
-
-        /* Quick actions */
-        .qa-grid {
-            display: grid;
-            grid-template-columns: repeat(3,1fr);
-            gap: 10px;
-        }
-        @media(max-width:640px){ .qa-grid{ grid-template-columns: repeat(2,1fr); } }
-
-        .qa-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 14px;
-            border-radius: 12px;
-            background: #f8fafc;
-            border: 1px solid #f1f5f9;
-            text-decoration: none;
-            color: #1e293b;
-            font-size: 13px;
-            font-weight: 600;
-            transition: all .15s;
-        }
-        .qa-item:hover {
-            background: #eff6ff;
-            border-color: #bfdbfe;
-            color: #2563eb;
-        }
-        .qa-icon {
-            width: 36px; height: 36px;
-            border-radius: 9px;
-            background: #fff;
-            border: 1px solid #e2e8f0;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 16px;
-            flex-shrink: 0;
-        }
-
-        /* System note */
-        .sys-note { font-size: 13px; color: #475569; line-height: 1.8; }
-        .sys-note p { margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
-        .sys-note p:last-child { margin-bottom: 0; }
-        .note-ok  { color: #16a34a; font-size: 13px; }
-        .note-warn{ color: #d97706; font-size: 13px; }
-
-        /* Bottom grid */
-        .dash-bottom {
-            display: grid;
-            grid-template-columns: 3fr 2fr;
-            gap: 16px;
-            margin-top: 22px;
-        }
-        @media(max-width:900px){ .dash-bottom{ grid-template-columns: 1fr; } }
-
-        .dash-card {
-            background: #fff;
-            border-radius: 14px;
-            border: 1px solid #f1f5f9;
-            box-shadow: 0 1px 4px rgba(0,0,0,.05);
-            overflow: hidden;
-        }
-        .dash-card__head {
-            padding: 16px 20px;
-            border-bottom: 1px solid #f1f5f9;
-            display: flex; align-items: center; justify-content: space-between;
-        }
-        .dash-card__title {
-            font-size: 14px;
-            font-weight: 700;
-            color: #0f172a;
-            display: flex; align-items: center; gap: 8px;
-        }
-        .dash-card__body { padding: 18px 20px; }
-
-        /* Info banner */
-        .info-banner {
-            display: flex; align-items: center; justify-content: space-between;
-            padding: 10px 16px;
-            background: linear-gradient(135deg,#eff6ff,#f0fdf4);
-            border-radius: 10px;
-            border: 1px solid #bfdbfe;
-            font-size: 12.5px;
-            color: #1d4ed8;
-            margin-bottom: 20px;
-        }
-        .info-banner span { opacity: .7; font-size: 12px; }
-    </style>
-</head>
-
+<head th:replace="~{fragments/admin-layout :: adminHead('Tổng quan')}"></head>
 <body>
-<div class="admin-wrapper">
-    <!-- SIDEBAR -->
-    <aside th:replace="~{fragments/admin-sidebar :: sidebar('dashboard')}"></aside><!-- Link required by test: /admin/travel-posts -->
-    <div class="admin-sidebar-overlay"></div>
+<div class="tm-shell">
+    <!-- Sidebar Dock (8 mục chính) -->
+    <th:block th:replace="~{fragments/admin-layout :: adminSidebar('overview')}"></th:block><!-- Link required by test: /admin/travel-posts -->
 
-    <!-- MAIN -->
-    <div class="admin-main">
-        <header class="admin-topbar">
-            <div style="display:flex;align-items:center;gap:var(--space-4)">
-                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
-                <h1 class="admin-topbar__title">Dashboard</h1>
-            </div>
-            <div class="admin-topbar__actions">
-                <span class="text-sm text-muted" id="dash-date" style="font-size:13px;color:#64748b;"></span>
-                <a href="/" class="btn btn--outline btn--sm" target="_blank">🌐 Xem site</a>
-                <form th:action="@{/auth/logout}" method="post" style="display:inline;">
-                    <button type="submit" class="btn btn--ghost btn--sm">🚪 Đăng xuất</button>
-                </form>
-            </div>
-        </header>
+    <div class="tm-main">
+        <!-- Admin Header -->
+        <th:block th:replace="~{fragments/admin-layout :: adminHeader('Tổng quan', null)}"></th:block>
 
-        <main class="admin-content">
-            <!-- Info banner -->
-            <div class="info-banner">
-                <span>📊 Dữ liệu hệ thống — cập nhật theo thời gian thực từ database.</span>
-                <span>💡 Click vào thẻ để xem chi tiết</span>
-            </div>
-
-            <!-- Row 1: Booking status -->
-            <div class="dash-section-label">📋 Trạng thái đặt phòng</div>
-            <div class="dash-kpi-grid">
-                <a href="/admin/bookings" class="kpi-card" style="--kpi-color:#2563eb;--kpi-bg:#eff6ff;">
-                    <div class="kpi-icon"><i class="fa-solid fa-clipboard-list"></i></div>
-                    <div>
-                        <div class="kpi-value" th:text="${totalBookings}">0</div>
-                        <div class="kpi-label">Tổng đặt phòng</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
-                </a>
-                <a href="/admin/bookings?status=PENDING_ADMIN_APPROVAL" class="kpi-card" style="--kpi-color:#d97706;--kpi-bg:#fffbeb;">
-                    <div class="kpi-icon"><i class="fa-solid fa-hourglass-half"></i></div>
-                    <div>
-                        <div class="kpi-value" th:text="${pendingBookings}">0</div>
-                        <div class="kpi-label">Cần đối soát TT</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
-                </a>
-                <a href="/admin/bookings?status=CONFIRMED" class="kpi-card" style="--kpi-color:#16a34a;--kpi-bg:#f0fdf4;">
-                    <div class="kpi-icon"><i class="fa-solid fa-circle-check"></i></div>
-                    <div>
-                        <div class="kpi-value" th:text="${confirmedBookings}">0</div>
-                        <div class="kpi-label">Đã xác nhận</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
-                </a>
-                <a href="/admin/bookings?status=CHECKED_IN" class="kpi-card" style="--kpi-color:#0891b2;--kpi-bg:#ecfeff;">
-                    <div class="kpi-icon"><i class="fa-solid fa-door-open"></i></div>
-                    <div>
-                        <div class="kpi-value" th:text="${checkedInBookings}">0</div>
-                        <div class="kpi-label">Đã check-in</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
-                </a>
-                <a href="/admin/bookings?status=NO_SHOW" class="kpi-card" style="--kpi-color:#dc2626;--kpi-bg:#fef2f2;">
-                    <div class="kpi-icon"><i class="fa-solid fa-ban"></i></div>
-                    <div>
-                        <div class="kpi-value" th:text="${noShowBookings}">0</div>
-                        <div class="kpi-label">No-show</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
-                </a>
-                <a href="/admin/bookings?status=COMPLETED" class="kpi-card" style="--kpi-color:#7c3aed;--kpi-bg:#f5f3ff;">
-                    <div class="kpi-icon"><i class="fa-solid fa-flag-checkered"></i></div>
-                    <div>
-                        <div class="kpi-value" th:text="${completedBookings}">0</div>
-                        <div class="kpi-label">Hoàn thành</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
-                </a>
+        <main class="tm-content tm-page-enter">
+            <!-- Page Title -->
+            <div class="tm-page-head">
+                <div>
+                    <h1 class="tm-page-title">Tổng quan vận hành</h1>
+                    <p class="tm-page-subtitle">Theo dõi doanh thu, cơ cấu dịch vụ và các hạng mục cần xử lý trên toàn hệ thống TravelMate.</p>
+                </div>
+                <div class="tm-head-actions">
+                    <span th:if="${dash != null and dash.sandboxMode}" class="tm-badge tm-badge--neutral">Cổng VNPAY Sandbox</span>
+                    <a href="/admin/bookings" class="tm-btn tm-btn--sm">
+                        <th:block th:replace="~{fragments/admin-icons :: icon('orders', 16)}"></th:block>
+                        <span>Đơn đặt</span>
+                    </a>
+                    <a href="/admin/revenue" class="tm-btn tm-btn--primary tm-btn--sm">
+                        <th:block th:replace="~{fragments/admin-icons :: icon('finance', 16)}"></th:block>
+                        <span>Báo cáo tài chính</span>
+                    </a>
+                </div>
             </div>
 
-            <!-- Row 2: Hotel + Revenue -->
-            <div class="dash-section-label">🏨 Cơ sở & Doanh thu</div>
-            <div class="dash-row2">
-                <a href="/admin/accommodations?status=APPROVED" class="kpi-card" style="--kpi-color:#2563eb;--kpi-bg:#eff6ff;">
-                    <div class="kpi-icon"><i class="fa-solid fa-hotel"></i></div>
-                    <div>
-                        <div class="kpi-value" th:text="${totalApprovedHotels}">0</div>
-                        <div class="kpi-label">Nơi lưu trú đã duyệt</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
-                </a>
-                <a href="/admin/availability" class="kpi-card" style="--kpi-color:#16a34a;--kpi-bg:#f0fdf4;">
-                    <div class="kpi-icon"><i class="fa-solid fa-bed"></i></div>
-                    <div>
-                        <div class="kpi-value" th:text="${totalAvailableRooms}">0</div>
-                        <div class="kpi-label">Quota còn mở bán
-                            <span title="Tổng availableQuantity các phòng đã duyệt (không gắn với khoảng ngày). Kiểm tra phòng trống theo ngày tại Tình trạng phòng."
-                                  style="cursor:help;color:#94a3b8;font-size:10px;margin-left:3px;">ⓘ</span>
+            <!-- Real Operational Alerts (Only when actionable or sandbox notice applies) -->
+            <div th:if="${dash != null and !#lists.isEmpty(dash.alerts)}" style="margin-bottom: 20px;">
+                <div th:each="alert : ${dash.alerts}"
+                     class="tm-alert"
+                     th:classappend="${alert.tone == 'danger' ? ' tm-alert--danger' : (alert.tone == 'warning' ? ' tm-alert--warning' : ' tm-alert--info')}">
+                    <div class="tm-alert-main">
+                        <th:block th:replace="~{fragments/admin-icons :: icon('alert', 18)}"></th:block>
+                        <div>
+                            <strong th:text="${alert.title}">Cảnh báo vận hành</strong>
+                            <span th:text="${alert.detail}">Chi tiết cảnh báo</span>
                         </div>
                     </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
-                </a>
-                <a href="/admin/revenue" class="kpi-card kpi-card--revenue" style="--kpi-color:#059669;--kpi-bg:#ecfdf5;">
-                    <div class="kpi-icon" style="width:48px;height:48px;font-size:22px;"><i class="fa-solid fa-dollar-sign"></i></div>
-                    <div>
-                        <div class="kpi-value"
-                             th:text="${#numbers.formatDecimal(approvedRevenue, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</div>
-                        <div class="kpi-label">Doanh thu online TravelMate
-                            <span title="Chỉ tính booking Online (ONLINE) đã được duyệt hoặc cọc bị giữ. Không tính DIRECT/MANUAL_BLOCK."
-                                  style="cursor:help;color:#94a3b8;font-size:10px;margin-left:3px;">ⓘ</span>
-                        </div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
-                </a>
+                    <a th:if="${alert.url != null}" th:href="${alert.url}" class="tm-btn tm-btn--sm" th:text="${alert.actionLabel}">Xem chi tiết</a>
+                </div>
             </div>
 
-            <!-- Row 3: Users + Pending + Misc -->
-            <div class="dash-section-label">👥 Người dùng & Xử lý tồn đọng</div>
-            <div class="dash-row3">
-                <a href="/admin/users?role=USER" class="kpi-card" style="--kpi-color:#7c3aed;--kpi-bg:#f5f3ff;">
-                    <div class="kpi-icon"><i class="fa-solid fa-users"></i></div>
-                    <div>
-                        <div class="kpi-value" th:text="${totalUsers}">0</div>
-                        <div class="kpi-label">Người dùng (USER)</div>
+            <!-- Top 4 Main KPI Cards (Max 4, zero double counting) -->
+            <section class="tm-kpi-grid" aria-label="Chỉ số điều hành chính">
+                <!-- 1. Tiền thu trực tuyến -->
+                <a href="/admin/revenue" class="tm-kpi-card">
+                    <div class="tm-kpi-top">
+                        <span class="tm-kpi-label">Tiền thu trực tuyến</span>
+                        <span class="tm-kpi-icon">
+                            <th:block th:replace="~{fragments/admin-icons :: icon('trending', 18)}"></th:block>
+                        </span>
                     </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
+                    <div class="tm-kpi-value"
+                         data-tm-counter="true"
+                         th:text="${#numbers.formatDecimal(dash.totalOnlineRevenue, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</div>
+                    <div class="tm-kpi-sub"
+                         th:text="${dash.totalRevenueTransactions} + ' giao dịch đã ghi nhận trên 3 luồng dịch vụ'">0 giao dịch</div>
                 </a>
-                <a href="/admin/rooms?status=PENDING" class="kpi-card" style="--kpi-color:#d97706;--kpi-bg:#fffbeb;">
-                    <div class="kpi-icon"><i class="fa-solid fa-bed"></i></div>
-                    <div>
-                        <div class="kpi-value" th:text="${pendingRooms}">0</div>
-                        <div class="kpi-label">Phòng chờ duyệt</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
-                </a>
-                <a href="/admin/accommodations?status=PENDING" class="kpi-card" style="--kpi-color:#b45309;--kpi-bg:#fef3c7;">
-                    <div class="kpi-icon"><i class="fa-solid fa-hotel"></i></div>
-                    <div>
-                        <div class="kpi-value" th:text="${pendingAccommodations}">0</div>
-                        <div class="kpi-label">Lưu trú chờ duyệt</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
-                </a>
-                <a href="/admin/support?tab=open" class="kpi-card" style="--kpi-color:#be185d;--kpi-bg:#fdf2f8;">
-                    <div class="kpi-icon"><i class="fa-solid fa-headset"></i></div>
-                    <div>
-                        <div class="kpi-value" th:text="${openSupportTickets}">0</div>
-                        <div class="kpi-label">Ticket chờ xử lý</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
-                </a>
-                <a href="/admin/withdrawals" class="kpi-card" style="--kpi-color:#0f766e;--kpi-bg:#f0fdfa;">
-                    <div class="kpi-icon"><i class="fa-solid fa-money-bill-transfer"></i></div>
-                    <div>
-                        <div class="kpi-value" th:text="${pendingWithdrawals}">0</div>
-                        <div class="kpi-label">Yêu cầu rút tiền chờ xử lý</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
-                </a>
-                <a href="/admin/reviews" class="kpi-card" style="--kpi-color:#d97706;--kpi-bg:#fffbeb;">
-                    <div class="kpi-icon"><i class="fa-solid fa-star"></i></div>
-                    <div>
-                        <div class="kpi-value" th:text="${totalReviews}">0</div>
-                        <div class="kpi-label">Tổng đánh giá</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
-                </a>
-                <a href="/admin/users?role=PARTNER" class="kpi-card" style="--kpi-color:#a16207;--kpi-bg:#fefce8;">
-                    <div class="kpi-icon"><i class="fa-solid fa-handshake"></i></div>
-                    <div>
-                        <div class="kpi-value" th:text="${totalPartners}">0</div>
-                        <div class="kpi-label">Partner hoạt động</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
-                </a>
-                <a href="/admin/tours" class="kpi-card" style="--kpi-color:#0e7490;--kpi-bg:#ecfeff;">
-                    <div class="kpi-icon"><i class="fa-solid fa-route"></i></div>
-                    <div>
-                        <div class="kpi-value" th:text="${activeToursCount != null ? activeToursCount : 0} + '/' + ${totalToursCount != null ? totalToursCount : 0}">0/0</div>
-                        <div class="kpi-label">Tour đang mở bán</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
-                </a>
-                <a href="/admin/trip-orders" class="kpi-card" style="--kpi-color:#4f46e5;--kpi-bg:#eef2ff;">
-                    <div class="kpi-icon"><i class="fa-solid fa-suitcase-rolling"></i></div>
-                    <div>
-                        <div class="kpi-value" th:text="${confirmedTripOrdersCount != null ? confirmedTripOrdersCount : 0} + '/' + ${totalTripOrdersCount != null ? totalTripOrdersCount : 0}">0/0</div>
-                        <div class="kpi-label">Đơn Tour &amp; Combo</div>
-                    </div>
-                    <i class="fa-solid fa-chevron-right kpi-arrow"></i>
-                </a>
-            </div>
 
-            <!-- Bottom: Quick Actions + System Notes -->
-            <div class="dash-bottom">
-                <div class="dash-card">
-                    <div class="dash-card__head">
-                        <div class="dash-card__title"><i class="fa-solid fa-bolt" style="color:#f59e0b;"></i> Thao tác nhanh</div>
+                <!-- 2. Doanh thu nền tảng -->
+                <a href="/admin/revenue" class="tm-kpi-card">
+                    <div class="tm-kpi-top">
+                        <span class="tm-kpi-label">Doanh thu nền tảng</span>
+                        <span class="tm-kpi-icon tm-kpi-icon--ocean">
+                            <th:block th:replace="~{fragments/admin-icons :: icon('finance', 18)}"></th:block>
+                        </span>
                     </div>
-                    <div class="dash-card__body">
-                        <div class="qa-grid">
-                            <a href="/admin/bookings" class="qa-item">
-                                <div class="qa-icon">📋</div> Quản lý Booking
-                            </a>
-                            <a href="/admin/tours" class="qa-item">
-                                <div class="qa-icon">🧭</div> Quản lý Tour
-                            </a>
-                            <a href="/admin/trip-orders" class="qa-item">
-                                <div class="qa-icon">🧾</div> Đơn Tour &amp; Combo
-                            </a>
-                            <a href="/admin/rooms" class="qa-item">
-                                <div class="qa-icon">🛏</div> Duyệt phòng
-                            </a>
-                            <a href="/admin/accommodations" class="qa-item">
-                                <div class="qa-icon">🏨</div> Cơ sở lưu trú
-                            </a>
-                            <a href="/admin/travel-posts" class="qa-item">
-                                <div class="qa-icon">🗺️</div> Bài viết du lịch
-                            </a>
-                            <a href="/admin/users" class="qa-item">
-                                <div class="qa-icon">👥</div> Người dùng
-                            </a>
-                            <a href="/admin/vouchers" class="qa-item">
-                                <div class="qa-icon">🎟</div> Voucher
-                            </a>
-                            <a href="/admin/support" class="qa-item">
-                                <div class="qa-icon">🆘</div> Hỗ trợ
-                            </a>
-                            <a href="/admin/revenue" class="qa-item">
-                                <div class="qa-icon">💰</div> Doanh thu
-                            </a>
-                            <a href="/admin/settlements" class="qa-item">
-                                <div class="qa-icon">🏦</div> Quyết toán
-                            </a>
-                            <a href="/admin/withdrawals" class="qa-item">
-                                <div class="qa-icon">👛</div> Rút tiền
-                            </a>
-                            <a href="/admin/audit-log" class="qa-item">
-                                <div class="qa-icon">📜</div> Nhật ký
-                            </a>
+                    <div class="tm-kpi-value"
+                         data-tm-counter="true"
+                         th:text="${#numbers.formatDecimal(dash.platformRevenue, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</div>
+                    <div class="tm-kpi-sub"
+                         th:text="'Hoa hồng phòng: ' + ${#numbers.formatDecimal(dash.standaloneRoomCommission.add(dash.tourStayCommission), 1, 'POINT', 0, 'COMMA')} + 'đ · Tour: ' + ${#numbers.formatDecimal(dash.tourNetRevenue, 1, 'POINT', 0, 'COMMA')} + 'đ'">Hoa hồng + Tour</div>
+                </a>
+
+                <!-- 3. Tiền chờ quyết toán -->
+                <a href="/admin/settlements" class="tm-kpi-card">
+                    <div class="tm-kpi-top">
+                        <span class="tm-kpi-label">Chờ quyết toán đối tác</span>
+                        <span class="tm-kpi-icon">
+                            <th:block th:replace="~{fragments/admin-icons :: icon('wallet', 18)}"></th:block>
+                        </span>
+                    </div>
+                    <div class="tm-kpi-value"
+                         data-tm-counter="true"
+                         th:text="${#numbers.formatDecimal(dash.pendingSettlementAmount, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</div>
+                    <div class="tm-kpi-sub"
+                         th:text="'Gồm ' + ${dash.pendingSettlementBatchCount} + ' kỳ chờ chi (' + ${#numbers.formatDecimal(dash.pendingSettlementBatchAmount, 1, 'POINT', 0, 'COMMA')} + 'đ) · ' + ${dash.paidSettlementBatchCount} + ' kỳ đã chi'">0 kỳ chờ chi</div>
+                </a>
+
+                <!-- 4. Đơn đặt hệ sinh thái -->
+                <a href="/admin/bookings" class="tm-kpi-card">
+                    <div class="tm-kpi-top">
+                        <span class="tm-kpi-label">Đơn đặt hệ sinh thái</span>
+                        <span class="tm-kpi-icon tm-kpi-icon--ocean">
+                            <th:block th:replace="~{fragments/admin-icons :: icon('orders', 18)}"></th:block>
+                        </span>
+                    </div>
+                    <div class="tm-kpi-value"
+                         data-tm-counter="true"
+                         th:text="${dash.totalEcosystemOrders}">0</div>
+                    <div class="tm-kpi-sub"
+                         th:text="${dash.standaloneOrderCount} + ' đơn phòng lẻ · ' + ${dash.tripOrderCount} + ' đơn Tour & Combo'">0 phòng lẻ · 0 Tour</div>
+                </a>
+            </section>
+
+            <!-- Charts & Service Structure Row -->
+            <section class="tm-dash-grid" aria-label="Biểu đồ doanh thu và cơ cấu dịch vụ">
+                <!-- Left: Time-Series Revenue & Orders Chart -->
+                <div class="tm-card">
+                    <div class="tm-card-head">
+                        <div>
+                            <h2 class="tm-card-title">Diễn biến doanh thu và đơn đặt</h2>
+                            <p class="tm-card-desc">
+                                Thống kê theo thời gian (<span id="tm-chart-period-label">14 ngày qua</span>), tách bạch giữa phòng lẻ và Tour &amp; Combo.
+                            </p>
                         </div>
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <div class="tm-seg-pills" role="group" aria-label="Loại số liệu">
+                                <button type="button" class="tm-seg-btn is-active" data-tm-metric="revenue">Doanh thu</button>
+                                <button type="button" class="tm-seg-btn" data-tm-metric="orders">Đơn đặt</button>
+                            </div>
+                            <div class="tm-seg-pills" role="group" aria-label="Khoảng thời gian">
+                                <button type="button" class="tm-seg-btn is-active" data-tm-period="14d">14 ngày</button>
+                                <button type="button" class="tm-seg-btn" data-tm-period="30d">30 ngày</button>
+                                <button type="button" class="tm-seg-btn" data-tm-period="6m">6 tháng</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tm-chart-summary-row">
+                        <div style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap;">
+                            <div class="tm-chart-metric">
+                                <small>Thu trực tuyến trong kỳ</small>
+                                <strong id="tm-chart-sum-gross">0đ</strong>
+                            </div>
+                            <div class="tm-chart-metric">
+                                <small>Doanh thu nền tảng</small>
+                                <strong id="tm-chart-sum-platform">0đ</strong>
+                            </div>
+                            <div class="tm-chart-metric">
+                                <small>Tổng đơn phát sinh</small>
+                                <strong id="tm-chart-sum-orders">0 đơn</strong>
+                            </div>
+                        </div>
+                        <div class="tm-chart-legend">
+                            <span><i class="tm-legend-dot" style="background: var(--tm-primary);"></i>Tổng thu / Tổng đơn</span>
+                            <span><i class="tm-legend-dot" style="background: var(--tm-ocean);"></i>Nền tảng / Tour &amp; Combo</span>
+                        </div>
+                    </div>
+
+                    <div class="tm-chart-wrap" id="tm-revenue-chart">
+                        <div class="tm-skeleton" style="height: 220px;"></div>
                     </div>
                 </div>
 
-                <div class="dash-card">
-                    <div class="dash-card__head">
-                        <div class="dash-card__title"><i class="fa-solid fa-circle-info" style="color:#3b82f6;"></i> Ghi chú hệ thống</div>
+                <!-- Right: 3-Stream Service Structure Breakdown -->
+                <div class="tm-card">
+                    <div class="tm-card-head">
+                        <div>
+                            <h2 class="tm-card-title">Cơ cấu dịch vụ</h2>
+                            <p class="tm-card-desc">Tách bạch tiền phòng lẻ, chặng lưu trú Tour và dịch vụ Tour.</p>
+                        </div>
                     </div>
-                    <div class="dash-card__body">
-                        <div class="sys-note">
-                            <p><i class="fa-solid fa-check-circle note-ok"></i><span><strong>Booking</strong>: Dữ liệu hệ thống</span></p>
-                            <p><i class="fa-solid fa-check-circle note-ok"></i><span><strong>Dashboard stats</strong>: Query trực tiếp từ database</span></p>
-                            <p><i class="fa-solid fa-check-circle note-ok"></i><span><strong>Doanh thu</strong>: Ghi nhận từ payment APPROVED trong MySQL</span></p>
-                            <p><i class="fa-solid fa-check-circle note-ok"></i><span><strong>Revenue/Settlement</strong>: Lấy từ booking/payment trong MySQL</span></p>
-                            <p><i class="fa-solid fa-triangle-exclamation note-warn"></i><span><strong>Thanh toán</strong>: Đang mô phỏng, chưa tích hợp cổng production</span></p>
+
+                    <div class="tm-donut-wrap" th:with="circ=${289.027}, d1=${dash.standaloneSharePercent * 2.89027}, d2=${dash.tourStaySharePercent * 2.89027}, d3=${dash.tourServiceSharePercent * 2.89027}">
+                        <div class="tm-donut">
+                            <svg viewBox="0 0 120 120" aria-hidden="true">
+                                <circle cx="60" cy="60" r="46" fill="none" stroke="var(--tm-well)" stroke-width="14"></circle>
+                                <circle th:if="${dash.standaloneSharePercent > 0}"
+                                        class="tm-donut-seg"
+                                        cx="60" cy="60" r="46" fill="none"
+                                        stroke="var(--tm-primary)" stroke-width="14"
+                                        th:attr="stroke-dasharray=${d1 + ' ' + circ}, stroke-dashoffset='0'"></circle>
+                                <circle th:if="${dash.tourStaySharePercent > 0}"
+                                        class="tm-donut-seg"
+                                        cx="60" cy="60" r="46" fill="none"
+                                        stroke="var(--tm-ocean)" stroke-width="14"
+                                        th:attr="stroke-dasharray=${d2 + ' ' + circ}, stroke-dashoffset=${'-' + d1}"></circle>
+                                <circle th:if="${dash.tourServiceSharePercent > 0}"
+                                        class="tm-donut-seg"
+                                        cx="60" cy="60" r="46" fill="none"
+                                        stroke="var(--tm-navy)" stroke-width="14"
+                                        th:attr="stroke-dasharray=${d3 + ' ' + circ}, stroke-dashoffset=${'-' + (d1 + d2)}"></circle>
+                            </svg>
+                            <div class="tm-donut-center">
+                                <strong th:text="${dash.totalRevenueTransactions}">0</strong>
+                                <span>Giao dịch</span>
+                            </div>
+                        </div>
+
+                        <div style="flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--tm-muted);">
+                            <div style="margin-bottom: 8px;">
+                                <span class="tm-legend-dot" style="background: var(--tm-primary);"></span>
+                                Phòng lẻ: <strong style="color: var(--tm-text);" th:text="${dash.standaloneSharePercent + '%'}">0%</strong>
+                            </div>
+                            <div style="margin-bottom: 8px;">
+                                <span class="tm-legend-dot" style="background: var(--tm-ocean);"></span>
+                                Lưu trú Tour: <strong style="color: var(--tm-text);" th:text="${dash.tourStaySharePercent + '%'}">0%</strong>
+                            </div>
+                            <div>
+                                <span class="tm-legend-dot" style="background: var(--tm-navy);"></span>
+                                Dịch vụ Tour: <strong style="color: var(--tm-text);" th:text="${dash.tourServiceSharePercent + '%'}">0%</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tm-stream-list">
+                        <div class="tm-stream-row">
+                            <div class="tm-stream-left">
+                                <span class="tm-legend-dot" style="background: var(--tm-primary); margin-top: 6px;"></span>
+                                <div>
+                                    <strong>Phòng đặt lẻ</strong>
+                                    <small th:text="${dash.standaloneRoomPaidCount} + ' đơn · HH ' + ${#numbers.formatDecimal(dash.standaloneRoomCommission, 1, 'POINT', 0, 'COMMA')} + 'đ'">0 đơn</small>
+                                </div>
+                            </div>
+                            <div class="tm-stream-right">
+                                <strong th:text="${#numbers.formatDecimal(dash.standaloneRoomGross, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</strong>
+                                <small th:text="'Đối tác: ' + ${#numbers.formatDecimal(dash.standaloneRoomPayout, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</small>
+                            </div>
+                        </div>
+
+                        <div class="tm-stream-row">
+                            <div class="tm-stream-left">
+                                <span class="tm-legend-dot" style="background: var(--tm-ocean); margin-top: 6px;"></span>
+                                <div>
+                                    <strong>Lưu trú Tour &amp; Combo</strong>
+                                    <small th:text="${dash.tourStayPaidCount} + ' chặng · HH ' + ${#numbers.formatDecimal(dash.tourStayCommission, 1, 'POINT', 0, 'COMMA')} + 'đ'">0 chặng</small>
+                                </div>
+                            </div>
+                            <div class="tm-stream-right">
+                                <strong th:text="${#numbers.formatDecimal(dash.tourStayGross, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</strong>
+                                <small th:text="'Đối tác: ' + ${#numbers.formatDecimal(dash.tourStayPayout, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</small>
+                            </div>
+                        </div>
+
+                        <div class="tm-stream-row">
+                            <div class="tm-stream-left">
+                                <span class="tm-legend-dot" style="background: var(--tm-navy); margin-top: 6px;"></span>
+                                <div>
+                                    <strong>Dịch vụ Tour du lịch</strong>
+                                    <small th:text="${dash.tourPaidOrderCount} + ' đơn tổng · Đã tách phòng'">0 đơn</small>
+                                </div>
+                            </div>
+                            <div class="tm-stream-right">
+                                <strong th:text="${#numbers.formatDecimal(dash.tourNetRevenue, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</strong>
+                                <small th:text="${dash.tourAdminVoucherCost > 0} ? ('Ưu đãi: ' + ${#numbers.formatDecimal(dash.tourAdminVoucherCost, 1, 'POINT', 0, 'COMMA')} + 'đ') : 'Doanh thu ròng'">Doanh thu ròng</small>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
+            </section>
+
+            <!-- Bottom Row: Recent Orders Table + Work Queue -->
+            <section class="tm-dash-bottom" aria-label="Đơn đặt gần đây và công việc cần xử lý">
+                <!-- Recent Ecosystem Orders (6 columns max, no TripOrder double-counting) -->
+                <div class="tm-table-card">
+                    <div class="tm-card-head" style="padding: 18px 20px 14px; margin-bottom: 0; border-bottom: 1px solid var(--tm-line);">
+                        <div>
+                            <h2 class="tm-card-title">Đơn đặt gần đây</h2>
+                            <p class="tm-card-desc">Gộp đơn phòng lẻ và đơn tổng Tour &amp; Combo mới nhất.</p>
+                        </div>
+                        <div style="display: flex; gap: 8px;">
+                            <a href="/admin/bookings" class="tm-btn tm-btn--sm">Đặt phòng</a>
+                            <a href="/admin/trip-orders" class="tm-btn tm-btn--sm">Tour &amp; Combo</a>
+                        </div>
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(dash.recentOrders)}" class="tm-empty-state">
+                        <div class="tm-empty-icon">
+                            <th:block th:replace="~{fragments/admin-icons :: icon('orders', 22)}"></th:block>
+                        </div>
+                        <h4>Chưa có đơn đặt nào</h4>
+                        <p>Danh sách đơn đặt phòng và Tour &amp; Combo mới nhất sẽ hiển thị tại đây.</p>
+                    </div>
+
+                    <div th:if="${!#lists.isEmpty(dash.recentOrders)}" class="tm-table-scroll">
+                        <table class="tm-table">
+                            <thead>
+                                <tr>
+                                    <th>Mã đơn</th>
+                                    <th>Dịch vụ</th>
+                                    <th>Khách hàng</th>
+                                    <th class="is-num">Giá trị</th>
+                                    <th>Thanh toán</th>
+                                    <th>Trạng thái</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="item : ${dash.recentOrders}">
+                                    <td>
+                                        <a th:href="${item.detailUrl}" class="tm-cell-primary tm-mono" th:text="${item.code}">BK-001</a>
+                                        <span class="tm-cell-sub" th:text="${item.createdAtDisplay}">16/12/2026</span>
+                                    </td>
+                                    <td>
+                                        <span class="tm-badge"
+                                              th:classappend="${item.serviceTone == 'ocean' ? ' tm-badge--ocean' : ' tm-badge--info'}"
+                                              th:text="${item.serviceTypeLabel}">Phòng lẻ</span>
+                                        <span class="tm-cell-sub" th:text="${item.title}" style="max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">Tên dịch vụ</span>
+                                    </td>
+                                    <td th:text="${item.customerName}">Khách hàng</td>
+                                    <td class="is-num tm-mono" th:text="${#numbers.formatDecimal(item.amount, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</td>
+                                    <td>
+                                        <span class="tm-badge"
+                                              th:classappend="${' tm-badge--' + item.paymentTone}"
+                                              th:text="${item.paymentLabel}">Đã thanh toán</span>
+                                    </td>
+                                    <td>
+                                        <span class="tm-badge"
+                                              th:classappend="${' tm-badge--' + item.statusTone}"
+                                              th:text="${item.statusLabel}">Đã xác nhận</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Work Queue -->
+                <div class="tm-card">
+                    <div class="tm-card-head">
+                        <div>
+                            <h2 class="tm-card-title">Công việc cần xử lý</h2>
+                            <p class="tm-card-desc">Chọn từng mục để xử lý nghiệp vụ tồn đọng.</p>
+                        </div>
+                    </div>
+
+                    <div class="tm-queue-list">
+                        <a th:each="q : ${dash.workQueue}" th:href="${q.url}" class="tm-queue-item">
+                            <div class="tm-queue-left">
+                                <span class="tm-queue-icon">
+                                    <th:block th:switch="${q.icon}">
+                                        <th:block th:case="'clipboard'"><th:block th:replace="~{fragments/admin-icons :: icon('orders', 17)}"></th:block></th:block>
+                                        <th:block th:case="'refresh'"><th:block th:replace="~{fragments/admin-icons :: icon('refresh', 17)}"></th:block></th:block>
+                                        <th:block th:case="'building'"><th:block th:replace="~{fragments/admin-icons :: icon('stays', 17)}"></th:block></th:block>
+                                        <th:block th:case="'bed'"><th:block th:replace="~{fragments/admin-icons :: icon('bed', 17)}"></th:block></th:block>
+                                        <th:block th:case="'wallet'"><th:block th:replace="~{fragments/admin-icons :: icon('wallet', 17)}"></th:block></th:block>
+                                        <th:block th:case="*"><th:block th:replace="~{fragments/admin-icons :: icon('support', 17)}"></th:block></th:block>
+                                    </th:block>
+                                </span>
+                                <div class="tm-queue-copy">
+                                    <strong th:text="${q.title}">Mục xử lý</strong>
+                                    <small th:text="${q.subtitle}">Mô tả</small>
+                                </div>
+                            </div>
+                            <span class="tm-badge"
+                                  th:classappend="${' tm-badge--' + q.tone}"
+                                  th:text="${q.badgeText}">0</span>
+                        </a>
+                    </div>
+
+                    <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--tm-line); display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--tm-muted);">
+                        <span>Cung ứng: <strong style="color: var(--tm-text);" th:text="${dash.approvedAccommodationsCount} + ' cơ sở · ' + ${dash.activeToursCount} + '/' + ${dash.totalToursCount} + ' Tour'">0</strong></span>
+                        <span>Tài khoản: <strong style="color: var(--tm-text);" th:text="${dash.totalCustomersCount} + ' khách · ' + ${dash.totalPartnersCount} + ' đối tác'">0</strong></span>
+                    </div>
+                </div>
+            </section>
         </main>
     </div>
 </div>
 
-<script src="/assets/js/main.js"></script>
-<script src="/assets/js/admin.js"></script>
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        var dateEl = document.getElementById('dash-date');
-        if (dateEl) {
-            dateEl.textContent = '📅 ' + new Date().toLocaleDateString('vi-VN', {
-                weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric'
-            });
-        }
-    });
-</script>
+<!-- Chart Time-Series Payload -->
+<script id="tm-dashboard-chart-data" type="application/json" th:utext="${chartPeriodsJson}">{}</script>
+
+<th:block th:replace="~{fragments/admin-layout :: adminOverlaysAndScripts}"></th:block>
 </body>
 </html>
