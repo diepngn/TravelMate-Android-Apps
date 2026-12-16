@@ -84,11 +84,13 @@ fun AccommodationDetailScreen(
     onBack: () -> Unit,
     onBookRoom: (RoomDto, String, String, String, String) -> Unit,
     onAccommodationLoaded: (AccommodationSummary) -> Unit = {},
-    onOpenTourDetail: (Long) -> Unit = {}
+    onOpenTourDetail: (Long) -> Unit = {},
+    initialCheckIn: String = LocalDate.now().plusDays(1).toString(),
+    initialCheckOut: String = LocalDate.now().plusDays(2).toString()
 ) {
     var detail by remember { mutableStateOf<AccommodationDetail?>(null) }
-    var checkIn by remember { mutableStateOf(LocalDate.now().plusDays(1).toString()) }
-    var checkOut by remember { mutableStateOf(LocalDate.now().plusDays(2).toString()) }
+    var checkIn by remember { mutableStateOf(initialCheckIn) }
+    var checkOut by remember { mutableStateOf(initialCheckOut) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var roomModal by remember { mutableStateOf<RoomDto?>(null) }

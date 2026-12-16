@@ -76,6 +76,12 @@ interface PartnerApi {
         @Body request: UpdateAmenitiesRequest
     ): ApiResponse<PartnerRoomDto>
 
+    @PUT("api/v1/partner/rooms/{roomId}/child-policy")
+    suspend fun updateRoomChildPolicy(
+        @Path("roomId") roomId: Long,
+        @Body request: RoomChildPolicyRequest
+    ): ApiResponse<PartnerRoomDto>
+
     @Multipart
     @POST("api/v1/partner/upload-image")
     suspend fun uploadImage(

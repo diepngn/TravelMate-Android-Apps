@@ -2,7 +2,6 @@ package com.travelmate.android.ui.screens
 
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,32 +16,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ConfirmationNumber
-import androidx.compose.material.icons.filled.Hotel
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -73,10 +58,15 @@ import com.travelmate.android.data.local.SessionManager
 import com.travelmate.android.data.model.HomeResponse
 import com.travelmate.android.data.remote.ApiClient
 import com.travelmate.android.data.remote.TravelMateApi
-import com.travelmate.android.ui.components.ServerConfigDialog
-import com.travelmate.android.ui.components.TravelMateLogo
 import com.travelmate.android.ui.components.formatRating5
 import com.travelmate.android.ui.components.formatVnd
+import com.travelmate.android.ui.components.home.DatePickerBottomSheet
+import com.travelmate.android.ui.components.home.FeaturedTourSection
+import com.travelmate.android.ui.components.home.GuestRoomBottomSheet
+import com.travelmate.android.ui.components.home.HomeHeroHeader
+import com.travelmate.android.ui.components.home.HomeSearchCriteria
+import com.travelmate.android.ui.components.home.VoucherDetailBottomSheet
+import com.travelmate.android.ui.components.home.VoucherSection
 import com.travelmate.android.ui.theme.TmBlue
 import com.travelmate.android.ui.theme.TmBlueDark
 import com.travelmate.android.ui.theme.TmMuted
@@ -93,22 +83,31 @@ fun HomeScreen(
     onOpenVouchers: () -> Unit,
     onOpenLogin: () -> Unit,
     onOpenProfile: () -> Unit = {},
-    onServerChanged: () -> Unit,
+    userRefreshKey: Int = 0,
     onOpenTours: (String) -> Unit = {},
-    onOpenTourDetail: (Long) -> Unit = {}
+    onOpenTourDetail: (Long) -> Unit = {},
+    initialSearchCriteria: HomeSearchCriteria = HomeSearchCriteria(),
+    onSearchCriteriaChange: (HomeSearchCriteria) -> Unit = {},
+    onSearchSubmit: ((HomeSearchCriteria) -> Unit)? = null
 ) {
     var homeData by remember { mutableStateOf<HomeResponse?>(null) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
-    var selectedType by remember { mutableStateOf("HOTEL") }
-    var keyword by remember { mutableStateOf("") }
+    var searchCriteria by remember { mutableStateOf(initialSearchCriteria) }
     var regionIndex by remember { mutableIntStateOf(0) }
-    var showServerDialog by remember { mutableStateOf(false) }
+    var showDateSheet by remember { mutableStateOf(false) }
+    var showGuestSheet by remember { mutableStateOf(false) }
+    var selectedVoucherDetail by remember { mutableStateOf<com.travelmate.android.data.model.VoucherDto?>(null) }
+
+    fun updateCriteria(next: HomeSearchCriteria) {
+        searchCriteria = next
+        onSearchCriteriaChange(next)
+    }
 
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val user = sessionManager.getUser()
+    val user = remember(userRefreshKey) { sessionManager.getUser() }
 
     fun loadHome() {
         scope.launch {
@@ -122,7 +121,7 @@ fun HomeScreen(
                     error = res.message
                 }
             } catch (e: Exception) {
-                error = "Không kết nối được ${sessionManager.getServerUrl()} (${e.message})"
+                error = "Không thể kết nối máy chủ TravelMate. Vui lòng thử lại."
             } finally {
                 loading = false
             }
@@ -138,190 +137,42 @@ fun HomeScreen(
         }
     }
 
-    val propertyTabs = listOf(
-        "HOTEL" to "Khách sạn",
-        "VILLA" to "Villa",
-        "HOMESTAY" to "Homestay",
-        "RESORT" to "Resort"
-    )
-
     LazyColumn(
         modifier = Modifier.fillMaxSize().background(Color(0xFFF8FAFC)),
         contentPadding = PaddingValues(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Header bar
+        // Hero Header + 5 loại dịch vụ + Search Stack theo bố cục IVIVU / TravelMate
         item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color.White)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TravelMateLogo()
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { showServerDialog = true }) {
-                        Icon(Icons.Default.Settings, contentDescription = "Cài đặt server", tint = TmMuted)
-                    }
-                    if (user == null) {
-                        Button(
-                            onClick = onOpenLogin,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE0F2FE), contentColor = TmBlue),
-                            shape = RoundedCornerShape(50)
-                        ) { Text("Đăng nhập", fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+            HomeHeroHeader(
+                sessionManager = sessionManager,
+                user = user,
+                criteria = searchCriteria,
+                onCategorySelected = { category ->
+                    updateCriteria(searchCriteria.copy(category = category))
+                },
+                onKeywordChanged = { kw ->
+                    updateCriteria(searchCriteria.copy(keyword = kw))
+                },
+                onOpenDatePicker = { showDateSheet = true },
+                onOpenGuestRoomPicker = { showGuestSheet = true },
+                onSearchClick = {
+                    val trimmedCriteria = searchCriteria.copy(keyword = searchCriteria.keyword.trim())
+                    updateCriteria(trimmedCriteria)
+                    if (onSearchSubmit != null) {
+                        onSearchSubmit(trimmedCriteria)
+                    } else if (trimmedCriteria.category.isTour) {
+                        onOpenTours(trimmedCriteria.keyword)
                     } else {
-                        val avatarResolved = ApiClient.resolveImageUrl(sessionManager, user.avatarUrl)
-                        Surface(
-                            onClick = onOpenProfile,
-                            color = Color(0xFFEFF6FF),
-                            shape = RoundedCornerShape(50)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.padding(start = 6.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(22.dp)
-                                        .clip(CircleShape)
-                                        .background(TmBlue),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    if (!avatarResolved.isNullOrBlank()) {
-                                        AsyncImage(
-                                            model = avatarResolved,
-                                            contentDescription = user.fullName,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize()
-                                        )
-                                    } else {
-                                        Text(
-                                            user.fullName.firstOrNull()?.uppercase() ?: "U",
-                                            color = Color.White,
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 11.sp
-                                        )
-                                    }
-                                }
-                                Text(
-                                    user.fullName,
-                                    color = TmBlue,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.widthIn(max = 135.dp)
-                                )
-                            }
-                        }
+                        onSearch(trimmedCriteria.category.typeCode, trimmedCriteria.keyword)
                     }
-                }
-            }
+                },
+                onOpenLogin = onOpenLogin,
+                onOpenProfile = onOpenProfile
+            )
         }
 
-        // Hero + Search Card (giống index.html)
-        item {
-            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
-                Column {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(190.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                    ) {
-                        AsyncImage(
-                            model = ApiClient.resolveImageUrl(sessionManager, "/assets/images/MienBac/NB.jpg"),
-                            contentDescription = "Hero",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(Color(0x440F172A), Color(0xCC0F172A))
-                                    )
-                                )
-                        )
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(18.dp)
-                        ) {
-                            Text(
-                                "KHỞI ĐẦU MỌI HÀNH TRÌNH",
-                                color = Color.White,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 20.sp
-                            )
-                            Text(
-                                "KHÁM PHÁ VÀ TẬN HƯỞNG KỲ NGHỈ TRỌN VẸN",
-                                color = TmYellow,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(12.dp))
-
-                    // Search Card
-                    Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(propertyTabs) { (type, label) ->
-                                    FilterChip(
-                                        selected = selectedType == type,
-                                        onClick = { selectedType = type },
-                                        label = { Text(label, fontWeight = FontWeight.SemiBold, fontSize = 12.sp) },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = TmBlue,
-                                            selectedLabelColor = Color.White
-                                        )
-                                    )
-                                }
-                            }
-
-                            Spacer(Modifier.height(10.dp))
-                            OutlinedTextField(
-                                value = keyword,
-                                onValueChange = { keyword = it },
-                                placeholder = { Text("VD: Đà Lạt, Hội An...") },
-                                leadingIcon = { Icon(Icons.Default.LocationOn, null, tint = TmBlue) },
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
-                                colors = OutlinedTextFieldDefaults.colors(
-                                    focusedBorderColor = TmBlue,
-                                    unfocusedBorderColor = Color(0xFFE2E8F0)
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Spacer(Modifier.height(10.dp))
-                            Button(
-                                onClick = { onSearch(selectedType, keyword.ifBlank { "Đà Lạt" }) },
-                                colors = ButtonDefaults.buttonColors(containerColor = TmBlue),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth().height(46.dp)
-                            ) {
-                                Icon(Icons.Default.Search, contentDescription = null)
-                                Spacer(Modifier.width(6.dp))
-                                Text("TÌM KIẾM NGAY", fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Error banner with 1-tap retry & server switcher
+        // Error banner with 1-tap retry
         error?.let { err ->
             item {
                 Card(
@@ -330,10 +181,7 @@ fun HomeScreen(
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(err, color = Color(0xFFDC2626), fontSize = 13.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { loadHome() }) { Text("Thử lại") }
-                            OutlinedButton(onClick = { showServerDialog = true }) { Text("Đổi IP Server") }
-                        }
+                        Button(onClick = { loadHome() }) { Text("Thử lại") }
                     }
                 }
             }
@@ -403,131 +251,32 @@ fun HomeScreen(
             }
         }
 
-        // Featured Tour & Combo Carousel
+        // Featured Tour & Combo Carousel (card ảnh 16:9, badge, tên <=2 dòng, meta <=1 dòng, giá cam)
         if (featuredTours.isNotEmpty()) {
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Tour & Combo nổi bật", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = com.travelmate.android.ui.theme.TmSlate)
-                    Text(
-                        "Xem tất cả →",
-                        color = TmBlue,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clickable { onOpenTours("") }
-                    )
-                }
-                androidx.compose.foundation.lazy.LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(featuredTours, key = { it.id }) { tour ->
-                        Card(
-                            modifier = Modifier.width(245.dp).clickable { onOpenTourDetail(tour.id) },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                        ) {
-                            Column(Modifier.padding(12.dp)) {
-                                Text(tour.tourTypeLabel ?: tour.tourType, fontSize = 10.5.sp, color = TmBlue, fontWeight = FontWeight.Bold)
-                                Spacer(Modifier.height(3.dp))
-                                Text(tour.name, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                Spacer(Modifier.height(4.dp))
-                                Text("${tour.durationLabel ?: ""} • Còn ${tour.totalRemainingSlots} chỗ", fontSize = 11.5.sp, color = TmMuted)
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    com.travelmate.android.ui.components.formatVnd(tour.startingAdultPrice),
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 14.sp,
-                                    color = com.travelmate.android.ui.theme.TmOrange
-                                )
-                            }
-                        }
-                    }
-                }
+                FeaturedTourSection(
+                    tours = featuredTours,
+                    sessionManager = sessionManager,
+                    onSeeAllClick = { onOpenTours("") },
+                    onTourClick = onOpenTourDetail
+                )
             }
         }
 
-        // Vouchers horizontal carousel
+        // Vouchers horizontal carousel (visual banner + mã nổi bật + meta ngắn + Sao chép mã + chi tiết khi nhấn)
         val vouchers = homeData?.vouchers ?: emptyList()
         if (vouchers.isNotEmpty()) {
             item {
-                Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Phiếu giảm giá đang áp dụng", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-                        Text(
-                            "Xem tất cả",
-                            color = TmBlue,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            modifier = Modifier.clickable { onOpenVouchers() }
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(vouchers) { v ->
-                            val voucherImgUrl = ApiClient.resolveImageUrl(sessionManager, v.imageUrl)
-                            Card(
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color.White),
-                                modifier = Modifier
-                                    .width(272.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .border(1.dp, Color(0xFFE2E8F0), RoundedCornerShape(16.dp))
-                            ) {
-                                Column {
-                                    if (!voucherImgUrl.isNullOrBlank()) {
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .background(Color(0xFFFCF8EE)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            AsyncImage(
-                                                model = voucherImgUrl,
-                                                contentDescription = v.code,
-                                                contentScale = ContentScale.Fit,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .aspectRatio(2.84f)
-                                            )
-                                        }
-                                    }
-                                    Column(modifier = Modifier.padding(12.dp)) {
-                                        if (voucherImgUrl.isNullOrBlank()) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Icon(Icons.Default.ConfirmationNumber, null, tint = TmYellow, modifier = Modifier.size(18.dp))
-                                                Spacer(Modifier.width(6.dp))
-                                                Text(v.code, fontWeight = FontWeight.ExtraBold, color = TmBlue)
-                                            }
-                                            Spacer(Modifier.height(6.dp))
-                                        }
-                                        Text(v.name ?: v.code, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(v.description ?: "", fontSize = 12.sp, color = TmMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                        Spacer(Modifier.height(8.dp))
-                                        OutlinedButton(
-                                            onClick = {
-                                                clipboard.setText(AnnotatedString(v.code))
-                                                Toast.makeText(context, "Đã copy mã ${v.code}", Toast.LENGTH_SHORT).show()
-                                            },
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) { Text("Copy mã ${v.code}", fontSize = 12.sp) }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                VoucherSection(
+                    vouchers = vouchers,
+                    sessionManager = sessionManager,
+                    onSeeAllClick = onOpenVouchers,
+                    onCopyCode = { v ->
+                        clipboard.setText(AnnotatedString(v.code))
+                        Toast.makeText(context, "Đã copy mã ${v.code}", Toast.LENGTH_SHORT).show()
+                    },
+                    onVoucherClick = { v -> selectedVoucherDetail = v }
+                )
             }
         }
 
@@ -670,13 +419,42 @@ fun HomeScreen(
         }
     }
 
-    ServerConfigDialog(
-        visible = showServerDialog,
+    DatePickerBottomSheet(
+        visible = showDateSheet,
+        initialCheckIn = searchCriteria.checkIn,
+        initialCheckOut = searchCriteria.checkOut,
+        onDismiss = { showDateSheet = false },
+        onApply = { newCheckIn, newCheckOut ->
+            updateCriteria(searchCriteria.copy(checkIn = newCheckIn, checkOut = newCheckOut))
+            showDateSheet = false
+        }
+    )
+
+    GuestRoomBottomSheet(
+        visible = showGuestSheet,
+        initialRooms = searchCriteria.rooms,
+        initialAdults = searchCriteria.adults,
+        initialChildren = searchCriteria.children,
+        onDismiss = { showGuestSheet = false },
+        onApply = { newRooms, newAdults, newChildren ->
+            updateCriteria(
+                searchCriteria.copy(
+                    rooms = newRooms,
+                    adults = newAdults,
+                    children = newChildren
+                )
+            )
+            showGuestSheet = false
+        }
+    )
+
+    VoucherDetailBottomSheet(
+        voucher = selectedVoucherDetail,
         sessionManager = sessionManager,
-        onDismiss = { showServerDialog = false },
-        onSaved = {
-            showServerDialog = false
-            onServerChanged()
+        onDismiss = { selectedVoucherDetail = null },
+        onCopyCode = { v ->
+            clipboard.setText(AnnotatedString(v.code))
+            Toast.makeText(context, "Đã copy mã ${v.code}", Toast.LENGTH_SHORT).show()
         }
     )
 }

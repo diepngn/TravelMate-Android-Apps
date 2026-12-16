@@ -255,4 +255,66 @@ class TourBookingSelectionPolicyTest {
             )
         )
     }
+
+    @Test
+    fun deduplicateSegmentAccommodations_removesSameIdDuplicateWithoutMergingDifferentIdsWithSameName() {
+        val explicitLata = LinkedAccommodationOptionDto(
+            linkId = 7L,
+            segmentId = 2L,
+            accommodationId = 1L,
+            accommodationName = "LATA Hotel & Apartments",
+            recommended = true,
+            active = true,
+            comboDiscountPercent = 5.0
+        )
+        val strayNullSegLata = explicitLata.copy(
+            linkId = 81L,
+            segmentId = null,
+            recommended = false
+        )
+        val distinctSameNameHotel = LinkedAccommodationOptionDto(
+            linkId = 99L,
+            segmentId = 2L,
+            accommodationId = 250L,
+            accommodationName = "LATA Hotel & Apartments",
+            recommended = false,
+            active = true,
+            comboDiscountPercent = 0.0
+        )
+
+        val deduped = TourBookingSelectionPolicy.deduplicateSegmentAccommodations(
+            listOf(strayNullSegLata, explicitLata, distinctSameNameHotel)
+        )
+        assertEquals(2, deduped.size)
+        assertEquals(7L, deduped[0].linkId)
+        assertEquals(2L, deduped[0].segmentId)
+        assertEquals(250L, deduped[1].accommodationId)
+    }
+
+    @Test
+    fun accordionAndSegmentFormatting_enforceSingleExpandedHotelAndCleanPrices() {
+        val acc1 = LinkedAccommodationOptionDto(accommodationId = 1L, accommodationName = "LATA")
+        val acc2 = LinkedAccommodationOptionDto(accommodationId = 2L, accommodationName = "Tulip")
+        assertEquals(
+            2L,
+            TourBookingSelectionPolicy.resolveExpandedAccommodationId(
+                selectedAccId = 1L,
+                explicitExpandedAccId = 2L,
+                accommodations = listOf(acc1, acc2)
+            )
+        )
+
+        val seg = TourStaySegmentDto(
+            id = 2L,
+            segmentOrder = 1,
+            title = "Chặng 1: 2 đêm nghỉ tại Đà Lạt",
+            destinationCity = "Đà Lạt",
+            nights = 2,
+            resolvedCheckIn = "2026-12-14",
+            resolvedCheckOut = "2026-12-16"
+        )
+        assertEquals("Chặng 1 – Đà Lạt", TourBookingSelectionPolicy.formatConciseSegmentTitle(seg))
+        assertEquals("14/12 – 16/12/2026", TourBookingSelectionPolicy.formatStayDateRange(seg.resolvedCheckIn, seg.resolvedCheckOut))
+        assertEquals("617.500\u00A0đ/đêm", TourBookingSelectionPolicy.formatPricePerNight(617500.0))
+    }
 }

@@ -667,6 +667,29 @@ private fun RoomCard(
                         }
                     }
 
+                    room.childPolicy?.policySummary?.let { policySummary ->
+                        Surface(
+                            color = if (room.childPolicy.policyNeedsSetup) Color(0xFFFFFBEB) else Color(0xFFEAF4FF),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(
+                                    "Chính sách trẻ em & sức chứa",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (room.childPolicy.policyNeedsSetup) Color(0xFFB45309) else TmBlueDark
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    policySummary,
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF1E293B),
+                                    lineHeight = 17.sp
+                                )
+                            }
+                        }
+                    }
+
                     // Amenities
                     if (room.amenities.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -844,6 +867,21 @@ private fun RoomFormDialog(
     var commissionOverride by remember { mutableStateOf(initial?.commissionRateOverride?.toString() ?: "") }
     var imageUrl by remember { mutableStateOf(initial?.imageUrl ?: "") }
     var description by remember { mutableStateOf(initial?.description ?: "") }
+    val p = initial?.childPolicy
+    var childPolicyExpanded by remember { mutableStateOf(false) }
+    var childPolicyConfigured by remember { mutableStateOf(p?.childPolicyConfigured ?: false) }
+    var includedAdults by remember { mutableStateOf((p?.includedAdults ?: initial?.capacity ?: 2).toString()) }
+    var maxAdults by remember { mutableStateOf((p?.maxAdults ?: initial?.capacity ?: 2).toString()) }
+    var maxChildren by remember { mutableStateOf((p?.maxChildren ?: 1).toString()) }
+    var maxOccupancy by remember { mutableStateOf((p?.maxOccupancy ?: ((initial?.capacity ?: 2) + 1)).toString()) }
+    var maxFreeChildren by remember { mutableStateOf((p?.maxFreeChildren ?: 1).toString()) }
+    var freeChildMaxAge by remember { mutableStateOf((p?.freeChildMaxAge ?: 6).toString()) }
+    var adultAgeThreshold by remember { mutableStateOf((p?.adultAgeThreshold ?: 12).toString()) }
+    var childPolicyMode by remember { mutableStateOf(p?.childPolicyMode ?: "FIXED_AMOUNT") }
+    var childFeeValue by remember { mutableStateOf(((p?.childFeeValue ?: 150000.0).toLong()).toString()) }
+    var extraAdultFee by remember { mutableStateOf(((p?.extraAdultFee ?: 0.0).toLong()).toString()) }
+    var extraBedAvailable by remember { mutableStateOf(p?.extraBedAvailable ?: false) }
+    var extraBedFee by remember { mutableStateOf(((p?.extraBedFee ?: 0.0).toLong()).toString()) }
     val selectedAmenities = remember {
         mutableStateListOf<Long>().apply {
             if (initial != null) addAll(initial.amenities.map { it.id })
@@ -1024,6 +1062,177 @@ private fun RoomFormDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                Surface(
+                    color = Color(0xFFF8FAFC),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { childPolicyExpanded = !childPolicyExpanded },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "Chính sách trẻ em & sức chứa",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = TmBlueDark
+                            )
+                            Icon(
+                                if (childPolicyExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = null,
+                                tint = TmBlueDark
+                            )
+                        }
+                        if (childPolicyExpanded) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Kích hoạt quy tắc trẻ em", fontSize = 12.sp, color = TmSlate)
+                                Switch(
+                                    checked = childPolicyConfigured,
+                                    onCheckedChange = { childPolicyConfigured = it }
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = includedAdults,
+                                    onValueChange = { includedAdults = it.filter(Char::isDigit) },
+                                    label = { Text("NL tiêu chuẩn") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.weight(1f),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                OutlinedTextField(
+                                    value = maxAdults,
+                                    onValueChange = { maxAdults = it.filter(Char::isDigit) },
+                                    label = { Text("Tối đa NL") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.weight(1f),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = maxChildren,
+                                    onValueChange = { maxChildren = it.filter(Char::isDigit) },
+                                    label = { Text("Tối đa TE") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.weight(1f),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                OutlinedTextField(
+                                    value = maxOccupancy,
+                                    onValueChange = { maxOccupancy = it.filter(Char::isDigit) },
+                                    label = { Text("Tổng tối đa") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.weight(1f),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = freeChildMaxAge,
+                                    onValueChange = { freeChildMaxAge = it.filter(Char::isDigit) },
+                                    label = { Text("Tuổi MP (<)") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.weight(1f),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                OutlinedTextField(
+                                    value = maxFreeChildren,
+                                    onValueChange = { maxFreeChildren = it.filter(Char::isDigit) },
+                                    label = { Text("Số TE MP") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.weight(1f),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                OutlinedTextField(
+                                    value = adultAgeThreshold,
+                                    onValueChange = { adultAgeThreshold = it.filter(Char::isDigit) },
+                                    label = { Text("Tuổi NL (>=)") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.weight(1f),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                            }
+                            Text("Hình thức thu phí trẻ lớn hơn:", fontSize = 11.sp, color = TmMuted)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                listOf(
+                                    "FREE" to "Miễn phí",
+                                    "FIXED_AMOUNT" to "Cố định/đêm",
+                                    "PERCENTAGE" to "% giá phòng",
+                                    "ADULT_RATE" to "Giá NL",
+                                    "NOT_ALLOWED" to "Không nhận"
+                                ).forEach { (code, lbl) ->
+                                    FilterChip(
+                                        selected = childPolicyMode == code,
+                                        onClick = { childPolicyMode = code },
+                                        label = { Text(lbl, fontSize = 10.sp) }
+                                    )
+                                }
+                            }
+                            if (childPolicyMode == "FIXED_AMOUNT" || childPolicyMode == "PERCENTAGE") {
+                                OutlinedTextField(
+                                    value = childFeeValue,
+                                    onValueChange = { childFeeValue = it.filter(Char::isDigit) },
+                                    label = { Text(if (childPolicyMode == "PERCENTAGE") "Phần trăm (%)" else "Phụ thu TE / đêm (VNĐ)") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                            OutlinedTextField(
+                                value = extraAdultFee,
+                                onValueChange = { extraAdultFee = it.filter(Char::isDigit) },
+                                label = { Text("Phụ thu người lớn vượt chuẩn / đêm") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Hỗ trợ kê giường phụ", fontSize = 12.sp, color = TmSlate)
+                                Switch(
+                                    checked = extraBedAvailable,
+                                    onCheckedChange = { extraBedAvailable = it }
+                                )
+                            }
+                            if (extraBedAvailable) {
+                                OutlinedTextField(
+                                    value = extraBedFee,
+                                    onValueChange = { extraBedFee = it.filter(Char::isDigit) },
+                                    label = { Text("Phí giường phụ / đêm (VNĐ)") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
+                }
+
                 if (initial == null && allAmenities.isNotEmpty()) {
                     Text("Tiện nghi đi kèm:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TmBlueDark)
                     FlowRow(
@@ -1067,6 +1276,44 @@ private fun RoomFormDialog(
                     val cap = capacity.toIntOrNull() ?: 0
                     val qty = availableQuantity.toIntOrNull() ?: -1
                     val price = pricePerNight.toDoubleOrNull() ?: 0.0
+                    val incAd = includedAdults.toIntOrNull() ?: cap.coerceAtLeast(1)
+                    val maxAd = maxAdults.toIntOrNull() ?: cap.coerceAtLeast(1)
+                    val maxCh = maxChildren.toIntOrNull() ?: 0
+                    val maxOcc = maxOccupancy.toIntOrNull() ?: (maxAd + maxCh)
+                    val freeMax = freeChildMaxAge.toIntOrNull() ?: 6
+                    val adMin = (adultAgeThreshold.toIntOrNull() ?: 12).coerceAtLeast(freeMax)
+                    val maxFree = maxFreeChildren.toIntOrNull() ?: 0
+                    val chVal = childFeeValue.toDoubleOrNull() ?: 0.0
+                    val exAdFee = extraAdultFee.toDoubleOrNull() ?: 0.0
+                    val exBedFee = extraBedFee.toDoubleOrNull() ?: 0.0
+                    val generatedRules = buildList {
+                        if (freeMax > 0) {
+                            add(
+                                RoomChildAgeRuleInput(
+                                    minAgeInclusive = 0,
+                                    maxAgeExclusive = freeMax,
+                                    pricingType = if (maxFree > 0) "FREE" else childPolicyMode,
+                                    feeValue = if (maxFree > 0) 0.0 else chVal,
+                                    chargeUnit = "PER_NIGHT",
+                                    beddingCondition = "SHARED_BED",
+                                    countsTowardFreeQuota = maxFree > 0
+                                )
+                            )
+                        }
+                        if (adMin > freeMax) {
+                            add(
+                                RoomChildAgeRuleInput(
+                                    minAgeInclusive = freeMax,
+                                    maxAgeExclusive = adMin,
+                                    pricingType = childPolicyMode,
+                                    feeValue = if (childPolicyMode == "FREE" || childPolicyMode == "ADULT_RATE" || childPolicyMode == "NOT_ALLOWED") 0.0 else chVal,
+                                    chargeUnit = "PER_NIGHT",
+                                    beddingCondition = "ANY",
+                                    countsTowardFreeQuota = false
+                                )
+                            )
+                        }
+                    }
                     scope.launch {
                         saving = true
                         err = null
@@ -1085,7 +1332,22 @@ private fun RoomFormDialog(
                                         description = description.trim(),
                                         roomCategory = roomCategory,
                                         commissionRateOverride = commissionOverride.trim().toDoubleOrNull(),
-                                        amenityIds = selectedAmenities.toList()
+                                        amenityIds = selectedAmenities.toList(),
+                                        includedAdults = incAd,
+                                        includedChildren = 0,
+                                        maxAdults = maxAd,
+                                        maxChildren = maxCh,
+                                        maxOccupancy = maxOcc,
+                                        extraAdultFee = exAdFee,
+                                        maxFreeChildren = maxFree,
+                                        freeChildMaxAge = freeMax,
+                                        adultAgeThreshold = adMin,
+                                        childPolicyMode = childPolicyMode,
+                                        childFeeValue = chVal,
+                                        extraBedAvailable = extraBedAvailable,
+                                        extraBedFee = exBedFee,
+                                        childPolicyConfigured = childPolicyConfigured,
+                                        ageRules = generatedRules
                                     )
                                 )
                             } else {
@@ -1099,7 +1361,22 @@ private fun RoomFormDialog(
                                         availableQuantity = qty,
                                         roomCategory = roomCategory,
                                         description = description.trim(),
-                                        imageUrl = imageUrl.trim().ifBlank { null }
+                                        imageUrl = imageUrl.trim().ifBlank { null },
+                                        includedAdults = incAd,
+                                        includedChildren = 0,
+                                        maxAdults = maxAd,
+                                        maxChildren = maxCh,
+                                        maxOccupancy = maxOcc,
+                                        extraAdultFee = exAdFee,
+                                        maxFreeChildren = maxFree,
+                                        freeChildMaxAge = freeMax,
+                                        adultAgeThreshold = adMin,
+                                        childPolicyMode = childPolicyMode,
+                                        childFeeValue = chVal,
+                                        extraBedAvailable = extraBedAvailable,
+                                        extraBedFee = exBedFee,
+                                        childPolicyConfigured = childPolicyConfigured,
+                                        ageRules = generatedRules
                                     )
                                 )
                             }

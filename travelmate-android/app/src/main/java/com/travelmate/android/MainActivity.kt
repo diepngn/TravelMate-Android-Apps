@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
@@ -25,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.zIndex
 import com.travelmate.android.ui.components.ChatbotFloatingButton
 import com.travelmate.android.ui.components.StartupIntroVideoOverlay
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -37,6 +40,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -45,57 +51,215 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.travelmate.android.data.local.SessionManager
 import com.travelmate.android.data.model.AccommodationSummary
+import com.travelmate.android.data.model.OrderFilterKey
+import com.travelmate.android.data.model.TravelPostDto
 import com.travelmate.android.data.remote.ApiClient
 import com.travelmate.android.ui.ar.ArDestinationPickerSheet
 import com.travelmate.android.ui.ar.ArNavigationOverlay
 import com.travelmate.android.ui.components.ChatbotDialog
 import com.travelmate.android.ui.components.WorkspaceModalHost
+import com.travelmate.android.ui.components.home.HomeSearchCriteria
 import com.travelmate.arnav.domain.model.ArCapabilityReport
 import com.travelmate.arnav.domain.model.ArDestination
 import com.travelmate.android.ui.screens.AccommodationDetailScreen
 import com.travelmate.android.ui.screens.AccommodationsScreen
+import com.travelmate.android.ui.screens.BookingDetailScreen
 import com.travelmate.android.ui.screens.BookingScreen
 import com.travelmate.android.ui.screens.HomeScreen
 import com.travelmate.android.ui.screens.LoginScreen
 import com.travelmate.android.ui.screens.MyBookingsScreen
+import com.travelmate.android.ui.screens.PaymentResultScreen
 import com.travelmate.android.ui.screens.ProfileScreen
 import com.travelmate.android.ui.screens.TourBookingScreen
 import com.travelmate.android.ui.screens.TourDetailScreen
 import com.travelmate.android.ui.screens.ToursScreen
+import com.travelmate.android.ui.screens.TravelArticleDetailScreen
 import com.travelmate.android.ui.screens.TravelScreen
+import com.travelmate.android.ui.screens.TravelDiscoveryFeedState
 import com.travelmate.android.ui.screens.TripOrderDetailScreen
+import com.travelmate.android.ui.screens.account.ChangePasswordScreen
+import com.travelmate.android.ui.screens.account.CustomerSupportScreen
+import com.travelmate.android.ui.screens.account.DeleteAccountScreen
+import com.travelmate.android.ui.screens.account.PersonalProfileScreen
+import com.travelmate.android.ui.screens.account.PolicyCenterScreen
+import com.travelmate.android.ui.screens.account.PolicyDetailScreen
+import com.travelmate.android.ui.screens.account.SecurityScreen
+import com.travelmate.android.ui.screens.account.TravelPreferencesScreen
+import com.travelmate.android.ui.screens.account.VoucherWalletScreen
+import com.travelmate.android.ui.screens.auth.ForgotPasswordScreen
+import com.travelmate.android.ui.components.auth.LoginSuccessTransitionOverlay
+import com.travelmate.android.ui.components.auth.rememberReducedMotionEnabled
 import com.travelmate.android.ui.theme.TmBlue
 import com.travelmate.android.ui.theme.TravelMateTheme
 
+private data class PendingVnpayAttempt(
+    val txnRef: String,
+    val orderType: String,
+    val bookingId: Long? = null,
+    val tripOrderId: Long? = null
+)
+
 class MainActivity : ComponentActivity() {
+    private var latestPaymentResultUri by mutableStateOf<Uri?>(null)
+
+    private fun capturePaymentIntent(incoming: Intent?) {
+        val data = incoming?.data ?: return
+        if (data.scheme.equals("travelmate", ignoreCase = true) &&
+            data.host.equals("payment-result", ignoreCase = true)
+        ) {
+            latestPaymentResultUri = data
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        capturePaymentIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        capturePaymentIntent(intent)
         setContent {
             TravelMateTheme {
                 val navController = rememberNavController()
                 val sessionManager = remember { SessionManager(applicationContext) }
-                var apiVersion by remember { mutableIntStateOf(0) }
-                val api = remember(apiVersion) { ApiClient.create(sessionManager) }
+                val api = remember { ApiClient.create(sessionManager) }
+                val reducedMotion = rememberReducedMotionEnabled()
+                var userRefreshKey by remember { mutableIntStateOf(0) }
                 var showStartupIntro by rememberSaveable { mutableStateOf(true) }
+                var showLoginSuccessTransition by remember { mutableStateOf(false) }
+                var pendingAuthSuccessNav by rememberSaveable { mutableStateOf(false) }
                 var showChatbot by remember { mutableStateOf(false) }
                 var showArDestinationSheet by remember { mutableStateOf(false) }
                 var lastViewedAccommodation by remember { mutableStateOf<AccommodationSummary?>(null) }
                 var activeArDestination by remember { mutableStateOf<ArDestination?>(null) }
                 var activeArCapabilities by remember { mutableStateOf<ArCapabilityReport?>(null) }
+                var homeSearchCriteria by remember { mutableStateOf(HomeSearchCriteria()) }
+                var travelFeedState by remember { mutableStateOf(TravelDiscoveryFeedState()) }
+                var selectedTravelPost by remember { mutableStateOf<TravelPostDto?>(null) }
+                var myBookingsTab by rememberSaveable { mutableIntStateOf(0) }
+                var myBookingsFilter by rememberSaveable { mutableStateOf(OrderFilterKey.ALL) }
+                val myBookingsStayListState: LazyListState = rememberLazyListState()
+                val myBookingsTripListState: LazyListState = rememberLazyListState()
+                var ordersRefreshSignal by remember { mutableIntStateOf(0) }
+                var pendingVnpayAttempt by remember { mutableStateOf<PendingVnpayAttempt?>(null) }
+                var pausedSinceVnpayLaunch by remember { mutableStateOf(false) }
+                var latestSignedVnpParams by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
-                LaunchedEffect(apiVersion) {
+                fun navigateToPaymentResult(
+                    txnRef: String,
+                    orderType: String,
+                    bookingId: Long?,
+                    tripOrderId: Long?,
+                    hintStatus: String = ""
+                ) {
+                    val bId = bookingId ?: 0L
+                    val tId = tripOrderId ?: 0L
+                    navController.navigate(
+                        "payment-result?txnRef=${Uri.encode(txnRef)}&orderType=${Uri.encode(orderType)}&bookingId=$bId&tripOrderId=$tId&status=${Uri.encode(hintStatus)}"
+                    ) {
+                        launchSingleTop = true
+                    }
+                }
+
+                fun launchVnpayBrowser(
+                    paymentUrl: String,
+                    txnRef: String,
+                    orderType: String,
+                    bookingId: Long?,
+                    tripOrderId: Long?
+                ) {
+                    latestSignedVnpParams = emptyMap()
+                    pendingVnpayAttempt = PendingVnpayAttempt(
+                        txnRef = txnRef,
+                        orderType = orderType,
+                        bookingId = bookingId,
+                        tripOrderId = tripOrderId
+                    )
+                    pausedSinceVnpayLaunch = false
+                    this@MainActivity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(paymentUrl)))
+                }
+
+                LaunchedEffect(latestPaymentResultUri) {
+                    val uri = latestPaymentResultUri ?: return@LaunchedEffect
+                    val vnpMap = buildMap<String, String> {
+                        uri.queryParameterNames.forEach { key ->
+                            if (key.startsWith("vnp_")) {
+                                uri.getQueryParameter(key)?.let { put(key, it) }
+                            }
+                        }
+                    }
+                    latestSignedVnpParams = vnpMap
+                    val attempt = pendingVnpayAttempt
+                    val txnRef = uri.getQueryParameter("txnRef")?.ifBlank { null }
+                        ?: uri.getQueryParameter("vnp_TxnRef")?.ifBlank { null }
+                        ?: attempt?.txnRef.orEmpty()
+                    val orderType = uri.getQueryParameter("orderType")?.ifBlank { null }
+                        ?: attempt?.orderType
+                        ?: "BOOKING"
+                    val hintStatus = uri.getQueryParameter("status").orEmpty()
+                    val bId = uri.getQueryParameter("bookingId")?.toLongOrNull() ?: attempt?.bookingId
+                    val tId = uri.getQueryParameter("tripOrderId")?.toLongOrNull() ?: attempt?.tripOrderId
+                    pendingVnpayAttempt = null
+                    pausedSinceVnpayLaunch = false
+                    latestPaymentResultUri = null
+                    ordersRefreshSignal++
+                    navigateToPaymentResult(
+                        txnRef = txnRef,
+                        orderType = orderType,
+                        bookingId = bId,
+                        tripOrderId = tId,
+                        hintStatus = hintStatus
+                    )
+                }
+
+                val lifecycleOwner = LocalLifecycleOwner.current
+                DisposableEffect(lifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        when (event) {
+                            Lifecycle.Event.ON_PAUSE -> {
+                                if (pendingVnpayAttempt != null) {
+                                    pausedSinceVnpayLaunch = true
+                                }
+                            }
+                            Lifecycle.Event.ON_RESUME -> {
+                                val attempt = pendingVnpayAttempt
+                                if (pausedSinceVnpayLaunch && attempt != null && latestPaymentResultUri == null) {
+                                    pendingVnpayAttempt = null
+                                    pausedSinceVnpayLaunch = false
+                                    ordersRefreshSignal++
+                                    navigateToPaymentResult(
+                                        txnRef = attempt.txnRef,
+                                        orderType = attempt.orderType,
+                                        bookingId = attempt.bookingId,
+                                        tripOrderId = attempt.tripOrderId
+                                    )
+                                }
+                            }
+                            else -> Unit
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                }
+
+                LaunchedEffect(Unit) {
                     if (sessionManager.getToken() != null) {
                         runCatching { api.getMe() }
                             .onSuccess { res ->
                                 if (res.success && res.data != null && res.data.role.uppercase() == "USER") {
                                     sessionManager.updateUser(res.data)
+                                    userRefreshKey++
                                 } else {
                                     sessionManager.clearAuth()
+                                    userRefreshKey++
                                 }
                             }
                             .onFailure { ex ->
                                 if (ex is retrofit2.HttpException && ex.code() == 401) {
                                     sessionManager.clearAuth()
+                                    userRefreshKey++
                                 }
                             }
                     }
@@ -103,6 +267,11 @@ class MainActivity : ComponentActivity() {
 
                 val backStack by navController.currentBackStackEntryAsState()
                 val currentRoute = backStack?.destination?.route ?: "login"
+                LaunchedEffect(currentRoute) {
+                    if (currentRoute == "home" || currentRoute == "profile") {
+                        userRefreshKey++
+                    }
+                }
                 val showBottomBar = CustomerNavigationPolicy.shouldShowBottomBar(currentRoute)
                 val isViewingDetail = currentRoute.startsWith("detail/")
                 val showFloatingActions = CustomerNavigationPolicy.shouldShowFloatingActions(currentRoute)
@@ -180,12 +349,24 @@ class MainActivity : ComponentActivity() {
                                     LoginScreen(
                                         api = api,
                                         sessionManager = sessionManager,
+                                        brandIntroReady = !showStartupIntro,
                                         onLoginSuccess = {
-                                            if (!navController.popBackStack()) {
-                                                navController.navigate("home") {
-                                                    popUpTo("login") { inclusive = true }
-                                                    launchSingleTop = true
-                                                }
+                                            pendingAuthSuccessNav = true
+                                            showLoginSuccessTransition = true
+                                        },
+                                        onOpenForgotPassword = { prefillEmail ->
+                                            navController.navigate("forgot-password?email=${Uri.encode(prefillEmail)}") {
+                                                launchSingleTop = true
+                                            }
+                                        },
+                                        onOpenTerms = {
+                                            navController.navigate("account/policy/terms") {
+                                                launchSingleTop = true
+                                            }
+                                        },
+                                        onOpenPrivacyPolicy = {
+                                            navController.navigate("account/policy/privacy_policy") {
+                                                launchSingleTop = true
                                             }
                                         },
                                         onSkip = {
@@ -195,8 +376,24 @@ class MainActivity : ComponentActivity() {
                                                     launchSingleTop = true
                                                 }
                                             }
-                                        },
-                                        onServerChanged = { apiVersion++ }
+                                        }
+                                    )
+                                }
+
+                                composable(
+                                    route = "forgot-password?email={email}",
+                                    arguments = listOf(
+                                        navArgument("email") {
+                                            type = NavType.StringType
+                                            defaultValue = ""
+                                        }
+                                    )
+                                ) { backStackEntry ->
+                                    val initialEmail = backStackEntry.arguments?.getString("email").orEmpty()
+                                    ForgotPasswordScreen(
+                                        api = api,
+                                        initialEmail = initialEmail,
+                                        onBack = { navController.popBackStack() }
                                     )
                                 }
 
@@ -211,17 +408,35 @@ class MainActivity : ComponentActivity() {
                                             }
                                         },
                                         onOpenDetail = { id -> navController.navigate("detail/$id") },
-                                        onOpenVouchers = { navController.navigate("profile") { launchSingleTop = true } },
+                                        onOpenVouchers = { navController.navigate("account/vouchers") { launchSingleTop = true } },
                                         onOpenLogin = { navController.navigate("login") { launchSingleTop = true } },
                                         onOpenProfile = { navController.navigate("profile") { launchSingleTop = true } },
-                                        onServerChanged = { apiVersion++ },
+                                        userRefreshKey = userRefreshKey,
                                         onOpenTours = { kw ->
                                             navController.navigate("tours?keyword=${Uri.encode(kw)}&tourType=ALL") {
                                                 popUpTo("home") { saveState = true }
                                                 launchSingleTop = true
                                             }
                                         },
-                                        onOpenTourDetail = { tourId -> navController.navigate("tour/$tourId") }
+                                        onOpenTourDetail = { tourId -> navController.navigate("tour/$tourId") },
+                                        initialSearchCriteria = homeSearchCriteria,
+                                        onSearchCriteriaChange = { homeSearchCriteria = it },
+                                        onSearchSubmit = { criteria ->
+                                            homeSearchCriteria = criteria
+                                            if (criteria.category.isTour) {
+                                                navController.navigate("tours?keyword=${Uri.encode(criteria.keyword)}&tourType=ALL") {
+                                                    popUpTo("home") { saveState = true }
+                                                    launchSingleTop = true
+                                                }
+                                            } else {
+                                                navController.navigate(
+                                                    "search?type=${Uri.encode(criteria.category.typeCode)}&keyword=${Uri.encode(criteria.keyword)}"
+                                                ) {
+                                                    popUpTo("home") { saveState = true }
+                                                    launchSingleTop = true
+                                                }
+                                            }
+                                        }
                                     )
                                 }
 
@@ -247,18 +462,39 @@ class MainActivity : ComponentActivity() {
                                     TravelScreen(
                                         api = api,
                                         sessionManager = sessionManager,
-                                        onSearchDestination = { dest ->
-                                            navController.navigate("search?type=HOTEL&keyword=${Uri.encode(dest)}") {
+                                        cachedFeed = travelFeedState,
+                                        onFeedUpdated = { travelFeedState = it },
+                                        onOpenPost = { post ->
+                                            selectedTravelPost = post
+                                            navController.navigate("travel/post/${post.id}")
+                                        }
+                                    )
+                                }
+
+                                composable(
+                                    route = "travel/post/{postId}",
+                                    arguments = listOf(navArgument("postId") { type = NavType.LongType })
+                                ) { backStackEntry ->
+                                    val postId = backStackEntry.arguments?.getLong("postId") ?: 0L
+                                    TravelArticleDetailScreen(
+                                        postId = postId,
+                                        initialPost = selectedTravelPost?.takeIf { it.id == postId },
+                                        api = api,
+                                        sessionManager = sessionManager,
+                                        onBack = { navController.popBackStack() },
+                                        onFindAccommodations = { dest ->
+                                            navController.navigate("search?type=ALL&keyword=${Uri.encode(dest)}") {
                                                 popUpTo("home") { saveState = true }
                                                 launchSingleTop = true
                                             }
                                         },
-                                        onOpenTours = { kw ->
+                                        onExploreTours = { kw ->
                                             navController.navigate("tours?keyword=${Uri.encode(kw)}&tourType=ALL") {
                                                 popUpTo("home") { saveState = true }
                                                 launchSingleTop = true
                                             }
                                         },
+                                        onOpenAccommodation = { accId -> navController.navigate("detail/$accId") },
                                         onOpenTourDetail = { tourId -> navController.navigate("tour/$tourId") }
                                     )
                                 }
@@ -267,13 +503,130 @@ class MainActivity : ComponentActivity() {
                                     MyBookingsScreen(
                                         api = api,
                                         sessionManager = sessionManager,
+                                        selectedTab = myBookingsTab,
+                                        onTabSelected = { myBookingsTab = it },
+                                        selectedFilter = myBookingsFilter,
+                                        onFilterSelected = { myBookingsFilter = it },
+                                        stayListState = myBookingsStayListState,
+                                        tripListState = myBookingsTripListState,
+                                        refreshSignal = ordersRefreshSignal,
                                         onOpenLogin = { navController.navigate("login") { launchSingleTop = true } },
-                                        onOpenTripOrder = { tripOrderId -> navController.navigate("trip-order/$tripOrderId") },
-                                        onBookSuggestedTour = { tId, depId, bookingId ->
-                                            navController.navigate("tour-booking/$tId?departureId=$depId&linkedBookingId=$bookingId")
+                                        onOpenBookingDetail = { bookingId ->
+                                            navController.navigate("booking-detail/$bookingId")
+                                        },
+                                        onOpenTripOrder = { tripOrderId ->
+                                            navController.navigate("trip-order/$tripOrderId")
+                                        },
+                                        onLaunchVnpayForBooking = { url, txnRef, bId ->
+                                            launchVnpayBrowser(url, txnRef, "BOOKING", bId, null)
+                                        },
+                                        onLaunchVnpayForTripOrder = { url, txnRef, tId ->
+                                            launchVnpayBrowser(url, txnRef, "TRIP_ORDER", null, tId)
+                                        },
+                                        onOpenSearch = {
+                                            navController.navigate("search?type=&keyword=") {
+                                                popUpTo("home") { saveState = true }
+                                                launchSingleTop = true
+                                            }
                                         },
                                         onOpenTours = { kw ->
                                             navController.navigate("tours?keyword=${Uri.encode(kw)}&tourType=ALL") {
+                                                popUpTo("home") { saveState = true }
+                                                launchSingleTop = true
+                                            }
+                                        }
+                                    )
+                                }
+
+                                composable(
+                                    route = "booking-detail/{bookingId}",
+                                    arguments = listOf(navArgument("bookingId") { type = NavType.LongType })
+                                ) { backStackEntry ->
+                                    val bookingId = backStackEntry.arguments?.getLong("bookingId") ?: 0L
+                                    BookingDetailScreen(
+                                        bookingId = bookingId,
+                                        api = api,
+                                        sessionManager = sessionManager,
+                                        onBack = {
+                                            ordersRefreshSignal++
+                                            navController.popBackStack()
+                                        },
+                                        onLaunchVnpay = { url, txnRef, bId ->
+                                            launchVnpayBrowser(url, txnRef, "BOOKING", bId, null)
+                                        },
+                                        onRebook = { b, draft ->
+                                            val nights = (b.nights ?: 1).coerceAtLeast(1)
+                                            val qty = (b.roomQuantity ?: 1).coerceAtLeast(1)
+                                            val basePrice = (b.totalBeforeDiscount ?: b.totalAmount ?: 0.0) / nights / qty
+                                            if (draft.roomId > 0L) {
+                                                navController.navigate(
+                                                    "booking/${draft.roomId}/${Uri.encode(b.roomName ?: "Phòng tiêu chuẩn")}/${Uri.encode(b.accommodationName ?: "Cơ sở lưu trú")}/${Uri.encode("HOTEL")}/${basePrice.toLong()}/${Uri.encode(draft.checkIn)}/${Uri.encode(draft.checkOut)}"
+                                                )
+                                            } else if (b.accommodationId != null) {
+                                                navController.navigate("detail/${b.accommodationId}")
+                                            }
+                                        },
+                                        onOpenArDestination = { dest -> activeArDestination = dest },
+                                        onOpenTripOrder = { tId -> navController.navigate("trip-order/$tId") },
+                                        onOpenSupport = {
+                                            navController.navigate("account/support") { launchSingleTop = true }
+                                        },
+                                        onOpenChatbot = { showChatbot = true }
+                                    )
+                                }
+
+                                composable(
+                                    route = "payment-result?txnRef={txnRef}&orderType={orderType}&bookingId={bookingId}&tripOrderId={tripOrderId}&status={status}",
+                                    arguments = listOf(
+                                        navArgument("txnRef") { type = NavType.StringType; defaultValue = "" },
+                                        navArgument("orderType") { type = NavType.StringType; defaultValue = "BOOKING" },
+                                        navArgument("bookingId") { type = NavType.LongType; defaultValue = 0L },
+                                        navArgument("tripOrderId") { type = NavType.LongType; defaultValue = 0L },
+                                        navArgument("status") { type = NavType.StringType; defaultValue = "" }
+                                    )
+                                ) { backStackEntry ->
+                                    val txnRef = backStackEntry.arguments?.getString("txnRef").orEmpty()
+                                    val orderType = backStackEntry.arguments?.getString("orderType").orEmpty().ifBlank { "BOOKING" }
+                                    val bId = backStackEntry.arguments?.getLong("bookingId")?.takeIf { it > 0L }
+                                    val tId = backStackEntry.arguments?.getLong("tripOrderId")?.takeIf { it > 0L }
+                                    val hintStatus = backStackEntry.arguments?.getString("status").orEmpty()
+                                    PaymentResultScreen(
+                                        txnRef = txnRef,
+                                        orderType = orderType,
+                                        bookingId = bId,
+                                        tripOrderId = tId,
+                                        initialHintStatus = hintStatus.ifBlank { null },
+                                        signedVnpParams = latestSignedVnpParams,
+                                        api = api,
+                                        onRetryVnpayUrl = { url, newTxnRef, targetType, targetId ->
+                                            launchVnpayBrowser(
+                                                paymentUrl = url,
+                                                txnRef = newTxnRef,
+                                                orderType = targetType,
+                                                bookingId = if (targetType == "BOOKING") targetId else null,
+                                                tripOrderId = if (targetType == "TRIP_ORDER") targetId else null
+                                            )
+                                        },
+                                        onOpenOrderDetail = { targetType, targetId ->
+                                            ordersRefreshSignal++
+                                            if (targetType == "TRIP_ORDER") {
+                                                myBookingsTab = 1
+                                                navController.navigate("trip-order/$targetId") {
+                                                    popUpTo("my-bookings")
+                                                    launchSingleTop = true
+                                                }
+                                            } else {
+                                                myBookingsTab = 0
+                                                navController.navigate("booking-detail/$targetId") {
+                                                    popUpTo("my-bookings")
+                                                    launchSingleTop = true
+                                                }
+                                            }
+                                        },
+                                        onBackToOrders = {
+                                            ordersRefreshSignal++
+                                            myBookingsTab = if (orderType == "TRIP_ORDER") 1 else 0
+                                            navController.navigate("my-bookings") {
                                                 popUpTo("home") { saveState = true }
                                                 launchSingleTop = true
                                             }
@@ -287,12 +640,108 @@ class MainActivity : ComponentActivity() {
                                         sessionManager = sessionManager,
                                         onOpenLogin = { navController.navigate("login") { launchSingleTop = true } },
                                         onLoggedOut = {
+                                            userRefreshKey++
                                             navController.navigate("home") {
                                                 popUpTo("home") { inclusive = true }
                                                 launchSingleTop = true
                                             }
                                         },
-                                        onServerChanged = { apiVersion++ },
+                                        onBack = { navController.popBackStack() },
+                                        userRefreshKey = userRefreshKey,
+                                        onOpenPersonalProfile = { navController.navigate("account/personal-profile") { launchSingleTop = true } },
+                                        onOpenTravelPreferences = { navController.navigate("account/preferences") { launchSingleTop = true } },
+                                        onOpenVoucherWallet = { navController.navigate("account/vouchers") { launchSingleTop = true } },
+                                        onOpenSecurity = { navController.navigate("account/security") { launchSingleTop = true } },
+                                        onOpenSupport = { navController.navigate("account/support") { launchSingleTop = true } },
+                                        onOpenPolicies = { navController.navigate("account/policies") { launchSingleTop = true } },
+                                        onOpenDeleteAccount = { navController.navigate("account/delete") { launchSingleTop = true } }
+                                    )
+                                }
+
+                                composable("account/personal-profile") {
+                                    PersonalProfileScreen(
+                                        api = api,
+                                        sessionManager = sessionManager,
+                                        onBack = { navController.popBackStack() },
+                                        onUserUpdated = { userRefreshKey++ },
+                                        onOpenLogin = { navController.navigate("login") { launchSingleTop = true } },
+                                        onOpenSupport = { navController.navigate("account/support") { launchSingleTop = true } }
+                                    )
+                                }
+
+                                composable("account/preferences") {
+                                    TravelPreferencesScreen(
+                                        api = api,
+                                        onBack = { navController.popBackStack() }
+                                    )
+                                }
+
+                                composable("account/vouchers") {
+                                    VoucherWalletScreen(
+                                        api = api,
+                                        sessionManager = sessionManager,
+                                        onBack = { navController.popBackStack() }
+                                    )
+                                }
+
+                                composable("account/security") {
+                                    SecurityScreen(
+                                        onOpenChangePassword = { navController.navigate("account/change-password") { launchSingleTop = true } },
+                                        onBack = { navController.popBackStack() }
+                                    )
+                                }
+
+                                composable("account/change-password") {
+                                    ChangePasswordScreen(
+                                        api = api,
+                                        sessionManager = sessionManager,
+                                        onPasswordChanged = { navController.popBackStack() },
+                                        onBack = { navController.popBackStack() }
+                                    )
+                                }
+
+                                composable("account/support") {
+                                    CustomerSupportScreen(
+                                        api = api,
+                                        sessionManager = sessionManager,
+                                        onBack = { navController.popBackStack() }
+                                    )
+                                }
+
+                                composable("account/policies") {
+                                    PolicyCenterScreen(
+                                        onOpenPolicy = { policyId ->
+                                            navController.navigate("account/policy/${Uri.encode(policyId)}") {
+                                                launchSingleTop = true
+                                            }
+                                        },
+                                        onBack = { navController.popBackStack() }
+                                    )
+                                }
+
+                                composable(
+                                    route = "account/policy/{policyId}",
+                                    arguments = listOf(navArgument("policyId") { type = NavType.StringType })
+                                ) { backStackEntry ->
+                                    val policyId = backStackEntry.arguments?.getString("policyId") ?: "terms"
+                                    PolicyDetailScreen(
+                                        policyId = policyId,
+                                        onBack = { navController.popBackStack() }
+                                    )
+                                }
+
+                                composable("account/delete") {
+                                    DeleteAccountScreen(
+                                        api = api,
+                                        sessionManager = sessionManager,
+                                        onOpenSupport = { navController.navigate("account/support") { launchSingleTop = true } },
+                                        onAccountDeleted = {
+                                            userRefreshKey++
+                                            navController.navigate("login") {
+                                                popUpTo(navController.graph.startDestinationId) { inclusive = true }
+                                                launchSingleTop = true
+                                            }
+                                        },
                                         onBack = { navController.popBackStack() }
                                     )
                                 }
@@ -309,6 +758,8 @@ class MainActivity : ComponentActivity() {
                                         onBack = { navController.popBackStack() },
                                         onAccommodationLoaded = { loaded -> lastViewedAccommodation = loaded },
                                         onOpenTourDetail = { tourId -> navController.navigate("tour/$tourId") },
+                                        initialCheckIn = homeSearchCriteria.checkIn.toString(),
+                                        initialCheckOut = homeSearchCriteria.checkOut.toString(),
                                         onBookRoom = { room, accName, propertyType, checkIn, checkOut ->
                                             if (sessionManager.getToken() == null) {
                                                 navController.navigate("login") { launchSingleTop = true }
@@ -390,9 +841,14 @@ class MainActivity : ComponentActivity() {
                                             this@MainActivity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                         },
                                         onTripOrderCreated = { orderId ->
+                                            myBookingsTab = 1
+                                            ordersRefreshSignal++
                                             navController.navigate("trip-order/$orderId") {
                                                 popUpTo("tour/$id")
                                             }
+                                        },
+                                        onLaunchTripVnpay = { url, txnRef, orderId ->
+                                            launchVnpayBrowser(url, txnRef, "TRIP_ORDER", null, orderId)
                                         }
                                     )
                                 }
@@ -405,11 +861,19 @@ class MainActivity : ComponentActivity() {
                                     TripOrderDetailScreen(
                                         tripOrderId = orderId,
                                         api = api,
-                                        onBack = { navController.popBackStack() },
-                                        onOpenVnpay = { url ->
-                                            this@MainActivity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                        sessionManager = sessionManager,
+                                        onBack = {
+                                            ordersRefreshSignal++
+                                            navController.popBackStack()
                                         },
-                                        onOpenArDestination = { dest -> activeArDestination = dest }
+                                        onLaunchVnpay = { url, txnRef, tId ->
+                                            launchVnpayBrowser(url, txnRef, "TRIP_ORDER", null, tId)
+                                        },
+                                        onOpenArDestination = { dest -> activeArDestination = dest },
+                                        onOpenSupport = {
+                                            navController.navigate("account/support") { launchSingleTop = true }
+                                        },
+                                        onOpenChatbot = { showChatbot = true }
                                     )
                                 }
 
@@ -445,9 +909,14 @@ class MainActivity : ComponentActivity() {
                                         onBack = { navController.popBackStack() },
                                         onOpenProfile = { navController.navigate("profile") },
                                         onBooked = {
+                                            myBookingsTab = 0
+                                            ordersRefreshSignal++
                                             navController.navigate("my-bookings") {
                                                 popUpTo("home")
                                             }
+                                        },
+                                        onLaunchVnpay = { url, txnRef, bId ->
+                                            launchVnpayBrowser(url, txnRef, "BOOKING", bId, null)
                                         }
                                     )
                                 }
@@ -491,6 +960,37 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                     }
+
+                    LaunchedEffect(pendingAuthSuccessNav, showLoginSuccessTransition) {
+                        if (pendingAuthSuccessNav && !showLoginSuccessTransition) {
+                            pendingAuthSuccessNav = false
+                            userRefreshKey++
+                            if (!navController.popBackStack()) {
+                                navController.navigate("home") {
+                                    popUpTo("login") { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            }
+                        }
+                    }
+
+                    LoginSuccessTransitionOverlay(
+                        visible = showLoginSuccessTransition,
+                        reducedMotion = reducedMotion,
+                        onCoveredScreen = {
+                            pendingAuthSuccessNav = false
+                            userRefreshKey++
+                            if (!navController.popBackStack()) {
+                                navController.navigate("home") {
+                                    popUpTo("login") { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            }
+                        },
+                        onTransitionFinished = {
+                            showLoginSuccessTransition = false
+                        }
+                    )
 
                     if (showStartupIntro) {
                         StartupIntroVideoOverlay(

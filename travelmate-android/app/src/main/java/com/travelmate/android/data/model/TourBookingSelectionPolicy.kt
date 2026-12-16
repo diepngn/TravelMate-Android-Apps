@@ -1,6 +1,10 @@
 package com.travelmate.android.data.model
 
 import com.travelmate.android.ui.screens.SegmentSelectionState
+import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.max
 
@@ -136,8 +140,9 @@ object TourBookingSelectionPolicy {
             val seg = segWrap.segment
             val segId = seg.id
             val included = seg.stayIncludedInTourPrice
+            val segAccommodations = deduplicateSegmentAccommodations(segWrap.accommodations)
 
-            val allRooms = segWrap.accommodations
+            val allRooms = segAccommodations
                 .filter { it.active }
                 .flatMap { it.availableRooms }
             val hasAnyMissingData = allRooms.any {
@@ -146,7 +151,7 @@ object TourBookingSelectionPolicy {
 
             val existing = currentSelections[segId]
             if (existing?.accommodationId != null && existing.roomId != null) {
-                val matchedAcc = segWrap.accommodations.firstOrNull {
+                val matchedAcc = segAccommodations.firstOrNull {
                     it.active && it.accommodationId == existing.accommodationId
                 }
                 val matchedRoom = matchedAcc?.availableRooms?.firstOrNull {
@@ -164,7 +169,7 @@ object TourBookingSelectionPolicy {
                 }
             }
 
-            val fallbackAcc = segWrap.accommodations
+            val fallbackAcc = segAccommodations
                 .sortedByDescending { it.recommended }
                 .firstOrNull { accommodationHasBookableRoom(it, totalGuests, included) }
             val picked = fallbackAcc?.let { pickPreferredRoom(it, totalGuests, included) }
@@ -295,5 +300,105 @@ object TourBookingSelectionPolicy {
             }
         }
         return true
+    }
+
+    /**
+     * Bảo vệ tầng DTO phía Android: gộp trùng theo `accommodationId` (tuyệt đối không gộp hai ID khác nhau cùng tên),
+     * ưu tiên liên kết gắn trực tiếp đúng chặng (`segmentId != null`), đang hoạt động và được đề xuất.
+     */
+    fun deduplicateSegmentAccommodations(
+        accommodations: List<LinkedAccommodationOptionDto>
+    ): List<LinkedAccommodationOptionDto> {
+        if (accommodations.size <= 1) return accommodations
+        val bestByAccId = LinkedHashMap<Long, LinkedAccommodationOptionDto>()
+        for (item in accommodations) {
+            val existing = bestByAccId[item.accommodationId]
+            if (existing == null || accommodationPriorityCompare(item, existing) < 0) {
+                bestByAccId[item.accommodationId] = item
+            }
+        }
+        return bestByAccId.values.toList()
+    }
+
+    private fun accommodationPriorityCompare(
+        a: LinkedAccommodationOptionDto,
+        b: LinkedAccommodationOptionDto
+    ): Int {
+        val aHasSeg = if (a.segmentId != null) 0 else 1
+        val bHasSeg = if (b.segmentId != null) 0 else 1
+        if (aHasSeg != bHasSeg) return aHasSeg.compareTo(bHasSeg)
+
+        val aActive = if (a.active) 0 else 1
+        val bActive = if (b.active) 0 else 1
+        if (aActive != bActive) return aActive.compareTo(bActive)
+
+        val aRec = if (a.recommended) 0 else 1
+        val bRec = if (b.recommended) 0 else 1
+        if (aRec != bRec) return aRec.compareTo(bRec)
+
+        val discountCmp = b.comboDiscountPercent.compareTo(a.comboDiscountPercent)
+        if (discountCmp != 0) return discountCmp
+
+        return (a.linkId ?: Long.MAX_VALUE).compareTo(b.linkId ?: Long.MAX_VALUE)
+    }
+
+    fun sanitizeStayOptionsResponse(response: TourStayOptionsResponse): TourStayOptionsResponse {
+        val cleanedSegments = response.segments.map { segWrap ->
+            segWrap.copy(accommodations = deduplicateSegmentAccommodations(segWrap.accommodations))
+        }
+        val cleanedDaySuggestions = deduplicateSegmentAccommodations(response.dayTourSuggestedAccommodations)
+        return response.copy(
+            segments = cleanedSegments,
+            dayTourSuggestedAccommodations = cleanedDaySuggestions
+        )
+    }
+
+    /**
+     * Mỗi chặng chỉ mở rộng tối đa một khách sạn đang chọn hoặc vừa nhấn để xem,
+     * tự động thu gọn khách sạn trước đó khi chuyển sang khách sạn khác.
+     */
+    fun resolveExpandedAccommodationId(
+        selectedAccId: Long?,
+        explicitExpandedAccId: Long?,
+        accommodations: List<LinkedAccommodationOptionDto>
+    ): Long? {
+        if (accommodations.isEmpty()) return null
+        if (explicitExpandedAccId != null && accommodations.any { it.accommodationId == explicitExpandedAccId }) {
+            return explicitExpandedAccId
+        }
+        if (selectedAccId != null && accommodations.any { it.accommodationId == selectedAccId }) {
+            return selectedAccId
+        }
+        return null
+    }
+
+    fun formatConciseSegmentTitle(seg: TourStaySegmentDto): String {
+        val city = seg.destinationCity?.trim().orEmpty()
+        if (city.isNotEmpty() && seg.segmentOrder > 0) {
+            return "Chặng ${seg.segmentOrder} – $city"
+        }
+        return seg.title.trim()
+    }
+
+    fun formatStayDateRange(checkInIso: String?, checkOutIso: String?): String? {
+        val inRaw = checkInIso?.trim()?.takeIf { it.length >= 10 } ?: return null
+        val outRaw = checkOutIso?.trim()?.takeIf { it.length >= 10 } ?: return null
+        return runCatching {
+            val inDate = LocalDate.parse(inRaw.take(10))
+            val outDate = LocalDate.parse(outRaw.take(10))
+            val dayMonth = DateTimeFormatter.ofPattern("dd/MM")
+            val fullDate = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+            if (inDate.year == outDate.year) {
+                "${inDate.format(dayMonth)} – ${outDate.format(fullDate)}"
+            } else {
+                "${inDate.format(fullDate)} – ${outDate.format(fullDate)}"
+            }
+        }.getOrElse { "$inRaw – $outRaw" }
+    }
+
+    fun formatPricePerNight(amount: Double?): String {
+        val value = (amount ?: 0.0).toLong().coerceAtLeast(0L)
+        val formatted = NumberFormat.getNumberInstance(Locale("vi", "VN")).format(value)
+        return "$formatted\u00A0đ/đêm"
     }
 }

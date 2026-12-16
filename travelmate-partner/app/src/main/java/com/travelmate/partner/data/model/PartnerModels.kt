@@ -89,6 +89,66 @@ data class RoomImageDto(
     val primary: Boolean
 )
 
+data class RoomChildAgeRuleDto(
+    val id: Long? = null,
+    val minAgeInclusive: Int = 0,
+    val maxAgeExclusive: Int = 6,
+    val pricingType: String = "FREE",
+    val feeValue: Double = 0.0,
+    val chargeUnit: String = "PER_NIGHT",
+    val beddingCondition: String = "SHARED_BED",
+    val countsTowardFreeQuota: Boolean = false
+)
+
+data class RoomChildAgeRuleInput(
+    val minAgeInclusive: Int,
+    val maxAgeExclusive: Int,
+    val pricingType: String,
+    val feeValue: Double = 0.0,
+    val chargeUnit: String = "PER_NIGHT",
+    val beddingCondition: String = "SHARED_BED",
+    val countsTowardFreeQuota: Boolean = false
+)
+
+data class RoomChildPolicyDto(
+    val roomId: Long? = null,
+    val includedAdults: Int = 2,
+    val includedChildren: Int = 0,
+    val maxAdults: Int = 2,
+    val maxChildren: Int = 0,
+    val maxOccupancy: Int = 2,
+    val extraAdultFee: Double = 0.0,
+    val maxFreeChildren: Int = 0,
+    val freeChildMaxAge: Int = 6,
+    val adultAgeThreshold: Int = 12,
+    val childPolicyMode: String = "ADULT_RATE",
+    val childFeeValue: Double = 0.0,
+    val extraBedAvailable: Boolean = false,
+    val extraBedFee: Double = 0.0,
+    val childPolicyConfigured: Boolean = false,
+    val policySummary: String? = null,
+    val policyNeedsSetup: Boolean = true,
+    val ageRules: List<RoomChildAgeRuleDto> = emptyList()
+)
+
+data class RoomChildPolicyRequest(
+    val includedAdults: Int?,
+    val includedChildren: Int?,
+    val maxAdults: Int?,
+    val maxChildren: Int?,
+    val maxOccupancy: Int?,
+    val extraAdultFee: Double?,
+    val maxFreeChildren: Int?,
+    val freeChildMaxAge: Int?,
+    val adultAgeThreshold: Int?,
+    val childPolicyMode: String?,
+    val childFeeValue: Double?,
+    val extraBedAvailable: Boolean?,
+    val extraBedFee: Double?,
+    val childPolicyConfigured: Boolean?,
+    val ageRules: List<RoomChildAgeRuleInput>? = null
+)
+
 data class PartnerRoomDto(
     val id: Long,
     val accommodationId: Long?,
@@ -108,7 +168,8 @@ data class PartnerRoomDto(
     val description: String?,
     val amenities: List<AmenityDto> = emptyList(),
     val images: List<RoomImageDto> = emptyList(),
-    val totalQuantity: Int? = null
+    val totalQuantity: Int? = null,
+    val childPolicy: RoomChildPolicyDto? = null
 )
 
 data class PartnerAccommodationDto(
@@ -158,7 +219,22 @@ data class CreateRoomRequest(
     val description: String?,
     val roomCategory: String,
     val commissionRateOverride: Double? = null,
-    val amenityIds: List<Long> = emptyList()
+    val amenityIds: List<Long> = emptyList(),
+    val includedAdults: Int? = null,
+    val includedChildren: Int? = null,
+    val maxAdults: Int? = null,
+    val maxChildren: Int? = null,
+    val maxOccupancy: Int? = null,
+    val extraAdultFee: Double? = null,
+    val maxFreeChildren: Int? = null,
+    val freeChildMaxAge: Int? = null,
+    val adultAgeThreshold: Int? = null,
+    val childPolicyMode: String? = null,
+    val childFeeValue: Double? = null,
+    val extraBedAvailable: Boolean? = null,
+    val extraBedFee: Double? = null,
+    val childPolicyConfigured: Boolean? = null,
+    val ageRules: List<RoomChildAgeRuleInput>? = null
 )
 
 data class UpdateRoomRequest(
@@ -169,7 +245,22 @@ data class UpdateRoomRequest(
     val availableQuantity: Int,
     val roomCategory: String,
     val description: String?,
-    val imageUrl: String?
+    val imageUrl: String?,
+    val includedAdults: Int? = null,
+    val includedChildren: Int? = null,
+    val maxAdults: Int? = null,
+    val maxChildren: Int? = null,
+    val maxOccupancy: Int? = null,
+    val extraAdultFee: Double? = null,
+    val maxFreeChildren: Int? = null,
+    val freeChildMaxAge: Int? = null,
+    val adultAgeThreshold: Int? = null,
+    val childPolicyMode: String? = null,
+    val childFeeValue: Double? = null,
+    val extraBedAvailable: Boolean? = null,
+    val extraBedFee: Double? = null,
+    val childPolicyConfigured: Boolean? = null,
+    val ageRules: List<RoomChildAgeRuleInput>? = null
 )
 
 data class UpdateAmenitiesRequest(val amenityIds: List<Long>)
@@ -256,7 +347,11 @@ data class PartnerBookingDto(
     val tourDepartureDate: String? = null,
     val tourDepartureTime: String? = null,
     val stayIncludedInTourPrice: Boolean = false,
-    val paidInTripOrder: Boolean = false
+    val paidInTripOrder: Boolean = false,
+    val infants: Int? = 0,
+    val childrenAges: List<Int> = emptyList(),
+    val requestedExtraBeds: Int? = 0,
+    val pricingPolicySummarySnapshot: String? = null
 )
 
 data class PartnerLinkedTourDto(
@@ -293,7 +388,9 @@ data class DirectBookingRequest(
     val customerName: String,
     val customerPhone: String,
     val customerEmail: String?,
-    val note: String?
+    val note: String?,
+    val childrenAges: List<Int> = emptyList(),
+    val extraBedCount: Int = 0
 )
 
 data class BlockRoomRequest(

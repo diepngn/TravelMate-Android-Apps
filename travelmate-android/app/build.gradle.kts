@@ -1,7 +1,19 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+val devServerUrlProp = (localProps.getProperty("travelmate.devServerUrl") ?: "").trim()
+    .replace("\\", "\\\\")
+    .replace("\"", "\\\"")
 
 android {
     namespace = "com.travelmate.android"
@@ -13,11 +25,16 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "PROD_API_URL", "\"https://api.travelmate.vn/\"")
     }
 
     buildTypes {
+        debug {
+            buildConfigField("String", "DEV_SERVER_URL", "\"$devServerUrlProp\"")
+        }
         release {
             isMinifyEnabled = false
+            buildConfigField("String", "DEV_SERVER_URL", "\"\"")
         }
     }
 
@@ -28,6 +45,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

@@ -97,19 +97,24 @@ Tương tự như mô hình ứng dụng của các tập đoàn công nghệ l�
 ## 📂 Cấu trúc Thư mục (Directory Structure)
 
 ```
-TravelMate-Android-Apps/
+TravelMate-Android-Apps/                     # Workspace Android CHÍNH THỨC (Git root)
 ├── travelmate-android/                     # Ứng dụng Khách hàng
 │   ├── app/
 │   │   ├── src/main/
 │   │   │   ├── AndroidManifest.xml
-│   │   │   └── java/com/travelmate/android/
-│   │   │       ├── data/local/             # SessionManager, SharedPreferences
-│   │   │       ├── data/model/             # Data classes & API response models
-│   │   │       ├── data/remote/            # ApiClient, TravelMateApi (Retrofit)
-│   │   │       ├── ui/components/          # Reusable Compose components
-│   │   │       ├── ui/screens/             # Home, Booking, Detail, Profile, AI
-│   │   │       ├── ui/theme/               # Color, Typography, Shape
-│   │   │       └── MainActivity.kt
+│   │   │   ├── res/                        # HUTECH robot drawable & raw travelmate_intro.mp4
+│   │   │   └── java/com/travelmate/
+│   │   │       ├── android/
+│   │   │       │   ├── data/local/         # SessionManager, SharedPreferences
+│   │   │       │   ├── data/model/         # DTOs & Selection/Departure Policies
+│   │   │       │   ├── data/remote/        # ApiClient, TravelMateApi (Retrofit)
+│   │   │       │   ├── ui/ar/              # ArDestinationPickerSheet, ArNavigationOverlay, RouteMapper
+│   │   │       │   ├── ui/components/      # CommonComponents, Chatbot, IntroVideo, home/ (Hero, Search, Sheets)
+│   │   │       │   ├── ui/screens/         # Home, Accommodations, Tours, Travel, Bookings, Profile
+│   │   │       │   ├── ui/theme/           # Color tokens & Material3 Theme
+│   │   │       │   ├── CustomerNavigationPolicy.kt
+│   │   │       │   └── MainActivity.kt
+│   │   │       └── arnav/                  # Module AR Navigation & Geospatial độc lập (0 import từ .android)
 │   │   └── build.gradle.kts
 │   └── settings.gradle.kts
 │
@@ -117,18 +122,19 @@ TravelMate-Android-Apps/
 │   ├── app/
 │   │   ├── src/main/
 │   │   │   ├── AndroidManifest.xml
+│   │   │   ├── res/                        # raw travelmate_intro.mp4
 │   │   │   └── java/com/travelmate/partner/
 │   │   │       ├── data/local/             # SessionManager, Token storage
 │   │   │       ├── data/model/             # Partner models (Stats, Finance, Booking)
 │   │   │       ├── data/remote/            # ApiClient, PartnerApi (Retrofit)
-│   │   │       ├── ui/components/          # Shimmer, Cards, BottomSheet, StatusBadges
+│   │   │       ├── ui/components/          # Shimmer, Cards, BottomSheet, StartupIntroVideoOverlay
 │   │   │       ├── ui/screens/             # Dashboard, Properties, Bookings, Finance
 │   │   │       ├── ui/theme/               # Emerald Partner Theme
 │   │   │       └── MainActivity.kt
 │   │   └── build.gradle.kts
 │   └── settings.gradle.kts
 │
-└── README.md                               # Tài liệu hướng dẫn toàn diện
+└── README.md                               # Tài liệu hướng dẫn & quy chuẩn phát triển UI/UX
 ```
 
 ---
@@ -162,8 +168,29 @@ TravelMate-Android-Apps/
    ```bash
    adb reverse tcp:8080 tcp:8080
    ```
-3. Mở Android Studio, chọn thư mục `travelmate-android` hoặc `travelmate-partner`.
+3. Mở Android Studio, chọn đúng thư mục trong workspace chính thức:
+   - Customer App: `C:\Users\diepn\AndroidStudioProjects\TravelMate-Android-Apps\travelmate-android`
+   - Partner App: `C:\Users\diepn\AndroidStudioProjects\TravelMate-Android-Apps\travelmate-partner`
+   - *(Không mở các bản sao rời cũ ở `C:\Users\diepn\AndroidStudioProjects\travelmate-android` hoặc `travelmate-partner` vì chúng không gắn Git và không chứa mã nguồn mới nhất).*
 4. Nhấn **Run 'app'** (`Shift + F10`) để cài đặt và trải nghiệm!
+
+---
+
+## 📐 Quy chuẩn Phát triển UI/UX & Workspace Chính thức
+
+### 1. Workspace chính thức duy nhất
+- **Android Apps (`Customer` & `Partner`)**: `C:\Users\diepn\AndroidStudioProjects\TravelMate-Android-Apps` (Git remote `origin`: `diepnguyen5947-prog/TravelMate-Android-Apps`).
+- **Backend & Web (`Spring Boot`, `Admin/Partner Web`, `travelmate-web`)**: `C:\Users\diepn\Downloads\TravelMate_DACN`.
+
+### 2. Quy tắc UI/UX bắt buộc cho mọi lần cập nhật tiếp theo (Customer App, Partner App & Web)
+1. **Hạn chế chữ & Progressive Disclosure**: Màn hình chính/card tóm tắt chỉ giữ thông tin cốt lõi; ưu tiên Accordion, Bottom Sheet, Expandable Card và màn chi tiết khi người dùng nhấn; không lặp lại nội dung và không xóa dữ liệu nghiệp vụ do Admin nhập.
+2. **Không dùng dấu chấm đầu dòng trong UI sản phẩm**: Không bắt đầu chuỗi `Text` UI bằng ký tự bullet (`•`, `*`, `- `), không ghép nhiều thông tin rời rạc thành một dòng dài; thay bằng icon, Timeline, Divider hoặc hàng Label–Value (giữ nguyên nội dung văn bản gốc do Admin nhập).
+3. **Kiểm soát xuống dòng**: Label ngắn 1 dòng, tiêu đề card tối đa 2 dòng; không để đơn vị tiền tệ (`đ`/`VND`) hay một từ rơi xuống dòng riêng; không ghép giá người lớn và trẻ em cùng hàng; chủ động responsive cho màn hẹp (`320dp`) và font scale lớn mà không giảm chữ quá nhỏ.
+4. **Đồng nhất kích thước**: Nhóm Chip, Badge, Button, Filter, Category, Departure Card phải đồng bộ chiều cao, padding, font size, border radius, căn lề và khoảng cách.
+5. **Không tạo giao diện rườm rà**: Tránh lồng nhiều Card trong Card, quá nhiều viền/màu nền, double inset gây khoảng trắng thừa phía trên, shadow nặng hoặc tiêu đề phụ thừa.
+6. **Phân cấp thị giác**: Tuân thủ luồng `Hình ảnh → Tiêu đề → Thông tin chính → Giá → Thao tác`.
+7. **Clean Code & Design System thống nhất**: Chỉ sửa workspace chính thức; tái cấu trúc component thay vì tạo bản sao `V1/V2/V3`; dọn sạch code UI/import/callback cũ sau khi thay thế; tách logic thuần ra `*Policy` có unit test; dùng đúng hệ màu trong `TravelMateTheme.kt` (`#168BFF`, `#086BB8`, `#0F3D75`, `#EAF4FF`, `#F5F7FA`, `#FFFFFF`, `#142438`, `#64748B`, `#E2E8F0`, `#C76508`, `#168447`, `#DC2626`) và đồng bộ quy tắc nghiệp vụ với Web TravelMate (Người lớn `Từ 18 tuổi`, Trẻ em `Từ 0-17 tuổi`).
+8. **Điều hướng Tài khoản & Biểu mẫu chuẩn**: Không lạm dụng Popup lớn cho chính sách, kho voucher hoặc hỗ trợ khách hàng; sử dụng màn hình riêng + Bottom Sheet chỉnh sửa ngắn từng trường; không dùng emoji thay thế icon hệ thống; không cắt chữ cảnh báo/lỗi; và cấu hình URL phát triển qua `local.properties` / `BuildConfig` thay vì để cài đặt Server trong giao diện khách hàng.
 
 ---
 

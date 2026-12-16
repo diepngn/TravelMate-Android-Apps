@@ -58,7 +58,7 @@ object CustomerNavigationPolicy {
             "home" -> r == "home"
             "stays" -> r.startsWith("search")
             "tours" -> isTourSectionRoute(r)
-            "travel" -> r == "travel"
+            "travel" -> r == "travel" || r.startsWith("travel/")
             "bookings" -> r == "my-bookings"
             else -> false
         }

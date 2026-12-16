@@ -39,14 +39,20 @@ class CustomerNavigationPolicyTest {
         assertFalse(CustomerNavigationPolicy.shouldShowBottomBar("profile"))
         assertFalse(CustomerNavigationPolicy.shouldShowBottomBar("login"))
         assertFalse(CustomerNavigationPolicy.shouldShowBottomBar("detail/42"))
+        assertFalse(CustomerNavigationPolicy.shouldShowBottomBar("travel/post/23"))
         assertFalse(CustomerNavigationPolicy.shouldShowBottomBar("trip-order/9"))
 
-        // AR + Chatbot FABs stay on all 5 primary tabs and detail screen, without blocking Tour booking CTA buttons
+        // AR + Chatbot FABs stay on all 5 primary tabs and detail screen, without blocking Tour booking or article CTA buttons
         assertTrue(CustomerNavigationPolicy.shouldShowFloatingActions("tours?keyword=&tourType=ALL"))
+        assertTrue(CustomerNavigationPolicy.shouldShowFloatingActions("travel"))
         assertTrue(CustomerNavigationPolicy.shouldShowFloatingActions("detail/42"))
+        assertFalse(CustomerNavigationPolicy.shouldShowFloatingActions("travel/post/23"))
         assertFalse(CustomerNavigationPolicy.shouldShowFloatingActions("tour/12"))
+        assertTrue(CustomerNavigationPolicy.isTabSelected("travel", "travel/post/23"))
         assertFalse(CustomerNavigationPolicy.shouldShowFloatingActions("tour-booking/12?departureId=5&linkedBookingId=0"))
         assertFalse(CustomerNavigationPolicy.shouldShowFloatingActions("profile"))
         assertFalse(CustomerNavigationPolicy.shouldShowFloatingActions("login"))
+        assertFalse(CustomerNavigationPolicy.shouldShowBottomBar("forgot-password?email=test%40travelmate.vn"))
+        assertFalse(CustomerNavigationPolicy.shouldShowFloatingActions("forgot-password?email=test%40travelmate.vn"))
     }
 }

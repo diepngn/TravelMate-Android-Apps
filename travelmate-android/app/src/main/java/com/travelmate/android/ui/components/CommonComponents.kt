@@ -12,7 +12,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,18 +32,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Apartment
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -78,7 +72,6 @@ import com.travelmate.android.data.local.SessionManager
 import com.travelmate.android.data.model.ChatbotRequest
 import com.travelmate.android.data.remote.TravelMateApi
 import com.travelmate.android.ui.theme.TmBlue
-import com.travelmate.android.ui.theme.TmBlueDark
 import com.travelmate.android.ui.theme.TmSlate
 import com.travelmate.android.ui.theme.TmYellow
 import kotlinx.coroutines.launch
@@ -105,74 +98,32 @@ fun formatRating5(rawScoreOn10: Number?): String {
 }
 
 @Composable
-fun TravelMateLogo(modifier: Modifier = Modifier) {
+fun TravelMateLogo(
+    modifier: Modifier = Modifier,
+    primaryTextColor: Color = TmBlue,
+    iconContainerColor: Color = TmBlue,
+    compact: Boolean = false
+) {
+    val boxSize = if (compact) 30.dp else 34.dp
+    val cornerRadius = if (compact) 9.dp else 10.dp
+    val iconSize = if (compact) 18.dp else 20.dp
+    val gap = if (compact) 7.dp else 8.dp
+    val fontSize = if (compact) 17.sp else 19.sp
+    val letterSpacing = if (compact) 0.4.sp else 0.sp
+
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
         Box(
             modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(TmBlue),
+                .size(boxSize)
+                .clip(RoundedCornerShape(cornerRadius))
+                .background(iconContainerColor),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Default.Apartment, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+            Icon(Icons.Default.Apartment, contentDescription = null, tint = Color.White, modifier = Modifier.size(iconSize))
         }
-        Spacer(Modifier.width(8.dp))
-        Text("TRAVEL", fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, color = TmBlue)
-        Text("MATE", fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, color = TmYellow)
-    }
-}
-
-@Composable
-fun ServerConfigDialog(
-    visible: Boolean = true,
-    sessionManager: SessionManager,
-    onDismiss: () -> Unit,
-    onSaved: () -> Unit
-) {
-    var url by remember { mutableStateOf(sessionManager.getServerUrl()) }
-    LaunchedEffect(visible) {
-        if (visible) url = sessionManager.getServerUrl()
-    }
-
-    WorkspaceModal(
-        visible = visible,
-        title = "Kết nối Backend Spring Boot",
-        subtitle = "Chọn chế độ kết nối phù hợp với thiết bị của bạn",
-        headerIcon = {
-            Icon(Icons.Default.Settings, contentDescription = null, tint = TmBlue)
-        },
-        closeOnOutsideClick = false,
-        onDismissRequest = onDismiss,
-        footer = {
-            TextButton(onClick = onDismiss) { Text("Đóng") }
-            Button(onClick = {
-                sessionManager.setServerUrl(url.trim())
-                onSaved()
-            }) { Text("Lưu & Kết nối lại") }
-        }
-    ) {
-        OutlinedButton(
-            onClick = { url = SessionManager.DEFAULT_USB_URL },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Điện thoại cắm USB (127.0.0.1:8080)") }
-
-        OutlinedButton(
-            onClick = { url = SessionManager.DEFAULT_LAN_URL },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Wi-Fi LAN (10.18.250.68:8080)") }
-
-        OutlinedButton(
-            onClick = { url = SessionManager.DEFAULT_EMULATOR_URL },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Máy ảo Emulator (10.0.2.2:8080)") }
-
-        OutlinedTextField(
-            value = url,
-            onValueChange = { url = it },
-            label = { Text("URL tùy chỉnh") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Spacer(Modifier.width(gap))
+        Text("TRAVEL", fontWeight = FontWeight.ExtraBold, fontSize = fontSize, letterSpacing = letterSpacing, color = primaryTextColor)
+        Text("MATE", fontWeight = FontWeight.ExtraBold, fontSize = fontSize, letterSpacing = letterSpacing, color = TmYellow)
     }
 }
 

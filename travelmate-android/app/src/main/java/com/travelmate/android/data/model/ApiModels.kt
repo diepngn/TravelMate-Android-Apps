@@ -20,7 +20,13 @@ data class RegisterRequest(
 
 data class ForgotPasswordRequest(val email: String)
 
-data class UpdateProfileRequest(val fullName: String, val phone: String?)
+data class UpdateProfileRequest(
+    val fullName: String? = null,
+    val phone: String? = null,
+    val dateOfBirth: String? = null,
+    val clearDateOfBirth: Boolean? = null,
+    val gender: String? = null
+)
 
 data class UserSummary(
     val id: Long,
@@ -30,7 +36,69 @@ data class UserSummary(
     val avatarUrl: String?,
     val role: String,
     val status: String?,
-    val partnerPropertyType: String? = null
+    val partnerPropertyType: String? = null,
+    val dateOfBirth: String? = null,
+    val gender: String? = null
+)
+
+data class PreferenceOptionDto(
+    val code: String,
+    val label: String
+)
+
+data class AmenityPreferenceOptionDto(
+    val id: Long,
+    val name: String,
+    val icon: String? = null,
+    val category: String? = null
+)
+
+data class TravelPreferencesResponse(
+    val selectedStarRatings: List<Int> = emptyList(),
+    val selectedTravelStyles: List<String> = emptyList(),
+    val selectedPropertyTypes: List<String> = emptyList(),
+    val selectedCompanions: List<String> = emptyList(),
+    val selectedAmenityIds: List<Long> = emptyList(),
+    val availableStarRatings: List<Int> = emptyList(),
+    val availableTravelStyles: List<PreferenceOptionDto> = emptyList(),
+    val availablePropertyTypes: List<PreferenceOptionDto> = emptyList(),
+    val availableCompanions: List<PreferenceOptionDto> = emptyList(),
+    val availableAmenities: List<AmenityPreferenceOptionDto> = emptyList()
+)
+
+data class UpdateTravelPreferencesRequest(
+    val starRatings: List<Int>,
+    val travelStyles: List<String>,
+    val propertyTypes: List<String>,
+    val companions: List<String>,
+    val amenityIds: List<Long>
+)
+
+data class ChangePasswordRequest(
+    val currentPassword: String,
+    val newPassword: String,
+    val confirmPassword: String
+)
+
+data class DeleteAccountEligibilityDto(
+    val canDelete: Boolean = false,
+    val activeBookingsCount: Int = 0,
+    val activeTourBookingsCount: Int = 0,
+    val pendingTripOrdersCount: Int = 0,
+    val pendingPaymentsCount: Int = 0,
+    val refundingPaymentsCount: Int = 0,
+    val blockingReasons: List<String> = emptyList(),
+    val policyNotice: String? = null
+)
+
+data class DeleteAccountRequest(
+    val currentPassword: String,
+    val agreedAllConditions: Boolean
+)
+
+data class DeleteAccountResultDto(
+    val deleted: Boolean = false,
+    val message: String? = null
 )
 
 data class AuthResponse(
@@ -55,10 +123,14 @@ data class VoucherDto(
     val description: String?,
     val discountType: String?,
     val discountValue: Double?,
+    val maxDiscountAmount: Double? = null,
     val minOrderAmount: Double?,
     val startDate: String?,
     val endDate: String?,
-    val imageUrl: String? = null
+    val voucherScope: String? = null,
+    val imageUrl: String? = null,
+    val targetType: String? = null,
+    val currentlyValid: Boolean = true
 )
 
 private fun pickPreferredCoord(
@@ -155,7 +227,8 @@ data class TravelPostDto(
     val sourceName: String?,
     val content: String?,
     val category: String?,
-    val categoryDisplay: String?
+    val categoryDisplay: String?,
+    val createdAt: String? = null
 )
 
 data class AccommodationDetail(
@@ -173,7 +246,18 @@ data class TravelPageResponse(
     val destinationPosts: List<TravelPostDto> = emptyList(),
     val guidePosts: List<TravelPostDto> = emptyList(),
     val attractionPosts: List<TravelPostDto> = emptyList(),
-    val essentialPosts: List<TravelPostDto> = emptyList()
+    val essentialPosts: List<TravelPostDto> = emptyList(),
+    val recommendedTours: List<TourSummaryDto> = emptyList(),
+    val recommendedAccommodations: List<AccommodationSummary> = emptyList()
+)
+
+data class TravelEcosystemResponse(
+    val destinationSlug: String? = null,
+    val destinationLabel: String? = null,
+    val posts: List<TravelPostDto> = emptyList(),
+    val tours: List<TourSummaryDto> = emptyList(),
+    val combos: List<TourSummaryDto> = emptyList(),
+    val accommodations: List<AccommodationSummary> = emptyList()
 )
 
 data class VoucherCheckResult(
@@ -248,12 +332,54 @@ data class CreateBookingRequest(
 
 data class CreateReviewRequest(val rating: Int, val comment: String)
 
+data class PaymentSummaryDto(
+    val id: Long? = null,
+    val transactionCode: String? = null,
+    val vnpTxnRef: String? = null,
+    val vnpTransactionNo: String? = null,
+    val vnpBankCode: String? = null,
+    val vnpPayDate: String? = null,
+    val gateway: String? = null,
+    val paymentOption: String? = null,
+    val paymentStatus: String? = null,
+    val amount: Double? = null,
+    val paidAt: String? = null,
+    val vnpayLaunchedAt: String? = null,
+    val lastQueriedAt: String? = null,
+    val refundedAt: String? = null,
+    val refundNote: String? = null,
+    val note: String? = null
+)
+
+data class PaymentVerificationDto(
+    val vnpTxnRef: String? = null,
+    val orderType: String = "BOOKING",
+    val bookingId: Long? = null,
+    val tripOrderId: Long? = null,
+    val orderCode: String = "",
+    val orderStatus: String = "PENDING_PAYMENT",
+    val paymentStatus: String = "PENDING_PAYMENT",
+    val paymentOption: String? = null,
+    val amount: Double = 0.0,
+    val vnpTransactionNo: String? = null,
+    val vnpBankCode: String? = null,
+    val vnpPayDate: String? = null,
+    val gatewayConfigured: Boolean = false,
+    val verifiedByGateway: Boolean = false,
+    val verificationSource: String = "LOCAL_DB",
+    val message: String = "",
+    val errorCode: String? = null,
+    val canRetryPayment: Boolean = false,
+    val nextPayUrlEndpoint: String? = null
+)
+
 data class BookingSummary(
     val id: Long,
     val bookingCode: String,
     val accommodationId: Long?,
     val accommodationName: String?,
     val accommodationCity: String?,
+    val accommodationThumbnailUrl: String? = null,
     val roomId: Long?,
     val roomName: String?,
     val checkIn: String?,
@@ -264,15 +390,41 @@ data class BookingSummary(
     val totalAmount: Double?,
     val paidAmount: Double?,
     val remainingAmount: Double?,
+    val discountAmount: Double? = 0.0,
+    val voucherCode: String? = null,
     val paymentOption: String?,
     val bookingStatus: String?,
     val paymentStatus: String?,
+    val partnerStatus: String? = null,
+    val expireAt: String? = null,
+    val createdAt: String? = null,
     val reviewed: Boolean = false,
     val accommodationLatitude: Double? = null,
     val accommodationLongitude: Double? = null,
     val accommodationEntranceLatitude: Double? = null,
     val accommodationEntranceLongitude: Double? = null,
-    val accommodationCoordinateVerified: Boolean = false
+    val accommodationCoordinateVerified: Boolean = false,
+    val accommodationAddress: String? = null,
+    val nights: Int? = null,
+    val customerName: String? = null,
+    val customerPhone: String? = null,
+    val customerEmail: String? = null,
+    val note: String? = null,
+    val totalBeforeDiscount: Double? = null,
+    val partnerVoucherCode: String? = null,
+    val refundAmount: Double? = null,
+    val cancellationFee: Double? = null,
+    val bookingSource: String? = null,
+    val tripOrderId: Long? = null,
+    val tripCode: String? = null,
+    val stayIncludedInTourPrice: Boolean = false,
+    val remainingPaymentStatus: String? = null,
+    val cancellationPolicy: String? = null,
+    val canPay: Boolean = false,
+    val canCancel: Boolean = false,
+    val canReview: Boolean = false,
+    val vnpTxnRef: String? = null,
+    val latestPayment: PaymentSummaryDto? = null
 ) {
     fun resolveAccommodationNavigationLatitude(): Double? =
         pickPreferredCoord(
@@ -299,7 +451,11 @@ data class BookingSummary(
         ) != null
 }
 
-data class CreateBookingResponse(val booking: BookingSummary, val vnpayUrl: String?)
+data class CreateBookingResponse(
+    val booking: BookingSummary,
+    val vnpayUrl: String?,
+    val vnpTxnRef: String? = null
+)
 
 data class ContactRequest(
     val name: String,
@@ -465,6 +621,7 @@ data class TourSummaryDto(
     val primaryDestinationName: String? = null,
     val primaryDestinationSlug: String? = null,
     val shortDescription: String? = null,
+    val coverImageUrl: String? = null,
     val thumbnailUrl: String? = null,
     val durationLabel: String? = null,
     val days: Int = 1,
@@ -808,6 +965,16 @@ data class TourPassengerDto(
     val note: String? = null
 )
 
+data class RebookDraftDto(
+    val roomId: Long,
+    val checkIn: String,
+    val checkOut: String,
+    val adults: Int = 1,
+    val children: Int = 0,
+    val rooms: Int = 1,
+    val notice: String? = null
+)
+
 data class SegmentStayBookingDto(
     val bookingId: Long,
     val bookingCode: String,
@@ -830,8 +997,43 @@ data class SegmentStayBookingDto(
     val paymentStatus: String? = null,
     val partnerStatus: String? = null,
     val stayIncludedInTourPrice: Boolean = false,
-    val partnerStatusLabel: String? = null
-)
+    val partnerStatusLabel: String? = null,
+    val accommodationAddress: String? = null,
+    val accommodationThumbnailUrl: String? = null,
+    val accommodationLatitude: Double? = null,
+    val accommodationLongitude: Double? = null,
+    val accommodationEntranceLatitude: Double? = null,
+    val accommodationEntranceLongitude: Double? = null,
+    val accommodationCoordinateVerified: Boolean = false,
+    val nights: Int = 1,
+    val adults: Int? = null,
+    val children: Int? = null,
+    val remainingPaymentStatus: String? = null
+) {
+    fun resolveNavigationLatitude(): Double? =
+        pickPreferredCoord(
+            accommodationLatitude,
+            accommodationLongitude,
+            accommodationEntranceLatitude,
+            accommodationEntranceLongitude
+        )?.first
+
+    fun resolveNavigationLongitude(): Double? =
+        pickPreferredCoord(
+            accommodationLatitude,
+            accommodationLongitude,
+            accommodationEntranceLatitude,
+            accommodationEntranceLongitude
+        )?.second
+
+    fun hasVerifiedCoordinates(): Boolean =
+        accommodationCoordinateVerified && pickPreferredCoord(
+            accommodationLatitude,
+            accommodationLongitude,
+            accommodationEntranceLatitude,
+            accommodationEntranceLongitude
+        ) != null
+}
 
 data class TourBookingSummaryDto(
     val id: Long,
@@ -898,7 +1100,10 @@ data class TripOrderSummaryDto(
     val cancellationFee: Double = 0.0,
     val reviewed: Boolean = false,
     val canCancel: Boolean = false,
-    val canReview: Boolean = false
+    val canReview: Boolean = false,
+    val primaryTourImageUrl: String? = null,
+    val primaryTourDurationLabel: String? = null,
+    val primaryTourDestination: String? = null
 )
 
 data class TripOrderDetailDto(
@@ -936,7 +1141,10 @@ data class TripOrderDetailDto(
     val refundNote: String? = null,
     val reviewed: Boolean = false,
     val canCancel: Boolean = false,
-    val canReview: Boolean = false
+    val canReview: Boolean = false,
+    val vnpTxnRef: String? = null,
+    val latestPayment: PaymentSummaryDto? = null,
+    val primaryTourImageUrl: String? = null
 )
 
 data class TripOrderVoucherOptionDto(

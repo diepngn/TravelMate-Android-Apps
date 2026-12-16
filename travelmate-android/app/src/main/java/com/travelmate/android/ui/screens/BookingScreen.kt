@@ -108,7 +108,8 @@ fun BookingScreen(
     sessionManager: SessionManager,
     onBack: () -> Unit,
     onOpenProfile: () -> Unit = {},
-    onBooked: () -> Unit
+    onBooked: () -> Unit,
+    onLaunchVnpay: ((paymentUrl: String, txnRef: String, bookingId: Long) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -667,10 +668,15 @@ fun BookingScreen(
                             )
                             if (res.success && res.data != null) {
                                 val vnpayUrl = res.data.vnpayUrl
-                                if (!vnpayUrl.isNullOrBlank()) {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, vnpayUrl.toUri()))
-                                }
+                                val txnRef = res.data.vnpTxnRef ?: res.data.booking.vnpTxnRef.orEmpty()
                                 onBooked()
+                                if (!vnpayUrl.isNullOrBlank()) {
+                                    if (onLaunchVnpay != null) {
+                                        onLaunchVnpay(vnpayUrl, txnRef, res.data.booking.id)
+                                    } else {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, vnpayUrl.toUri()))
+                                    }
+                                }
                             } else {
                                 error = res.message ?: "Đặt phòng thất bại"
                             }

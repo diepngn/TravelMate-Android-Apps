@@ -40,7 +40,8 @@ fun TourBookingScreen(
     api: TravelMateApi,
     onBack: () -> Unit,
     onOpenVnpay: (String) -> Unit,
-    onTripOrderCreated: (Long) -> Unit
+    onTripOrderCreated: (Long) -> Unit,
+    onLaunchTripVnpay: ((paymentUrl: String, txnRef: String, tripOrderId: Long) -> Unit)? = null
 ) {
     val scope = rememberCoroutineScope()
     val idempotencyKey = remember(tourId, initialDepartureId) { UUID.randomUUID().toString() }
@@ -93,9 +94,9 @@ fun TourBookingScreen(
             val optRes = api.getTourLinkedAccommodations(tourId, depId)
             if (generation != quoteGeneration) return
             val refreshedOptions = if (optRes.success && optRes.data != null) {
-                optRes.data
+                TourBookingSelectionPolicy.sanitizeStayOptionsResponse(optRes.data)
             } else {
-                stayOptions
+                stayOptions?.let { TourBookingSelectionPolicy.sanitizeStayOptionsResponse(it) }
             }
             if (refreshedOptions != null) {
                 stayOptions = refreshedOptions
@@ -108,14 +109,19 @@ fun TourBookingScreen(
                 soldOutRequiredSegmentIds = reconcile.soldOutRequiredSegmentIds
                 missingDataRequiredSegmentIds = reconcile.missingDataRequiredSegmentIds
 
-                val expandedNext = expandedAccBySegment.toMutableMap()
+                val expandedNext = mutableMapOf<Long, Long>()
                 refreshedOptions.segments.forEach { segWrap ->
                     val segId = segWrap.segment.id
                     val selectedAccId = reconcile.selections[segId]?.accommodationId
-                    if (selectedAccId != null) {
-                        expandedNext[segId] = selectedAccId
-                    } else if (!expandedNext.containsKey(segId) && segWrap.accommodations.isNotEmpty()) {
-                        expandedNext[segId] = segWrap.accommodations.first().accommodationId
+                    val prevExpanded = expandedAccBySegment[segId]
+                    val targetExpanded = when {
+                        selectedAccId != null -> selectedAccId
+                        prevExpanded != null && segWrap.accommodations.any { it.accommodationId == prevExpanded } -> prevExpanded
+                        segWrap.accommodations.isNotEmpty() -> segWrap.accommodations.first().accommodationId
+                        else -> null
+                    }
+                    if (targetExpanded != null) {
+                        expandedNext[segId] = targetExpanded
                     }
                 }
                 expandedAccBySegment = expandedNext
@@ -409,9 +415,14 @@ fun TourBookingScreen(
                                         )
                                         if (res.success && res.data != null) {
                                             val payUrl = res.data.vnpayUrl
+                                            val txnRef = res.data.vnpTxnRef.orEmpty()
                                             onTripOrderCreated(res.data.id)
                                             if (!payUrl.isNullOrBlank()) {
-                                                onOpenVnpay(payUrl)
+                                                if (onLaunchTripVnpay != null) {
+                                                    onLaunchTripVnpay(payUrl, txnRef, res.data.id)
+                                                } else {
+                                                    onOpenVnpay(payUrl)
+                                                }
                                             }
                                         } else {
                                             val msg = res.message ?: "Đặt Tour thất bại"
@@ -572,235 +583,307 @@ fun TourBookingScreen(
             if (segList.isNotEmpty()) {
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("Lựa chọn phòng nghỉ theo chặng (${segList.size} chặng)", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TmSlate)
-                            segList.forEach { segWrap ->
-                                val seg = segWrap.segment
-                                val sel = segmentSelections[seg.id] ?: SegmentSelectionState()
-                                val segMissingData = seg.id in missingDataRequiredSegmentIds
-                                val segSoldOut = seg.id in soldOutRequiredSegmentIds
-                                Column(
-                                    modifier = Modifier.fillMaxWidth()
-                                        .padding(vertical = 4.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Text("${seg.title} (${seg.destinationCity} • ${seg.nights} đêm)", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = TmBlueDark)
-                                    if (seg.resolvedCheckIn != null && seg.resolvedCheckOut != null) {
-                                        Text("${seg.resolvedCheckIn} → ${seg.resolvedCheckOut}", fontSize = 12.sp, color = TmMuted)
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Text("Chọn phòng theo chặng", fontWeight = FontWeight.Bold, fontSize = 15.5.sp, color = TmTextPrimary)
+                            segList.forEachIndexed { segIdx, segWrap ->
+                                key(segWrap.segment.id) {
+                                    val seg = segWrap.segment
+                                    val sel = segmentSelections[seg.id] ?: SegmentSelectionState()
+                                    val segAccommodations = remember(segWrap.accommodations) {
+                                        TourBookingSelectionPolicy.deduplicateSegmentAccommodations(segWrap.accommodations)
                                     }
-                                    if (seg.stayIncludedInTourPrice) {
-                                        Surface(color = Color(0xFFDCFCE7), shape = RoundedCornerShape(8.dp)) {
-                                            Text("Đã bao gồm chi phí phòng trong giá Tour (không tính thêm)", color = TmGreen, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
-                                        }
-                                    }
-                                    if (segMissingData) {
-                                        Text("Dữ liệu giá hoặc tồn kho phòng chưa đầy đủ cho chặng này.", fontSize = 12.sp, color = Color(0xFFDC2626), fontWeight = FontWeight.SemiBold)
-                                    } else if (segSoldOut) {
-                                        Text("Tất cả cơ sở lưu trú ở chặng này đã hết phòng hoặc không đủ sức chứa cho $totalGuests khách.", fontSize = 12.sp, color = Color(0xFFDC2626), fontWeight = FontWeight.SemiBold)
-                                    }
-                                    if (segWrap.accommodations.isEmpty()) {
-                                        Text("Chưa có cơ sở lưu trú liên kết khả dụng cho chặng này.", fontSize = 12.sp, color = Color(0xFFDC2626))
-                                    } else {
-                                        segWrap.accommodations.forEach { acc ->
-                                            val isAccSel = sel.accommodationId == acc.accommodationId
-                                            val isAccExpanded = isAccSel || expandedAccBySegment[seg.id] == acc.accommodationId
-                                            val hasBookableRoom = TourBookingSelectionPolicy.accommodationHasBookableRoom(
-                                                acc = acc,
-                                                totalGuests = totalGuests,
-                                                stayIncludedInTourPrice = seg.stayIncludedInTourPrice
-                                            )
-                                            Surface(
-                                                shape = RoundedCornerShape(10.dp),
-                                                color = when {
-                                                    isAccSel -> Color(0xFFF0F9FF)
-                                                    !hasBookableRoom -> Color(0xFFFEF2F2)
-                                                    else -> Color(0xFFF8FAFC)
-                                                },
-                                                border = BorderStroke(
-                                                    1.dp,
-                                                    when {
-                                                        isAccSel -> TmBlue
-                                                        !hasBookableRoom -> Color(0xFFFECACA)
-                                                        else -> TmBorder
-                                                    }
-                                                ),
-                                                modifier = Modifier.fillMaxWidth().clickable {
-                                                    val nextExpanded = expandedAccBySegment.toMutableMap()
-                                                    nextExpanded[seg.id] = acc.accommodationId
-                                                    expandedAccBySegment = nextExpanded
+                                    val expandedAccId = TourBookingSelectionPolicy.resolveExpandedAccommodationId(
+                                        selectedAccId = sel.accommodationId,
+                                        explicitExpandedAccId = expandedAccBySegment[seg.id],
+                                        accommodations = segAccommodations
+                                    )
+                                    val segMissingData = seg.id in missingDataRequiredSegmentIds
+                                    val segSoldOut = seg.id in soldOutRequiredSegmentIds
+                                    val dateRangeText = TourBookingSelectionPolicy.formatStayDateRange(
+                                        seg.resolvedCheckIn,
+                                        seg.resolvedCheckOut
+                                    )
 
-                                                    if (hasBookableRoom) {
-                                                        val picked = TourBookingSelectionPolicy.pickPreferredRoom(
-                                                            acc = acc,
-                                                            totalGuests = totalGuests,
-                                                            stayIncludedInTourPrice = seg.stayIncludedInTourPrice
-                                                        )
-                                                        if (picked != null) {
-                                                            val (room, eval) = picked
-                                                            val nextQty = sel.roomQuantity.coerceIn(eval.minRoomsNeeded, eval.availableRooms)
-                                                            val mutable = segmentSelections.toMutableMap()
-                                                            mutable[seg.id] = SegmentSelectionState(
-                                                                accommodationId = acc.accommodationId,
-                                                                roomId = room.roomId,
-                                                                roomQuantity = nextQty
-                                                            )
-                                                            segmentSelections = mutable
-                                                            acceptedQuoteSignature = null
-                                                            selectionVersion++
-                                                        }
-                                                    }
-                                                }
-                                            ) {
-                                                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                                    Row(
-                                                        Modifier.fillMaxWidth(),
-                                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                                        verticalAlignment = Alignment.CenterVertically
-                                                    ) {
-                                                        Text(
-                                                            acc.accommodationName,
-                                                            fontWeight = FontWeight.Bold,
-                                                            fontSize = 13.sp,
-                                                            color = if (hasBookableRoom) TmSlate else TmMuted,
-                                                            modifier = Modifier.weight(1f)
-                                                        )
-                                                        if (!acc.active) {
-                                                            Text("Ngừng phục vụ", fontSize = 11.sp, color = Color(0xFFDC2626), fontWeight = FontWeight.Bold)
-                                                        } else if (!hasBookableRoom) {
-                                                            Text("Hết phòng", fontSize = 11.sp, color = Color(0xFFDC2626), fontWeight = FontWeight.Bold)
-                                                        } else if (acc.comboDiscountPercent > 0.0 && !seg.stayIncludedInTourPrice) {
-                                                            Text("-${acc.comboDiscountPercent.toInt()}% Combo", fontSize = 11.sp, color = TmOrange, fontWeight = FontWeight.Bold)
-                                                        }
-                                                    }
-                                                    if (isAccExpanded) {
-                                                        if (acc.availableRooms.isEmpty()) {
-                                                            Text("Không có loại phòng mở bán trong khoảng ngày này", fontSize = 11.5.sp, color = Color(0xFFDC2626))
-                                                        } else {
-                                                            acc.availableRooms.forEach { rm ->
-                                                                val eval = TourBookingSelectionPolicy.evaluateRoom(
-                                                                    room = rm,
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = TourBookingSelectionPolicy.formatConciseSegmentTitle(seg),
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 14.sp,
+                                                color = TmNavy,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Spacer(Modifier.width(8.dp))
+                                            Surface(color = TmIceBlue, shape = RoundedCornerShape(8.dp)) {
+                                                Text(
+                                                    text = "${seg.nights} đêm",
+                                                    fontSize = 12.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = TmNavy,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                )
+                                            }
+                                        }
+                                        if (!dateRangeText.isNullOrBlank()) {
+                                            Text(dateRangeText, fontSize = 12.sp, color = TmMuted)
+                                        }
+                                        if (seg.stayIncludedInTourPrice) {
+                                            Surface(color = Color(0xFFDCFCE7), shape = RoundedCornerShape(8.dp)) {
+                                                Text(
+                                                    "Đã bao gồm chi phí phòng trong giá Tour (không tính thêm)",
+                                                    color = TmSuccess,
+                                                    fontSize = 11.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                )
+                                            }
+                                        }
+                                        if (segMissingData) {
+                                            Text("Dữ liệu giá hoặc tồn kho phòng chưa đầy đủ cho chặng này.", fontSize = 12.sp, color = TmError, fontWeight = FontWeight.SemiBold)
+                                        } else if (segSoldOut) {
+                                            Text("Tất cả cơ sở lưu trú ở chặng này đã hết phòng hoặc không đủ sức chứa cho $totalGuests khách.", fontSize = 12.sp, color = TmError, fontWeight = FontWeight.SemiBold)
+                                        }
+                                        if (segAccommodations.isEmpty()) {
+                                            Text("Chưa có cơ sở lưu trú liên kết khả dụng cho chặng này.", fontSize = 12.sp, color = TmError)
+                                        } else {
+                                            segAccommodations.forEach { acc ->
+                                                key(acc.accommodationId) {
+                                                    val isAccSel = sel.accommodationId == acc.accommodationId
+                                                    val isAccExpanded = expandedAccId == acc.accommodationId
+                                                    val hasBookableRoom = TourBookingSelectionPolicy.accommodationHasBookableRoom(
+                                                        acc = acc,
+                                                        totalGuests = totalGuests,
+                                                        stayIncludedInTourPrice = seg.stayIncludedInTourPrice
+                                                    )
+                                                    Surface(
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        color = when {
+                                                            isAccSel -> TmIceBlue
+                                                            !hasBookableRoom -> Color(0xFFFEF2F2)
+                                                            else -> TmPageBg
+                                                        },
+                                                        border = BorderStroke(
+                                                            1.dp,
+                                                            when {
+                                                                isAccSel -> TmHeroBlue
+                                                                !hasBookableRoom -> Color(0xFFFECACA)
+                                                                else -> TmBorder
+                                                            }
+                                                        ),
+                                                        modifier = Modifier.fillMaxWidth().clickable {
+                                                            val nextExpanded = expandedAccBySegment.toMutableMap()
+                                                            nextExpanded[seg.id] = acc.accommodationId
+                                                            expandedAccBySegment = nextExpanded
+
+                                                            if (hasBookableRoom) {
+                                                                val picked = TourBookingSelectionPolicy.pickPreferredRoom(
+                                                                    acc = acc,
                                                                     totalGuests = totalGuests,
                                                                     stayIncludedInTourPrice = seg.stayIncludedInTourPrice
                                                                 )
-                                                                val isRoomSel = isAccSel && sel.roomId == rm.roomId && eval.canSelect
-                                                                val stockSubtitle = when (eval.status) {
-                                                                    RoomSelectabilityStatus.AVAILABLE ->
-                                                                        "Tối đa ${rm.resolvedCapacity()} khách • Còn ${eval.availableRooms} phòng"
-                                                                    RoomSelectabilityStatus.SOLD_OUT ->
-                                                                        "Tối đa ${rm.resolvedCapacity()} khách • Hết phòng"
-                                                                    RoomSelectabilityStatus.NOT_SELLING ->
-                                                                        "Tối đa ${rm.resolvedCapacity()} khách • Ngừng mở bán"
-                                                                    RoomSelectabilityStatus.MISSING_DATA ->
-                                                                        eval.reason ?: "Thiếu dữ liệu giá/tồn kho"
-                                                                    RoomSelectabilityStatus.INSUFFICIENT_CAPACITY ->
-                                                                        "Tối đa ${rm.resolvedCapacity()} khách • ${eval.reason}"
-                                                                }
-                                                                Surface(
-                                                                    shape = RoundedCornerShape(8.dp),
-                                                                    color = when {
-                                                                        isRoomSel -> Color.White
-                                                                        !eval.canSelect -> Color(0xFFF8FAFC)
-                                                                        else -> Color.Transparent
-                                                                    },
-                                                                    border = if (isRoomSel) BorderStroke(1.dp, TmBlue) else null,
-                                                                    modifier = Modifier.fillMaxWidth().clickable(enabled = eval.canSelect) {
-                                                                        val nextQty = sel.roomQuantity.coerceIn(eval.minRoomsNeeded, eval.availableRooms)
-                                                                        val mutable = segmentSelections.toMutableMap()
-                                                                        mutable[seg.id] = SegmentSelectionState(
-                                                                            accommodationId = acc.accommodationId,
-                                                                            roomId = rm.roomId,
-                                                                            roomQuantity = nextQty
-                                                                        )
-                                                                        segmentSelections = mutable
-                                                                        acceptedQuoteSignature = null
-                                                                        selectionVersion++
+                                                                if (picked != null) {
+                                                                    val (room, eval) = picked
+                                                                    val nextQty = if (isAccSel) {
+                                                                        sel.roomQuantity.coerceIn(eval.minRoomsNeeded, eval.availableRooms)
+                                                                    } else {
+                                                                        eval.minRoomsNeeded
                                                                     }
-                                                                ) {
-                                                                    Row(
-                                                                        Modifier.padding(8.dp),
-                                                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                                                        verticalAlignment = Alignment.CenterVertically
-                                                                    ) {
-                                                                        Column(Modifier.weight(1f)) {
-                                                                            Text(
-                                                                                rm.roomName,
-                                                                                fontWeight = FontWeight.SemiBold,
-                                                                                fontSize = 12.sp,
-                                                                                color = if (eval.canSelect) TmSlate else TmMuted
+                                                                    val mutable = segmentSelections.toMutableMap()
+                                                                    mutable[seg.id] = SegmentSelectionState(
+                                                                        accommodationId = acc.accommodationId,
+                                                                        roomId = room.roomId,
+                                                                        roomQuantity = nextQty
+                                                                    )
+                                                                    segmentSelections = mutable
+                                                                    acceptedQuoteSignature = null
+                                                                    selectionVersion++
+                                                                }
+                                                            }
+                                                        }
+                                                    ) {
+                                                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                            Row(
+                                                                Modifier.fillMaxWidth(),
+                                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                                verticalAlignment = Alignment.CenterVertically
+                                                            ) {
+                                                                Text(
+                                                                    acc.accommodationName,
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    fontSize = 13.5.sp,
+                                                                    color = if (hasBookableRoom) TmTextPrimary else TmMuted,
+                                                                    modifier = Modifier.weight(1f)
+                                                                )
+                                                                if (!acc.active) {
+                                                                    Text("Ngừng phục vụ", fontSize = 11.5.sp, color = TmError, fontWeight = FontWeight.Bold)
+                                                                } else if (!hasBookableRoom) {
+                                                                    Text("Hết phòng", fontSize = 11.5.sp, color = TmError, fontWeight = FontWeight.Bold)
+                                                                } else if (acc.comboDiscountPercent > 0.0 && !seg.stayIncludedInTourPrice) {
+                                                                    Text("-${acc.comboDiscountPercent.toInt()}% Combo", fontSize = 11.5.sp, color = TmPrice, fontWeight = FontWeight.Bold)
+                                                                }
+                                                            }
+                                                            if (isAccExpanded) {
+                                                                if (acc.availableRooms.isEmpty()) {
+                                                                    Text("Không có loại phòng mở bán trong khoảng ngày này", fontSize = 12.sp, color = TmError)
+                                                                } else {
+                                                                    acc.availableRooms.forEach { rm ->
+                                                                        key(rm.roomId) {
+                                                                            val eval = TourBookingSelectionPolicy.evaluateRoom(
+                                                                                room = rm,
+                                                                                totalGuests = totalGuests,
+                                                                                stayIncludedInTourPrice = seg.stayIncludedInTourPrice
                                                                             )
-                                                                            Text(
-                                                                                stockSubtitle,
-                                                                                fontSize = 11.sp,
-                                                                                color = if (eval.canSelect) TmMuted else Color(0xFFDC2626),
-                                                                                fontWeight = if (eval.canSelect) FontWeight.Normal else FontWeight.SemiBold
-                                                                            )
-                                                                        }
-                                                                        Column(horizontalAlignment = Alignment.End) {
-                                                                            if (!rm.hasCompletePricingAndInventory()) {
-                                                                                Text("Thiếu giá", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFFDC2626))
-                                                                            } else if (seg.stayIncludedInTourPrice) {
-                                                                                Text(
-                                                                                    "${formatVnd(rm.resolvedEffectiveNightlyPrice() ?: 0.0)}/đêm",
-                                                                                    fontSize = 10.5.sp,
-                                                                                    color = TmMuted
-                                                                                )
-                                                                                Text(
-                                                                                    "+0 đ (Gồm trong Tour)",
-                                                                                    fontSize = 11.sp,
-                                                                                    fontWeight = FontWeight.Bold,
-                                                                                    color = TmGreen
-                                                                                )
-                                                                            } else {
-                                                                                Text(
-                                                                                    "${formatVnd(rm.resolvedEffectiveNightlyPrice() ?: 0.0)}/đêm",
-                                                                                    fontSize = 11.5.sp,
-                                                                                    fontWeight = FontWeight.Bold,
-                                                                                    color = if (eval.canSelect) TmOrange else TmMuted
-                                                                                )
+                                                                            val isRoomSel = isAccSel && sel.roomId == rm.roomId && eval.canSelect
+                                                                            val stockStatusLabel = when (eval.status) {
+                                                                                RoomSelectabilityStatus.AVAILABLE -> "Còn ${eval.availableRooms} phòng"
+                                                                                RoomSelectabilityStatus.SOLD_OUT -> "Hết phòng"
+                                                                                RoomSelectabilityStatus.NOT_SELLING -> "Ngừng mở bán"
+                                                                                RoomSelectabilityStatus.MISSING_DATA -> eval.reason ?: "Thiếu giá/tồn kho"
+                                                                                RoomSelectabilityStatus.INSUFFICIENT_CAPACITY -> eval.reason ?: "Không đủ sức chứa"
+                                                                            }
+                                                                            Surface(
+                                                                                shape = RoundedCornerShape(10.dp),
+                                                                                color = when {
+                                                                                    isRoomSel -> Color.White
+                                                                                    !eval.canSelect -> Color(0xFFF8FAFC)
+                                                                                    else -> Color.White.copy(alpha = 0.72f)
+                                                                                },
+                                                                                border = BorderStroke(
+                                                                                    1.dp,
+                                                                                    if (isRoomSel) TmHeroBlue else TmBorder
+                                                                                ),
+                                                                                modifier = Modifier.fillMaxWidth().clickable(enabled = eval.canSelect) {
+                                                                                    val nextQty = if (isRoomSel) {
+                                                                                        sel.roomQuantity.coerceIn(eval.minRoomsNeeded, eval.availableRooms)
+                                                                                    } else {
+                                                                                        eval.minRoomsNeeded
+                                                                                    }
+                                                                                    val mutable = segmentSelections.toMutableMap()
+                                                                                    mutable[seg.id] = SegmentSelectionState(
+                                                                                        accommodationId = acc.accommodationId,
+                                                                                        roomId = rm.roomId,
+                                                                                        roomQuantity = nextQty
+                                                                                    )
+                                                                                    segmentSelections = mutable
+                                                                                    acceptedQuoteSignature = null
+                                                                                    selectionVersion++
+                                                                                }
+                                                                            ) {
+                                                                                Column(
+                                                                                    modifier = Modifier.padding(10.dp),
+                                                                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                                                                ) {
+                                                                                    Text(
+                                                                                        text = rm.roomName,
+                                                                                        fontWeight = FontWeight.SemiBold,
+                                                                                        fontSize = 13.sp,
+                                                                                        color = if (eval.canSelect) TmTextPrimary else TmMuted,
+                                                                                        maxLines = 2
+                                                                                    )
+                                                                                    Row(
+                                                                                        modifier = Modifier.fillMaxWidth(),
+                                                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                                                        verticalAlignment = Alignment.CenterVertically
+                                                                                    ) {
+                                                                                        Text(
+                                                                                            text = "Tối đa ${rm.resolvedCapacity()} khách",
+                                                                                            fontSize = 11.5.sp,
+                                                                                            color = TmMuted
+                                                                                        )
+                                                                                        Text(
+                                                                                            text = stockStatusLabel,
+                                                                                            fontSize = 11.5.sp,
+                                                                                            color = if (eval.canSelect) TmSuccess else TmError,
+                                                                                            fontWeight = FontWeight.SemiBold
+                                                                                        )
+                                                                                    }
+                                                                                    if (!rm.hasCompletePricingAndInventory()) {
+                                                                                        Text(
+                                                                                            text = "Thiếu giá",
+                                                                                            fontSize = 12.sp,
+                                                                                            fontWeight = FontWeight.Bold,
+                                                                                            color = TmError
+                                                                                        )
+                                                                                    } else if (seg.stayIncludedInTourPrice) {
+                                                                                        Row(
+                                                                                            modifier = Modifier.fillMaxWidth(),
+                                                                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                                                                            verticalAlignment = Alignment.CenterVertically
+                                                                                        ) {
+                                                                                            Text(
+                                                                                                text = TourBookingSelectionPolicy.formatPricePerNight(rm.resolvedEffectiveNightlyPrice()),
+                                                                                                fontSize = 11.5.sp,
+                                                                                                color = TmMuted
+                                                                                            )
+                                                                                            Text(
+                                                                                                text = "+0\u00A0đ (Gồm trong Tour)",
+                                                                                                fontSize = 12.sp,
+                                                                                                fontWeight = FontWeight.Bold,
+                                                                                                color = TmSuccess
+                                                                                            )
+                                                                                        }
+                                                                                    } else {
+                                                                                        Text(
+                                                                                            text = TourBookingSelectionPolicy.formatPricePerNight(rm.resolvedEffectiveNightlyPrice()),
+                                                                                            fontSize = 13.5.sp,
+                                                                                            fontWeight = FontWeight.Bold,
+                                                                                            color = if (eval.canSelect) TmPrice else TmMuted
+                                                                                        )
+                                                                                    }
+                                                                                }
                                                                             }
                                                                         }
                                                                     }
-                                                                }
-                                                            }
-                                                            val selectedRoom = acc.availableRooms.firstOrNull { it.roomId == sel.roomId }
-                                                            val selectedEval = selectedRoom?.let {
-                                                                TourBookingSelectionPolicy.evaluateRoom(it, totalGuests, seg.stayIncludedInTourPrice)
-                                                            }
-                                                            if (isAccSel && selectedEval?.canSelect == true) {
-                                                                val minRooms = selectedEval.minRoomsNeeded
-                                                                val maxRooms = selectedEval.availableRooms
-                                                                GuestStepperRow(
-                                                                    label = "Số phòng chặng này (tối đa $maxRooms)",
-                                                                    value = sel.roomQuantity,
-                                                                    decEnabled = sel.roomQuantity > minRooms,
-                                                                    incEnabled = sel.roomQuantity < maxRooms,
-                                                                    onDec = {
-                                                                        if (sel.roomQuantity > minRooms) {
-                                                                            val mutable = segmentSelections.toMutableMap()
-                                                                            mutable[seg.id] = sel.copy(roomQuantity = sel.roomQuantity - 1)
-                                                                            segmentSelections = mutable
-                                                                            acceptedQuoteSignature = null
-                                                                            selectionVersion++
-                                                                        }
-                                                                    },
-                                                                    onInc = {
-                                                                        if (sel.roomQuantity < maxRooms) {
-                                                                            val mutable = segmentSelections.toMutableMap()
-                                                                            mutable[seg.id] = sel.copy(roomQuantity = sel.roomQuantity + 1)
-                                                                            segmentSelections = mutable
-                                                                            acceptedQuoteSignature = null
-                                                                            selectionVersion++
-                                                                        }
+                                                                    val selectedRoom = acc.availableRooms.firstOrNull { it.roomId == sel.roomId }
+                                                                    val selectedEval = selectedRoom?.let {
+                                                                        TourBookingSelectionPolicy.evaluateRoom(it, totalGuests, seg.stayIncludedInTourPrice)
                                                                     }
-                                                                )
+                                                                    if (isAccSel && selectedEval?.canSelect == true) {
+                                                                        val minRooms = selectedEval.minRoomsNeeded
+                                                                        val maxRooms = selectedEval.availableRooms
+                                                                        GuestStepperRow(
+                                                                            label = "Số phòng chặng này (tối đa $maxRooms)",
+                                                                            value = sel.roomQuantity,
+                                                                            decEnabled = sel.roomQuantity > minRooms,
+                                                                            incEnabled = sel.roomQuantity < maxRooms,
+                                                                            onDec = {
+                                                                                if (sel.roomQuantity > minRooms) {
+                                                                                    val mutable = segmentSelections.toMutableMap()
+                                                                                    mutable[seg.id] = sel.copy(roomQuantity = sel.roomQuantity - 1)
+                                                                                    segmentSelections = mutable
+                                                                                    acceptedQuoteSignature = null
+                                                                                    selectionVersion++
+                                                                                }
+                                                                            },
+                                                                            onInc = {
+                                                                                if (sel.roomQuantity < maxRooms) {
+                                                                                    val mutable = segmentSelections.toMutableMap()
+                                                                                    mutable[seg.id] = sel.copy(roomQuantity = sel.roomQuantity + 1)
+                                                                                    segmentSelections = mutable
+                                                                                    acceptedQuoteSignature = null
+                                                                                    selectionVersion++
+                                                                                }
+                                                                            }
+                                                                        )
+                                                                    }
+                                                                }
                                                             }
                                                         }
                                                     }
                                                 }
                                             }
                                         }
+                                        if (segIdx < segList.lastIndex) {
+                                            HorizontalDivider(color = TmBorder)
+                                        }
                                     }
-                                    HorizontalDivider()
                                 }
                             }
                         }

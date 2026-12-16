@@ -1,10 +1,14 @@
 package com.travelmate.android.data.remote
 
 import com.travelmate.android.data.model.*
+import okhttp3.MultipartBody
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -30,6 +34,15 @@ interface TravelMateApi {
 
     @GET("api/v1/travel")
     suspend fun getTravel(@Query("destination") destination: String = ""): ApiResponse<TravelPageResponse>
+
+    @GET("api/v1/travel/ecosystem")
+    suspend fun getTravelEcosystem(
+        @Query("destination") destination: String = "",
+        @Query("keyword") keyword: String = ""
+    ): ApiResponse<TravelEcosystemResponse>
+
+    @GET("api/travel-posts/{id}")
+    suspend fun getTravelPostDetail(@Path("id") id: Long): TravelPostDto
 
     @GET("api/v1/accommodations")
     suspend fun searchAccommodations(
@@ -66,13 +79,21 @@ interface TravelMateApi {
     ): StackedVoucherCheckResult
 
     @GET("api/v1/bookings")
-    suspend fun getMyBookings(): ApiResponse<List<BookingSummary>>
+    suspend fun getMyBookings(
+        @Query("includeTripStays") includeTripStays: Boolean = false
+    ): ApiResponse<List<BookingSummary>>
+
+    @GET("api/v1/bookings/{id}")
+    suspend fun getBookingDetail(@Path("id") id: Long): ApiResponse<BookingSummary>
 
     @POST("api/v1/bookings")
     suspend fun createBooking(@Body request: CreateBookingRequest): ApiResponse<CreateBookingResponse>
 
     @POST("api/v1/bookings/{id}/cancel")
     suspend fun cancelBooking(@Path("id") id: Long): ApiResponse<BookingSummary>
+
+    @POST("api/v1/bookings/{id}/rebook")
+    suspend fun rebookBooking(@Path("id") id: Long): ApiResponse<RebookDraftDto>
 
     @POST("api/v1/bookings/{id}/review")
     suspend fun createReview(
@@ -83,8 +104,49 @@ interface TravelMateApi {
     @GET("api/v1/payments/vnpay-url/{bookingId}")
     suspend fun getVnpayUrl(@Path("bookingId") bookingId: Long): ApiResponse<Map<String, String>>
 
+    @GET("api/v1/payments/status/{vnpTxnRef}")
+    suspend fun getPaymentStatus(
+        @Path("vnpTxnRef") vnpTxnRef: String,
+        @Query("queryGateway") queryGateway: Boolean = true
+    ): ApiResponse<PaymentVerificationDto>
+
+    @POST("api/v1/payments/{vnpTxnRef}/query-dr")
+    suspend fun triggerQueryDr(
+        @Path("vnpTxnRef") vnpTxnRef: String
+    ): ApiResponse<PaymentVerificationDto>
+
+    @POST("api/v1/payments/verify-return")
+    suspend fun verifyVnpayReturn(
+        @Body vnpParams: Map<String, String>
+    ): ApiResponse<PaymentVerificationDto>
+
     @PUT("api/v1/profile")
     suspend fun updateProfile(@Body request: UpdateProfileRequest): ApiResponse<UserSummary>
+
+    @Multipart
+    @POST("api/v1/profile/avatar")
+    suspend fun uploadAvatar(@Part avatarFile: MultipartBody.Part): ApiResponse<UserSummary>
+
+    @DELETE("api/v1/profile/avatar")
+    suspend fun deleteAvatar(): ApiResponse<UserSummary>
+
+    @GET("api/v1/profile/preferences")
+    suspend fun getTravelPreferences(): ApiResponse<TravelPreferencesResponse>
+
+    @PUT("api/v1/profile/preferences")
+    suspend fun saveTravelPreferences(@Body request: UpdateTravelPreferencesRequest): ApiResponse<TravelPreferencesResponse>
+
+    @DELETE("api/v1/profile/preferences")
+    suspend fun clearTravelPreferences(): ApiResponse<TravelPreferencesResponse>
+
+    @POST("api/v1/profile/change-password")
+    suspend fun changePassword(@Body request: ChangePasswordRequest): ApiResponse<AuthResponse>
+
+    @GET("api/v1/profile/delete-eligibility")
+    suspend fun getDeleteEligibility(): ApiResponse<DeleteAccountEligibilityDto>
+
+    @POST("api/v1/profile/delete-account")
+    suspend fun deleteAccount(@Body request: DeleteAccountRequest): ApiResponse<DeleteAccountResultDto>
 
     @POST("api/v1/contact")
     suspend fun submitContact(@Body request: ContactRequest): ApiResponse<String>

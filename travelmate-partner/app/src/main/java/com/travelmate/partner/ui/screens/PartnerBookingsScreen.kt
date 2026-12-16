@@ -534,11 +534,25 @@ private fun BookingActionDialog(
                         DetailInfoRow("Số lượng", "${booking.roomQuantity ?: 1} phòng")
                         DetailInfoRow("Nhận phòng", booking.checkIn ?: "—")
                         DetailInfoRow("Trả phòng", booking.checkOut ?: "—")
-                        if ((booking.adults ?: 0) > 0 || (booking.children ?: 0) > 0) {
+                        if ((booking.adults ?: 0) > 0 || (booking.children ?: 0) > 0 || (booking.infants ?: 0) > 0) {
+                            val parts = buildList {
+                                add("${booking.adults ?: 0} người lớn")
+                                if ((booking.children ?: 0) > 0) add("${booking.children} trẻ em")
+                                if ((booking.infants ?: 0) > 0) add("${booking.infants} trẻ nhỏ")
+                            }
+                            DetailInfoRow("Khách", parts.joinToString(", "))
+                        }
+                        if (booking.childrenAges.isNotEmpty()) {
                             DetailInfoRow(
-                                "Khách",
-                                "${booking.adults ?: 0} người lớn, ${booking.children ?: 0} trẻ em"
+                                "Tuổi trẻ em",
+                                booking.childrenAges.joinToString(", ") { "${it}T" }
                             )
+                        }
+                        if ((booking.requestedExtraBeds ?: 0) > 0) {
+                            DetailInfoRow("Giường phụ", "${booking.requestedExtraBeds} giường")
+                        }
+                        if (!booking.pricingPolicySummarySnapshot.isNullOrBlank()) {
+                            DetailInfoRow("Chính sách giá", booking.pricingPolicySummarySnapshot)
                         }
                     }
 
@@ -1049,6 +1063,10 @@ private fun WalkInOrBlockDialog(
     var checkIn by remember { mutableStateOf(LocalDate.now().toString()) }
     var checkOut by remember { mutableStateOf(LocalDate.now().plusDays(1).toString()) }
     var qty by remember { mutableStateOf("1") }
+    var adultsText by remember { mutableStateOf("2") }
+    var childrenText by remember { mutableStateOf("0") }
+    val childAges = remember { mutableStateListOf<Int>() }
+    var extraBedsText by remember { mutableStateOf("0") }
     var customerName by remember { mutableStateOf("") }
     var customerPhone by remember { mutableStateOf("") }
     var noteOrReason by remember { mutableStateOf("") }
@@ -1225,6 +1243,67 @@ private fun WalkInOrBlockDialog(
                         shape = RoundedCornerShape(10.dp)
                     )
                     if (mode == 0) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = adultsText,
+                                onValueChange = { adultsText = it.filter(Char::isDigit) },
+                                label = { Text("Người lớn *") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.weight(1f),
+                                singleLine = true,
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                            OutlinedTextField(
+                                value = childrenText,
+                                onValueChange = { raw ->
+                                    val digits = raw.filter(Char::isDigit)
+                                    childrenText = digits
+                                    val c = (digits.toIntOrNull() ?: 0).coerceIn(0, 10)
+                                    while (childAges.size < c) childAges.add(6)
+                                    while (childAges.size > c) childAges.removeAt(childAges.lastIndex)
+                                },
+                                label = { Text("Trẻ em") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.weight(1f),
+                                singleLine = true,
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                            OutlinedTextField(
+                                value = extraBedsText,
+                                onValueChange = { extraBedsText = it.filter(Char::isDigit) },
+                                label = { Text("Giường phụ") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.weight(1f),
+                                singleLine = true,
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                        }
+                        if (childAges.isNotEmpty()) {
+                            Text("Tuổi từng trẻ (0–17):", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TmSlate)
+                            childAges.forEachIndexed { idx, ageVal ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text("Trẻ ${idx + 1}", fontSize = 12.sp, color = TmSlate)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(onClick = { childAges[idx] = (ageVal - 1).coerceAtLeast(0) }, modifier = Modifier.size(32.dp)) {
+                                            Icon(Icons.Default.Remove, null, modifier = Modifier.size(16.dp))
+                                        }
+                                        Text(
+                                            if (ageVal == 0) "<1T" else "${ageVal}T",
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 12.sp,
+                                            modifier = Modifier.padding(horizontal = 6.dp)
+                                        )
+                                        IconButton(onClick = { childAges[idx] = (ageVal + 1).coerceAtMost(17) }, modifier = Modifier.size(32.dp)) {
+                                            Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         OutlinedTextField(
                             value = customerName,
                             onValueChange = { customerName = it },
@@ -1284,17 +1363,24 @@ private fun WalkInOrBlockDialog(
                         err = null
                         try {
                             val res = if (mode == 0) {
+                                val ad = (adultsText.toIntOrNull() ?: 1).coerceAtLeast(1)
+                                val ch = (childrenText.toIntOrNull() ?: 0).coerceAtLeast(0)
+                                val eb = (extraBedsText.toIntOrNull() ?: 0).coerceAtLeast(0)
                                 api.createDirectBooking(
                                     DirectBookingRequest(
                                         accommodationId = acc!!.id,
                                         roomId = room!!.id,
                                         checkIn = checkIn.trim(),
                                         checkOut = checkOut.trim(),
+                                        adults = ad,
+                                        children = ch,
                                         roomQuantity = q,
                                         customerName = customerName.trim().ifBlank { "Khách tại quầy" },
                                         customerPhone = customerPhone.trim(),
                                         customerEmail = null,
-                                        note = noteOrReason.trim()
+                                        note = noteOrReason.trim(),
+                                        childrenAges = childAges.take(ch),
+                                        extraBedCount = eb
                                     )
                                 )
                             } else {
