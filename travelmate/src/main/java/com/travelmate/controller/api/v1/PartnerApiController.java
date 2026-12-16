@@ -138,7 +138,8 @@ public class PartnerApiController {
                 ? bookingRepository.sumActiveQtyForRoom(room.getId(), ACTIVE_OCCUPYING_STATUSES)
                 : 0;
         int totalQty = Math.max(0, baseAvail + active);
-        return PartnerRoomDto.from(room, imgs, rate, totalQty);
+        List<RoomChildAgeRule> rules = accommodationService.getRoomChildAgeRules(room);
+        return PartnerRoomDto.from(room, imgs, rate, totalQty, rules);
     }
 
     private PartnerAccommodationDto toPartnerAccommodationDto(Accommodation acc) {
@@ -452,6 +453,24 @@ public class PartnerApiController {
                 request.commissionRateOverride(),
                 request.amenityIds()
         );
+        accommodationService.applyRoomChildPolicy(
+                room,
+                request.includedAdults(),
+                request.includedChildren(),
+                request.maxAdults(),
+                request.maxChildren(),
+                request.maxOccupancy(),
+                request.extraAdultFee(),
+                request.maxFreeChildren(),
+                request.freeChildMaxAge(),
+                request.adultAgeThreshold(),
+                request.childPolicyMode(),
+                request.childFeeValue(),
+                request.extraBedAvailable(),
+                request.extraBedFee(),
+                request.childPolicyConfigured(),
+                request.ageRules()
+        );
         if (request.imageUrl() != null && !request.imageUrl().isBlank()) {
             roomImageService.replaceImagesByAdmin(
                     room.getId(),
@@ -495,10 +514,62 @@ public class PartnerApiController {
                 request.description(),
                 request.imageUrl()
         );
+        accommodationService.applyRoomChildPolicy(
+                updated,
+                request.includedAdults(),
+                request.includedChildren(),
+                request.maxAdults(),
+                request.maxChildren(),
+                request.maxOccupancy(),
+                request.extraAdultFee(),
+                request.maxFreeChildren(),
+                request.freeChildMaxAge(),
+                request.adultAgeThreshold(),
+                request.childPolicyMode(),
+                request.childFeeValue(),
+                request.extraBedAvailable(),
+                request.extraBedFee(),
+                request.childPolicyConfigured(),
+                request.ageRules()
+        );
         logAction(partner, "PARTNER_UPDATE_ROOM", "ROOM", updated.getId(),
                 "Partner cập nhật thông tin phòng/căn: " + updated.getRoomName(), null);
         return ResponseEntity.ok(ApiResponse.ok(
                 "Đã cập nhật thông tin phòng/căn.",
+                toPartnerRoomDto(updated, roomImageService.getImagesForRooms(List.of(updated)))
+        ));
+    }
+
+    @PutMapping("/rooms/{roomId}/child-policy")
+    @Transactional
+    public ResponseEntity<ApiResponse<PartnerRoomDto>> updateRoomChildPolicy(
+            @PathVariable Long roomId,
+            @Valid @RequestBody RoomChildPolicyRequest request,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        User partner = getPartner(principal);
+        Room updated = accommodationService.updateRoomChildPolicy(
+                partner,
+                roomId,
+                request.includedAdults(),
+                request.includedChildren(),
+                request.maxAdults(),
+                request.maxChildren(),
+                request.maxOccupancy(),
+                request.extraAdultFee(),
+                request.maxFreeChildren(),
+                request.freeChildMaxAge(),
+                request.adultAgeThreshold(),
+                request.childPolicyMode(),
+                request.childFeeValue(),
+                request.extraBedAvailable(),
+                request.extraBedFee(),
+                request.childPolicyConfigured() != null ? request.childPolicyConfigured() : Boolean.TRUE,
+                request.ageRules()
+        );
+        logAction(partner, "PARTNER_UPDATE_ROOM_CHILD_POLICY", "ROOM", updated.getId(),
+                "Partner cập nhật chính sách trẻ em phòng/căn: " + updated.getRoomName(), null);
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Đã cập nhật chính sách trẻ em & sức chứa phòng/căn.",
                 toPartnerRoomDto(updated, roomImageService.getImagesForRooms(List.of(updated)))
         ));
     }
@@ -818,6 +889,9 @@ public class PartnerApiController {
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy cơ sở lưu trú."));
         Room room = accommodationService.getRoomById(request.roomId())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phòng/căn."));
+        if (request.children() < 0) {
+            throw new IllegalArgumentException("Số trẻ em không được âm!");
+        }
         Booking b = bookingService.createDirectBooking(
                 partner,
                 room,
@@ -828,9 +902,11 @@ public class PartnerApiController {
                 request.checkIn(),
                 request.checkOut(),
                 Math.max(1, request.adults()),
-                Math.max(0, request.children()),
+                request.children(),
                 request.roomQuantity(),
-                request.note()
+                request.note(),
+                request.childrenAges(),
+                request.extraBedCount()
         );
         logAction(partner, "PARTNER_CREATE_DIRECT_BOOKING", "BOOKING", b.getId(),
                 "Partner tạo booking trực tiếp: " + b.getBookingCode(), request.note());

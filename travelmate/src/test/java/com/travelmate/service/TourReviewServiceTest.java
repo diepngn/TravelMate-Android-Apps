@@ -51,7 +51,9 @@ class TourReviewServiceTest {
 
         Tour comboTour = tourRepository.findByTourCodeIgnoreCase("TOUR-DL-3N2D").orElseThrow();
         TourDeparture dep = departureRepository.findByTour_IdOrderByDepartureDateAsc(comboTour.getId())
-                .stream().filter(d -> d.getRemainingSlots() >= 2).findFirst().orElseThrow();
+                .stream()
+                .filter(d -> d.evaluateAvailability(comboTour, 2, java.time.LocalDateTime.now(TourDeparture.VIETNAM_ZONE)).bookable())
+                .findFirst().orElseThrow();
         List<TourStaySegment> segs = segmentRepository.findByTour_IdOrderBySegmentOrderAsc(comboTour.getId());
         Accommodation lata = accommodationRepository.findFirstByNameIgnoreCase("LATA Hotel & Apartments").orElseThrow();
         Room lataRoom = roomRepository.findByAccommodationAndApprovalStatus(lata, ApprovalStatus.APPROVED).get(0);

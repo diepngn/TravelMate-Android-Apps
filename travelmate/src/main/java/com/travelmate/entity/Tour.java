@@ -1,5 +1,6 @@
 package com.travelmate.entity;
 
+import com.travelmate.entity.enums.ChildPricingType;
 import com.travelmate.entity.enums.TourStatus;
 import com.travelmate.entity.enums.TourType;
 import jakarta.persistence.*;
@@ -117,6 +118,40 @@ public class Tour {
 
     @Column(name = "base_child_price", nullable = false, precision = 15, scale = 0)
     private BigDecimal baseChildPrice = BigDecimal.ZERO;
+
+    @Column(name = "base_infant_price", precision = 15, scale = 0)
+    private BigDecimal baseInfantPrice;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "child_pricing_type", nullable = false, length = 30)
+    private ChildPricingType childPricingType = ChildPricingType.FIXED_AMOUNT;
+
+    @Column(name = "child_price_percentage", precision = 5, scale = 2)
+    private BigDecimal childPricePercentage;
+
+    @Column(name = "infant_price_percentage", precision = 5, scale = 2)
+    private BigDecimal infantPricePercentage;
+
+    @Column(name = "infant_max_age", nullable = false)
+    private Integer infantMaxAge = 2;
+
+    @Column(name = "child_min_age", nullable = false)
+    private Integer childMinAge = 2;
+
+    @Column(name = "adult_min_age", nullable = false)
+    private Integer adultMinAge = 12;
+
+    @Column(name = "infant_consumes_slot", nullable = false)
+    private Boolean infantConsumesSlot = true;
+
+    @Column(name = "child_consumes_slot", nullable = false)
+    private Boolean childConsumesSlot = true;
+
+    @Column(name = "child_policy_configured", nullable = false)
+    private Boolean childPolicyConfigured = false;
+
+    @Column(name = "policy_version", nullable = false)
+    private Integer policyVersion = 1;
 
     @Column(name = "default_max_guests", nullable = false)
     private Integer defaultMaxGuests = 20;

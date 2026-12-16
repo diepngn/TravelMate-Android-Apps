@@ -17,6 +17,7 @@
 
     <!-- Base styles -->
     <link rel="stylesheet" href="/assets/css/style.css" />
+    <link rel="stylesheet" href="/assets/css/tours-web.css" />
 
     <style>
         .room-type:target {
@@ -1623,6 +1624,7 @@
                     </div>
                     <input type="hidden" name="adults" th:value="${adults}" />
                     <input type="hidden" name="children" th:value="${children}" />
+                    <input type="hidden" name="childrenAges" th:each="age : ${childrenAges}" th:value="${age}" />
                     <input type="hidden" name="rooms" th:value="${rooms}" />
                     <input type="hidden" name="voucherCode" th:value="${voucherCode}" />
                     <button type="submit"
@@ -1817,7 +1819,7 @@
                                         <!-- Nút Đặt phòng -->
                                         <a th:if="${!isAdmin}"
                                            th:id="'book-btn-' + ${room.id}"
-                                           th:attr="data-base-url=@{/booking(roomId=${room.id},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},voucherCode=${voucherCode})}"
+                                           th:attr="data-base-url=@{/booking(roomId=${room.id},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},childrenAges=${childrenAges},voucherCode=${voucherCode})}"
                                            href="#"
                                            class="btn-choose"
                                            onclick="bookRoomWithQty(this, event)"
@@ -1899,6 +1901,12 @@
                                th:text="${room.description != null and !#strings.isEmpty(room.description) ? room.description : (isVilla ? 'Căn nghỉ dưỡng được chuẩn bị đầy đủ tiện nghi cho kỳ lưu trú của bạn.' : 'Phòng được chuẩn bị đầy đủ tiện nghi cho kỳ lưu trú của bạn.')}">
                                 Mô tả phòng
                             </p>
+                            <div th:with="cp=${roomChildPoliciesMap != null ? roomChildPoliciesMap[room.id] : null}"
+                                 th:if="${cp != null}"
+                                 style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#EAF4FF;border:1px solid #BFDBFE;font-size:.82rem;color:#0F3D75;line-height:1.45;">
+                                <strong><i class="fa-solid fa-child-reaching"></i> Chính sách trẻ em &amp; sức chứa:</strong>
+                                <span th:text="${cp.policySummary()}">Chính sách trẻ em</span>
+                            </div>
                             <div style="font-size:.82rem;font-weight:700;color:#334155;margin-top:14px;">Tiện nghi trong phòng/căn</div>
                             <div class="room-detail-amenities" th:if="${room.amenities != null and !#lists.isEmpty(room.amenities)}">
                                 <span class="room-detail-amenity" th:each="amenity : ${room.amenities}">
@@ -1916,7 +1924,7 @@
                                     <strong th:text="${#numbers.formatDecimal(room.pricePerNight, 1, 'POINT', 0, 'COMMA')} + ' VND'">0 VND</strong>
                                 </div>
                                 <a th:if="${!isFull and !isAdmin}" class="room-detail-book"
-                                   th:href="@{/booking(roomId=${room.id},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},rooms=1,voucherCode=${voucherCode})}"
+                                   th:href="@{/booking(roomId=${room.id},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},childrenAges=${childrenAges},rooms=${rooms},voucherCode=${voucherCode})}"
                                    th:text="${isVilla ? 'Đặt căn này' : 'Đặt phòng này'}">Đặt phòng này</a>
                                 <span th:if="${!isFull and isAdmin}" class="room-detail-book disabled">
                                     Admin đang xem trước
@@ -2229,12 +2237,17 @@
                     </ul>
                 </div>
                 <div class="policy-card">
-                    <p class="policy-title"><i class="fa-solid fa-child"></i> Trẻ em và phụ thu</p>
-                    <ul class="policy-list">
-                        <li>Trẻ dưới 6 tuổi: miễn phí khi ngủ chung giường với bố mẹ.</li>
-                        <li>Trẻ 6-11 tuổi: phụ thu 150.000đ/đêm.</li>
-                        <li>Từ 12 tuổi: tính như người lớn; thêm giường 300.000đ/đêm nếu cần.</li>
-                    </ul>
+                    <p class="policy-title"><i class="fa-solid fa-child"></i> Trẻ em và phụ thu theo từng loại phòng</p>
+                    <div class="policy-list" style="display:flex;flex-direction:column;gap:8px;" th:if="${roomChildPoliciesMap != null and !roomChildPoliciesMap.isEmpty()}">
+                        <div th:each="room : ${availableRooms}" th:with="cp=${roomChildPoliciesMap[room.id]}" th:if="${cp != null}"
+                             style="padding:8px 10px;border-radius:8px;background:#F8FAFC;border:1px solid #E2E8F0;font-size:0.84rem;color:#142438;">
+                            <strong th:text="${room.roomName + ': '}">Phòng: </strong>
+                            <span th:text="${cp.policySummary()}">Chính sách phòng</span>
+                        </div>
+                    </div>
+                    <p class="policy-list" th:if="${roomChildPoliciesMap == null or roomChildPoliciesMap.isEmpty()}" style="font-size:0.84rem;color:#64748B;">
+                        Mức phụ thu trẻ em và giường phụ hiển thị chi tiết theo từng hạng phòng ở mục chọn phòng bên trên.
+                    </p>
                 </div>
                 <div class="policy-card is-danger">
                     <p class="policy-title"><i class="fa-solid fa-ban"></i> Vui lòng lưu ý</p>
@@ -2337,12 +2350,17 @@
                     </ul>
                 </div>
                 <div class="policy-card">
-                    <p class="policy-title"><i class="fa-solid fa-child"></i> Trẻ em và dịch vụ</p>
-                    <ul class="policy-list">
-                        <li>Trẻ dưới 6 tuổi: miễn phí khi ngủ chung giường.</li>
-                        <li>Trẻ 6-11 tuổi: phụ thu 200.000đ/đêm.</li>
-                        <li>Kids Club miễn phí cho trẻ 3-12 tuổi; từ 12 tuổi tính như người lớn.</li>
-                    </ul>
+                    <p class="policy-title"><i class="fa-solid fa-child"></i> Trẻ em và dịch vụ theo từng hạng phòng</p>
+                    <div class="policy-list" style="display:flex;flex-direction:column;gap:8px;" th:if="${roomChildPoliciesMap != null and !roomChildPoliciesMap.isEmpty()}">
+                        <div th:each="room : ${availableRooms}" th:with="cp=${roomChildPoliciesMap[room.id]}" th:if="${cp != null}"
+                             style="padding:8px 10px;border-radius:8px;background:#F8FAFC;border:1px solid #E2E8F0;font-size:0.84rem;color:#142438;">
+                            <strong th:text="${room.roomName + ': '}">Phòng: </strong>
+                            <span th:text="${cp.policySummary()}">Chính sách phòng</span>
+                        </div>
+                    </div>
+                    <p class="policy-list" th:if="${roomChildPoliciesMap == null or roomChildPoliciesMap.isEmpty()}" style="font-size:0.84rem;color:#64748B;">
+                        Chính sách trẻ em áp dụng theo từng loại phòng thực tế tại bước chọn phòng và báo giá.
+                    </p>
                 </div>
                 <div class="policy-card is-danger">
                     <p class="policy-title"><i class="fa-solid fa-shirt"></i> Khu vực chung</p>
@@ -2365,6 +2383,62 @@
 
             <div class="policy-note">
                 Mẹo nhanh: chọn <strong>Thanh toán toàn bộ</strong> nếu muốn hoàn tất một lần; chọn <strong>Cọc thanh toán</strong> nếu chỉ muốn trả trước 30% để giữ chỗ và thanh toán phần còn lại tại cơ sở.
+            </div>
+        </div>
+
+        <!-- RECOMMENDED TOURS SECTION -->
+        <div class="hd-card" id="recommended-tours" style="margin-bottom:30px"
+             th:if="${recommendedTours != null and !#lists.isEmpty(recommendedTours)}">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px;">
+                <div>
+                    <h2 class="section-title" style="margin-bottom:6px;"
+                        th:text="${'Tour & Combo gợi ý từ ' + hotel.name}">Tour gợi ý</h2>
+                    <p style="margin:0;color:#64748b;font-size:.9rem;line-height:1.6;">
+                        Các lịch trình liên kết trực tiếp hoặc khám phá khu vực cùng ưu đãi combo lưu trú.
+                    </p>
+                </div>
+                <a th:href="@{/tours(destination=${hotel.city})}" class="tm-btn tm-btn--secondary tm-btn--sm">
+                    <i class="fa-solid fa-compass"></i> Xem tất cả Tour
+                </a>
+            </div>
+            <div class="tour-grid">
+                <article class="tour-card" th:each="rt : ${recommendedTours}">
+                    <a class="tour-card__media" th:href="@{/tours/{id}(id=${rt.tourId()})}">
+                        <img th:src="${!#strings.isEmpty(rt.thumbnailUrl()) ? rt.thumbnailUrl() : '/assets/images/resort.jpg'}"
+                             th:alt="${rt.name()}" loading="lazy"
+                             onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                        <div class="tour-card__top-badges">
+                            <span class="tm-badge tm-badge--dark" th:text="${rt.tourTypeLabel()}">Tour</span>
+                            <span class="tm-badge tm-badge--success"
+                                  th:if="${rt.comboDiscountPercent() != null and rt.comboDiscountPercent().doubleValue() > 0}"
+                                  th:text="${'Ưu đãi phòng -' + rt.comboDiscountPercent().stripTrailingZeros().toPlainString() + '%'}">Ưu đãi</span>
+                        </div>
+                    </a>
+                    <div class="tour-card__body">
+                        <h3 class="tour-card__title">
+                            <a th:href="@{/tours/{id}(id=${rt.tourId()})}" th:text="${rt.name()}">Tour</a>
+                        </h3>
+                        <div class="tour-card__facts">
+                            <div class="tour-card__fact">
+                                <i class="fa-regular fa-clock"></i>
+                                <span th:text="${rt.durationLabel()}">Thời lượng</span>
+                            </div>
+                            <div class="tour-card__fact" th:if="${rt.nextDepartureDate() != null}">
+                                <i class="fa-regular fa-calendar"></i>
+                                <span th:text="${'Khởi hành: ' + #temporals.format(rt.nextDepartureDate(), 'dd/MM/yyyy')}">Ngày</span>
+                            </div>
+                            <div class="tour-card__fact">
+                                <i class="fa-solid fa-circle-info"></i>
+                                <span th:text="${rt.relationReason()}">Lý do</span>
+                            </div>
+                        </div>
+                        <div class="tour-card__footer">
+                            <div class="tour-card__price-val tm-vnd"
+                                 th:text="${#numbers.formatDecimal(rt.startingAdultPrice(), 1, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</div>
+                            <a th:href="@{/tours/{id}(id=${rt.tourId()})}" class="tm-btn tm-btn--primary tm-btn--sm">Xem Tour</a>
+                        </div>
+                    </div>
+                </article>
             </div>
         </div>
 

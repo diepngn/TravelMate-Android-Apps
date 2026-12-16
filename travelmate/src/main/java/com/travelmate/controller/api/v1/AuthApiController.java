@@ -53,7 +53,8 @@ public class AuthApiController {
         String token = jwtTokenProvider.generateToken(
                 user.getEmail(),
                 user.getRole().name(),
-                user.getId()
+                user.getId(),
+                user.getSafeTokenVersion()
         );
         AuthResponse response = new AuthResponse(token, "Bearer", UserSummaryDto.from(user));
         return ResponseEntity.ok(ApiResponse.ok("Đăng nhập thành công", response));
@@ -75,7 +76,8 @@ public class AuthApiController {
         String token = jwtTokenProvider.generateToken(
                 user.getEmail(),
                 user.getRole().name(),
-                user.getId()
+                user.getId(),
+                user.getSafeTokenVersion()
         );
         AuthResponse response = new AuthResponse(token, "Bearer", UserSummaryDto.from(user));
         return ResponseEntity.ok(ApiResponse.ok("Đăng ký thành công", response));

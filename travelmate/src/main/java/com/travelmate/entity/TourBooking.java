@@ -66,8 +66,17 @@ public class TourBooking {
     @Column(nullable = false)
     private Integer children = 0;
 
+    @Column(nullable = false)
+    private Integer infants = 0;
+
+    @Column(name = "children_ages_json", length = 200)
+    private String childrenAgesJson;
+
     @Column(name = "total_guests", nullable = false)
     private Integer totalGuests = 1;
+
+    @Column(name = "slots_consumed")
+    private Integer slotsConsumed;
 
     @Column(name = "unit_adult_price", nullable = false, precision = 15, scale = 0)
     private BigDecimal unitAdultPrice = BigDecimal.ZERO;
@@ -75,8 +84,26 @@ public class TourBooking {
     @Column(name = "unit_child_price", nullable = false, precision = 15, scale = 0)
     private BigDecimal unitChildPrice = BigDecimal.ZERO;
 
+    @Column(name = "unit_infant_price", nullable = false, precision = 15, scale = 0)
+    private BigDecimal unitInfantPrice = BigDecimal.ZERO;
+
+    @Column(name = "adult_subtotal", precision = 15, scale = 0)
+    private BigDecimal adultSubtotal = BigDecimal.ZERO;
+
+    @Column(name = "child_subtotal", precision = 15, scale = 0)
+    private BigDecimal childSubtotal = BigDecimal.ZERO;
+
+    @Column(name = "infant_subtotal", nullable = false, precision = 15, scale = 0)
+    private BigDecimal infantSubtotal = BigDecimal.ZERO;
+
     @Column(name = "tour_amount", nullable = false, precision = 15, scale = 0)
     private BigDecimal tourAmount = BigDecimal.ZERO;
+
+    @Column(name = "policy_version_snapshot")
+    private Integer policyVersionSnapshot;
+
+    @Column(name = "pricing_policy_summary_snapshot", length = 500)
+    private String pricingPolicySummarySnapshot;
 
     @Column(name = "departure_date", nullable = false)
     private LocalDate departureDate;

@@ -9,6 +9,7 @@ import './styles/legacy/mybooking.css';
 import './styles/legacy/booking.css';
 import './styles/legacy/auth.css';
 import './styles/legacy/inline-pages.css';
+import './styles/tours-web.css';
 import App from './App.jsx';
 
 createRoot(document.getElementById('root')).render(

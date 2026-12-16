@@ -8,6 +8,7 @@ import com.travelmate.entity.RoomImage;
 import com.travelmate.entity.TravelDestination;
 import com.travelmate.entity.TravelPost;
 import com.travelmate.entity.Voucher;
+import com.travelmate.service.pricing.PricingDtos.RoomChildPolicyDto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -51,8 +52,28 @@ public final class TravelDtos {
             LocalDate startDate,
             LocalDate endDate,
             String voucherScope,
-            String imageUrl
+            String imageUrl,
+            String targetType,
+            boolean currentlyValid
     ) {
+        public VoucherDto(
+                Long id,
+                String code,
+                String name,
+                String description,
+                String discountType,
+                BigDecimal discountValue,
+                BigDecimal maxDiscountAmount,
+                BigDecimal minOrderAmount,
+                LocalDate startDate,
+                LocalDate endDate,
+                String voucherScope,
+                String imageUrl
+        ) {
+            this(id, code, name, description, discountType, discountValue, maxDiscountAmount, minOrderAmount,
+                    startDate, endDate, voucherScope, imageUrl, null, true);
+        }
+
         public static VoucherDto from(Voucher v) {
             return new VoucherDto(
                     v.getId(),
@@ -66,7 +87,9 @@ public final class TravelDtos {
                     v.getStartDate(),
                     v.getEndDate(),
                     v.getVoucherScope() != null ? v.getVoucherScope().name() : null,
-                    v.resolveBannerUrl()
+                    v.resolveBannerUrl(),
+                    v.resolveTargetType() != null ? v.resolveTargetType().name() : null,
+                    v.isCurrentlyValid()
             );
         }
     }
@@ -105,8 +128,28 @@ public final class TravelDtos {
             String description,
             String roomCategory,
             List<AmenityDto> amenities,
-            List<RoomImageDto> images
+            List<RoomImageDto> images,
+            RoomChildPolicyDto childPolicy
     ) {
+        public RoomDto(
+                Long id,
+                String roomCode,
+                String roomName,
+                String bedType,
+                Integer capacity,
+                BigDecimal pricePerNight,
+                Integer availableQuantity,
+                Integer availableInRange,
+                boolean availableForBooking,
+                String imageUrl,
+                String description,
+                String roomCategory,
+                List<AmenityDto> amenities,
+                List<RoomImageDto> images
+        ) {
+            this(id, roomCode, roomName, bedType, capacity, pricePerNight, availableQuantity, availableInRange,
+                    availableForBooking, imageUrl, description, roomCategory, amenities, images, null);
+        }
     }
 
     public record ReviewDto(

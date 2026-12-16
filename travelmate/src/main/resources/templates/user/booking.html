@@ -308,6 +308,40 @@
                 </div>
             </div>
 
+            <!-- Tuổi trẻ em & Giường phụ -->
+            <div class="bk-card" th:if="${children gt 0 or (quote != null and quote.childPolicy() != null and (quote.childPolicy().extraBedAvailable() or quote.childPolicy().policySummary() != null))}">
+                <h2 class="bk-card-title"><i class="fa-solid fa-children"></i> Chi tiết khách trẻ em &amp; Giường phụ</h2>
+                <div th:if="${quote != null and quote.pricingPolicySummary() != null}"
+                     style="background:#EAF4FF;border:1px solid #BFDBFE;border-radius:10px;padding:10px 14px;font-size:0.84rem;color:#0F3D75;line-height:1.45;margin-bottom:14px;"
+                     th:text="${quote.pricingPolicySummary()}">Chính sách trẻ em phòng</div>
+                <div id="bkQuoteAlertBanner"
+                     th:style="${quote != null and !quote.bookable()} ? 'display:block;background:#FEF2F2;border:1px solid #FECACA;color:#DC2626;padding:10px 14px;border-radius:10px;font-size:0.84rem;font-weight:700;margin-bottom:14px;' : 'display:none;background:#FEF2F2;border:1px solid #FECACA;color:#DC2626;padding:10px 14px;border-radius:10px;font-size:0.84rem;font-weight:700;margin-bottom:14px;'"
+                     th:text="${quote != null ? quote.rejectionReason() : ''}"></div>
+
+                <div th:if="${children gt 0}" style="margin-bottom:14px;">
+                    <div style="font-size:0.82rem;font-weight:700;color:#142438;margin-bottom:8px;">Tuổi từng trẻ em tại ngày nhận phòng (0–17 tuổi)</div>
+                    <div id="bkChildAgesGrid" style="display:flex;flex-wrap:wrap;gap:10px;">
+                        <div th:each="idx : ${#numbers.sequence(0, children - 1)}" style="display:flex;flex-direction:column;gap:4px;min-width:100px;">
+                            <label style="font-size:0.75rem;color:#64748B;font-weight:600;" th:text="${'Trẻ ' + (idx + 1)}">Trẻ 1</label>
+                            <select class="bk-input bk-child-age-select" style="padding:7px 10px;height:40px;" onchange="refreshLiveBookingQuote()"
+                                    th:with="curAge=${childrenAges != null and idx lt #lists.size(childrenAges) ? childrenAges[idx] : 6}">
+                                <option th:each="a : ${#numbers.sequence(0, 17)}" th:value="${a}" th:text="${a + ' tuổi'}" th:selected="${a == curAge}">6 tuổi</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:if="${quote != null and quote.childPolicy() != null and quote.childPolicy().extraBedAvailable()}" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:8px;border-top:1px dashed #E2E8F0;">
+                    <div>
+                        <div style="font-size:0.86rem;font-weight:700;color:#142438;">Yêu cầu thêm giường phụ (Extra bed)</div>
+                        <div style="font-size:0.78rem;color:#64748B;"
+                             th:text="${'Phụ phí ' + #numbers.formatDecimal(quote.childPolicy().extraBedFee(), 0, 'POINT', 0, 'COMMA') + ' đ/giường/đêm'}">0 đ</div>
+                    </div>
+                    <input type="number" id="extraBedInput" class="bk-input" min="0" th:max="${rooms * 2}" th:value="${extraBedCount ?: 0}"
+                           style="width:96px;text-align:center;font-weight:700;" onchange="refreshLiveBookingQuote()" />
+                </div>
+            </div>
+
             <!-- Chọn hình thức thanh toán -->
             <div class="bk-card">
                 <h2 class="bk-card-title"><i class="fa-solid fa-credit-card"></i> Hình thức thanh toán</h2>
@@ -411,9 +445,9 @@
                         <span><i class="fa-solid fa-arrow-right-to-bracket" style="color:#16a34a;margin-right:4px;"></i> <span th:text="${isVilla ? 'Nhận căn' : 'Nhận phòng'}">Nhận phòng</span>: <strong>từ 14:00</strong></span>
                         <span><i class="fa-solid fa-arrow-right-from-bracket" style="color:#dc2626;margin-right:4px;"></i> <span th:text="${isVilla ? 'Trả căn' : 'Trả phòng'}">Trả phòng</span>: <strong>trước 12:00</strong></span>
                     </div>
-                    <div style="margin-top:8px;font-size:0.8rem;color:#64748b;">
-                        <i class="fa-solid fa-child-reaching" style="margin-right:4px;"></i>
-                        Trẻ từ 0–5 tuổi miễn phí khi dùng giường có sẵn.
+                    <div style="margin-top:8px;font-size:0.8rem;color:#64748b;"
+                         th:text="${quote != null and quote.pricingPolicySummary() != null ? quote.pricingPolicySummary() : 'Chính sách trẻ em và phụ thu được áp dụng theo cấu hình của loại phòng đã chọn.'}">
+                        Chính sách trẻ em áp dụng theo loại phòng đã chọn.
                     </div>
                 </div>
 
@@ -517,7 +551,22 @@
 
                 <div class="bk-price-row">
                     <span th:text="${(isVilla ? 'Giá căn' : 'Giá phòng') + ' (' + rooms + (isVilla ? ' căn × ' : ' phòng × ') + numberOfNights + ' đêm)'}">Giá phòng</span>
-                    <span id="base-price-display" th:text="${#numbers.formatDecimal(totalAmount, 0, 'POINT', 0, 'COMMA')} + ' VND'">0 VND</span>
+                    <span id="base-price-display" th:text="${#numbers.formatDecimal(quote != null ? quote.roomBaseSubtotal() : totalAmount, 0, 'POINT', 0, 'COMMA')} + ' VND'">0 VND</span>
+                </div>
+                <div class="bk-price-row" id="extra-adult-row"
+                     th:style="${quote != null and quote.extraAdultFeeSubtotal() != null and quote.extraAdultFeeSubtotal().doubleValue() > 0} ? '' : 'display:none;'">
+                    <span>Phụ thu thêm người lớn</span>
+                    <span id="extra-adult-display" th:text="${quote != null ? #numbers.formatDecimal(quote.extraAdultFeeSubtotal(), 0, 'POINT', 0, 'COMMA') : 0} + ' VND'">0 VND</span>
+                </div>
+                <div class="bk-price-row" id="child-surcharge-row"
+                     th:style="${quote != null and quote.childSurchargeSubtotal() != null and quote.childSurchargeSubtotal().doubleValue() > 0} ? '' : 'display:none;'">
+                    <span>Phụ thu trẻ em</span>
+                    <span id="child-surcharge-display" th:text="${quote != null ? #numbers.formatDecimal(quote.childSurchargeSubtotal(), 0, 'POINT', 0, 'COMMA') : 0} + ' VND'">0 VND</span>
+                </div>
+                <div class="bk-price-row" id="extra-bed-row"
+                     th:style="${quote != null and quote.extraBedFeeSubtotal() != null and quote.extraBedFeeSubtotal().doubleValue() > 0} ? '' : 'display:none;'">
+                    <span>Phụ thu giường phụ</span>
+                    <span id="extra-bed-display" th:text="${quote != null ? #numbers.formatDecimal(quote.extraBedFeeSubtotal(), 0, 'POINT', 0, 'COMMA') : 0} + ' VND'">0 VND</span>
                 </div>
 
                 <!-- Discount row — hidden until voucher applied -->
@@ -674,6 +723,12 @@
         <input type="hidden" name="adults" th:value="${adults}" />
         <input type="hidden" name="children" th:value="${children}" />
         <input type="hidden" name="rooms" th:value="${rooms}" />
+        <input type="hidden" name="extraBedCount" id="formExtraBedCount" th:value="${extraBedCount ?: 0}" />
+        <input type="hidden" name="expectedTotalAmount" id="formExpectedTotalAmount" th:value="${totalAmount}" />
+        <input type="hidden" name="quoteSignature" id="formQuoteSignature" th:value="${quote != null ? quote.quoteSignature() : ''}" />
+        <div id="formChildrenAgesHost">
+            <input type="hidden" name="childrenAges" th:each="age : ${childrenAges}" th:value="${age}" />
+        </div>
         <input type="hidden" name="customerName" id="formCustomerName" th:value="${userName}" />
         <input type="hidden" name="customerPhone" id="formCustomerPhone" th:value="${userPhone}" />
         <input type="hidden" name="customerEmail" id="formCustomerEmail" th:value="${userEmail}" />
@@ -690,10 +745,101 @@
         var BASE_DEPOSIT_RAW = /*[[${paidDeposit}]]*/ 0;
         var IS_VILLA        = /*[[${isVilla}]]*/ false;
         var PREFILL_VOUCHER_CODE = /*[[${prefillVoucherCode}]]*/ '';
+        var CHECK_IN_STR    = /*[[${checkIn}]]*/ '';
+        var CHECK_OUT_STR   = /*[[${checkOut}]]*/ '';
+        var ADULTS_VAL      = /*[[${adults}]]*/ 2;
+        var CHILDREN_VAL    = /*[[${children}]]*/ 0;
+        var ROOMS_VAL       = /*[[${rooms}]]*/ 1;
         /*]]>*/
     </script>
 
     <script>
+        function getSelectedChildAges() {
+            return Array.from(document.querySelectorAll('.bk-child-age-select')).map(s => Number(s.value || 6));
+        }
+
+        function syncHiddenAgesAndExtraBed() {
+            const ages = getSelectedChildAges();
+            const host = document.getElementById('formChildrenAgesHost');
+            if (host) {
+                host.innerHTML = '';
+                ages.forEach(a => {
+                    const inp = document.createElement('input');
+                    inp.type = 'hidden';
+                    inp.name = 'childrenAges';
+                    inp.value = String(a);
+                    host.appendChild(inp);
+                });
+            }
+            const ebInput = document.getElementById('extraBedInput');
+            const ebForm = document.getElementById('formExtraBedCount');
+            if (ebForm) ebForm.value = ebInput ? Math.max(0, Number(ebInput.value || 0)) : 0;
+        }
+
+        async function refreshLiveBookingQuote() {
+            syncHiddenAgesAndExtraBed();
+            const ages = getSelectedChildAges();
+            const extraBeds = document.getElementById('extraBedInput') ? Math.max(0, Number(document.getElementById('extraBedInput').value || 0)) : 0;
+            const paymentOpt = document.getElementById('formPaymentOption')?.value || 'FULL_PAYMENT';
+            const voucherCode = document.getElementById('formVoucherCode')?.value || null;
+            try {
+                const resp = await fetch('/api/v1/bookings/quote', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({
+                        roomId: ROOM_ID,
+                        checkIn: CHECK_IN_STR,
+                        checkOut: CHECK_OUT_STR,
+                        adults: ADULTS_VAL,
+                        children: CHILDREN_VAL,
+                        childrenAges: ages,
+                        roomQuantity: ROOMS_VAL,
+                        extraBedCount: extraBeds,
+                        paymentOption: paymentOpt,
+                        voucherCode: voucherCode
+                    })
+                });
+                const json = await resp.json();
+                if (!resp.ok || !json || !json.data) return;
+                const q = json.data;
+                BASE_TOTAL_RAW = Number(q.totalBeforeDiscount || 0);
+                BASE_FULL_RAW = Number(q.totalAmount || 0);
+                BASE_DEPOSIT_RAW = Number(q.depositAmount || 0);
+
+                document.getElementById('base-price-display').textContent = formatVnd(q.roomBaseSubtotal || 0) + ' VND';
+                const setRow = (rowId, valId, val) => {
+                    const row = document.getElementById(rowId);
+                    const el = document.getElementById(valId);
+                    if (row && el) {
+                        const num = Number(val || 0);
+                        row.style.display = num > 0 ? 'flex' : 'none';
+                        el.textContent = formatVnd(num) + ' VND';
+                    }
+                };
+                setRow('extra-adult-row', 'extra-adult-display', q.extraAdultFeeSubtotal);
+                setRow('child-surcharge-row', 'child-surcharge-display', q.childSurchargeSubtotal);
+                setRow('extra-bed-row', 'extra-bed-display', q.extraBedFeeSubtotal);
+
+                if (document.getElementById('formExpectedTotalAmount')) document.getElementById('formExpectedTotalAmount').value = q.totalAmount;
+                if (document.getElementById('formQuoteSignature')) document.getElementById('formQuoteSignature').value = q.quoteSignature || '';
+
+                const alertBanner = document.getElementById('bkQuoteAlertBanner');
+                const submitBtn = document.getElementById('submitBtn');
+                if (alertBanner) {
+                    alertBanner.style.display = !q.bookable ? 'block' : 'none';
+                    alertBanner.textContent = q.rejectionReason || '';
+                }
+                if (submitBtn && !q.bookable) submitBtn.disabled = true;
+                else if (submitBtn) updateSubmitBtn();
+
+                const wrap = document.getElementById('right-panel-total-wrap');
+                const remDeposit = Math.max(0, Number(q.totalAmount || 0) - Number(q.depositAmount || 0));
+                wrap.dataset.full = formatVnd(q.totalAmount) + ' VND';
+                wrap.dataset.deposit = formatVnd(q.depositAmount) + ' VND';
+                wrap.dataset.remainingDeposit = formatVnd(remDeposit) + ' VND';
+                selectPayment(paymentOpt);
+            } catch (ignored) {}
+        }
         // Format number with dots as thousands separator (Vietnamese style)
         function formatVnd(n) {
             return Math.round(Number(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');

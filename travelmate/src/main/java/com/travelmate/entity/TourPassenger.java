@@ -39,6 +39,9 @@ public class TourPassenger {
     @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
 
+    @Column(name = "age_at_service")
+    private Integer ageAtService;
+
     @Column(name = "identity_number", length = 40)
     private String identityNumber;
 

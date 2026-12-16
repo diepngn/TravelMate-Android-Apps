@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { apiFetch, formatDateInput, formatVnd, resolveAssetUrl } from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -18,35 +18,100 @@ export default function BookingPage() {
   const accommodationThumbnail = searchParams.get('accommodationThumbnail') || '';
   const pricePerNight = Number(searchParams.get('pricePerNight') || 0);
 
+  const initialChildren = Math.max(0, Number(searchParams.get('children') || 0));
+  const initialChildAges = (() => {
+    const parsed = searchParams.getAll('childrenAges').map(Number).filter((n) => Number.isFinite(n) && n >= 0 && n <= 17);
+    while (parsed.length < initialChildren) parsed.push(6);
+    return parsed.slice(0, initialChildren);
+  })();
+
   const [form, setForm] = useState({
     checkIn: searchParams.get('checkIn') || formatDateInput(1),
     checkOut: searchParams.get('checkOut') || formatDateInput(2),
-    adults: Number(searchParams.get('adults') || 2),
-    children: Number(searchParams.get('children') || 0),
-    roomQuantity: Number(searchParams.get('rooms') || 1),
+    adults: Math.max(1, Number(searchParams.get('adults') || 2)),
+    children: initialChildren,
+    roomQuantity: Math.max(1, Number(searchParams.get('rooms') || 1)),
+    extraBedCount: 0,
     paymentOption: 'DEPOSIT_30',
     customerName: user?.fullName || '',
     customerPhone: user?.phone || '',
     customerEmail: user?.email || '',
     voucherCode: '',
   });
+  const [childrenAges, setChildrenAges] = useState(initialChildAges);
+  const [quote, setQuote] = useState(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
+  const [quoteRefreshTick, setQuoteRefreshTick] = useState(0);
   const [voucherResult, setVoucherResult] = useState(null);
   const [voucherLoading, setVoucherLoading] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const nights = (() => {
+  const nights = quote?.nights || (() => {
     if (!form.checkIn || !form.checkOut) return 1;
     const diff = (new Date(form.checkOut) - new Date(form.checkIn)) / (1000 * 60 * 60 * 24);
     return Math.max(1, Math.round(diff));
   })();
-  const baseTotal = pricePerNight * nights * form.roomQuantity;
-  const discountAmount = voucherResult?.valid ? voucherResult.discountAmount : 0;
-  const finalTotal = Math.max(0, baseTotal - discountAmount);
-  const depositAmount = Math.min(finalTotal, Math.floor(baseTotal * 0.3));
-  const payNow = form.paymentOption === 'DEPOSIT_30' ? depositAmount : finalTotal;
+  const fallbackBaseTotal = pricePerNight * nights * Number(form.roomQuantity || 1);
+  const roomBaseSubtotal = quote?.roomBaseSubtotal ?? fallbackBaseTotal;
+  const extraAdultFeeSubtotal = Number(quote?.extraAdultFeeSubtotal || 0);
+  const childSurchargeSubtotal = Number(quote?.childSurchargeSubtotal || 0);
+  const extraBedFeeSubtotal = Number(quote?.extraBedFeeSubtotal || 0);
+  const baseTotal = quote?.totalBeforeDiscount ?? fallbackBaseTotal;
+  const discountAmount = quote?.discountAmount ?? (voucherResult?.valid ? voucherResult.discountAmount : 0);
+  const finalTotal = quote?.totalAmount ?? Math.max(0, baseTotal - discountAmount);
+  const depositAmount = quote?.depositAmount ?? Math.min(finalTotal, Math.floor(baseTotal * 0.3));
+  const payNow = quote?.paidAmount ?? (form.paymentOption === 'DEPOSIT_30' ? depositAmount : finalTotal);
+  const depositAllowed = quote?.depositAllowed !== false;
 
   const update = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+
+  const handleChildrenChange = (e) => {
+    const cnt = Math.max(0, Math.min(10, Number(e.target.value || 0)));
+    setForm((prev) => ({ ...prev, children: cnt }));
+    setChildrenAges((prev) => {
+      const next = prev.slice(0, cnt);
+      while (next.length < cnt) next.push(6);
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (!roomId || !form.checkIn || !form.checkOut) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setQuoteLoading(true);
+      apiFetch('/api/v1/bookings/quote', {
+        method: 'POST',
+        signal: controller.signal,
+        body: JSON.stringify({
+          roomId,
+          checkIn: form.checkIn,
+          checkOut: form.checkOut,
+          adults: Math.max(1, Number(form.adults || 1)),
+          children: Math.max(0, Number(form.children || 0)),
+          childrenAges: childrenAges.slice(0, Math.max(0, Number(form.children || 0))),
+          roomQuantity: Math.max(1, Number(form.roomQuantity || 1)),
+          extraBedCount: Math.max(0, Number(form.extraBedCount || 0)),
+          paymentOption: form.paymentOption,
+          voucherCode: voucherResult?.valid ? form.voucherCode.trim().toUpperCase() : null,
+          requireExplicitAges: Number(form.children || 0) > 0,
+        }),
+      })
+        .then((q) => {
+          setQuote(q);
+          if (q && q.depositAllowed === false && form.paymentOption === 'DEPOSIT_30') {
+            setForm((prev) => ({ ...prev, paymentOption: 'FULL_PAYMENT' }));
+          }
+        })
+        .catch(() => {})
+        .finally(() => setQuoteLoading(false));
+    }, 180);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [roomId, form.checkIn, form.checkOut, form.adults, form.children, form.roomQuantity, form.extraBedCount, form.paymentOption, voucherResult?.valid, form.voucherCode, childrenAges, quoteRefreshTick]);
 
   const handleCheckVoucher = async () => {
     const code = form.voucherCode.trim().toUpperCase();
@@ -77,10 +142,15 @@ export default function BookingPage() {
         body: JSON.stringify({
           ...form,
           roomId,
-          adults: Number(form.adults),
-          children: Number(form.children),
-          roomQuantity: Number(form.roomQuantity),
+          adults: Math.max(1, Number(form.adults)),
+          children: Math.max(0, Number(form.children)),
+          childrenAges: childrenAges.slice(0, Math.max(0, Number(form.children))),
+          roomQuantity: Math.max(1, Number(form.roomQuantity)),
+          extraBedCount: Math.max(0, Number(form.extraBedCount || 0)),
           voucherCode: voucherResult?.valid ? form.voucherCode.trim().toUpperCase() : null,
+          expectedTotalAmount: quote?.totalAmount ?? null,
+          quoteSignature: quote?.quoteSignature ?? null,
+          requireExplicitAges: Number(form.children || 0) > 0,
         }),
       });
       if (res.vnpayUrl) {
@@ -90,6 +160,7 @@ export default function BookingPage() {
       navigate('/my-bookings');
     } catch (err) {
       setError(err.message);
+      setQuoteRefreshTick((v) => v + 1);
     } finally {
       setSubmitting(false);
     }
@@ -141,17 +212,77 @@ export default function BookingPage() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14, marginBottom: 14 }}>
                 <div>
                   <label className="pf-label">Người lớn</label>
-                  <input className="pf-input" type="number" min={1} required value={form.adults} onChange={update('adults')} />
+                  <input className="pf-input" type="number" min={1} max={20} required value={form.adults} onChange={update('adults')} />
                 </div>
                 <div>
-                  <label className="pf-label">Trẻ em</label>
-                  <input className="pf-input" type="number" min={0} required value={form.children} onChange={update('children')} />
+                  <label className="pf-label">Trẻ em (0–17 tuổi)</label>
+                  <input className="pf-input" type="number" min={0} max={10} required value={form.children} onChange={handleChildrenChange} />
                 </div>
                 <div>
                   <label className="pf-label">Số phòng</label>
                   <input className="pf-input" type="number" min={1} max={20} required value={form.roomQuantity} onChange={update('roomQuantity')} />
                 </div>
               </div>
+
+              {(Number(form.children) > 0 || quote?.childPolicy?.extraBedAvailable) && (
+                <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12, padding: 14, marginBottom: 14 }}>
+                  <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0F3D75', marginBottom: 10 }}>
+                    Tuổi trẻ em &amp; Giường phụ
+                  </div>
+                  {Number(form.children) > 0 && (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 8, marginBottom: 10 }}>
+                      {Array.from({ length: Number(form.children) }, (_, idx) => (
+                        <div key={idx}>
+                          <label className="pf-label" style={{ fontSize: '0.75rem' }}>Trẻ {idx + 1}</label>
+                          <select
+                            className="pf-input"
+                            value={childrenAges[idx] ?? 6}
+                            onChange={(e) => {
+                              const v = Number(e.target.value);
+                              setChildrenAges((prev) => {
+                                const next = [...prev];
+                                next[idx] = v;
+                                return next;
+                              });
+                            }}
+                          >
+                            {Array.from({ length: 18 }, (_, age) => (
+                              <option key={age} value={age}>{age === 0 ? '< 1 tuổi' : `${age} tuổi`}</option>
+                            ))}
+                          </select>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {quote?.childPolicy?.extraBedAvailable && (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                      <div style={{ fontSize: '0.82rem', color: '#475569' }}>
+                        Giường phụ ({formatVnd(quote.childPolicy.extraBedFee)} / giường / đêm)
+                      </div>
+                      <input
+                        className="pf-input"
+                        type="number"
+                        min={0}
+                        max={5}
+                        value={form.extraBedCount}
+                        onChange={(e) => setForm({ ...form, extraBedCount: Math.max(0, Math.min(5, Number(e.target.value || 0))) })}
+                        style={{ width: 88, textAlign: 'center' }}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {quote?.pricingPolicySummary && (
+                <div style={{ background: '#EAF4FF', color: '#0F3D75', borderRadius: 10, padding: '10px 12px', fontSize: '0.82rem', fontWeight: 600, marginBottom: 14 }}>
+                  {quote.pricingPolicySummary}
+                </div>
+              )}
+              {quote && quote.bookable === false && quote.rejectionReason && (
+                <div className="mb-alert mb-alert-error" style={{ marginBottom: 14 }}>
+                  {quote.rejectionReason}
+                </div>
+              )}
 
               <div style={{ marginBottom: 14 }}>
                 <label className="pf-label">Họ và tên khách nhận phòng *</label>
@@ -217,21 +348,25 @@ export default function BookingPage() {
                     padding: 16,
                     borderRadius: 12,
                     border: form.paymentOption === 'DEPOSIT_30' ? '2px solid #2563eb' : '1.5px solid #e2e8f0',
-                    background: form.paymentOption === 'DEPOSIT_30' ? '#eff6ff' : '#fff',
-                    cursor: 'pointer',
+                    background: !depositAllowed ? '#f8fafc' : (form.paymentOption === 'DEPOSIT_30' ? '#eff6ff' : '#fff'),
+                    opacity: depositAllowed ? 1 : 0.6,
+                    cursor: depositAllowed ? 'pointer' : 'not-allowed',
                   }}
                 >
                   <div>
                     <input
                       type="radio"
                       name="paymentOption"
+                      disabled={!depositAllowed}
                       checked={form.paymentOption === 'DEPOSIT_30'}
-                      onChange={() => setForm({ ...form, paymentOption: 'DEPOSIT_30' })}
+                      onChange={() => depositAllowed && setForm({ ...form, paymentOption: 'DEPOSIT_30' })}
                       style={{ marginRight: 10 }}
                     />
                     <strong>Đặt cọc 30% giữ phòng</strong>
                     <div style={{ fontSize: '0.82rem', color: '#64748b', marginLeft: 22 }}>
-                      70% còn lại thanh toán trực tiếp tại cơ sở khi nhận phòng
+                      {depositAllowed
+                        ? '70% còn lại thanh toán trực tiếp tại cơ sở khi nhận phòng'
+                        : (quote?.depositRejectedReason || 'Đặt sát ngày nhận phòng cần thanh toán 100%')}
                     </div>
                   </div>
                   <strong style={{ color: '#2563eb' }}>{formatVnd(depositAmount)}</strong>
@@ -267,7 +402,12 @@ export default function BookingPage() {
               </div>
             </div>
 
-            <button type="submit" className="btn-choose-big" disabled={submitting} style={{ width: '100%', padding: '16px' }}>
+            <button
+              type="submit"
+              className="btn-choose-big"
+              disabled={submitting || quoteLoading || quote?.bookable === false}
+              style={{ width: '100%', padding: '16px' }}
+            >
               {submitting ? 'Đang tạo đơn đặt phòng...' : `Xác nhận & Thanh toán ${formatVnd(payNow)}`}
             </button>
           </form>
@@ -287,12 +427,35 @@ export default function BookingPage() {
               <div style={{ fontSize: '0.85rem', color: '#475569' }}>
                 {nights} đêm × {form.roomQuantity} phòng ({form.checkIn} → {form.checkOut})
               </div>
+              {quote && (
+                <div style={{ fontSize: '0.8rem', color: '#0F3D75', marginTop: 4, fontWeight: 600 }}>
+                  Phân loại: {quote.effectiveAdults} NL · {quote.chargedChildrenCount} TE tính phí · {quote.freeChildrenCount} TE miễn phí
+                </div>
+              )}
             </div>
             <div style={{ display: 'grid', gap: 8, fontSize: '0.9rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span>Giá gốc</span>
-                <span>{formatVnd(baseTotal)}</span>
+                <span>Giá phòng gốc</span>
+                <span>{formatVnd(roomBaseSubtotal)}</span>
               </div>
+              {extraAdultFeeSubtotal > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#0F3D75' }}>
+                  <span>Phụ thu thêm người lớn</span>
+                  <span>+{formatVnd(extraAdultFeeSubtotal)}</span>
+                </div>
+              )}
+              {childSurchargeSubtotal > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#0F3D75' }}>
+                  <span>Phụ thu trẻ em</span>
+                  <span>+{formatVnd(childSurchargeSubtotal)}</span>
+                </div>
+              )}
+              {extraBedFeeSubtotal > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#0F3D75' }}>
+                  <span>Phụ thu giường phụ</span>
+                  <span>+{formatVnd(extraBedFeeSubtotal)}</span>
+                </div>
+              )}
               {discountAmount > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', color: '#16a34a' }}>
                   <span>Giảm giá voucher</span>

@@ -1133,6 +1133,13 @@
                                     <button type="button" data-msb-step="rooms" data-delta="1">+</button>
                                 </div>
                             </div>
+                            <div id="msbChildAgesWrap" style="display:none;padding:8px 0;border-top:1px dashed #e2e8f0;">
+                                <div style="font-size:0.78rem;font-weight:700;color:#0F3D75;margin-bottom:6px;">Tuổi từng trẻ em (0–17 tuổi)</div>
+                                <div id="msbChildAgesGrid" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+                            </div>
+                            <div id="msbHiddenAgesHost">
+                                <input type="hidden" name="childrenAges" th:each="age : ${childrenAges}" th:value="${age}" />
+                            </div>
                             <div class="msb-popup-actions">
                                 <button type="button" class="msb-popup-btn primary" data-msb-close>Xong</button>
                             </div>
@@ -1195,16 +1202,16 @@
                             <span class="filter-card-title">Loại lưu trú</span>
                         </div>
                         <div class="filter-chips">
-                            <a th:href="@{/accommodations(type='HOTEL',keyword=${keyword},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},rooms=${rooms},voucherCode=${voucherCode})}"
+                            <a th:href="@{/accommodations(type='HOTEL',keyword=${keyword},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},childrenAges=${childrenAges},rooms=${rooms},voucherCode=${voucherCode})}"
                                class="filter-chip" th:classappend="${currentType == 'HOTEL' or currentType == null} ? ' active' : ''"
                                style="text-decoration:none">Khách sạn</a>
-                            <a th:href="@{/accommodations(type='RESORT',keyword=${keyword},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},rooms=${rooms},voucherCode=${voucherCode})}"
+                            <a th:href="@{/accommodations(type='RESORT',keyword=${keyword},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},childrenAges=${childrenAges},rooms=${rooms},voucherCode=${voucherCode})}"
                                class="filter-chip" th:classappend="${currentType == 'RESORT'} ? ' active' : ''"
                                style="text-decoration:none">Resort</a>
-                            <a th:href="@{/accommodations(type='HOMESTAY',keyword=${keyword},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},rooms=${rooms},voucherCode=${voucherCode})}"
+                            <a th:href="@{/accommodations(type='HOMESTAY',keyword=${keyword},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},childrenAges=${childrenAges},rooms=${rooms},voucherCode=${voucherCode})}"
                                class="filter-chip" th:classappend="${currentType == 'HOMESTAY'} ? ' active' : ''"
                                style="text-decoration:none">Homestay</a>
-                            <a th:href="@{/accommodations(type='VILLA',keyword=${keyword},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},rooms=${rooms},voucherCode=${voucherCode})}"
+                            <a th:href="@{/accommodations(type='VILLA',keyword=${keyword},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},childrenAges=${childrenAges},rooms=${rooms},voucherCode=${voucherCode})}"
                                class="filter-chip" th:classappend="${currentType == 'VILLA'} ? ' active' : ''"
                                style="text-decoration:none">Villa</a>
                         </div>
@@ -1314,7 +1321,7 @@
                          th:style="${accStatus == 'FULL'} ? 'opacity:0.80;border-color:#fca5a5;' : ''">
                         <div class="hcl-images"
                              th:with="cardMainImage=${cardMainImageByAccommodationId != null ? cardMainImageByAccommodationId[hotel.id] : null}">
-                            <a th:href="@{/accommodations/{id}(id=${hotel.id}, checkIn=${checkIn}, checkOut=${checkOut}, adults=${adults}, children=${children}, rooms=${rooms}, voucherCode=${voucherCode})}" class="main-img">
+                            <a th:href="@{/accommodations/{id}(id=${hotel.id}, checkIn=${checkIn}, checkOut=${checkOut}, adults=${adults}, children=${children}, childrenAges=${childrenAges}, rooms=${rooms}, voucherCode=${voucherCode})}" class="main-img">
                                 <!-- onerror: nếu ảnh online không load được → dùng ảnh local mặc định -->
                                 <img th:src="${cardMainImage != null ? cardMainImage.src : hotel.thumbnailUrl}"
                                      th:alt="${cardMainImage != null ? cardMainImage.alt : hotel.name}"
@@ -1431,7 +1438,7 @@
                                     </div>
                                     <!-- Nút bình thường (AVAILABLE hoặc LIMITED hoặc chưa chọn ngày) -->
                                     <a th:if="${accStatus != 'FULL'}"
-                                       th:href="@{/accommodations/{id}(id=${hotel.id}, checkIn=${checkIn}, checkOut=${checkOut}, adults=${adults}, children=${children}, rooms=${rooms}, voucherCode=${voucherCode})}">
+                                       th:href="@{/accommodations/{id}(id=${hotel.id}, checkIn=${checkIn}, checkOut=${checkOut}, adults=${adults}, children=${children}, childrenAges=${childrenAges}, rooms=${rooms}, voucherCode=${voucherCode})}">
                                         <button class="btn-choose"
                                                 th:style="${accStatus == 'LIMITED'} ? 'background:#f59e0b;' : ''">
                                             <th:block th:if="${accStatus == 'LIMITED'}">
@@ -1608,10 +1615,53 @@
                 dateField.classList.remove('open');
             };
 
+            const initialAges = Array.from(document.querySelectorAll('#msbHiddenAgesHost input[name="childrenAges"]')).map(el => parseInt(el.value, 10) || 6);
             const state = {
                 adults: Math.max(1, parseInt(adultsHidden.value || '2') || 2),
                 children: Math.max(0, parseInt(childrenHidden.value || '0') || 0),
-                rooms: Math.max(1, parseInt(roomsHidden.value || '1') || 1)
+                rooms: Math.max(1, parseInt(roomsHidden.value || '1') || 1),
+                childAges: initialAges
+            };
+
+            const syncMsbChildAges = () => {
+                const wrap = document.getElementById('msbChildAgesWrap');
+                const grid = document.getElementById('msbChildAgesGrid');
+                const host = document.getElementById('msbHiddenAgesHost');
+                if (!grid || !host) return;
+                while (state.childAges.length < state.children) state.childAges.push(6);
+                if (state.childAges.length > state.children) state.childAges.length = state.children;
+                if (wrap) wrap.style.display = state.children > 0 ? 'block' : 'none';
+                grid.innerHTML = '';
+                host.innerHTML = '';
+                state.childAges.forEach((ageVal, idx) => {
+                    const box = document.createElement('div');
+                    box.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:74px;';
+                    const lbl = document.createElement('label');
+                    lbl.style.cssText = 'font-size:0.7rem;color:#64748B;font-weight:600;';
+                    lbl.textContent = 'Trẻ ' + (idx + 1);
+                    const sel = document.createElement('select');
+                    sel.style.cssText = 'padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.76rem;background:#fff;';
+                    for (let a = 0; a <= 17; a++) {
+                        const opt = document.createElement('option');
+                        opt.value = String(a);
+                        opt.textContent = a + ' tuổi';
+                        if (a === Number(ageVal)) opt.selected = true;
+                        sel.appendChild(opt);
+                    }
+                    const hid = document.createElement('input');
+                    hid.type = 'hidden';
+                    hid.name = 'childrenAges';
+                    hid.value = String(ageVal);
+                    sel.addEventListener('click', (e) => e.stopPropagation());
+                    sel.addEventListener('change', () => {
+                        state.childAges[idx] = Number(sel.value);
+                        hid.value = sel.value;
+                    });
+                    box.appendChild(lbl);
+                    box.appendChild(sel);
+                    grid.appendChild(box);
+                    host.appendChild(hid);
+                });
             };
 
             const updateGuest = () => {
@@ -1622,7 +1672,9 @@
                 document.getElementById('msbChildrenCount').textContent = state.children;
                 document.getElementById('msbRoomsCount').textContent = state.rooms;
                 guestDisplay.value = (state.adults + state.children) + ' khách, ' + state.rooms + ' phòng';
+                syncMsbChildAges();
             };
+            syncMsbChildAges();
 
             dateField.addEventListener('click', (event) => {
                 event.stopPropagation();

@@ -20,6 +20,8 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     /** Tìm payment theo booking */
     Optional<Payment> findByBooking(Booking booking);
 
+    List<Payment> findByBooking_IdIn(List<Long> bookingIds);
+
     Optional<Payment> findByTripOrder(TripOrder tripOrder);
 
     Optional<Payment> findByTripOrder_Id(Long tripOrderId);

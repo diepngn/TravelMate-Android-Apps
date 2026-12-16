@@ -53,6 +53,18 @@ public class PaymentController {
     private final PaymentService paymentService;
     private final TravelPostService travelPostService;
     private final VnpayService vnpayService;
+    private com.travelmate.service.TripBookingService tripBookingService;
+    private com.travelmate.repository.UserRepository userRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setTripBookingService(com.travelmate.service.TripBookingService tripBookingService) {
+        this.tripBookingService = tripBookingService;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setUserRepository(com.travelmate.repository.UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
 
     // ===========================
     // 1. TẠO VNPAY PAYMENT URL
@@ -130,7 +142,8 @@ public class PaymentController {
                     payment.getAmount().longValue(),
                     orderInfo,
                     ipAddr,
-                    booking.getExpireAt()
+                    booking.getExpireAt(),
+                    vnpayService.resolveReturnUrl(request)
             );
         } catch (IllegalStateException e) {
             log.warn("Không thể tạo URL VNPAY cho booking {}: {}", bookingId, e.getMessage());
@@ -140,6 +153,49 @@ public class PaymentController {
 
         log.info("Redirect user sang VNPAY: bookingId={}, vnpTxnRef={}", bookingId, payment.getVnpTxnRef());
         return "redirect:" + paymentUrl;
+    }
+
+    /**
+     * Tạo URL thanh toán VNPAY cho đơn Tour & Lưu trú (TripOrder) và redirect sang cổng thanh toán.
+     * GET /payment/vnpay/create/trip-order/{tripOrderId}
+     */
+    @GetMapping("/payment/vnpay/create/trip-order/{tripOrderId}")
+    public String createVnpayPaymentForTripOrder(
+            @PathVariable Long tripOrderId,
+            @AuthenticationPrincipal CustomUserDetails currentUser,
+            HttpServletRequest request,
+            RedirectAttributes redirectAttributes) {
+        if (currentUser == null) return "redirect:/auth/login";
+        if (tripBookingService == null) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Dịch vụ thanh toán Tour chưa sẵn sàng.");
+            return "redirect:/trip-orders/" + tripOrderId;
+        }
+        try {
+            com.travelmate.entity.User owner = null;
+            if (userRepository != null && currentUser.getId() != null) {
+                owner = userRepository.findById(currentUser.getId()).orElse(null);
+            }
+            if (owner == null) {
+                owner = new com.travelmate.entity.User();
+                owner.setId(currentUser.getId());
+                owner.setEmail(currentUser.getEmail());
+            }
+            Map<String, String> payload = tripBookingService.generateVnpayLaunchPayloadForTripOrder(
+                    tripOrderId,
+                    owner,
+                    extractClientIp(request),
+                    vnpayService.resolveReturnUrl(request));
+            String paymentUrl = payload.get("paymentUrl");
+            if (paymentUrl == null || paymentUrl.isBlank()) {
+                redirectAttributes.addFlashAttribute("errorMessage", "Không thể khởi tạo URL thanh toán VNPAY.");
+                return "redirect:/trip-orders/" + tripOrderId;
+            }
+            return "redirect:" + paymentUrl;
+        } catch (RuntimeException ex) {
+            log.warn("Không thể tạo URL VNPAY cho TripOrder {}: {}", tripOrderId, ex.getMessage());
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/trip-orders/" + tripOrderId;
+        }
     }
 
     // ===========================
@@ -174,6 +230,7 @@ public class PaymentController {
             model.addAttribute("message", "Không thể xác thực kết quả thanh toán VNPAY. Vui lòng liên hệ TravelMate để được hỗ trợ.");
             model.addAttribute("txnRef", vnpTxnRef);
             model.addAttribute("errorCode", "INVALID_SIGNATURE");
+            attachAndroidDeepLink(model, vnpTxnRef, "FAILED", null, null);
             return "user/payment-result";
         }
 
@@ -188,6 +245,7 @@ public class PaymentController {
                 model.addAttribute("message", "Không tìm thấy đơn thanh toán trong hệ thống. Vui lòng liên hệ TravelMate để được hỗ trợ đối soát.");
                 model.addAttribute("txnRef", vnpTxnRef);
                 model.addAttribute("errorCode", "ORDER_NOT_FOUND");
+                attachAndroidDeepLink(model, vnpTxnRef, "FAILED", null, null);
                 return "user/payment-result";
             }
 
@@ -197,6 +255,7 @@ public class PaymentController {
                     || (currentStatus != PaymentStatus.PENDING_PAYMENT
                     && currentStatus != PaymentStatus.APPROVED)) {
                 addStalePaymentResult(model, vnpTxnRef, currentStatus);
+                attachAndroidDeepLink(model, vnpTxnRef, currentStatus != null ? currentStatus.name() : "FAILED", null, null);
                 return "user/payment-result";
             }
 
@@ -208,6 +267,7 @@ public class PaymentController {
                 model.addAttribute("message", "Số tiền thanh toán không khớp. Vui lòng liên hệ TravelMate để được hỗ trợ.");
                 model.addAttribute("txnRef", vnpTxnRef);
                 model.addAttribute("errorCode", "AMOUNT_MISMATCH");
+                attachAndroidDeepLink(model, vnpTxnRef, "FAILED", null, null);
                 return "user/payment-result";
             }
 
@@ -218,6 +278,7 @@ public class PaymentController {
             Optional<Payment> pay = paymentRepository.findByVnpTxnRef(vnpTxnRef);
             if (pay.isPresent() && pay.get().getPaymentStatus() != PaymentStatus.APPROVED) {
                 addStalePaymentResult(model, vnpTxnRef, pay.get().getPaymentStatus());
+                attachAndroidDeepLink(model, vnpTxnRef, pay.get().getPaymentStatus().name(), null, null);
                 return "user/payment-result";
             }
             Booking booking = pay.map(Payment::getBooking).orElse(null);
@@ -264,12 +325,16 @@ public class PaymentController {
                 }
             } else if (tripOrder != null) {
                 model.addAttribute("bookingCode", tripOrder.getTripCode());
+                model.addAttribute("tripOrderId", tripOrder.getId());
                 model.addAttribute("accName", "Đơn Tour & Lưu trú TravelMate (" + tripOrder.getOrderType().getDisplayName() + ")");
             }
             if (pay.isPresent()) {
                 java.text.NumberFormat nf = java.text.NumberFormat.getInstance(Locale.of("vi", "VN"));
                 model.addAttribute("amount", nf.format(pay.get().getAmount()) + "đ");
             }
+            String resolvedCode = booking != null ? booking.getBookingCode() : (tripOrder != null ? tripOrder.getTripCode() : "");
+            String resolvedType = tripOrder != null ? "TRIP_ORDER" : "BOOKING";
+            attachAndroidDeepLink(model, vnpTxnRef, "APPROVED", resolvedCode, resolvedType);
 
             return "user/payment-result";
 
@@ -289,6 +354,7 @@ public class PaymentController {
             model.addAttribute("message", msg);
             model.addAttribute("txnRef", vnpTxnRef);
             model.addAttribute("errorCode", responseCode);
+            attachAndroidDeepLink(model, vnpTxnRef, "24".equals(responseCode) ? "CANCELLED" : ("11".equals(responseCode) ? "EXPIRED" : "FAILED"), null, null);
             return "user/payment-result";
         }
     }
@@ -377,6 +443,28 @@ public class PaymentController {
         resp.put("RspCode", rspCode);
         resp.put("Message", message);
         return resp;
+    }
+
+    private void attachAndroidDeepLink(org.springframework.ui.Model model,
+                                       String vnpTxnRef,
+                                       String status,
+                                       String orderCode,
+                                       String orderType) {
+        if (model == null || vnpTxnRef == null || vnpTxnRef.isBlank()) {
+            return;
+        }
+        String base = vnpayService.getConfiguredAndroidReturnUri();
+        if (base == null || base.isBlank()) {
+            base = "travelmate://payment-result";
+        }
+        String uri = org.springframework.web.util.UriComponentsBuilder.fromUriString(base)
+                .queryParam("txnRef", vnpTxnRef)
+                .queryParam("status", status != null ? status : "UNKNOWN")
+                .queryParam("orderCode", orderCode != null ? orderCode : "")
+                .queryParam("orderType", orderType != null ? orderType : "")
+                .build()
+                .toUriString();
+        model.addAttribute("androidDeepLink", uri);
     }
 
     private void addStalePaymentResult(org.springframework.ui.Model model,

@@ -100,8 +100,10 @@
             <div class="tm-card" th:each="tb : ${order.tourBookings}">
                 <h2>Hạng mục Tour (Snapshot tại thời điểm đặt)</h2>
                 <p style="font-size:14px;font-weight:700;margin:0 0 6px;" th:text="${tb.tourCode + ' — ' + tb.tourName}">Tour</p>
-                <p style="font-size:13px;color:#475569;margin:0 0 10px;"
-                   th:text="'Đợt: ' + ${tb.departureCode} + ' | Đi ' + ${tb.departureDate} + ' → Về ' + ${tb.returnDate} + ' | Điểm đón: ' + ${tb.meetingPoint ?: '—'} + ' (' + ${tb.adults} + ' NL, ' + ${tb.children} + ' TE)'"></p>
+                <p style="font-size:13px;color:#475569;margin:0 0 6px;"
+                   th:text="'Đợt: ' + ${tb.departureCode} + ' | Đi ' + ${tb.departureDate} + ' → Về ' + ${tb.returnDate} + ' | Điểm đón: ' + ${tb.meetingPoint ?: '—'} + ' (' + ${tb.adults} + ' NL, ' + ${tb.children} + ' TE' + (${tb.infants != null and tb.infants gt 0} ? ', ' + ${tb.infants} + ' EB' : '') + ')'"></p>
+                <p th:if="${tb.pricingPolicySummary != null}" style="font-size:12px;color:#0f3d75;background:#eaf4ff;padding:8px 10px;border-radius:8px;margin:0 0 10px;"
+                   th:text="'Chính sách giá áp dụng: ' + ${tb.pricingPolicySummary}"></p>
                 <div th:if="${!#lists.isEmpty(tb.passengers)}" style="margin-top:8px;">
                     <strong style="font-size:12.5px;">Danh sách hành khách:</strong>
                     <ul style="margin:6px 0 0 18px;font-size:13px;">

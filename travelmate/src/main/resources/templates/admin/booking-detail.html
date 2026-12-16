@@ -131,22 +131,22 @@
                 <div class="info-card">
                     <div class="info-card__title">🏨 Cơ sở lưu trú & Phòng</div>
                     <div class="info-row">
-                        <span class="info-row__label">Cơ sở</span>
-                        <span class="info-row__value" th:text="${booking.accommodation.name}">—</span>
+                        <span class="info-row__label">Cơ sở (snapshot)</span>
+                        <span class="info-row__value" th:text="${booking.accommodationNameSnapshot ?: (booking.accommodation != null ? booking.accommodation.name : '—')}">—</span>
                     </div>
                     <div class="info-row">
                         <span class="info-row__label">Loại</span>
-                        <span class="info-row__value" th:text="${booking.accommodation.propertyType.name()}">—</span>
+                        <span class="info-row__value" th:text="${booking.accommodation != null ? booking.accommodation.propertyType.name() : '—'}">—</span>
                     </div>
                     <div class="info-row">
                         <span class="info-row__label">Partner</span>
-                        <span class="info-row__value" th:text="${booking.accommodation.owner != null ? booking.accommodation.owner.name : '—'}">—</span>
+                        <span class="info-row__value" th:text="${booking.accommodation != null and booking.accommodation.owner != null ? booking.accommodation.owner.name : '—'}">—</span>
                     </div>
                     <div class="info-row">
-                        <span class="info-row__label">Phòng</span>
+                        <span class="info-row__label">Phòng (snapshot)</span>
                         <span class="info-row__value">
-                            <span th:text="${booking.room.roomName}">—</span>
-                            <span style="color:#9ca3af;" th:text="'(' + ${booking.room.roomCode} + ')'"></span>
+                            <span th:text="${booking.roomNameSnapshot ?: (booking.room != null ? booking.room.roomName : '—')}">—</span>
+                            <span th:if="${booking.room != null}" style="color:#9ca3af;" th:text="'(' + ${booking.room.roomCode} + ')'"></span>
                         </span>
                     </div>
                     <div class="info-row">
@@ -176,16 +176,44 @@
                         <span class="info-row__value" th:text="${booking.roomQuantity}">1</span>
                     </div>
                     <div class="info-row">
-                        <span class="info-row__label">Người lớn / Trẻ em</span>
+                        <span class="info-row__label">Người lớn / Trẻ em / Em bé</span>
                         <span class="info-row__value">
-                            <span th:text="${booking.adults}">2</span> / <span th:text="${booking.children}">0</span>
+                            <span th:text="${booking.adults}">2</span> NL / <span th:text="${booking.children ?: 0}">0</span> TE / <span th:text="${booking.infants ?: 0}">0</span> EB
                         </span>
+                    </div>
+                    <div class="info-row" th:if="${booking.childrenAgesJson != null and booking.childrenAgesJson != '[]'}">
+                        <span class="info-row__label">Tuổi trẻ em</span>
+                        <span class="info-row__value" th:text="${booking.childrenAgesJson}">—</span>
+                    </div>
+                    <div class="info-row" th:if="${booking.requestedExtraBeds != null and booking.requestedExtraBeds gt 0}">
+                        <span class="info-row__label">Giường phụ</span>
+                        <span class="info-row__value" th:text="${booking.requestedExtraBeds + ' giường'}">0 giường</span>
+                    </div>
+                    <div class="info-row" th:if="${booking.pricingPolicySummarySnapshot != null}">
+                        <span class="info-row__label">Chính sách áp dụng</span>
+                        <span class="info-row__value" style="max-width:60%;text-align:right;font-size:12px;color:#475569;" th:text="${booking.pricingPolicySummarySnapshot}">—</span>
                     </div>
                 </div>
 
                 <!-- Thanh toán -->
                 <div class="info-card">
                     <div class="info-card__title">💰 Thanh toán</div>
+                    <div class="info-row" th:if="${booking.roomBaseSubtotalSnapshot != null and booking.roomBaseSubtotalSnapshot.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+                        <span class="info-row__label">Tiền phòng cơ bản</span>
+                        <span class="info-row__value" th:text="${#numbers.formatDecimal(booking.roomBaseSubtotalSnapshot,0,'COMMA',0,'POINT')} + 'đ'">0đ</span>
+                    </div>
+                    <div class="info-row" th:if="${booking.extraAdultFeeSnapshot != null and booking.extraAdultFeeSnapshot.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+                        <span class="info-row__label">Phụ thu thêm người lớn</span>
+                        <span class="info-row__value" th:text="${#numbers.formatDecimal(booking.extraAdultFeeSnapshot,0,'COMMA',0,'POINT')} + 'đ'">0đ</span>
+                    </div>
+                    <div class="info-row" th:if="${booking.childSurchargeSnapshot != null and booking.childSurchargeSnapshot.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+                        <span class="info-row__label">Phụ thu trẻ em</span>
+                        <span class="info-row__value" th:text="${#numbers.formatDecimal(booking.childSurchargeSnapshot,0,'COMMA',0,'POINT')} + 'đ'">0đ</span>
+                    </div>
+                    <div class="info-row" th:if="${booking.extraBedFeeSnapshot != null and booking.extraBedFeeSnapshot.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
+                        <span class="info-row__label">Phụ thu giường phụ</span>
+                        <span class="info-row__value" th:text="${#numbers.formatDecimal(booking.extraBedFeeSnapshot,0,'COMMA',0,'POINT')} + 'đ'">0đ</span>
+                    </div>
                     <div class="info-row" th:if="${booking.totalBeforeDiscount != null and booking.totalBeforeDiscount.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
                         <span class="info-row__label">Tổng trước giảm</span>
                         <span class="info-row__value" th:text="${#numbers.formatDecimal(booking.totalBeforeDiscount,0,'COMMA',0,'POINT')} + 'đ'">0đ</span>

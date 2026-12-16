@@ -1,6 +1,6 @@
-# TOUR_IMPLEMENTATION_PROGRESS.md — Tiến độ Hoàn thiện & Đồng bộ Module Tour (Giai đoạn 0–10)
+# TOUR_IMPLEMENTATION_PROGRESS.md — Tiến độ Hoàn thiện & Đồng bộ Module Tour (Giai đoạn 0–11)
 
-Cập nhật: 2026-12-09
+Cập nhật: 2026-12-14
 
 | Giai đoạn | Hạng mục | Trạng thái | Kết quả xác minh chính |
 | :---: | :--- | :---: | :--- |
@@ -14,6 +14,7 @@ Cập nhật: 2026-12-09
 | **8** | Đồng bộ trạng thái 3 hệ thống + Hoàn tiền hủy lịch khởi hành + Doanh thu 3 luồng tách bạch (`@Transactional`) | **Hoàn tất** | `BookingService.markCompletedByPartner` -> `TripOrder.COMPLETED`; `RevenueService` `@Transactional(readOnly = true)` |
 | **9** | AI Chatbot gợi ý Tour từ DB thật + AR Navigation `TOUR_MEETING_POINT` & Route Ribbon giữ nguyên | **Hoàn tất** | `ChatbotTourIntegrationTest`, `NavigationRouteServiceTest`, `CommonComponents.kt`, `TourDetailScreen.kt`, `TripOrderDetailScreen.kt` PASS |
 | **10** | Kiểm thử toàn hệ thống Maven (`361/361`), Customer Android (`61/61`), Sửa lỗi đồng bộ giá & tồn kho Tour/Lưu trú/Partner, Cài đặt POCO X7 Pro + HTTP Live + Tailscale | **Hoàn tất** | `./mvnw.cmd package` (`361/361`), `gradlew testDebugUnitTest` (`61/61`), Customer & Partner APK cài trên `VCJRSCAAGI896X7T`, API live `127.0.0.1:8080` & `100.64.214.6:8080` OK |
+| **11** | **Customer Web Tour (`localhost:8080` Thymeleaf MVC chính thức + `travelmate-web` React SPA đồng bộ)** & Kiểm thử Trình duyệt Responsive `320px–1920px` | **Hoàn tất** | `TourPageController`, `PaymentController` (`/payment/vnpay/create/trip-order/{id}`), `tours-web.css`, `tour-booking.js`, `tours.html`, `tour-detail.html`, `tour-booking.html`, `trip-order-detail.html`, cập nhật `index.html`, `user-header.html`, `hotel-detail.html`, `travel.html`, `mybooking.html`, `payment-result.html`, `style.css` + React `travelmate-web` (`ToursPage`, `TourDetailPage`, `TourBookingPage`, `TripOrderDetailPage`); `.\mvnw.cmd package` (**`379/379` PASS**), `npm run lint` (`0` errors) & `vite build` (`384ms`), Chrome CDP (`21` PNGs PASS) |
 
 ## Tóm tắt File Thêm / Sửa Chính
 

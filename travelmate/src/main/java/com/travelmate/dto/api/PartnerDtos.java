@@ -13,6 +13,7 @@ import com.travelmate.entity.PartnerWalletTransaction;
 import com.travelmate.entity.PartnerWithdrawalRequest;
 import com.travelmate.entity.Review;
 import com.travelmate.entity.Room;
+import com.travelmate.entity.RoomChildAgeRule;
 import com.travelmate.entity.RoomImage;
 import com.travelmate.entity.RoomVoucherAssignment;
 import com.travelmate.entity.SupportTicket;
@@ -20,7 +21,10 @@ import com.travelmate.entity.User;
 import com.travelmate.entity.Voucher;
 import com.travelmate.entity.enums.ApprovalStatus;
 import com.travelmate.service.AvailabilityService.RoomStatusDto;
+import com.travelmate.service.pricing.PricingDtos.RoomChildPolicyDto;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -93,7 +97,8 @@ public final class PartnerDtos {
             String description,
             List<AmenityDto> amenities,
             List<RoomImageDto> images,
-            Integer totalQuantity
+            Integer totalQuantity,
+            RoomChildPolicyDto childPolicy
     ) {
         public PartnerRoomDto(
                 Long id,
@@ -118,7 +123,34 @@ public final class PartnerDtos {
             this(id, accommodationId, accommodationName, roomCode, roomName, bedType, capacity,
                     pricePerNight, availableQuantity, availableForBooking, approvalStatus, roomCategory,
                     commissionRateOverride, effectiveCommissionPercent, imageUrl, description,
-                    amenities, images, availableQuantity);
+                    amenities, images, availableQuantity, null);
+        }
+
+        public PartnerRoomDto(
+                Long id,
+                Long accommodationId,
+                String accommodationName,
+                String roomCode,
+                String roomName,
+                String bedType,
+                Integer capacity,
+                BigDecimal pricePerNight,
+                Integer availableQuantity,
+                boolean availableForBooking,
+                String approvalStatus,
+                String roomCategory,
+                BigDecimal commissionRateOverride,
+                BigDecimal effectiveCommissionPercent,
+                String imageUrl,
+                String description,
+                List<AmenityDto> amenities,
+                List<RoomImageDto> images,
+                Integer totalQuantity
+        ) {
+            this(id, accommodationId, accommodationName, roomCode, roomName, bedType, capacity,
+                    pricePerNight, availableQuantity, availableForBooking, approvalStatus, roomCategory,
+                    commissionRateOverride, effectiveCommissionPercent, imageUrl, description,
+                    amenities, images, totalQuantity, null);
         }
 
         public static PartnerRoomDto from(Room room,
@@ -131,6 +163,17 @@ public final class PartnerDtos {
                                           List<RoomImage> roomImages,
                                           BigDecimal effectiveRateDecimal,
                                           Integer totalQuantity) {
+            List<RoomChildAgeRule> rules = org.hibernate.Hibernate.isInitialized(room.getChildAgeRules())
+                    ? room.getChildAgeRules()
+                    : List.of();
+            return from(room, roomImages, effectiveRateDecimal, totalQuantity, rules);
+        }
+
+        public static PartnerRoomDto from(Room room,
+                                          List<RoomImage> roomImages,
+                                          BigDecimal effectiveRateDecimal,
+                                          Integer totalQuantity,
+                                          List<RoomChildAgeRule> childAgeRules) {
             List<AmenityDto> amenityDtos = room.getAmenities() != null
                     ? room.getAmenities().stream().map(AmenityDto::from).toList()
                     : List.of();
@@ -159,7 +202,8 @@ public final class PartnerDtos {
                     room.getDescription(),
                     amenityDtos,
                     imageDtos,
-                    totalQuantity
+                    totalQuantity,
+                    RoomChildPolicyDto.from(room, childAgeRules)
             );
         }
     }
@@ -281,6 +325,23 @@ public final class PartnerDtos {
     ) {
     }
 
+    public record RoomChildAgeRuleInput(
+            @NotNull(message = "Thiếu tuổi bắt đầu")
+            @Min(value = 0, message = "Tuổi bắt đầu từ 0")
+            @Max(value = 17, message = "Tuổi bắt đầu tối đa 17")
+            Integer minAgeInclusive,
+            @Min(value = 1, message = "Tuổi kết thúc tối thiểu 1")
+            @Max(value = 18, message = "Tuổi kết thúc tối đa 18")
+            Integer maxAgeExclusive,
+            @NotBlank(message = "Thiếu hình thức tính phí")
+            String pricingType,
+            BigDecimal feeValue,
+            String chargeUnit,
+            String beddingCondition,
+            Boolean countsTowardFreeQuota
+    ) {
+    }
+
     public record CreateRoomRequest(
             @NotBlank(message = "Mã phòng/căn không được để trống")
             String roomCode,
@@ -300,8 +361,40 @@ public final class PartnerDtos {
             String description,
             String roomCategory,
             BigDecimal commissionRateOverride,
-            List<Long> amenityIds
+            List<Long> amenityIds,
+            Integer includedAdults,
+            Integer includedChildren,
+            Integer maxAdults,
+            Integer maxChildren,
+            Integer maxOccupancy,
+            BigDecimal extraAdultFee,
+            Integer maxFreeChildren,
+            Integer freeChildMaxAge,
+            Integer adultAgeThreshold,
+            String childPolicyMode,
+            BigDecimal childFeeValue,
+            Boolean extraBedAvailable,
+            BigDecimal extraBedFee,
+            Boolean childPolicyConfigured,
+            @Valid List<RoomChildAgeRuleInput> ageRules
     ) {
+        public CreateRoomRequest(
+                String roomCode,
+                String roomName,
+                String bedType,
+                Integer capacity,
+                BigDecimal pricePerNight,
+                Integer availableQuantity,
+                String imageUrl,
+                String description,
+                String roomCategory,
+                BigDecimal commissionRateOverride,
+                List<Long> amenityIds
+        ) {
+            this(roomCode, roomName, bedType, capacity, pricePerNight, availableQuantity,
+                    imageUrl, description, roomCategory, commissionRateOverride, amenityIds,
+                    null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        }
     }
 
     public record UpdateRoomRequest(
@@ -319,11 +412,58 @@ public final class PartnerDtos {
             Integer availableQuantity,
             String roomCategory,
             String description,
-            String imageUrl
+            String imageUrl,
+            Integer includedAdults,
+            Integer includedChildren,
+            Integer maxAdults,
+            Integer maxChildren,
+            Integer maxOccupancy,
+            BigDecimal extraAdultFee,
+            Integer maxFreeChildren,
+            Integer freeChildMaxAge,
+            Integer adultAgeThreshold,
+            String childPolicyMode,
+            BigDecimal childFeeValue,
+            Boolean extraBedAvailable,
+            BigDecimal extraBedFee,
+            Boolean childPolicyConfigured,
+            @Valid List<RoomChildAgeRuleInput> ageRules
     ) {
+        public UpdateRoomRequest(
+                String roomName,
+                String bedType,
+                Integer capacity,
+                BigDecimal pricePerNight,
+                Integer availableQuantity,
+                String roomCategory,
+                String description,
+                String imageUrl
+        ) {
+            this(roomName, bedType, capacity, pricePerNight, availableQuantity, roomCategory, description, imageUrl,
+                    null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+        }
     }
 
     public record UpdateAmenitiesRequest(List<Long> amenityIds) {
+    }
+
+    public record RoomChildPolicyRequest(
+            Integer includedAdults,
+            Integer includedChildren,
+            Integer maxAdults,
+            Integer maxChildren,
+            Integer maxOccupancy,
+            BigDecimal extraAdultFee,
+            Integer maxFreeChildren,
+            Integer freeChildMaxAge,
+            Integer adultAgeThreshold,
+            String childPolicyMode,
+            BigDecimal childFeeValue,
+            Boolean extraBedAvailable,
+            BigDecimal extraBedFee,
+            Boolean childPolicyConfigured,
+            @Valid List<RoomChildAgeRuleInput> ageRules
+    ) {
     }
 
     public record PartnerRoomStatusDto(
@@ -412,7 +552,11 @@ public final class PartnerDtos {
             LocalDate tourDepartureDate,
             String tourDepartureTime,
             boolean stayIncludedInTourPrice,
-            boolean paidInTripOrder
+            boolean paidInTripOrder,
+            Integer infants,
+            List<Integer> childrenAges,
+            Integer requestedExtraBeds,
+            String pricingPolicySummarySnapshot
     ) {
         public PartnerBookingDto(
                 Long id,
@@ -463,7 +607,68 @@ public final class PartnerDtos {
                     bookingSource, bookingSourceLabel, tripOrderId, tripCode, tourStaySegmentId,
                     tourStaySegmentTitle, remainingPaymentStatus, remainingPaymentNote, note, blockReason,
                     commissionAmountSnapshot, partnerVoucherAmountSnapshot, partnerPayoutSnapshot,
-                    onsiteAmountSnapshot, createdAt, null, null, null, null, false, false);
+                    onsiteAmountSnapshot, createdAt, null, null, null, null, false, false,
+                    0, List.of(), 0, null);
+        }
+
+        public PartnerBookingDto(
+                Long id,
+                String bookingCode,
+                Long accommodationId,
+                String accommodationName,
+                Long roomId,
+                String roomCode,
+                String roomName,
+                String customerName,
+                String customerPhone,
+                String customerEmail,
+                LocalDate checkIn,
+                LocalDate checkOut,
+                Integer adults,
+                Integer children,
+                Integer roomQuantity,
+                BigDecimal totalAmount,
+                BigDecimal paidAmount,
+                BigDecimal remainingAmount,
+                BigDecimal discountAmount,
+                String voucherCode,
+                String voucherCostBearer,
+                String paymentOption,
+                String bookingStatus,
+                String paymentStatus,
+                String partnerStatus,
+                String bookingSource,
+                String bookingSourceLabel,
+                Long tripOrderId,
+                String tripCode,
+                Long tourStaySegmentId,
+                String tourStaySegmentTitle,
+                String remainingPaymentStatus,
+                String remainingPaymentNote,
+                String note,
+                String blockReason,
+                BigDecimal commissionAmountSnapshot,
+                BigDecimal partnerVoucherAmountSnapshot,
+                BigDecimal partnerPayoutSnapshot,
+                BigDecimal onsiteAmountSnapshot,
+                LocalDateTime createdAt,
+                String tourCode,
+                String tourName,
+                LocalDate tourDepartureDate,
+                String tourDepartureTime,
+                boolean stayIncludedInTourPrice,
+                boolean paidInTripOrder
+        ) {
+            this(id, bookingCode, accommodationId, accommodationName, roomId, roomCode, roomName,
+                    customerName, customerPhone, customerEmail, checkIn, checkOut, adults, children,
+                    roomQuantity, totalAmount, paidAmount, remainingAmount, discountAmount, voucherCode,
+                    voucherCostBearer, paymentOption, bookingStatus, paymentStatus, partnerStatus,
+                    bookingSource, bookingSourceLabel, tripOrderId, tripCode, tourStaySegmentId,
+                    tourStaySegmentTitle, remainingPaymentStatus, remainingPaymentNote, note, blockReason,
+                    commissionAmountSnapshot, partnerVoucherAmountSnapshot, partnerPayoutSnapshot,
+                    onsiteAmountSnapshot, createdAt, tourCode, tourName, tourDepartureDate,
+                    tourDepartureTime, stayIncludedInTourPrice, paidInTripOrder,
+                    0, List.of(), 0, null);
         }
 
         public static PartnerBookingDto from(Booking b) {
@@ -551,7 +756,11 @@ public final class PartnerDtos {
                     tourDepartureDate,
                     tourDepartureTime,
                     includedInTour,
-                    paidViaTripOrder
+                    paidViaTripOrder,
+                    b.getInfants() != null ? b.getInfants() : 0,
+                    com.travelmate.service.pricing.PricingDtos.parseAgesJson(b.getChildrenAgesJson()),
+                    b.getRequestedExtraBeds() != null ? b.getRequestedExtraBeds() : 0,
+                    b.getPricingPolicySummarySnapshot()
             );
         }
     }
@@ -596,8 +805,26 @@ public final class PartnerDtos {
             String customerName,
             String customerPhone,
             String customerEmail,
-            String note
+            String note,
+            List<Integer> childrenAges,
+            Integer extraBedCount
     ) {
+        public DirectBookingRequest(
+                Long accommodationId,
+                Long roomId,
+                LocalDate checkIn,
+                LocalDate checkOut,
+                int adults,
+                int children,
+                int roomQuantity,
+                String customerName,
+                String customerPhone,
+                String customerEmail,
+                String note
+        ) {
+            this(accommodationId, roomId, checkIn, checkOut, adults, children, roomQuantity,
+                    customerName, customerPhone, customerEmail, note, null, 0);
+        }
     }
 
     public record BlockRoomRequest(

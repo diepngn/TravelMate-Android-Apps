@@ -88,6 +88,10 @@ export default function Header({ staticHeader = true, activeMenu = 'home' }) {
             <span className="s-icon"><i className="fa-solid fa-bed" /></span>
             <span>Đặt phòng</span>
           </Link>
+          <Link to="/tours" className={activeMenu === 'tours' ? 'active-sidebar' : ''} onClick={() => setSidebarOpen(false)}>
+            <span className="s-icon"><i className="fa-solid fa-compass" /></span>
+            <span>Tour du lịch</span>
+          </Link>
           <Link to="/travel" className={activeMenu === 'travel' ? 'active-sidebar' : ''} onClick={() => setSidebarOpen(false)}>
             <span className="s-icon"><i className="fa-solid fa-map-location-dot" /></span>
             <span>Gợi ý du lịch</span>
@@ -106,7 +110,7 @@ export default function Header({ staticHeader = true, activeMenu = 'home' }) {
           </Link>
           <Link to="/my-bookings" className={activeMenu === 'bookings' ? 'active-sidebar' : ''} onClick={() => setSidebarOpen(false)}>
             <span className="s-icon"><i className="fa-solid fa-suitcase-rolling" /></span>
-            <span>Đặt phòng của tôi</span>
+            <span>Đơn đặt của tôi</span>
           </Link>
         </nav>
 
@@ -157,14 +161,17 @@ export default function Header({ staticHeader = true, activeMenu = 'home' }) {
                 <Link to="/" className={activeMenu === 'home' ? 'active-menu' : ''}>TRANG CHỦ</Link>
               </li>
               <li>
+                <Link to="/accommodations" className={activeMenu === 'hotels' ? 'active-menu' : ''}>ĐẶT PHÒNG</Link>
+              </li>
+              <li>
+                <Link to="/tours" className={activeMenu === 'tours' ? 'active-menu' : ''}>TOUR DU LỊCH</Link>
+              </li>
+              <li>
                 <Link to="/travel" className={activeMenu === 'travel' ? 'active-menu' : ''}>GỢI Ý DU LỊCH</Link>
               </li>
               <li>
-                <Link to="/news" className={activeMenu === 'news' ? 'active-menu' : ''}>TIN TỨC</Link>
-              </li>
-              <li>
                 <Link to="/my-bookings" className={`my-booking${activeMenu === 'bookings' ? ' active-menu' : ''}`}>
-                  <i className="fa-solid fa-bed" /> <span>ĐẶT PHÒNG CỦA TÔI</span>
+                  <i className="fa-solid fa-suitcase-rolling" /> <span>ĐƠN ĐẶT</span>
                 </Link>
               </li>
             </ul>

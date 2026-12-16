@@ -13,6 +13,7 @@ import com.travelmate.dto.api.TravelDtos.TravelPostDto;
 import com.travelmate.dto.api.TourLinkDtos.RecommendedTourSuggestionDto;
 import com.travelmate.entity.Accommodation;
 import com.travelmate.entity.Room;
+import com.travelmate.entity.RoomChildAgeRule;
 import com.travelmate.entity.RoomImage;
 import com.travelmate.entity.enums.ApprovalStatus;
 import com.travelmate.entity.enums.PropertyType;
@@ -22,6 +23,7 @@ import com.travelmate.service.ReviewService;
 import com.travelmate.service.RoomImageService;
 import com.travelmate.service.TourLinkService;
 import com.travelmate.service.TravelPostService;
+import com.travelmate.service.pricing.PricingDtos.RoomChildPolicyDto;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -105,7 +107,10 @@ public class AccommodationApiController {
     @GetMapping
     public ResponseEntity<ApiResponse<List<AccommodationSummaryDto>>> search(
             @RequestParam(required = false) String type,
-            @RequestParam(required = false, defaultValue = "") String keyword) {
+            @RequestParam(required = false, defaultValue = "") String keyword,
+            @RequestParam(required = false) Integer adults,
+            @RequestParam(required = false) Integer children,
+            @RequestParam(required = false) Integer rooms) {
         List<Accommodation> results;
         if (type != null && !type.isBlank() && !"ALL".equalsIgnoreCase(type)) {
             PropertyType propertyType;
@@ -117,6 +122,15 @@ public class AccommodationApiController {
             results = accommodationService.searchByType(propertyType, keyword);
         } else {
             results = accommodationService.searchHotels(keyword);
+        }
+
+        if (adults != null || children != null || rooms != null) {
+            int reqAdults = adults != null ? Math.max(1, adults) : 2;
+            int reqChildren = children != null ? Math.max(0, children) : 0;
+            int reqRooms = rooms != null ? Math.max(1, rooms) : 1;
+            results = results.stream()
+                    .filter(acc -> accommodationService.canAccommodationServeGuests(acc, reqAdults, reqChildren, reqRooms))
+                    .toList();
         }
 
         List<AccommodationSummaryDto> dtos = results.stream()
@@ -156,6 +170,7 @@ public class AccommodationApiController {
                         (a, b) -> a
                 ));
 
+        Map<Long, List<RoomChildAgeRule>> rulesMap = accommodationService.getRoomChildAgeRulesMap(rooms);
         List<RoomDto> roomDtos = rooms.stream().map(room -> {
             List<AmenityDto> amenities = room.getAmenities() != null
                     ? room.getAmenities().stream().map(AmenityDto::from).toList()
@@ -166,6 +181,7 @@ public class AccommodationApiController {
                     .toList();
             int fallbackQty = Math.max(0, room.getAvailableQuantity() != null ? room.getAvailableQuantity() : 0);
             Integer availInRange = Math.max(0, availableByRoomId.getOrDefault(room.getId(), fallbackQty));
+            List<RoomChildAgeRule> rules = rulesMap.getOrDefault(room.getId(), List.of());
             return new RoomDto(
                     room.getId(),
                     room.getRoomCode(),
@@ -180,7 +196,8 @@ public class AccommodationApiController {
                     room.getDescription(),
                     room.getRoomCategory() != null ? room.getRoomCategory().name() : null,
                     amenities,
-                    images
+                    images,
+                    RoomChildPolicyDto.from(room, rules)
             );
         }).toList();
 

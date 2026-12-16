@@ -9,6 +9,7 @@ import lombok.AllArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -116,6 +117,26 @@ public class User {
 
     @Column(name = "avatar_url", length = 255)
     private String avatarUrl;
+
+    @Column(name = "date_of_birth")
+    private LocalDate dateOfBirth;
+
+    @Column(name = "gender", length = 25)
+    private String gender;
+
+    @Column(name = "token_version")
+    private Integer tokenVersion = 0;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
+    public int getSafeTokenVersion() {
+        return tokenVersion != null ? tokenVersion : 0;
+    }
+
+    public void incrementTokenVersion() {
+        this.tokenVersion = getSafeTokenVersion() + 1;
+    }
 
 
     /**

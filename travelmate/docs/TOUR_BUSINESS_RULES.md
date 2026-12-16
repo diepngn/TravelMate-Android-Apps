@@ -1,12 +1,13 @@
 # TOUR_BUSINESS_RULES.md — Quy tắc Nghiệp vụ Hệ sinh thái Tour
 
-Cập nhật: 2026-12-09
+Cập nhật: 2026-12-14
 
 ## 1. Hiển thị & Quản trị Tour
 
-1. Chỉ Tour ở trạng thái `TourStatus.ACTIVE` và có lịch khởi hành hợp lệ mới xuất hiện trên màn hình tìm kiếm Customer App và Web public.
+1. Chỉ Tour ở trạng thái `TourStatus.ACTIVE`, không phải mã dữ liệu test tạm (`TOUR-SLOT*`, `TOUR-EXP*`, `TOUR-ADMCAN*`, `TOUR-LC-*`) và có ít nhất 1 lịch khởi hành hợp lệ (`isCustomerVisibleDeparture`) mới xuất hiện trên màn hình tìm kiếm Customer App, Customer Web (`/`, `/tours`), gợi ý theo cơ sở lưu trú (`TourLinkService.getRecommendedToursForAccommodation`) và AI Chatbot.
 2. Không xóa cứng Tour đã phát sinh đơn đặt chỗ (`TourBooking`); thực hiện chuyển `TourStatus.INACTIVE` (xóa mềm) để bảo toàn lịch sử.
 3. Không giảm `maxCapacity` của lịch khởi hành xuống thấp hơn `bookedGuests` đang giữ/đã xác nhận, và khóa đổi `departureDate` khi `bookedGuests > 0`.
+4. Trên màn hình Đơn đặt của Customer Web (`/my-bookings`), tab **Lưu trú** chỉ hiển thị đơn lưu trú độc lập (`b.getTripOrder() == null`) để tránh lặp đơn thành phần vốn đã quản lý thống nhất trong tab **Tour & Combo**.
 
 ## 2. Đặt chỗ, Giá, Chặng lưu trú & Tồn kho dùng chung
 

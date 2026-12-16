@@ -3,9 +3,11 @@ package com.travelmate.dto.api;
 import com.travelmate.entity.Tour;
 import com.travelmate.entity.TourDeparture;
 import com.travelmate.entity.TourItineraryDay;
+import com.travelmate.entity.enums.ChildPricingType;
 import com.travelmate.entity.enums.TourDepartureStatus;
 import com.travelmate.entity.enums.TourStatus;
 import com.travelmate.entity.enums.TourType;
+import com.travelmate.service.pricing.PricingDtos.TourChildPolicyDto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -119,7 +121,12 @@ public final class TourDtos {
             boolean bookable,
             String availabilityCode,
             String availabilityMessage,
-            LocalDateTime bookingDeadline
+            LocalDateTime bookingDeadline,
+            BigDecimal infantPrice,
+            BigDecimal adultPriceOverride,
+            BigDecimal childPriceOverride,
+            BigDecimal infantPriceOverride,
+            BigDecimal childPricePercentageOverride
     ) {
         public TourDepartureDto(
                 Long id,
@@ -143,7 +150,7 @@ public final class TourDtos {
                     note, null, null, false,
                     "OPEN".equals(status) && (remainingSlots != null && remainingSlots > 0),
                     "OPEN".equals(status) && (remainingSlots != null && remainingSlots > 0) ? "BOOKABLE" : "CLOSED",
-                    null, null);
+                    null, null, null, null, null, null, null);
         }
 
         public TourDepartureDto(
@@ -171,7 +178,38 @@ public final class TourDtos {
                     note, meetingLatitude, meetingLongitude, meetingCoordinateVerified,
                     "OPEN".equals(status) && (remainingSlots != null && remainingSlots > 0),
                     "OPEN".equals(status) && (remainingSlots != null && remainingSlots > 0) ? "BOOKABLE" : "CLOSED",
-                    null, null);
+                    null, null, null, null, null, null, null);
+        }
+
+        public TourDepartureDto(
+                Long id,
+                Long tourId,
+                String departureCode,
+                LocalDate departureDate,
+                LocalDate returnDate,
+                String departureTime,
+                String meetingPoint,
+                BigDecimal adultPrice,
+                BigDecimal childPrice,
+                Integer maxCapacity,
+                Integer bookedGuests,
+                Integer remainingSlots,
+                String status,
+                String statusLabel,
+                String note,
+                Double meetingLatitude,
+                Double meetingLongitude,
+                boolean meetingCoordinateVerified,
+                boolean bookable,
+                String availabilityCode,
+                String availabilityMessage,
+                LocalDateTime bookingDeadline
+        ) {
+            this(id, tourId, departureCode, departureDate, returnDate, departureTime, meetingPoint,
+                    adultPrice, childPrice, maxCapacity, bookedGuests, remainingSlots, status, statusLabel,
+                    note, meetingLatitude, meetingLongitude, meetingCoordinateVerified,
+                    bookable, availabilityCode, availabilityMessage, bookingDeadline,
+                    null, null, null, null, null);
         }
 
         public static TourDepartureDto from(TourDeparture dep) {
@@ -180,17 +218,18 @@ public final class TourDtos {
 
         public static TourDepartureDto from(TourDeparture dep, LocalDateTime referenceNow) {
             TourDepartureStatus st = dep.getStatus();
+            Tour tour = dep.getTour();
             TourDeparture.AvailabilityEvaluation eval = dep.evaluateAvailability(null, 1, referenceNow);
             return new TourDepartureDto(
                     dep.getId(),
-                    dep.getTour() != null ? dep.getTour().getId() : null,
+                    tour != null ? tour.getId() : null,
                     dep.getDepartureCode(),
                     dep.getDepartureDate(),
                     dep.getReturnDate(),
                     dep.getDepartureTime(),
                     dep.getMeetingPoint(),
-                    dep.getAdultPrice(),
-                    dep.getChildPrice(),
+                    dep.resolveEffectiveAdultPrice(tour),
+                    dep.resolveEffectiveChildPrice(tour),
                     dep.getMaxCapacity(),
                     dep.getBookedGuests(),
                     dep.getRemainingSlots(),
@@ -203,7 +242,12 @@ public final class TourDtos {
                     eval.bookable(),
                     eval.code().name(),
                     eval.message(),
-                    eval.bookingDeadline()
+                    eval.bookingDeadline(),
+                    dep.resolveEffectiveInfantPrice(tour),
+                    dep.getAdultPriceOverride(),
+                    dep.getChildPriceOverride(),
+                    dep.getInfantPriceOverride(),
+                    dep.getChildPricePercentageOverride()
             );
         }
     }
@@ -240,7 +284,9 @@ public final class TourDtos {
             boolean featured,
             Long categoryId,
             String categoryCode,
-            String categoryName
+            String categoryName,
+            BigDecimal baseInfantPrice,
+            TourChildPolicyDto childPolicy
     ) {
         public TourSummaryDto(
                 Long id,
@@ -277,7 +323,49 @@ public final class TourDtos {
                     primaryDestinationId, primaryDestinationName, primaryDestinationSlug, shortDescription,
                     thumbnailUrl, durationLabel, days, nights, requiresAccommodation, transportMode, organizerName,
                     startingAdultPrice, baseAdultPrice, baseChildPrice, nextDepartureDate, availableDeparturesCount,
-                    totalRemainingSlots, rating, reviewCount, status, featured, null, null, null);
+                    totalRemainingSlots, rating, reviewCount, status, featured, null, null, null, null, null);
+        }
+
+        public TourSummaryDto(
+                Long id,
+                String tourCode,
+                String name,
+                String slug,
+                String tourType,
+                String tourTypeLabel,
+                String departureLocation,
+                String destinationSummary,
+                Long primaryDestinationId,
+                String primaryDestinationName,
+                String primaryDestinationSlug,
+                String shortDescription,
+                String thumbnailUrl,
+                String durationLabel,
+                Integer days,
+                Integer nights,
+                boolean requiresAccommodation,
+                String transportMode,
+                String organizerName,
+                BigDecimal startingAdultPrice,
+                BigDecimal baseAdultPrice,
+                BigDecimal baseChildPrice,
+                LocalDate nextDepartureDate,
+                int availableDeparturesCount,
+                int totalRemainingSlots,
+                BigDecimal rating,
+                Integer reviewCount,
+                String status,
+                boolean featured,
+                Long categoryId,
+                String categoryCode,
+                String categoryName
+        ) {
+            this(id, tourCode, name, slug, tourType, tourTypeLabel, departureLocation, destinationSummary,
+                    primaryDestinationId, primaryDestinationName, primaryDestinationSlug, shortDescription,
+                    thumbnailUrl, durationLabel, days, nights, requiresAccommodation, transportMode, organizerName,
+                    startingAdultPrice, baseAdultPrice, baseChildPrice, nextDepartureDate, availableDeparturesCount,
+                    totalRemainingSlots, rating, reviewCount, status, featured, categoryId, categoryCode, categoryName,
+                    null, null);
         }
 
         public static TourSummaryDto from(Tour t, List<TourDeparture> departures, LocalDate referenceToday) {
@@ -289,15 +377,28 @@ public final class TourDtos {
                     .filter(d -> d.evaluateAvailability(null, 1, effectiveNow).bookable())
                     .toList();
 
+            List<TourDeparture> visibleFuture = departures.stream()
+                    .filter(d -> d.getDepartureDate() != null
+                            && !d.getDepartureDate().isBefore(today)
+                            && d.getStatus() != TourDepartureStatus.CANCELLED
+                            && d.getStatus() != TourDepartureStatus.CLOSED)
+                    .toList();
+
             BigDecimal minAdult = openUpcoming.stream()
-                    .map(TourDeparture::getAdultPrice)
+                    .map(d -> d.resolveEffectiveAdultPrice(t))
                     .min(Comparator.naturalOrder())
-                    .orElse(t.getBaseAdultPrice());
+                    .orElseGet(() -> visibleFuture.stream()
+                            .map(d -> d.resolveEffectiveAdultPrice(t))
+                            .min(Comparator.naturalOrder())
+                            .orElse(t.getBaseAdultPrice()));
 
             LocalDate nextDep = openUpcoming.stream()
                     .map(TourDeparture::getDepartureDate)
                     .min(Comparator.naturalOrder())
-                    .orElse(null);
+                    .orElseGet(() -> visibleFuture.stream()
+                            .map(TourDeparture::getDepartureDate)
+                            .min(Comparator.naturalOrder())
+                            .orElse(null));
 
             int totalRemaining = openUpcoming.stream()
                     .mapToInt(TourDeparture::getRemainingSlots)
@@ -335,7 +436,9 @@ public final class TourDtos {
                     Boolean.TRUE.equals(t.getFeatured()),
                     t.getCategory() != null ? t.getCategory().getId() : null,
                     t.getCategory() != null ? t.getCategory().getCode() : null,
-                    t.getCategory() != null ? t.getCategory().getName() : null
+                    t.getCategory() != null ? t.getCategory().getName() : null,
+                    t.getBaseInfantPrice(),
+                    TourChildPolicyDto.from(t, null)
             );
         }
     }
@@ -383,7 +486,9 @@ public final class TourDtos {
             Long categoryId,
             String categoryCode,
             String categoryName,
-            List<TourDestinationStopDto> destinations
+            List<TourDestinationStopDto> destinations,
+            BigDecimal baseInfantPrice,
+            TourChildPolicyDto childPolicy
     ) {
         public TourDetailDto(
                 Long id,
@@ -432,7 +537,62 @@ public final class TourDtos {
                     requiresAccommodation, highlights, transportMode, organizerName, includedServices,
                     excludedServices, startingAdultPrice, baseAdultPrice, baseChildPrice, defaultMaxGuests,
                     cancellationPolicy, freeCancelHoursBefore, rating, reviewCount, status, featured,
-                    createdAt, itineraryDays, departures, staySegments, null, null, null, List.of());
+                    createdAt, itineraryDays, departures, staySegments, null, null, null, List.of(), null, null);
+        }
+
+        public TourDetailDto(
+                Long id,
+                String tourCode,
+                String name,
+                String slug,
+                String tourType,
+                String tourTypeLabel,
+                String departureLocation,
+                String destinationSummary,
+                Long primaryDestinationId,
+                String primaryDestinationName,
+                String primaryDestinationSlug,
+                String destinationsText,
+                String shortDescription,
+                String description,
+                String thumbnailUrl,
+                List<String> galleryUrls,
+                String durationLabel,
+                Integer days,
+                Integer nights,
+                boolean requiresAccommodation,
+                String highlights,
+                String transportMode,
+                String organizerName,
+                String includedServices,
+                String excludedServices,
+                BigDecimal startingAdultPrice,
+                BigDecimal baseAdultPrice,
+                BigDecimal baseChildPrice,
+                Integer defaultMaxGuests,
+                String cancellationPolicy,
+                Integer freeCancelHoursBefore,
+                BigDecimal rating,
+                Integer reviewCount,
+                String status,
+                boolean featured,
+                LocalDateTime createdAt,
+                List<TourItineraryDayDto> itineraryDays,
+                List<TourDepartureDto> departures,
+                List<TourLinkDtos.TourStaySegmentDto> staySegments,
+                Long categoryId,
+                String categoryCode,
+                String categoryName,
+                List<TourDestinationStopDto> destinations
+        ) {
+            this(id, tourCode, name, slug, tourType, tourTypeLabel, departureLocation, destinationSummary,
+                    primaryDestinationId, primaryDestinationName, primaryDestinationSlug, destinationsText,
+                    shortDescription, description, thumbnailUrl, galleryUrls, durationLabel, days, nights,
+                    requiresAccommodation, highlights, transportMode, organizerName, includedServices,
+                    excludedServices, startingAdultPrice, baseAdultPrice, baseChildPrice, defaultMaxGuests,
+                    cancellationPolicy, freeCancelHoursBefore, rating, reviewCount, status, featured,
+                    createdAt, itineraryDays, departures, staySegments, categoryId, categoryCode, categoryName,
+                    destinations, null, null);
         }
 
         public static TourDetailDto from(Tour t,
@@ -453,7 +613,7 @@ public final class TourDtos {
                     : LocalDateTime.of(today, LocalTime.MIDNIGHT);
             BigDecimal minAdult = departures.stream()
                     .filter(d -> d.evaluateAvailability(null, 1, effectiveNow).bookable())
-                    .map(TourDeparture::getAdultPrice)
+                    .map(d -> d.resolveEffectiveAdultPrice(t))
                     .min(Comparator.naturalOrder())
                     .orElse(t.getBaseAdultPrice());
 
@@ -507,7 +667,9 @@ public final class TourDtos {
                     t.getCategory() != null ? t.getCategory().getId() : null,
                     t.getCategory() != null ? t.getCategory().getCode() : null,
                     t.getCategory() != null ? t.getCategory().getName() : null,
-                    destStops
+                    destStops,
+                    t.getBaseInfantPrice(),
+                    TourChildPolicyDto.from(t, null)
             );
         }
     }
@@ -537,11 +699,9 @@ public final class TourDtos {
             String departureTime,
             String meetingPoint,
 
-            @NotNull(message = "Thiếu giá người lớn")
             @Min(value = 0, message = "Giá người lớn không hợp lệ")
             BigDecimal adultPrice,
 
-            @NotNull(message = "Thiếu giá trẻ em")
             @Min(value = 0, message = "Giá trẻ em không hợp lệ")
             BigDecimal childPrice,
 
@@ -553,7 +713,17 @@ public final class TourDtos {
             String note,
             Double meetingLatitude,
             Double meetingLongitude,
-            Boolean meetingCoordinateVerified
+            Boolean meetingCoordinateVerified,
+            @Min(value = 0, message = "Giá trẻ nhỏ không hợp lệ")
+            BigDecimal infantPrice,
+            @Min(value = 0, message = "Giá người lớn ghi đè không hợp lệ")
+            BigDecimal adultPriceOverride,
+            @Min(value = 0, message = "Giá trẻ em ghi đè không hợp lệ")
+            BigDecimal childPriceOverride,
+            @Min(value = 0, message = "Giá trẻ nhỏ ghi đè không hợp lệ")
+            BigDecimal infantPriceOverride,
+            BigDecimal childPricePercentageOverride,
+            Boolean inheritTourPrices
     ) {
         public TourDepartureUpsertRequest(
                 String departureCode,
@@ -567,7 +737,28 @@ public final class TourDtos {
                 String note
         ) {
             this(departureCode, departureDate, departureTime, meetingPoint,
-                    adultPrice, childPrice, maxCapacity, status, note, null, null, null);
+                    adultPrice, childPrice, maxCapacity, status, note, null, null, null,
+                    null, null, null, null, null, null);
+        }
+
+        public TourDepartureUpsertRequest(
+                String departureCode,
+                LocalDate departureDate,
+                String departureTime,
+                String meetingPoint,
+                BigDecimal adultPrice,
+                BigDecimal childPrice,
+                Integer maxCapacity,
+                TourDepartureStatus status,
+                String note,
+                Double meetingLatitude,
+                Double meetingLongitude,
+                Boolean meetingCoordinateVerified
+        ) {
+            this(departureCode, departureDate, departureTime, meetingPoint,
+                    adultPrice, childPrice, maxCapacity, status, note,
+                    meetingLatitude, meetingLongitude, meetingCoordinateVerified,
+                    null, null, null, null, null, null);
         }
     }
 
@@ -616,7 +807,6 @@ public final class TourDtos {
             @Min(value = 0, message = "Giá người lớn không hợp lệ")
             BigDecimal baseAdultPrice,
 
-            @NotNull(message = "Thiếu giá trẻ em mặc định")
             @Min(value = 0, message = "Giá trẻ em không hợp lệ")
             BigDecimal baseChildPrice,
 
@@ -636,7 +826,22 @@ public final class TourDtos {
             List<TourDepartureUpsertRequest> departures,
 
             Long categoryId,
-            List<Long> destinationIds
+            List<Long> destinationIds,
+
+            @Min(value = 0, message = "Giá trẻ nhỏ mặc định không hợp lệ")
+            BigDecimal baseInfantPrice,
+            ChildPricingType childPricingType,
+            BigDecimal childPricePercentage,
+            BigDecimal infantPricePercentage,
+            @Min(value = 0)
+            Integer infantMaxAge,
+            @Min(value = 0)
+            Integer childMinAge,
+            @Min(value = 1)
+            Integer adultMinAge,
+            Boolean infantConsumesSlot,
+            Boolean childConsumesSlot,
+            Boolean childPolicyConfigured
     ) {
         public TourUpsertRequest(
                 String tourCode,
@@ -675,7 +880,49 @@ public final class TourDtos {
                     days, nights, requiresAccommodation, highlights, transportMode, organizerName,
                     includedServices, excludedServices, baseAdultPrice, baseChildPrice, defaultMaxGuests,
                     cancellationPolicy, freeCancelHoursBefore, status, featured, itineraryDays, departures,
-                    null, null);
+                    null, null, null, null, null, null, null, null, null, null, null, null);
+        }
+
+        public TourUpsertRequest(
+                String tourCode,
+                String name,
+                String slug,
+                TourType tourType,
+                String departureLocation,
+                String destinationSummary,
+                Long primaryDestinationId,
+                String destinationsText,
+                String shortDescription,
+                String description,
+                String thumbnailUrl,
+                List<String> galleryUrls,
+                String durationLabel,
+                Integer days,
+                Integer nights,
+                Boolean requiresAccommodation,
+                String highlights,
+                String transportMode,
+                String organizerName,
+                String includedServices,
+                String excludedServices,
+                BigDecimal baseAdultPrice,
+                BigDecimal baseChildPrice,
+                Integer defaultMaxGuests,
+                String cancellationPolicy,
+                Integer freeCancelHoursBefore,
+                TourStatus status,
+                Boolean featured,
+                List<TourItineraryDayInput> itineraryDays,
+                List<TourDepartureUpsertRequest> departures,
+                Long categoryId,
+                List<Long> destinationIds
+        ) {
+            this(tourCode, name, slug, tourType, departureLocation, destinationSummary, primaryDestinationId,
+                    destinationsText, shortDescription, description, thumbnailUrl, galleryUrls, durationLabel,
+                    days, nights, requiresAccommodation, highlights, transportMode, organizerName,
+                    includedServices, excludedServices, baseAdultPrice, baseChildPrice, defaultMaxGuests,
+                    cancellationPolicy, freeCancelHoursBefore, status, featured, itineraryDays, departures,
+                    categoryId, destinationIds, null, null, null, null, null, null, null, null, null, null);
         }
     }
 
@@ -701,8 +948,31 @@ public final class TourDtos {
             BigDecimal minRating,
             String sortBy,
             Long categoryId,
-            String categoryCode
+            String categoryCode,
+            String departureLocation
     ) {
+        public TourSearchCriteria(
+                String keyword,
+                Long destinationId,
+                String destination,
+                TourType tourType,
+                LocalDate departureDate,
+                Integer guests,
+                BigDecimal minPrice,
+                BigDecimal maxPrice,
+                Integer minDays,
+                Integer maxDays,
+                Boolean hasAccommodation,
+                Boolean availableOnly,
+                BigDecimal minRating,
+                String sortBy,
+                Long categoryId,
+                String categoryCode
+        ) {
+            this(keyword, destinationId, destination, tourType, departureDate, guests, minPrice, maxPrice,
+                    minDays, maxDays, hasAccommodation, availableOnly, minRating, sortBy, categoryId, categoryCode, null);
+        }
+
         public TourSearchCriteria(
                 String keyword,
                 Long destinationId,
@@ -720,7 +990,7 @@ public final class TourDtos {
                 String sortBy
         ) {
             this(keyword, destinationId, destination, tourType, departureDate, guests, minPrice, maxPrice,
-                    minDays, maxDays, hasAccommodation, availableOnly, minRating, sortBy, null, null);
+                    minDays, maxDays, hasAccommodation, availableOnly, minRating, sortBy, null, null, null);
         }
     }
 

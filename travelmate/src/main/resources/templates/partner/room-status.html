@@ -159,6 +159,8 @@
                                     <div style="font-size:11px;color:#94a3b8;margin-top:2px;">
                                         <span th:text="${#numbers.formatDecimal(rs.pricePerNight, 0, 'POINT', 0, 'COMMA')} + '₫/đêm'">0₫/đêm</span>
                                     </div>
+                                    <div th:if="${roomPolicyMap != null and roomPolicyMap[rs.roomId] != null}" style="font-size:11px;color:#0f3d75;margin-top:4px;max-width:260px;line-height:1.35;"
+                                         th:text="${roomPolicyMap[rs.roomId].policySummary}">Chính sách trẻ em</div>
                                 </td>
 
                                 <!-- Quota TM -->
@@ -237,6 +239,25 @@
                                                 th:attr="data-acc-id=${rs.accommodationId},data-room-id=${rs.roomId},data-room-name=${rs.roomName}"
                                                 style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:7px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;">
                                             <i class="fa-solid fa-ban"></i> <span th:text="${blockUnitLabel ?: 'Chặn phòng'}">Chặn phòng</span>
+                                        </button>
+                                        <button type="button" onclick="openChildPolicyModal(this)"
+                                                th:with="cp=${roomPolicyMap != null ? roomPolicyMap[rs.roomId] : null}"
+                                                th:attr="data-room-id=${rs.roomId},
+                                                         data-room-name=${rs.roomName},
+                                                         data-inc-adults=${cp != null ? cp.includedAdults : 2},
+                                                         data-max-adults=${cp != null ? cp.maxAdults : 3},
+                                                         data-max-children=${cp != null ? cp.maxChildren : 2},
+                                                         data-max-occ=${cp != null ? cp.maxOccupancy : 4},
+                                                         data-extra-adult=${cp != null ? cp.extraAdultFee : 250000},
+                                                         data-free-count=${cp != null ? cp.maxFreeChildren : 1},
+                                                         data-free-age=${cp != null ? cp.freeChildMaxAge : 6},
+                                                         data-adult-age=${cp != null ? cp.adultAgeThreshold : 12},
+                                                         data-mode=${cp != null and cp.childPolicyMode != null ? cp.childPolicyMode : 'FIXED_AMOUNT'},
+                                                         data-fee=${cp != null ? cp.childFeeValue : 150000},
+                                                         data-extra-bed=${cp != null ? cp.extraBedAvailable : false},
+                                                         data-extra-bed-fee=${cp != null ? cp.extraBedFee : 250000}"
+                                                style="background:#eaf4ff;color:#086bb8;border:1px solid #bfdbfe;border-radius:7px;padding:6px 10px;font-size:11px;font-weight:700;cursor:pointer;">
+                                            👶 Chính sách TE
                                         </button>
                                         <form th:action="@{/partner/rooms/{roomId}/toggle-selling(roomId=${rs.roomId})}" method="post" style="margin:0;">
                                             <button type="submit"
@@ -363,9 +384,66 @@
     </div>
 </div>
 
+<div id="child-policy-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:16px;padding:24px;width:540px;max-width:95vw;max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.2);">
+        <h3 style="font-size:16px;font-weight:700;margin:0 0 6px;color:#0f3d75;">👶 Chính sách trẻ em &amp; sức chứa</h3>
+        <div id="cp-room-title" style="font-size:13px;color:#64748b;margin-bottom:14px;">Phòng</div>
+        <form id="cp-form" method="post">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+                <div><label style="font-size:12px;font-weight:600;">NL tiêu chuẩn</label><input type="number" name="includedAdults" id="cp-inc-adults" min="1" max="20" required style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">NL tối đa</label><input type="number" name="maxAdults" id="cp-max-adults" min="1" max="20" required style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">TE tối đa</label><input type="number" name="maxChildren" id="cp-max-children" min="0" max="15" required style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">Tổng khách tối đa</label><input type="number" name="maxOccupancy" id="cp-max-occ" min="1" max="25" required style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">Số trẻ miễn phí tối đa</label><input type="number" name="maxFreeChildren" id="cp-free-count" min="0" max="10" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">Tuổi miễn phí (&lt; tuổi)</label><input type="number" name="freeChildMaxAge" id="cp-free-age" min="0" max="15" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">Tuổi tính người lớn (≥)</label><input type="number" name="adultAgeThreshold" id="cp-adult-age" min="6" max="18" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">Phụ thu thêm NL (đ/đêm)</label><input type="number" name="extraAdultFee" id="cp-extra-adult" min="0" step="10000" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">Cách tính TE còn lại</label>
+                    <select name="childPolicyMode" id="cp-mode" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;">
+                        <option value="FIXED_AMOUNT">Cố định (đ/đêm)</option>
+                        <option value="PERCENTAGE">Phần trăm (% giá phòng)</option>
+                        <option value="ADULT_RATE">Tính như thêm NL</option>
+                        <option value="FREE">Miễn phí toàn bộ</option>
+                        <option value="NOT_ALLOWED">Không nhận trẻ ở nhóm trên</option>
+                    </select>
+                </div>
+                <div><label style="font-size:12px;font-weight:600;">Giá trị phụ thu (đ / %)</label><input type="number" name="childFeeValue" id="cp-fee" min="0" step="1" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+                <div><label style="font-size:12px;font-weight:600;">Có giường phụ</label>
+                    <select name="extraBedAvailable" id="cp-extra-bed" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;">
+                        <option value="false">Không</option>
+                        <option value="true">Có giường phụ</option>
+                    </select>
+                </div>
+                <div><label style="font-size:12px;font-weight:600;">Phí giường phụ (đ/đêm)</label><input type="number" name="extraBedFee" id="cp-extra-bed-fee" min="0" step="10000" style="width:100%;padding:8px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;" /></div>
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+                <button type="button" onclick="document.getElementById('child-policy-modal').style.display='none'" style="padding:8px 16px;border:1px solid #d1d5db;border-radius:8px;background:#fff;cursor:pointer;">Hủy</button>
+                <button type="submit" style="padding:8px 16px;border:none;border-radius:8px;background:#086bb8;color:#fff;font-weight:700;cursor:pointer;">Lưu chính sách</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script src="/assets/js/main.js"></script>
 <script src="/assets/js/admin.js"></script>
 <script>
+function openChildPolicyModal(btn) {
+    document.getElementById('cp-form').action = '/partner/rooms/' + btn.dataset.roomId + '/child-policy';
+    document.getElementById('cp-room-title').textContent = 'Phòng: ' + btn.dataset.roomName;
+    document.getElementById('cp-inc-adults').value = btn.dataset.incAdults || 2;
+    document.getElementById('cp-max-adults').value = btn.dataset.maxAdults || 3;
+    document.getElementById('cp-max-children').value = btn.dataset.maxChildren || 2;
+    document.getElementById('cp-max-occ').value = btn.dataset.maxOcc || 4;
+    document.getElementById('cp-free-count').value = btn.dataset.freeCount || 1;
+    document.getElementById('cp-free-age').value = btn.dataset.freeAge || 6;
+    document.getElementById('cp-adult-age').value = btn.dataset.adultAge || 12;
+    document.getElementById('cp-extra-adult').value = btn.dataset.extraAdult || 0;
+    document.getElementById('cp-mode').value = btn.dataset.mode || 'FIXED_AMOUNT';
+    document.getElementById('cp-fee').value = btn.dataset.fee || 0;
+    document.getElementById('cp-extra-bed').value = (btn.dataset.extraBed === 'true') ? 'true' : 'false';
+    document.getElementById('cp-extra-bed-fee').value = btn.dataset.extraBedFee || 0;
+    document.getElementById('child-policy-modal').style.display = 'flex';
+}
 function openBlockModal(btn) {
     document.getElementById('block-acc-id').value = btn.dataset.accId;
     document.getElementById('block-room-id').value = btn.dataset.roomId;

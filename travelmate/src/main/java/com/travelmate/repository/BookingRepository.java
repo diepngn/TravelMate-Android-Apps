@@ -54,6 +54,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     /** Đếm booking theo trạng thái — dùng cho admin dashboard */
     long countByBookingStatus(BookingStatus status);
 
+    /** Đếm booking theo trạng thái thanh toán */
+    long countByPaymentStatus(PaymentStatus status);
+
     /**
      * Lấy booking thuộc accommodation do partner sở hữu.
      * Spring Data JPA tự sinh query: JOIN accommodation WHERE accommodation.owner = :owner

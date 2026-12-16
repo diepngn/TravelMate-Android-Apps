@@ -2,6 +2,7 @@ package com.travelmate.repository;
 
 import com.travelmate.entity.TripOrder;
 import com.travelmate.entity.User;
+import com.travelmate.entity.enums.PaymentStatus;
 import com.travelmate.entity.enums.TripOrderStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,6 +23,8 @@ public interface TripOrderRepository extends JpaRepository<TripOrder, Long> {
     List<TripOrder> findAllByOrderByCreatedAtDesc();
 
     List<TripOrder> findByOrderStatusOrderByCreatedAtDesc(TripOrderStatus status);
+
+    long countByPaymentStatus(PaymentStatus status);
 
     Optional<TripOrder> findByTripCodeIgnoreCase(String tripCode);
 

@@ -1,6 +1,8 @@
 package com.travelmate.controller.page;
 
 import com.travelmate.dto.RoomAvailabilityDto;
+import com.travelmate.dto.api.BookingDtos.BookingQuoteRequest;
+import com.travelmate.dto.api.BookingDtos.BookingQuoteResponse;
 import com.travelmate.entity.Accommodation;
 import com.travelmate.entity.Booking;
 import com.travelmate.entity.Room;
@@ -52,6 +54,12 @@ public class BookingPageController {
     private final AvailabilityService availabilityService;
     private final RoomImageService roomImageService;
     private final VoucherService voucherService;
+    private com.travelmate.service.TripBookingService tripBookingService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setTripBookingService(com.travelmate.service.TripBookingService tripBookingService) {
+        this.tripBookingService = tripBookingService;
+    }
 
     public BookingPageController(AccommodationService accommodationService,
                                   BookingService bookingService,
@@ -85,6 +93,8 @@ public class BookingPageController {
             @RequestParam(required = false, defaultValue = "0") int children,
             @RequestParam(required = false, defaultValue = "1") int rooms,
             @RequestParam(required = false, defaultValue = "") String voucherCode,
+            @RequestParam(required = false) List<Integer> childrenAges,
+            @RequestParam(required = false, defaultValue = "0") int extraBedCount,
             @AuthenticationPrincipal CustomUserDetails currentUser,
             Model model) {
 
@@ -117,6 +127,10 @@ public class BookingPageController {
         rooms    = Math.max(1, Math.min(rooms, 20));
         adults   = Math.max(1, adults);
         children = Math.max(0, children);
+        int safeExtraBeds = Math.max(0, extraBedCount);
+        List<Integer> safeAges = childrenAges != null
+                ? childrenAges.stream().filter(a -> a != null && a >= 0 && a <= 17).limit(children).toList()
+                : List.of();
 
         // Parse ngày check-in/check-out (nếu có)
         LocalDate checkInDate = parseDate(checkIn);
@@ -130,11 +144,31 @@ public class BookingPageController {
             checkOutDate = checkInDate.plusDays(1);
         }
 
-        // Tính tiền
-        long numberOfNights = bookingService.calculateNights(checkInDate, checkOutDate);
-        BigDecimal totalAmount = bookingService.calculateTotalAmount(room, numberOfNights, rooms);
-        BigDecimal paidFull = bookingService.calculatePaidAmount(totalAmount, PaymentOption.FULL_PAYMENT);
-        BigDecimal paidDeposit = bookingService.calculatePaidAmount(totalAmount, PaymentOption.DEPOSIT_30);
+        User userObj = userRepository.findByEmail(currentUser.getUsername()).orElse(null);
+        String cleanVoucher = normalizeVoucherCode(voucherCode);
+        BookingQuoteResponse quote = bookingService.quoteBooking(
+                new BookingQuoteRequest(
+                        roomId,
+                        checkInDate,
+                        checkOutDate,
+                        adults,
+                        children,
+                        safeAges,
+                        rooms,
+                        safeExtraBeds,
+                        null,
+                        "FULL_PAYMENT",
+                        cleanVoucher.isBlank() ? null : cleanVoucher,
+                        null,
+                        false
+                ),
+                userObj
+        );
+
+        long numberOfNights = quote.nights();
+        BigDecimal totalAmount = quote.totalBeforeDiscount();
+        BigDecimal paidFull = quote.totalAmount();
+        BigDecimal paidDeposit = quote.depositAmount();
 
         // Kiểm tra tình trạng phòng theo ngày — hiển thị warning FULL/LIMITED trên form
         RoomAvailabilityDto roomAvailability = availabilityService.checkSingleRoom(room, checkInDate, checkOutDate);
@@ -149,13 +183,16 @@ public class BookingPageController {
         model.addAttribute("checkOutFormatted", formatDateVN(checkOutDate));
         model.addAttribute("adults", adults);
         model.addAttribute("children", children);
+        model.addAttribute("childrenAges", safeAges);
+        model.addAttribute("extraBedCount", safeExtraBeds);
         model.addAttribute("rooms", rooms);
         model.addAttribute("numberOfNights", numberOfNights);
+        model.addAttribute("quote", quote);
         model.addAttribute("totalAmount", totalAmount);
         model.addAttribute("paidFull", paidFull);
         model.addAttribute("paidDeposit", paidDeposit);
         model.addAttribute("roomImages", roomImageService.getImages(room));
-        model.addAttribute("prefillVoucherCode", normalizeVoucherCode(voucherCode));
+        model.addAttribute("prefillVoucherCode", cleanVoucher);
 
         List<Voucher> applicableVouchers = voucherService.getApplicableVouchers(room, totalAmount);
         model.addAttribute("applicableVouchers", applicableVouchers);
@@ -177,6 +214,12 @@ public class BookingPageController {
         model.addAttribute("userPhone", currentUser.getPhone());
 
         return "user/booking";
+    }
+
+    public String bookingPage(Long roomId, String checkIn, String checkOut,
+                              int adults, int children, int rooms, String voucherCode,
+                              CustomUserDetails currentUser, Model model) {
+        return bookingPage(roomId, checkIn, checkOut, adults, children, rooms, voucherCode, null, 0, currentUser, model);
     }
 
     /**
@@ -245,6 +288,11 @@ public class BookingPageController {
             @RequestParam String customerEmail,
             @RequestParam String paymentOption,
             @RequestParam(required = false, defaultValue = "") String voucherCode,
+            @RequestParam(required = false, defaultValue = "") String partnerVoucherCode,
+            @RequestParam(required = false) List<Integer> childrenAges,
+            @RequestParam(defaultValue = "0") int extraBedCount,
+            @RequestParam(required = false) BigDecimal expectedTotalAmount,
+            @RequestParam(required = false) String quoteSignature,
             @AuthenticationPrincipal CustomUserDetails currentUser,
             RedirectAttributes redirectAttributes) {
 
@@ -263,37 +311,69 @@ public class BookingPageController {
             LocalDate checkInDate  = LocalDate.parse(checkIn);
             LocalDate checkOutDate = LocalDate.parse(checkOut);
             PaymentOption option   = PaymentOption.valueOf(paymentOption);
+            boolean explicitAgesRequired = children > 0 && childrenAges != null;
 
-            // Tạo booking PENDING_PAYMENT + payment PENDING_PAYMENT (giữ phòng 3 phút)
             Booking booking = bookingService.createBooking(
                     user, room, accommodation,
                     customerName, customerPhone, customerEmail,
                     checkInDate, checkOutDate,
                     adults, children, rooms,
                     option,
-                    (voucherCode != null && !voucherCode.isBlank()) ? voucherCode : null);
+                    (voucherCode != null && !voucherCode.isBlank()) ? voucherCode : null,
+                    (partnerVoucherCode != null && !partnerVoucherCode.isBlank()) ? partnerVoucherCode : null,
+                    childrenAges,
+                    Math.max(0, extraBedCount),
+                    null,
+                    expectedTotalAmount,
+                    quoteSignature,
+                    explicitAgesRequired);
 
-            // Redirect sang controller VNPAY để tạo URL và chuyển hướng sang cổng thanh toán
             return "redirect:/payment/vnpay/create/" + booking.getId();
 
-        } catch (RoomSoldOutException e) {
-            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
-            return "redirect:/booking?roomId=" + roomId
-                    + "&checkIn=" + checkIn + "&checkOut=" + checkOut
-                    + "&adults=" + adults + "&children=" + children + "&rooms=" + rooms
-                    + ((voucherCode != null && !voucherCode.isBlank())
-                    ? "&voucherCode=" + voucherCode.trim().toUpperCase()
-                    : "");
+        } catch (org.springframework.web.server.ResponseStatusException | RoomSoldOutException e) {
+            String msg = (e instanceof org.springframework.web.server.ResponseStatusException rse)
+                    ? rse.getReason() : e.getMessage();
+            redirectAttributes.addFlashAttribute("errorMessage", msg);
+            return buildBookingErrorRedirect(roomId, checkIn, checkOut, adults, children, rooms, voucherCode, childrenAges, extraBedCount);
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("errorMessage",
                     "Lỗi đặt phòng: " + e.getMessage());
-            return "redirect:/booking?roomId=" + roomId
-                    + "&checkIn=" + checkIn + "&checkOut=" + checkOut
-                    + "&adults=" + adults + "&children=" + children + "&rooms=" + rooms
-                    + ((voucherCode != null && !voucherCode.isBlank())
-                    ? "&voucherCode=" + voucherCode.trim().toUpperCase()
-                    : "");
+            return buildBookingErrorRedirect(roomId, checkIn, checkOut, adults, children, rooms, voucherCode, childrenAges, extraBedCount);
         }
+    }
+
+    public String confirmBooking(Long roomId, String checkIn, String checkOut,
+                                 int adults, int children, int rooms,
+                                 String customerName, String customerPhone, String customerEmail,
+                                 String paymentOption, String voucherCode,
+                                 CustomUserDetails currentUser, RedirectAttributes redirectAttributes) {
+        return confirmBooking(roomId, checkIn, checkOut, adults, children, rooms,
+                customerName, customerPhone, customerEmail, paymentOption, voucherCode, "",
+                null, 0, null, null, currentUser, redirectAttributes);
+    }
+
+    private String buildBookingErrorRedirect(Long roomId, String checkIn, String checkOut,
+                                             int adults, int children, int rooms,
+                                             String voucherCode, List<Integer> childrenAges, int extraBedCount) {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromPath("/booking")
+                .queryParam("roomId", roomId)
+                .queryParam("checkIn", checkIn)
+                .queryParam("checkOut", checkOut)
+                .queryParam("adults", adults)
+                .queryParam("children", children)
+                .queryParam("rooms", rooms);
+        if (voucherCode != null && !voucherCode.isBlank()) {
+            builder.queryParam("voucherCode", normalizeVoucherCode(voucherCode));
+        }
+        if (childrenAges != null) {
+            for (Integer age : childrenAges) {
+                if (age != null) builder.queryParam("childrenAges", age);
+            }
+        }
+        if (extraBedCount > 0) {
+            builder.queryParam("extraBedCount", extraBedCount);
+        }
+        return "redirect:" + builder.build().toUriString();
     }
 
     /**
@@ -319,17 +399,27 @@ public class BookingPageController {
             return "redirect:/auth/login";
         }
 
-        // Lấy danh sách booking
-        List<Booking> bookings = bookingService.getBookingsByUser(optUser.get());
+        // Lấy danh sách booking lưu trú độc lập (loại bỏ booking chặng nằm trong TripOrder để không bị trùng/rối)
+        List<Booking> bookings = bookingService.getBookingsByUser(optUser.get()).stream()
+                .filter(b -> b.getTripOrder() == null)
+                .toList();
 
         // Lấy set booking IDs đã review — để hiện badge "Đã đánh giá" trên template
         Set<Long> reviewedBookingIds = reviewService.getReviewedBookingIds(bookings);
 
+        // Lấy danh sách đơn Tour & Combo từ TripBookingService dùng chung
+        List<com.travelmate.dto.api.TripOrderDtos.TripOrderSummaryDto> tripOrders = tripBookingService != null
+                ? tripBookingService.getTripOrdersForUser(optUser.get())
+                : List.of();
+        String activeMainTab = "tours".equalsIgnoreCase(tab) ? "tours" : "stays";
+
         model.addAttribute("bookings", bookings);
+        model.addAttribute("tripOrders", tripOrders);
+        model.addAttribute("activeMainTab", activeMainTab);
         model.addAttribute("reviewedBookingIds", reviewedBookingIds);
         model.addAttribute("userName", currentUser.getFullName());
         // Truyền tab và reviewBookingId để FE auto-scroll và mở form đánh giá
-        model.addAttribute("initialTab", tab != null ? tab : "ALL");
+        model.addAttribute("initialTab", tab != null && !"tours".equalsIgnoreCase(tab) ? tab : "ALL");
         model.addAttribute("reviewBookingId", reviewBookingId);
 
         return "user/mybooking";

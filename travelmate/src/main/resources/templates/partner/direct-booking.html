@@ -172,7 +172,25 @@
                                 <label style="font-size:13px;font-weight:700;color:#0f172a;display:block;margin-bottom:6px;">
                                     👶 Trẻ em
                                 </label>
-                                <input type="number" name="children" value="0" min="0" max="20"
+                                <input type="number" name="children" id="children-input" value="0" min="0" max="20"
+                                       onchange="renderPartnerChildAges()" oninput="renderPartnerChildAges()"
+                                       style="width:100%;padding:10px 14px;border:1.5px solid #d1d5db;border-radius:10px;font-size:13px;box-sizing:border-box;" />
+                            </div>
+                        </div>
+
+                        <!-- Tuổi từng trẻ em + Giường phụ -->
+                        <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:18px;align-items:start;">
+                            <div id="partner-child-ages-box" style="display:none;background:#eaf4ff;border:1px solid #bfdbfe;border-radius:10px;padding:12px;">
+                                <div style="font-size:12px;font-weight:700;color:#0f3d75;margin-bottom:8px;">
+                                    🎂 Tuổi từng trẻ em (0–17 tuổi)
+                                </div>
+                                <div id="partner-child-ages-grid" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+                            </div>
+                            <div>
+                                <label style="font-size:13px;font-weight:700;color:#0f172a;display:block;margin-bottom:6px;">
+                                    🛏️ Giường phụ (Extra bed)
+                                </label>
+                                <input type="number" name="extraBedCount" value="0" min="0" max="10"
                                        style="width:100%;padding:10px 14px;border:1.5px solid #d1d5db;border-radius:10px;font-size:13px;box-sizing:border-box;" />
                             </div>
                         </div>
@@ -318,6 +336,41 @@ function calcTotal() {
     } else {
         document.getElementById('sum-nights').textContent = '—';
         document.getElementById('sum-total').textContent = '—';
+    }
+}
+
+function renderPartnerChildAges() {
+    const count = Math.max(0, Math.min(20, parseInt(document.getElementById('children-input').value) || 0));
+    const box = document.getElementById('partner-child-ages-box');
+    const grid = document.getElementById('partner-child-ages-grid');
+    const prevVals = Array.from(grid.querySelectorAll('select')).map(s => s.value);
+    grid.innerHTML = '';
+    if (count <= 0) {
+        box.style.display = 'none';
+        return;
+    }
+    box.style.display = 'block';
+    for (let i = 0; i < count; i++) {
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'display:flex;flex-direction:column;gap:3px;min-width:84px;';
+        const lbl = document.createElement('label');
+        lbl.style.cssText = 'font-size:11px;font-weight:600;color:#142438;';
+        lbl.textContent = 'Trẻ ' + (i + 1);
+        const sel = document.createElement('select');
+        sel.name = 'childrenAges';
+        sel.style.cssText = 'padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;background:#fff;';
+        for (let a = 0; a <= 17; a++) {
+            const opt = document.createElement('option');
+            opt.value = String(a);
+            opt.textContent = a + ' tuổi';
+            if ((prevVals[i] && Number(prevVals[i]) === a) || (!prevVals[i] && a === 6)) {
+                opt.selected = true;
+            }
+            sel.appendChild(opt);
+        }
+        wrap.appendChild(lbl);
+        wrap.appendChild(sel);
+        grid.appendChild(wrap);
     }
 }
 

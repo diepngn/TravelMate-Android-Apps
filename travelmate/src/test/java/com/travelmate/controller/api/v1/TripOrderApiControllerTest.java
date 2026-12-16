@@ -14,7 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -49,10 +49,7 @@ class TripOrderApiControllerTest {
         TourDeparture dep = departureRepository
                 .findByTour_IdOrderByDepartureDateAsc(dayTour.getId())
                 .stream()
-                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN
-                        && d.getDepartureDate() != null
-                        && !d.getDepartureDate().isBefore(LocalDate.now())
-                        && d.getRemainingSlots() >= 3)
+                .filter(d -> d.evaluateAvailability(dayTour, 3, LocalDateTime.now(TourDeparture.VIETNAM_ZONE)).bookable())
                 .findFirst().orElseThrow();
         int beforeBooked = dep.getBookedGuests();
 
@@ -108,10 +105,7 @@ class TripOrderApiControllerTest {
         TourDeparture dep = departureRepository
                 .findByTour_IdOrderByDepartureDateAsc(multiTour.getId())
                 .stream()
-                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN
-                        && d.getDepartureDate() != null
-                        && !d.getDepartureDate().isBefore(LocalDate.now())
-                        && d.getRemainingSlots() >= 2)
+                .filter(d -> d.evaluateAvailability(multiTour, 2, LocalDateTime.now(TourDeparture.VIETNAM_ZONE)).bookable())
                 .findFirst().orElseThrow();
 
         List<TourStaySegment> segments = segmentRepository.findByTour_IdOrderBySegmentOrderAsc(multiTour.getId());
@@ -235,10 +229,7 @@ class TripOrderApiControllerTest {
         Tour dayTour = tourRepository.findByTourCodeIgnoreCase("TOUR-DL-1D-01").orElseThrow();
         TourDeparture dep = departureRepository.findByTour_IdOrderByDepartureDateAsc(dayTour.getId())
                 .stream()
-                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN
-                        && d.getDepartureDate() != null
-                        && !d.getDepartureDate().isBefore(LocalDate.now())
-                        && d.getRemainingSlots() > 0)
+                .filter(d -> d.evaluateAvailability(dayTour, 2, LocalDateTime.now(TourDeparture.VIETNAM_ZONE)).bookable())
                 .findFirst().orElseThrow();
 
         Accommodation lata = accommodationRepository.findFirstByNameIgnoreCase("LATA Hotel & Apartments").orElseThrow();

@@ -55,10 +55,7 @@ class TripOrderPaymentVoucherCancelTest {
         User customer = userRepository.findByEmail("user@travelmate.vn").orElseThrow();
         Tour dayTour = tourRepository.findByTourCodeIgnoreCase("TOUR-DL-1D-01").orElseThrow();
         TourDeparture dayDep = departureRepository.findByTour_IdOrderByDepartureDateAsc(dayTour.getId()).stream()
-                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN
-                        && d.getDepartureDate() != null
-                        && !d.getDepartureDate().isBefore(LocalDate.now())
-                        && d.getRemainingSlots() >= 2)
+                .filter(d -> d.evaluateAvailability(dayTour, 2, java.time.LocalDateTime.now(TourDeparture.VIETNAM_ZONE)).bookable())
                 .findFirst().orElseThrow();
 
         String dayWithTour10 = """
@@ -83,10 +80,7 @@ class TripOrderPaymentVoucherCancelTest {
         // TOUR10 bị từ chối cho Combo Tour+Stay
         Tour multiTour = tourRepository.findByTourCodeIgnoreCase("TOUR-DLNT-4N3D").orElseThrow();
         TourDeparture multiDep = departureRepository.findByTour_IdOrderByDepartureDateAsc(multiTour.getId()).stream()
-                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN
-                        && d.getDepartureDate() != null
-                        && !d.getDepartureDate().isBefore(LocalDate.now())
-                        && d.getRemainingSlots() >= 2)
+                .filter(d -> d.evaluateAvailability(multiTour, 2, java.time.LocalDateTime.now(TourDeparture.VIETNAM_ZONE)).bookable())
                 .findFirst().orElseThrow();
         List<TourStaySegment> segs = segmentRepository.findByTour_IdOrderBySegmentOrderAsc(multiTour.getId());
         Accommodation lata = accommodationRepository.findFirstByNameIgnoreCase("LATA Hotel & Apartments").orElseThrow();

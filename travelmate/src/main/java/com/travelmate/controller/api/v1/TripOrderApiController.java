@@ -10,6 +10,7 @@ import com.travelmate.repository.UserRepository;
 import com.travelmate.security.CustomUserDetails;
 import com.travelmate.service.TourReviewService;
 import com.travelmate.service.TripBookingService;
+import com.travelmate.service.VnpayService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +29,7 @@ public class TripOrderApiController {
     private final TripBookingService tripBookingService;
     private final UserRepository userRepository;
     private final TourReviewService tourReviewService;
+    private VnpayService vnpayService;
 
     public TripOrderApiController(TripBookingService tripBookingService,
                                   UserRepository userRepository) {
@@ -43,11 +45,16 @@ public class TripOrderApiController {
         this.tourReviewService = tourReviewService;
     }
 
+    @Autowired(required = false)
+    public void setVnpayService(VnpayService vnpayService) {
+        this.vnpayService = vnpayService;
+    }
+
     @PostMapping("/quote")
     public ResponseEntity<ApiResponse<TripOrderQuoteResponse>> quote(
             @Valid @RequestBody TripOrderQuoteRequest request,
             @AuthenticationPrincipal CustomUserDetails principal) {
-        User user = findUser(principal);
+        User user = principal != null ? findUser(principal) : null;
         return ResponseEntity.ok(ApiResponse.ok(tripBookingService.quoteTripOrder(request, user)));
     }
 
@@ -58,7 +65,8 @@ public class TripOrderApiController {
             HttpServletRequest httpRequest) {
         User user = findUser(principal);
         String clientIp = extractClientIp(httpRequest);
-        TripOrderDetailDto created = tripBookingService.createTripOrder(request, user, clientIp);
+        String returnUrlOverride = vnpayService != null ? vnpayService.resolveReturnUrl(httpRequest) : null;
+        TripOrderDetailDto created = tripBookingService.createTripOrder(request, user, clientIp, returnUrlOverride);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok("Tạo đơn đặt tour / combo thành công", created));
     }
@@ -88,9 +96,12 @@ public class TripOrderApiController {
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<TripOrderDetailDto>> detail(
             @PathVariable Long id,
-            @AuthenticationPrincipal CustomUserDetails principal) {
+            @AuthenticationPrincipal CustomUserDetails principal,
+            HttpServletRequest httpRequest) {
         User user = findUser(principal);
-        return ResponseEntity.ok(ApiResponse.ok(tripBookingService.getTripOrderDetail(id, user)));
+        String returnUrlOverride = vnpayService != null ? vnpayService.resolveReturnUrl(httpRequest) : null;
+        return ResponseEntity.ok(ApiResponse.ok(
+                tripBookingService.getTripOrderDetail(id, user, extractClientIp(httpRequest), returnUrlOverride)));
     }
 
     @GetMapping("/{id}/vnpay-url")
@@ -99,8 +110,10 @@ public class TripOrderApiController {
             @AuthenticationPrincipal CustomUserDetails principal,
             HttpServletRequest httpRequest) {
         User user = findUser(principal);
-        String paymentUrl = tripBookingService.generateVnpayUrlForTripOrder(id, user, extractClientIp(httpRequest));
-        return ResponseEntity.ok(ApiResponse.ok(Map.of("paymentUrl", paymentUrl)));
+        String returnUrlOverride = vnpayService != null ? vnpayService.resolveReturnUrl(httpRequest) : null;
+        Map<String, String> payload = tripBookingService.generateVnpayLaunchPayloadForTripOrder(
+                id, user, extractClientIp(httpRequest), returnUrlOverride);
+        return ResponseEntity.ok(ApiResponse.ok(payload));
     }
 
     @PostMapping("/{id}/cancel")

@@ -12,7 +12,17 @@ export default function AccommodationDetailPage() {
 
   const [checkIn, setCheckIn] = useState(searchParams.get('checkIn') || formatDateInput(1));
   const [checkOut, setCheckOut] = useState(searchParams.get('checkOut') || formatDateInput(2));
+  const [adults, setAdults] = useState(Math.max(1, Number(searchParams.get('adults') || 2)));
+  const [children, setChildren] = useState(Math.max(0, Number(searchParams.get('children') || 0)));
+  const [roomsRequested, setRoomsRequested] = useState(Math.max(1, Number(searchParams.get('rooms') || 1)));
+  const [childAges, setChildAges] = useState(() => {
+    const cnt = Math.max(0, Number(searchParams.get('children') || 0));
+    const parsed = searchParams.getAll('childrenAges').map(Number).filter((n) => Number.isFinite(n) && n >= 0 && n <= 17);
+    while (parsed.length < cnt) parsed.push(6);
+    return parsed.slice(0, cnt);
+  });
   const [detail, setDetail] = useState(null);
+  const [recommendedTours, setRecommendedTours] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -30,6 +40,9 @@ export default function AccommodationDetailPage() {
       .then(setDetail)
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
+    apiFetch(`/api/v1/accommodations/${id}/recommended-tours?checkIn=${ci}&checkOut=${co}`)
+      .then((list) => setRecommendedTours(Array.isArray(list) ? list : []))
+      .catch(() => {});
   };
 
   useEffect(() => {
@@ -77,7 +90,11 @@ export default function AccommodationDetailPage() {
       pricePerNight: String(room.pricePerNight),
       checkIn,
       checkOut,
+      adults: String(adults),
+      children: String(children),
+      rooms: String(roomsRequested),
     });
+    childAges.slice(0, children).forEach((age) => params.append('childrenAges', String(age)));
     navigate(`/booking?${params.toString()}`);
   };
 
@@ -214,12 +231,78 @@ export default function AccommodationDetailPage() {
                   style={{ padding: '9px 14px', border: '1.5px solid #cbd5e1', borderRadius: 9, fontSize: '0.875rem', fontWeight: 600 }}
                 />
               </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <label style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Người lớn</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={adults}
+                  onChange={(e) => setAdults(Math.max(1, Number(e.target.value)))}
+                  style={{ width: 80, padding: '9px 10px', border: '1.5px solid #cbd5e1', borderRadius: 9, fontSize: '0.875rem', fontWeight: 600 }}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <label style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Trẻ em</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={10}
+                  value={children}
+                  onChange={(e) => {
+                    const cnt = Math.max(0, Math.min(10, Number(e.target.value)));
+                    setChildren(cnt);
+                    setChildAges((prev) => {
+                      const next = prev.slice(0, cnt);
+                      while (next.length < cnt) next.push(6);
+                      return next;
+                    });
+                  }}
+                  style={{ width: 76, padding: '9px 10px', border: '1.5px solid #cbd5e1', borderRadius: 9, fontSize: '0.875rem', fontWeight: 600 }}
+                />
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <label style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Số phòng</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={roomsRequested}
+                  onChange={(e) => setRoomsRequested(Math.max(1, Number(e.target.value)))}
+                  style={{ width: 76, padding: '9px 10px', border: '1.5px solid #cbd5e1', borderRadius: 9, fontSize: '0.875rem', fontWeight: 600 }}
+                />
+              </div>
               <button
                 type="submit"
                 style={{ padding: '10px 22px', background: '#2563eb', color: '#fff', borderRadius: 9, fontWeight: 700, fontSize: '0.875rem' }}
               >
                 <i className="fa-solid fa-magnifying-glass" /> Kiểm tra phòng
               </button>
+              {children > 0 && (
+                <div style={{ flexBasis: '100%', display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 6 }}>
+                  {Array.from({ length: children }, (_, idx) => (
+                    <label key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', fontWeight: 600, background: '#fff', border: '1px solid #cbd5e1', borderRadius: 8, padding: '4px 10px', color: '#142438' }}>
+                      <span>Trẻ {idx + 1}:</span>
+                      <select
+                        value={childAges[idx] ?? 6}
+                        onChange={(e) => {
+                          const v = Number(e.target.value);
+                          setChildAges((prev) => {
+                            const next = [...prev];
+                            next[idx] = v;
+                            return next;
+                          });
+                        }}
+                        style={{ border: 'none', background: 'transparent', fontWeight: 700, color: '#0f3d75' }}
+                      >
+                        {Array.from({ length: 18 }, (_, age) => (
+                          <option key={age} value={age}>{age === 0 ? '< 1 tuổi' : `${age} tuổi`}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+              )}
             </form>
           </div>
 
@@ -284,6 +367,16 @@ export default function AccommodationDetailPage() {
                             <div style={{ fontSize: '0.8125rem', color: '#475569', marginTop: 8 }}>
                               {room.description || 'Phòng tiêu chuẩn đầy đủ tiện nghi'}
                             </div>
+                            {room.childPolicy?.policySummary && (
+                              <div style={{ marginTop: 8, padding: '8px 10px', background: '#EAF4FF', borderRadius: 8, fontSize: '0.78rem', color: '#0F3D75', fontWeight: 600 }}>
+                                {room.childPolicy.policySummary}
+                              </div>
+                            )}
+                            {room.childPolicy?.policyNeedsSetup && (
+                              <div style={{ marginTop: 6, fontSize: '0.76rem', color: '#C76508', fontWeight: 600 }}>
+                                Lưu ý: cơ sở chưa cấu hình miễn phí trẻ em riêng cho hạng phòng này.
+                              </div>
+                            )}
                             {room.amenities?.length > 0 && (
                               <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 5 }}>
                                 {room.amenities.map((a) => (
@@ -333,6 +426,28 @@ export default function AccommodationDetailPage() {
             );
           })}
         </div>
+
+        {recommendedTours.length > 0 && (
+          <div className="hd-card" id="recommended-tours">
+            <h2 className="section-title">Tour &amp; Combo gợi ý tại khu vực</h2>
+            <div className="tour-grid">
+              {recommendedTours.map((rt) => (
+                <article className="tour-card" key={rt.tourId}>
+                  <a className="tour-card__media" href={`/tours/${rt.tourId}`}>
+                    <img src={resolveAssetUrl(rt.thumbnailUrl)} alt={rt.name} />
+                  </a>
+                  <div className="tour-card__body">
+                    <h3 className="tour-card__title"><a href={`/tours/${rt.tourId}`}>{rt.name}</a></h3>
+                    <div className="tour-card__footer">
+                      <div className="tour-card__price-val tm-vnd">{Math.round(Number(rt.startingAdultPrice || 0)).toLocaleString('vi-VN')} đ</div>
+                      <a href={`/tours/${rt.tourId}`} className="tm-btn tm-btn--primary tm-btn--sm">Xem Tour</a>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Reviews */}
         <div className="hd-card" id="reviews">

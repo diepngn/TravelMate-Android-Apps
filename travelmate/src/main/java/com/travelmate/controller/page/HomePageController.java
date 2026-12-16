@@ -79,6 +79,10 @@ public class HomePageController {
                     tourService.searchActiveTours(new TourSearchCriteria(
                                     null, null, null, null, null, null, null, null, null, null, null, true, null, "FEATURED"))
                             .stream().limit(6).toList());
+            model.addAttribute("tourDepartureLocations", tourService.getActiveDepartureLocations());
+        } else {
+            model.addAttribute("featuredTours", List.of());
+            model.addAttribute("tourDepartureLocations", List.of());
         }
 
         return "user/index";

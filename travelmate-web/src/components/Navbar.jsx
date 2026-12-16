@@ -20,10 +20,12 @@ export default function Navbar() {
         </Link>
         <nav className="nav-links">
           <Link to="/" className="nav-link">Trang chủ</Link>
-          <Link to="/accommodations" className="nav-link">Lưu trú</Link>
+          <Link to="/accommodations" className="nav-link">Đặt phòng</Link>
+          <Link to="/tours" className="nav-link">Tour du lịch</Link>
+          <Link to="/travel" className="nav-link">Gợi ý du lịch</Link>
           {user ? (
             <>
-              <Link to="/my-bookings" className="nav-link">Đơn của tôi</Link>
+              <Link to="/my-bookings" className="nav-link">Đơn đặt</Link>
               <Link to="/profile" className="nav-link" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <User size={16} />
                 {user.fullName}

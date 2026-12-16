@@ -5,8 +5,10 @@ import com.travelmate.dto.api.TourLinkDtos.*;
 import com.travelmate.entity.*;
 import com.travelmate.entity.enums.*;
 import com.travelmate.repository.*;
+import com.travelmate.service.pricing.PricingDtos.RoomChildPolicyDto;
 import com.travelmate.util.DestinationAliasUtil;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +32,12 @@ public class TourLinkService {
     private final TravelDestinationRepository destinationRepository;
     private final AvailabilityService availabilityService;
     private final BookingRepository bookingRepository;
+    private RoomChildAgeRuleRepository roomChildAgeRuleRepository;
+
+    @Autowired(required = false)
+    public void setRoomChildAgeRuleRepository(RoomChildAgeRuleRepository roomChildAgeRuleRepository) {
+        this.roomChildAgeRuleRepository = roomChildAgeRuleRepository;
+    }
 
     public TourLinkService(TourRepository tourRepository,
                            TourDepartureRepository departureRepository,
@@ -81,6 +89,7 @@ public class TourLinkService {
 
         List<TourAccommodationLink> existingLinks = linkRepository.findByTour_IdOrderByDisplayOrderAscIdAsc(tourId);
         List<TourStaySegment> toDelete = new ArrayList<>();
+        List<TourAccommodationLink> orphanedLinksToDelete = new ArrayList<>();
         for (TourStaySegment seg : existingSegments) {
             if (!requestedOrders.contains(seg.getSegmentOrder())) {
                 if (bookingRepository.countByTourStaySegment_Id(seg.getId()) > 0) {
@@ -90,14 +99,16 @@ public class TourLinkService {
                 }
                 for (TourAccommodationLink link : existingLinks) {
                     if (link.getSegment() != null && Objects.equals(link.getSegment().getId(), seg.getId())) {
-                        link.setSegment(null);
+                        orphanedLinksToDelete.add(link);
                     }
                 }
                 toDelete.add(seg);
             }
         }
+        if (!orphanedLinksToDelete.isEmpty()) {
+            linkRepository.deleteAllInBatch(orphanedLinksToDelete);
+        }
         if (!toDelete.isEmpty()) {
-            linkRepository.saveAll(existingLinks);
             segmentRepository.deleteAllInBatch(toDelete);
         }
 
@@ -152,6 +163,13 @@ public class TourLinkService {
                 throw new IllegalArgumentException(
                         "Cơ sở '" + acc.getName() + "' (" + acc.getCity()
                                 + ") không khớp thành phố của chặng (" + segment.getDestinationCity() + ").");
+            }
+        } else {
+            List<TourStaySegment> tourSegments = segmentRepository.findByTour_IdOrderBySegmentOrderAsc(tourId);
+            if (!tourSegments.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Tour có cấu hình chặng lưu trú: vui lòng chọn cụ thể một chặng lưu trú khi liên kết cơ sở '"
+                                + acc.getName() + "'.");
             }
         }
 
@@ -264,6 +282,10 @@ public class TourLinkService {
                     .stream()
                     .filter(d -> d.evaluateAvailability(tour, 1, now).bookable())
                     .toList();
+
+            if (openDeps.isEmpty()) {
+                continue;
+            }
 
             List<TourDeparture> dateMatchedDeps = openDeps;
             if (checkIn != null && checkOut != null && !checkOut.isBefore(checkIn)) {
@@ -450,12 +472,16 @@ public class TourLinkService {
             LocalDate segCheckIn = seg.resolveCheckIn(depDate);
             LocalDate segCheckOut = seg.resolveCheckOut(depDate);
 
-            List<LinkedAccommodationOptionDto> accDtos = allLinks.stream()
+            List<TourAccommodationLink> segCandidates = allLinks.stream()
                     .filter(l -> (l.getSegment() != null && Objects.equals(l.getSegment().getId(), seg.getId()))
                             || (l.getSegment() == null && matchesCity(
                                     l.getAccommodation() != null ? l.getAccommodation().getCity() : null,
                                     seg.getDestinationCity())))
                     .filter(l -> !activeOnly || isApprovedActiveAccommodation(l.getAccommodation()))
+                    .toList();
+
+            List<LinkedAccommodationOptionDto> accDtos = deduplicateLinksByAccommodation(segCandidates, seg.getId())
+                    .stream()
                     .map(l -> toLinkedAccommodationOptionDto(l, segCheckIn, segCheckOut))
                     .toList();
 
@@ -464,9 +490,11 @@ public class TourLinkService {
 
         List<LinkedAccommodationOptionDto> daySuggestions = List.of();
         if (segments.isEmpty()) {
-            daySuggestions = allLinks.stream()
+            List<TourAccommodationLink> dayCandidates = allLinks.stream()
                     .filter(l -> l.getSegment() == null)
                     .filter(l -> !activeOnly || isApprovedActiveAccommodation(l.getAccommodation()))
+                    .toList();
+            daySuggestions = deduplicateLinksByAccommodation(dayCandidates, null).stream()
                     .map(l -> toLinkedAccommodationOptionDto(l, depDate, depDate.plusDays(1)))
                     .toList();
         }
@@ -481,6 +509,39 @@ public class TourLinkService {
                 segmentDtos,
                 daySuggestions
         );
+    }
+
+    /**
+     * Bảo đảm mỗi cơ sở lưu trú (theo accommodationId) chỉ xuất hiện tối đa một lần trong một chặng/danh sách gợi ý,
+     * ưu tiên liên kết gắn trực tiếp đúng chặng trước các liên kết legacy segment=null.
+     */
+    private List<TourAccommodationLink> deduplicateLinksByAccommodation(List<TourAccommodationLink> candidates,
+                                                                        Long segmentId) {
+        if (candidates == null || candidates.size() <= 1) {
+            return candidates == null ? List.of() : candidates;
+        }
+        Comparator<TourAccommodationLink> priorityOrder = Comparator
+                .comparing((TourAccommodationLink l) -> segmentId != null
+                        && l.getSegment() != null
+                        && Objects.equals(l.getSegment().getId(), segmentId) ? 0 : 1)
+                .thenComparing(l -> Boolean.TRUE.equals(l.getActive()) ? 0 : 1)
+                .thenComparing(l -> Boolean.TRUE.equals(l.getRecommended()) ? 0 : 1)
+                .thenComparing(
+                        l -> l.getComboDiscountPercent() != null ? l.getComboDiscountPercent() : BigDecimal.ZERO,
+                        Comparator.reverseOrder())
+                .thenComparing(TourAccommodationLink::getDisplayOrder, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(TourAccommodationLink::getId, Comparator.nullsLast(Comparator.naturalOrder()));
+
+        Map<Long, TourAccommodationLink> bestByAccId = new LinkedHashMap<>();
+        for (TourAccommodationLink link : candidates) {
+            if (link.getAccommodation() == null || link.getAccommodation().getId() == null) {
+                continue;
+            }
+            Long accId = link.getAccommodation().getId();
+            bestByAccId.merge(accId, link,
+                    (existing, incoming) -> priorityOrder.compare(incoming, existing) < 0 ? incoming : existing);
+        }
+        return List.copyOf(bestByAccId.values());
     }
 
     private TourStaySegmentDto toSegmentDto(TourStaySegment seg, LocalDate depDate) {
@@ -523,6 +584,7 @@ public class TourLinkService {
                 : Map.of();
 
         Long defaultRoomId = link.getDefaultRoom() != null ? link.getDefaultRoom().getId() : null;
+        Map<Long, List<RoomChildAgeRule>> rulesByRoomId = loadRulesByRoomId(approvedSellingRooms);
         List<LinkedRoomOptionDto> roomOptions = approvedSellingRooms.stream().map(room -> {
             int fallbackAvail = Math.max(0, room.getAvailableQuantity() != null ? room.getAvailableQuantity() : 0);
             int avail = Math.max(0, availableMap.getOrDefault(room.getId(), fallbackAvail));
@@ -530,6 +592,7 @@ public class TourLinkService {
             BigDecimal effectivePrice = (basePrice != null && basePrice.compareTo(BigDecimal.ZERO) > 0)
                     ? applyComboDiscount(basePrice, discountPct)
                     : null;
+            List<RoomChildAgeRule> rules = rulesByRoomId.getOrDefault(room.getId(), List.of());
             return new LinkedRoomOptionDto(
                     room.getId(),
                     room.getRoomCode(),
@@ -541,7 +604,8 @@ public class TourLinkService {
                     avail,
                     Boolean.TRUE.equals(room.getAvailableForBooking()),
                     room.getImageUrl(),
-                    Objects.equals(room.getId(), defaultRoomId)
+                    Objects.equals(room.getId(), defaultRoomId),
+                    RoomChildPolicyDto.from(room, rules)
             );
         }).toList();
 
@@ -661,5 +725,22 @@ public class TourLinkService {
             return previewCheckIn.plusDays(segment.getNights());
         }
         return previewCheckIn.plusDays(1);
+    }
+
+    private Map<Long, List<RoomChildAgeRule>> loadRulesByRoomId(List<Room> rooms) {
+        if (rooms == null || rooms.isEmpty() || roomChildAgeRuleRepository == null) {
+            return Map.of();
+        }
+        List<Long> ids = rooms.stream().map(Room::getId).filter(Objects::nonNull).toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, List<RoomChildAgeRule>> map = new HashMap<>();
+        for (RoomChildAgeRule rule : roomChildAgeRuleRepository.findByRoom_IdInOrderByRoom_IdAscMinAgeInclusiveAsc(ids)) {
+            if (rule.getRoom() != null && rule.getRoom().getId() != null) {
+                map.computeIfAbsent(rule.getRoom().getId(), k -> new ArrayList<>()).add(rule);
+            }
+        }
+        return map;
     }
 }

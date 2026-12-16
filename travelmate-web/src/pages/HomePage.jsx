@@ -10,30 +10,58 @@ const TAB_CONFIG = [
   { key: 'villa', type: 'VILLA', icon: 'fa-solid fa-mountain', label: 'Villa', placeholder: 'Ví dụ: Villa ven biển Nha Trang', btnLabel: 'TÌM VILLA' },
   { key: 'homestay', type: 'HOMESTAY', icon: 'fa-solid fa-house-chimney', label: 'Homestay', placeholder: 'Ví dụ: Homestay cổ Hội An', btnLabel: 'TÌM HOMESTAY' },
   { key: 'resort', type: 'RESORT', icon: 'fa-solid fa-umbrella-beach', label: 'Resort', placeholder: 'Ví dụ: Resort cao cấp Phú Quốc', btnLabel: 'TÌM RESORT' },
+  { key: 'tour', type: 'TOUR', icon: 'fa-solid fa-compass', label: 'Tour du lịch', placeholder: 'VD: Đà Lạt, Nha Trang, Phú Quốc...', btnLabel: 'TÌM TOUR' },
   { key: 'travel', type: 'TRAVEL', icon: 'fa-solid fa-map-location-dot', label: 'Gợi ý du lịch', placeholder: 'Ví dụ: Đà Lạt, Nha Trang, Hội An...', btnLabel: 'XEM GỢI Ý' },
 ];
 
 export default function HomePage() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
+  const [featuredTours, setFeaturedTours] = useState([]);
   const [activeTab, setActiveTab] = useState(TAB_CONFIG[0]);
   const [keyword, setKeyword] = useState('');
   const [checkIn, setCheckIn] = useState(formatDateInput(0));
   const [checkOut, setCheckOut] = useState(formatDateInput(1));
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
+  const [childAges, setChildAges] = useState([]);
   const [rooms, setRooms] = useState(1);
   const [guestPopupOpen, setGuestPopupOpen] = useState(false);
   const [activeRegion, setActiveRegion] = useState('north');
   const [copiedCode, setCopiedCode] = useState('');
 
+  const updateChildrenCount = (nextCount) => {
+    const count = Math.max(0, Math.min(10, nextCount));
+    setChildren(count);
+    setChildAges((prev) => {
+      const next = prev.slice(0, count);
+      while (next.length < count) next.push(6);
+      return next;
+    });
+  };
+
   useEffect(() => {
     apiFetch('/api/v1/home').then(setData).catch(() => {});
+    apiFetch('/api/v1/tours?availableOnly=true&sortBy=FEATURED')
+      .then((list) => setFeaturedTours(Array.isArray(list) ? list.slice(0, 6) : []))
+      .catch(() => {});
   }, []);
 
   const handleSearch = (e) => {
     e.preventDefault();
     const effectiveKeyword = keyword.trim() || 'Đà Lạt';
+    if (activeTab.key === 'tour') {
+      const p = new URLSearchParams({
+        destination: keyword.trim() || '',
+        departureDate: checkIn,
+        guests: String(adults + children),
+        adults: String(adults),
+        children: String(children),
+      });
+      childAges.slice(0, children).forEach((age) => p.append('childrenAges', String(age)));
+      navigate(`/tours?${p.toString()}`);
+      return;
+    }
     if (activeTab.key === 'travel') {
       navigate(`/travel?destination=${encodeURIComponent(effectiveKeyword)}`);
       return;
@@ -47,6 +75,7 @@ export default function HomePage() {
       children: String(children),
       rooms: String(rooms),
     });
+    childAges.slice(0, children).forEach((age) => params.append('childrenAges', String(age)));
     navigate(`/accommodations?${params.toString()}`);
   };
 
@@ -206,11 +235,36 @@ export default function HomePage() {
                           <p className="g-desc">Từ 0-17 tuổi</p>
                         </div>
                         <div className="guest-controls">
-                          <button type="button" className="guest-btn" onClick={() => setChildren((v) => Math.max(0, v - 1))}>-</button>
+                          <button type="button" className="guest-btn" onClick={() => updateChildrenCount(children - 1)}>-</button>
                           <span className="guest-count">{children}</span>
-                          <button type="button" className="guest-btn" onClick={() => setChildren((v) => v + 1)}>+</button>
+                          <button type="button" className="guest-btn" onClick={() => updateChildrenCount(children + 1)}>+</button>
                         </div>
                       </div>
+                      {children > 0 && (
+                        <div style={{ padding: '8px 0 4px', borderTop: '1px solid #f1f5f9', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                          {Array.from({ length: children }, (_, idx) => (
+                            <label key={idx} style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: '0.72rem', fontWeight: 600, color: '#475569' }}>
+                              <span>Trẻ {idx + 1}</span>
+                              <select
+                                value={childAges[idx] ?? 6}
+                                onChange={(e) => {
+                                  const v = Number(e.target.value);
+                                  setChildAges((prev) => {
+                                    const next = [...prev];
+                                    next[idx] = v;
+                                    return next;
+                                  });
+                                }}
+                                style={{ height: 30, borderRadius: 6, border: '1px solid #cbd5e1', padding: '0 6px', fontSize: '0.76rem', color: '#0f172a', background: '#fff' }}
+                              >
+                                {Array.from({ length: 18 }, (_, age) => (
+                                  <option key={age} value={age}>{age === 0 ? '< 1 tuổi' : `${age} tuổi`}</option>
+                                ))}
+                              </select>
+                            </label>
+                          ))}
+                        </div>
+                      )}
                       <div className="guest-row border-top">
                         <div className="guest-info">
                           <p className="g-title">Số phòng</p>
@@ -306,6 +360,43 @@ export default function HomePage() {
                   </div>
                 );
               })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {featuredTours.length > 0 && (
+        <section className="featured-tours-section">
+          <div className="container">
+            <div className="section-header-between">
+              <div className="section-header-left">
+                <div className="header-icon bg-sky-light text-sky"><i className="fa-solid fa-compass" /></div>
+                <div>
+                  <h2 style={{ margin: '0 0 4px' }}>Tour &amp; Combo nổi bật</h2>
+                  <p style={{ margin: 0, color: '#64748B', fontSize: '0.92rem' }}>Lịch khởi hành thực tế, đồng bộ lưu trú.</p>
+                </div>
+              </div>
+              <Link to="/tours" className="tm-btn tm-btn--secondary">Xem tất cả</Link>
+            </div>
+            <div className="tour-grid">
+              {featuredTours.map((t) => (
+                <article className="tour-card" key={t.id}>
+                  <Link className="tour-card__media" to={`/tours/${t.id}`}>
+                    <img src={resolveAssetUrl(t.thumbnailUrl)} alt={t.name} />
+                    <div className="tour-card__top-badges">
+                      <span className="tm-badge tm-badge--dark">{t.tourTypeLabel}</span>
+                      <span className="tm-badge tm-badge--success">Còn {t.totalRemainingSlots} suất</span>
+                    </div>
+                  </Link>
+                  <div className="tour-card__body">
+                    <h3 className="tour-card__title"><Link to={`/tours/${t.id}`}>{t.name}</Link></h3>
+                    <div className="tour-card__footer">
+                      <div className="tour-card__price-val tm-vnd">{Math.round(Number(t.startingAdultPrice || 0)).toLocaleString('vi-VN')} đ</div>
+                      <Link to={`/tours/${t.id}`} className="tm-btn tm-btn--primary tm-btn--sm">Đặt ngay</Link>
+                    </div>
+                  </div>
+                </article>
+              ))}
             </div>
           </div>
         </section>

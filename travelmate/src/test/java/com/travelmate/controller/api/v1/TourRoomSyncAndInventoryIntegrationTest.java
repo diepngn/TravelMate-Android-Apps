@@ -69,7 +69,7 @@ class TourRoomSyncAndInventoryIntegrationTest {
         Tour dlTour = tourRepository.findByTourCodeIgnoreCase("TOUR-DL-3N2D").orElseThrow();
         TourDeparture dep = departureRepository.findByTour_IdOrderByDepartureDateAsc(dlTour.getId())
                 .stream()
-                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN && d.getRemainingSlots() >= 2)
+                .filter(d -> d.evaluateAvailability(dlTour, 2, LocalDateTime.now(TourDeparture.VIETNAM_ZONE)).bookable())
                 .findFirst().orElseThrow();
 
         TourStaySegment seg = segmentRepository.findByTour_IdOrderBySegmentOrderAsc(dlTour.getId()).get(0);
@@ -267,7 +267,7 @@ class TourRoomSyncAndInventoryIntegrationTest {
         Tour dlTour = tourRepository.findByTourCodeIgnoreCase("TOUR-DL-3N2D").orElseThrow();
         TourDeparture dep = departureRepository.findByTour_IdOrderByDepartureDateAsc(dlTour.getId())
                 .stream()
-                .filter(d -> d.getStatus() == TourDepartureStatus.OPEN && d.getRemainingSlots() >= 2)
+                .filter(d -> d.evaluateAvailability(dlTour, 2, LocalDateTime.now(TourDeparture.VIETNAM_ZONE)).bookable())
                 .findFirst().orElseThrow();
         TourStaySegment seg = segmentRepository.findByTour_IdOrderBySegmentOrderAsc(dlTour.getId()).get(0);
         LocalDate checkIn = seg.resolveCheckIn(dep.getDepartureDate());

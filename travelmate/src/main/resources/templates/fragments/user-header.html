@@ -21,6 +21,10 @@
                 <span class="s-icon"><i class="fa-solid fa-bed"></i></span>
                 <span th:text="#{nav.book}">Đặt phòng</span>
             </a>
+            <a th:href="@{/tours}" th:classappend="${activeMenu == 'tours'} ? 'active-sidebar' : ''">
+                <span class="s-icon"><i class="fa-solid fa-compass"></i></span>
+                <span th:text="#{nav.tours}">Tour du lịch</span>
+            </a>
             <a th:href="@{/travel}" th:classappend="${activeMenu == 'travel'} ? 'active-sidebar' : ''">
                 <span class="s-icon"><i class="fa-solid fa-map-location-dot"></i></span>
                 <span th:text="#{nav.travel}">Gợi ý du lịch</span>
@@ -39,7 +43,7 @@
             </a>
             <a th:if="${!isAdmin}" th:href="@{/my-bookings}" th:classappend="${activeMenu == 'bookings'} ? 'active-sidebar' : ''">
                 <span class="s-icon"><i class="fa-solid fa-suitcase-rolling"></i></span>
-                <span th:text="#{nav.myBookings}">Đặt phòng của tôi</span>
+                <span th:text="#{nav.myBookings}">Đơn đặt của tôi</span>
             </a>
             <a th:if="${isAdmin}" th:href="@{/admin/dashboard}">
                 <span class="s-icon"><i class="fa-solid fa-gauge-high"></i></span>
@@ -83,11 +87,12 @@
             <nav class="menu" aria-label="Điều hướng chính">
                 <ul class="menu-list">
                     <li><a th:href="@{/}" th:classappend="${activeMenu == 'home'} ? 'active-menu' : ''"><span th:text="#{nav.home}">TRANG CHỦ</span></a></li>
+                    <li><a th:href="@{/accommodations}" th:classappend="${activeMenu == 'hotels'} ? 'active-menu' : ''"><span th:text="#{nav.book}">ĐẶT PHÒNG</span></a></li>
+                    <li><a th:href="@{/tours}" th:classappend="${activeMenu == 'tours'} ? 'active-menu' : ''"><span th:text="#{nav.tours}">TOUR DU LỊCH</span></a></li>
                     <li><a th:href="@{/travel}" th:classappend="${activeMenu == 'travel'} ? 'active-menu' : ''"><span th:text="#{nav.travel}">GỢI Ý DU LỊCH</span></a></li>
-                    <li><a th:href="@{/news}" th:classappend="${activeMenu == 'news'} ? 'active-menu' : ''"><span th:text="#{nav.news}">TIN TỨC</span></a></li>
                     <li th:if="${!isAdmin}">
                         <a th:href="@{/my-bookings}" class="my-booking" th:classappend="${activeMenu == 'bookings'} ? 'active-menu' : ''">
-                            <i class="fa-solid fa-bed"></i> <span th:text="#{nav.myBookings}">ĐẶT PHÒNG CỦA TÔI</span>
+                            <i class="fa-solid fa-suitcase-rolling"></i> <span th:text="#{nav.orders}">ĐƠN ĐẶT</span>
                         </a>
                     </li>
                     <li th:if="${isAdmin}">

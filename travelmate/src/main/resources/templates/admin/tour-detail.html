@@ -87,7 +87,31 @@
                         <div class="form-group"><label>Số ngày *</label><input type="number" name="days" th:value="${tour.days}" min="1" required /></div>
                         <div class="form-group"><label>Số đêm *</label><input type="number" name="nights" th:value="${tour.nights}" min="0" required /></div>
                         <div class="form-group"><label>Giá người lớn (đ) *</label><input type="number" name="baseAdultPrice" th:value="${tour.baseAdultPrice}" min="0" required /></div>
+                        <div class="form-group"><label>Kiểu giá trẻ em</label>
+                            <select name="childPricingType">
+                                <option value="FIXED_AMOUNT" th:selected="${tour.childPolicy == null or tour.childPolicy.childPricingType == 'FIXED_AMOUNT'}">Cố định (đ)</option>
+                                <option value="PERCENTAGE" th:selected="${tour.childPolicy != null and tour.childPolicy.childPricingType == 'PERCENTAGE'}">Phần trăm (% NL)</option>
+                            </select>
+                        </div>
                         <div class="form-group"><label>Giá trẻ em (đ) *</label><input type="number" name="baseChildPrice" th:value="${tour.baseChildPrice}" min="0" required /></div>
+                        <div class="form-group"><label>% Vé trẻ em</label><input type="number" name="childPricePercentage" th:value="${tour.childPolicy != null ? tour.childPolicy.childPricePercentage : ''}" min="0" max="100" step="0.5" placeholder="VD: 70" /></div>
+                        <div class="form-group"><label>Giá em bé (đ, 0 = free)</label><input type="number" name="baseInfantPrice" th:value="${tour.baseInfantPrice != null ? tour.baseInfantPrice : 0}" min="0" /></div>
+                        <div class="form-group"><label>% Vé em bé</label><input type="number" name="infantPricePercentage" th:value="${tour.childPolicy != null ? tour.childPolicy.infantPricePercentage : ''}" min="0" max="100" step="0.5" placeholder="Tùy chọn" /></div>
+                        <div class="form-group"><label>Tuổi tối đa em bé (&lt;)</label><input type="number" name="infantMaxAge" th:value="${tour.childPolicy != null ? tour.childPolicy.infantMaxAge : 2}" min="0" max="10" /></div>
+                        <div class="form-group"><label>Tuổi đầu trẻ em (≥)</label><input type="number" name="childMinAge" th:value="${tour.childPolicy != null ? tour.childPolicy.childMinAge : 2}" min="0" max="15" /></div>
+                        <div class="form-group"><label>Tuổi người lớn (≥)</label><input type="number" name="adultMinAge" th:value="${tour.childPolicy != null ? tour.childPolicy.adultMinAge : 12}" min="6" max="18" /></div>
+                        <div class="form-group"><label>Em bé chiếm suất</label>
+                            <select name="infantConsumesSlot">
+                                <option value="true" th:selected="${tour.childPolicy == null or tour.childPolicy.infantConsumesSlot}">Có chiếm suất</option>
+                                <option value="false" th:selected="${tour.childPolicy != null and !tour.childPolicy.infantConsumesSlot}">Không chiếm suất</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Trẻ em chiếm suất</label>
+                            <select name="childConsumesSlot">
+                                <option value="true" th:selected="${tour.childPolicy == null or tour.childPolicy.childConsumesSlot}">Có chiếm suất</option>
+                                <option value="false" th:selected="${tour.childPolicy != null and !tour.childPolicy.childConsumesSlot}">Không chiếm suất</option>
+                            </select>
+                        </div>
                         <div class="form-group"><label>Số khách tối đa *</label><input type="number" name="defaultMaxGuests" th:value="${tour.defaultMaxGuests}" min="1" required /></div>
                         <div class="form-group"><label>Giờ hủy miễn phí</label><input type="number" name="freeCancelHoursBefore" th:value="${tour.freeCancelHoursBefore}" min="0" /></div>
                         <div class="form-group">
@@ -142,8 +166,15 @@
                                         </div>
                                     </td>
                                     <td>
-                                        <input type="number" name="adultPrice" th:value="${dep.adultPrice}" style="width:95px;padding:4px;font-size:12px;" />
-                                        <input type="number" name="childPrice" th:value="${dep.childPrice}" style="width:95px;padding:4px;font-size:12px;margin-top:3px;" />
+                                        <div style="display:flex;flex-direction:column;gap:3px;">
+                                            <input type="number" name="adultPrice" th:value="${dep.adultPrice}" title="Giá người lớn" style="width:95px;padding:4px;font-size:12px;" oninput="var cb=this.closest('td').querySelector('[name=inheritTourPrices]');if(cb)cb.checked=false;" />
+                                            <input type="number" name="childPrice" th:value="${dep.childPrice}" title="Giá trẻ em" style="width:95px;padding:4px;font-size:12px;" oninput="var cb=this.closest('td').querySelector('[name=inheritTourPrices]');if(cb)cb.checked=false;" />
+                                            <input type="number" name="infantPrice" th:value="${dep.infantPrice != null ? dep.infantPrice : 0}" min="0" title="Giá em bé" style="width:95px;padding:4px;font-size:12px;" placeholder="Em bé (đ)" oninput="var cb=this.closest('td').querySelector('[name=inheritTourPrices]');if(cb)cb.checked=false;" />
+                                            <label style="font-size:11px;display:flex;align-items:center;gap:4px;color:#0f3d75;font-weight:600;">
+                                                <input type="checkbox" name="inheritTourPrices" value="true" th:checked="${dep.adultPriceOverride == null and dep.childPriceOverride == null and dep.infantPriceOverride == null}" />
+                                                Kế thừa Tour
+                                            </label>
+                                        </div>
                                     </td>
                                     <td>
                                         <span th:text="${dep.bookedGuests}">0</span> /
@@ -184,6 +215,8 @@
                     <div class="form-group"><label>Lng AR</label><input type="number" step="any" name="meetingLongitude" placeholder="106.70..." /></div>
                     <div class="form-group"><label>Giá NL *</label><input type="number" name="adultPrice" th:value="${tour.baseAdultPrice}" required /></div>
                     <div class="form-group"><label>Giá TE *</label><input type="number" name="childPrice" th:value="${tour.baseChildPrice}" required /></div>
+                    <div class="form-group"><label>Giá em bé (đ)</label><input type="number" name="infantPrice" th:value="${tour.baseInfantPrice != null ? tour.baseInfantPrice : 0}" min="0" /></div>
+                    <div class="form-group"><label style="display:flex;align-items:center;gap:6px;margin-top:20px;font-size:12px;"><input type="checkbox" name="inheritTourPrices" value="true" checked /> Kế thừa giá Tour gốc</label></div>
                     <div class="form-group"><label>Số chỗ *</label><input type="number" name="maxCapacity" th:value="${tour.defaultMaxGuests}" min="1" required /></div>
                     <div style="display:flex;align-items:flex-end;"><button type="submit" class="btn btn--primary btn--sm">+ Thêm lịch</button></div>
                 </form>
@@ -280,8 +313,8 @@
                 <form th:action="@{/admin/tours/{tid}/links/add(tid=${tour.id})}" method="post" class="form-grid" style="background:#f8fafc;padding:12px;border-radius:10px;">
                     <div class="form-group">
                         <label>Thuộc chặng</label>
-                        <select name="segmentId">
-                            <option value="">-- Gợi ý chung / Day Tour --</option>
+                        <select name="segmentId" th:required="${not #lists.isEmpty(stayOverview.segments)}">
+                            <option value="" th:if="${#lists.isEmpty(stayOverview.segments)}">-- Gợi ý chung / Day Tour --</option>
                             <option th:each="segWrap : ${stayOverview.segments}" th:value="${segWrap.segment.id}" th:text="${segWrap.segment.title + ' (' + segWrap.segment.destinationCity + ')'}"></option>
                         </select>
                     </div>

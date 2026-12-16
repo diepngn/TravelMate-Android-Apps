@@ -287,4 +287,22 @@ travelmate/
 
 ---
 
+## 10. Quy chuẩn Workspace & Phát triển UI/UX (App & Web)
+
+### Workspace chính thức duy nhất
+- **Backend, Admin/Partner Web & Customer Web (`travelmate`, `travelmate-web`)**: `C:\Users\diepn\Downloads\TravelMate_DACN`
+- **Mobile Android (`travelmate-android`, `travelmate-partner`)**: `C:\Users\diepn\AndroidStudioProjects\TravelMate-Android-Apps` *(khi mở trong Android Studio phải chọn `TravelMate-Android-Apps\travelmate-android` hoặc `TravelMate-Android-Apps\travelmate-partner`, tránh mở nhầm các bản sao cũ nằm trực tiếp dưới `AndroidStudioProjects\` không có `.git`)*.
+
+### Quy tắc UI/UX bắt buộc cho các lần cập nhật tiếp theo (Customer App, Partner App, Customer Web & Admin Web)
+1. **Hạn chế chữ & Progressive Disclosure**: Màn hình chính chỉ hiển thị thông tin cần thiết; không đưa đoạn văn dài vào card tóm tắt; ưu tiên Accordion, Bottom Sheet, Expandable Card và trang chi tiết; không lặp lại nội dung và không xóa dữ liệu nghiệp vụ Admin.
+2. **Không dùng dấu chấm đầu dòng trong UI sản phẩm**: Không bắt đầu text UI bằng ký tự bullet; không ghép nhiều thông tin rời rạc thành một dòng dài; thay bằng icon, Timeline, Divider hoặc hàng Label–Value (vẫn bảo toàn văn bản gốc do Admin nhập).
+3. **Kiểm soát xuống dòng**: Label ngắn 1 dòng, tiêu đề card tóm tắt tối đa 2 dòng; không để đơn vị tiền tệ hay một từ rơi xuống dòng riêng; không ghép giá người lớn và trẻ em trên cùng một hàng; chủ động xuống hàng có kiểm soát ở màn hẹp (`320dp`) và font scale trợ năng lớn.
+4. **Đồng nhất kích thước**: Chip, Badge, Button, Filter, Category, Card cùng nhóm phải đồng đều chiều cao, padding, font size, border radius, căn lề và khoảng cách.
+5. **Không tạo giao diện rườm rà**: Tránh lồng Card trong Card, nhiều viền/màu nền thừa, khoảng trắng dư thừa hoặc shadow nặng.
+6. **Phân cấp thị giác**: Tuân thủ `Hình ảnh → Tiêu đề → Thông tin chính → Giá → Thao tác`.
+7. **Clean Code & Design System**: Chỉ sửa đúng workspace chính thức; tái cấu trúc component thay vì tạo bản sao `V1/V2/V3`; xóa sạch UI cũ/import/callback thừa; tách business logic để kiểm thử; dùng nhất quán bộ màu Design System (`#168BFF`, `#086BB8`, `#0F3D75`, `#EAF4FF`, `#F5F7FA`, `#FFFFFF`, `#142438`, `#64748B`, `#E2E8F0`, `#C76508`, `#168447`, `#DC2626`) và đồng bộ quy tắc nghiệp vụ Web–App (Người lớn `Từ 18 tuổi`, Trẻ em `Từ 0-17 tuổi`).
+8. **Tách màn hình & Biểu mẫu sạch**: Không lạm dụng Popup lớn cho chính sách, voucher hoặc hỗ trợ khách hàng; dùng Bottom Sheet/Drawer cho chỉnh sửa ngắn; không dùng emoji thay icon hệ thống; giữ cảnh báo lỗi hiển thị đầy đủ; và tách cấu hình URL phát triển sang `local.properties`/`BuildConfig` thay vì UI sản phẩm.
+
+---
+
 *TravelMate — Đồ án Cơ sở CNPM/PTTKHT | Spring Boot 3.5 + MySQL + VNPAY Sandbox*

@@ -5,6 +5,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import java.time.LocalDate;
+
 public final class AuthDtos {
 
     private AuthDtos() {
@@ -47,8 +49,23 @@ public final class AuthDtos {
             String avatarUrl,
             String role,
             String status,
-            String partnerPropertyType
+            String partnerPropertyType,
+            LocalDate dateOfBirth,
+            String gender
     ) {
+        public UserSummaryDto(
+                Long id,
+                String email,
+                String fullName,
+                String phone,
+                String avatarUrl,
+                String role,
+                String status,
+                String partnerPropertyType
+        ) {
+            this(id, email, fullName, phone, avatarUrl, role, status, partnerPropertyType, null, null);
+        }
+
         public static UserSummaryDto from(User user) {
             return new UserSummaryDto(
                     user.getId(),
@@ -58,7 +75,9 @@ public final class AuthDtos {
                     user.getAvatarUrl(),
                     user.getRole() != null ? user.getRole().name() : "USER",
                     user.getStatus(),
-                    user.getPartnerPropertyType() != null ? user.getPartnerPropertyType().name() : null
+                    user.getPartnerPropertyType() != null ? user.getPartnerPropertyType().name() : null,
+                    user.getDateOfBirth(),
+                    user.getGender()
             );
         }
     }

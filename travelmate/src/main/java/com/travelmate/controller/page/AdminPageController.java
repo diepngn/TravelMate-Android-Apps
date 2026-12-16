@@ -1,5 +1,7 @@
 package com.travelmate.controller.page;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.travelmate.dto.AdminDashboardDto;
 import com.travelmate.dto.AdminRevenueSummaryDto;
 import com.travelmate.dto.EcosystemRevenueSummaryDto;
 import com.travelmate.dto.RevenueItemDto;
@@ -84,6 +86,8 @@ public class AdminPageController {
     private TripBookingService tripBookingService;
     private TravelDestinationRepository destinationRepository;
     private AccommodationRepository accommodationRepository;
+    private AdminDashboardService adminDashboardService;
+    private ObjectMapper objectMapper;
 
     @Autowired(required = false)
     public void setTourDependencies(TourService tourService,
@@ -98,6 +102,13 @@ public class AdminPageController {
         this.tripBookingService = tripBookingService;
         this.destinationRepository = destinationRepository;
         this.accommodationRepository = accommodationRepository;
+    }
+
+    @Autowired(required = false)
+    public void setDashboardDependencies(AdminDashboardService adminDashboardService,
+                                         ObjectMapper objectMapper) {
+        this.adminDashboardService = adminDashboardService;
+        this.objectMapper = objectMapper;
     }
 
     private static final MediaType XLSX_MEDIA_TYPE = MediaType.parseMediaType(
@@ -212,6 +223,24 @@ public class AdminPageController {
         }
         if (revenueService != null) {
             model.addAttribute("ecosystemSummary", revenueService.calculateEcosystemRevenueSummary());
+        }
+
+        if (adminDashboardService != null) {
+            AdminDashboardDto dash = adminDashboardService.buildDashboard();
+            model.addAttribute("dash", dash);
+            String chartJson = "{}";
+            if (objectMapper != null) {
+                try {
+                    chartJson = objectMapper.writeValueAsString(dash.getChartPeriods())
+                            .replace("</", "<\\/");
+                } catch (Exception ignored) {
+                    chartJson = "{}";
+                }
+            }
+            model.addAttribute("chartPeriodsJson", chartJson);
+        } else {
+            model.addAttribute("dash", new AdminDashboardDto());
+            model.addAttribute("chartPeriodsJson", "{}");
         }
 
         return "admin/dashboard";
@@ -1235,7 +1264,16 @@ public class AdminPageController {
             @RequestParam Integer days,
             @RequestParam Integer nights,
             @RequestParam BigDecimal baseAdultPrice,
-            @RequestParam BigDecimal baseChildPrice,
+            @RequestParam(required = false) BigDecimal baseChildPrice,
+            @RequestParam(required = false) BigDecimal baseInfantPrice,
+            @RequestParam(required = false) String childPricingType,
+            @RequestParam(required = false) BigDecimal childPricePercentage,
+            @RequestParam(required = false) BigDecimal infantPricePercentage,
+            @RequestParam(required = false) Integer infantMaxAge,
+            @RequestParam(required = false) Integer childMinAge,
+            @RequestParam(required = false) Integer adultMinAge,
+            @RequestParam(defaultValue = "false") boolean infantConsumesSlot,
+            @RequestParam(defaultValue = "true") boolean childConsumesSlot,
             @RequestParam Integer defaultMaxGuests,
             @RequestParam(defaultValue = "72") Integer freeCancelHoursBefore,
             @RequestParam(defaultValue = "ACTIVE") TourStatus status,
@@ -1250,6 +1288,7 @@ public class AdminPageController {
             @RequestParam(required = false) String firstMeetingPoint,
             Authentication auth, RedirectAttributes ra) {
         try {
+            com.travelmate.entity.enums.ChildPricingType parsedChildType = parseChildPricingType(childPricingType);
             List<TourDtos.TourDepartureUpsertRequest> initialDeps = new ArrayList<>();
             if (firstDepartureDate != null && !firstDepartureDate.isBlank()) {
                 initialDeps.add(new TourDtos.TourDepartureUpsertRequest(
@@ -1261,7 +1300,9 @@ public class AdminPageController {
                         baseChildPrice,
                         defaultMaxGuests,
                         TourDepartureStatus.OPEN,
-                        null
+                        null,
+                        null, null, null,
+                        baseInfantPrice, null, null, null, null, Boolean.TRUE
                 ));
             }
             TourDtos.TourUpsertRequest req = new TourDtos.TourUpsertRequest(
@@ -1270,7 +1311,9 @@ public class AdminPageController {
                     thumbnailUrl, List.of(), null, days, nights, tourType != TourType.DAY_TOUR,
                     null, transportMode, "TravelMate Experience", includedServices, excludedServices,
                     baseAdultPrice, baseChildPrice, defaultMaxGuests, cancellationPolicy,
-                    freeCancelHoursBefore, status, false, List.of(), initialDeps, categoryId, destinationIds
+                    freeCancelHoursBefore, status, false, List.of(), initialDeps, categoryId, destinationIds,
+                    baseInfantPrice, parsedChildType, childPricePercentage, infantPricePercentage,
+                    infantMaxAge, childMinAge, adultMinAge, infantConsumesSlot, childConsumesSlot, Boolean.TRUE
             );
             TourDtos.TourDetailDto created = tourService.createTour(req);
             logAction(auth, "CREATE_TOUR", "TOUR", created.id(), "Tạo tour " + created.tourCode(), null);
@@ -1328,7 +1371,16 @@ public class AdminPageController {
             @RequestParam Integer days,
             @RequestParam Integer nights,
             @RequestParam BigDecimal baseAdultPrice,
-            @RequestParam BigDecimal baseChildPrice,
+            @RequestParam(required = false) BigDecimal baseChildPrice,
+            @RequestParam(required = false) BigDecimal baseInfantPrice,
+            @RequestParam(required = false) String childPricingType,
+            @RequestParam(required = false) BigDecimal childPricePercentage,
+            @RequestParam(required = false) BigDecimal infantPricePercentage,
+            @RequestParam(required = false) Integer infantMaxAge,
+            @RequestParam(required = false) Integer childMinAge,
+            @RequestParam(required = false) Integer adultMinAge,
+            @RequestParam(defaultValue = "false") boolean infantConsumesSlot,
+            @RequestParam(defaultValue = "true") boolean childConsumesSlot,
             @RequestParam Integer defaultMaxGuests,
             @RequestParam(defaultValue = "72") Integer freeCancelHoursBefore,
             @RequestParam TourStatus status,
@@ -1342,13 +1394,16 @@ public class AdminPageController {
             Authentication auth, RedirectAttributes ra) {
         try {
             TourDtos.TourDetailDto existing = tourService.getTourDetailForAdmin(id);
+            com.travelmate.entity.enums.ChildPricingType parsedChildType = parseChildPricingType(childPricingType);
             TourDtos.TourUpsertRequest req = new TourDtos.TourUpsertRequest(
                     tourCode, name, existing.slug(), tourType, departureLocation, destinationSummary,
                     primaryDestinationId, destinationSummary, shortDescription, existing.description(),
                     thumbnailUrl, existing.galleryUrls(), null, days, nights, tourType != TourType.DAY_TOUR,
                     existing.highlights(), transportMode, existing.organizerName(), includedServices, excludedServices,
                     baseAdultPrice, baseChildPrice, defaultMaxGuests, cancellationPolicy,
-                    freeCancelHoursBefore, status, featured, List.of(), List.of(), categoryId, destinationIds
+                    freeCancelHoursBefore, status, featured, List.of(), List.of(), categoryId, destinationIds,
+                    baseInfantPrice, parsedChildType, childPricePercentage, infantPricePercentage,
+                    infantMaxAge, childMinAge, adultMinAge, infantConsumesSlot, childConsumesSlot, Boolean.TRUE
             );
             tourService.updateTour(id, req);
             logAction(auth, "UPDATE_TOUR", "TOUR", id, "Cập nhật thông tin tour " + tourCode, null);
@@ -1357,6 +1412,17 @@ public class AdminPageController {
             ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
         }
         return "redirect:/admin/tours/" + id;
+    }
+
+    private com.travelmate.entity.enums.ChildPricingType parseChildPricingType(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return com.travelmate.entity.enums.ChildPricingType.valueOf(raw.trim().toUpperCase());
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     @PostMapping("/tours/{id}/status")
@@ -1434,8 +1500,14 @@ public class AdminPageController {
             @RequestParam String meetingPoint,
             @RequestParam(required = false) Double meetingLatitude,
             @RequestParam(required = false) Double meetingLongitude,
-            @RequestParam BigDecimal adultPrice,
-            @RequestParam BigDecimal childPrice,
+            @RequestParam(required = false) BigDecimal adultPrice,
+            @RequestParam(required = false) BigDecimal childPrice,
+            @RequestParam(required = false) BigDecimal infantPrice,
+            @RequestParam(required = false) BigDecimal adultPriceOverride,
+            @RequestParam(required = false) BigDecimal childPriceOverride,
+            @RequestParam(required = false) BigDecimal infantPriceOverride,
+            @RequestParam(required = false) BigDecimal childPricePercentageOverride,
+            @RequestParam(defaultValue = "false") boolean inheritTourPrices,
             @RequestParam Integer maxCapacity,
             Authentication auth, RedirectAttributes ra) {
         try {
@@ -1443,7 +1515,9 @@ public class AdminPageController {
             TourDtos.TourDepartureDto dep = tourService.createDeparture(tourId, new TourDtos.TourDepartureUpsertRequest(
                     null, LocalDate.parse(departureDate), departureTime, meetingPoint,
                     adultPrice, childPrice, maxCapacity, TourDepartureStatus.OPEN, null,
-                    meetingLatitude, meetingLongitude, verified));
+                    meetingLatitude, meetingLongitude, verified,
+                    infantPrice, adultPriceOverride, childPriceOverride, infantPriceOverride,
+                    childPricePercentageOverride, inheritTourPrices));
             logAction(auth, "CREATE_TOUR_DEPARTURE", "TOUR_DEPARTURE", dep.id(),
                     "Thêm lịch khởi hành " + dep.departureCode(), null);
             ra.addFlashAttribute("successMessage", "✅ Đã thêm lịch khởi hành " + dep.departureCode());
@@ -1462,8 +1536,14 @@ public class AdminPageController {
             @RequestParam String meetingPoint,
             @RequestParam(required = false) Double meetingLatitude,
             @RequestParam(required = false) Double meetingLongitude,
-            @RequestParam BigDecimal adultPrice,
-            @RequestParam BigDecimal childPrice,
+            @RequestParam(required = false) BigDecimal adultPrice,
+            @RequestParam(required = false) BigDecimal childPrice,
+            @RequestParam(required = false) BigDecimal infantPrice,
+            @RequestParam(required = false) BigDecimal adultPriceOverride,
+            @RequestParam(required = false) BigDecimal childPriceOverride,
+            @RequestParam(required = false) BigDecimal infantPriceOverride,
+            @RequestParam(required = false) BigDecimal childPricePercentageOverride,
+            @RequestParam(defaultValue = "false") boolean inheritTourPrices,
             @RequestParam Integer maxCapacity,
             @RequestParam TourDepartureStatus status,
             Authentication auth, RedirectAttributes ra) {
@@ -1472,7 +1552,9 @@ public class AdminPageController {
             TourDtos.TourDepartureDto dep = tourService.updateDeparture(departureId, new TourDtos.TourDepartureUpsertRequest(
                     null, LocalDate.parse(departureDate), departureTime, meetingPoint,
                     adultPrice, childPrice, maxCapacity, status, null,
-                    meetingLatitude, meetingLongitude, verified));
+                    meetingLatitude, meetingLongitude, verified,
+                    infantPrice, adultPriceOverride, childPriceOverride, infantPriceOverride,
+                    childPricePercentageOverride, inheritTourPrices));
             logAction(auth, "UPDATE_TOUR_DEPARTURE", "TOUR_DEPARTURE", departureId,
                     "Cập nhật lịch khởi hành " + dep.departureCode(), null);
             ra.addFlashAttribute("successMessage", "✅ Đã cập nhật lịch khởi hành " + dep.departureCode());

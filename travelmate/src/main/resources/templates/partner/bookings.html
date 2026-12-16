@@ -275,10 +275,10 @@
 
                                 <!-- Cơ sở / Phòng / Khách -->
                                 <td>
-                                    <div class="bk-propname" th:text="${b.accommodation.name}">Cơ sở</div>
+                                    <div class="bk-propname" th:text="${(b.accommodationNameSnapshot != null and !#strings.isEmpty(b.accommodationNameSnapshot)) ? b.accommodationNameSnapshot : (b.accommodation != null ? b.accommodation.name : '—')}">Cơ sở</div>
                                     <div class="bk-roomname">
                                         <i class="fa-solid fa-door-open" style="font-size:10px;color:#94a3b8;margin-right:3px;"></i>
-                                        <span th:text="${b.room.roomName}">Phòng</span>
+                                        <span th:text="${(b.roomNameSnapshot != null and !#strings.isEmpty(b.roomNameSnapshot)) ? b.roomNameSnapshot : (b.room != null ? b.room.roomName : '—')}">Phòng</span>
                                     </div>
                                     <!-- Số phòng + số khách -->
                                     <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;">
@@ -289,7 +289,9 @@
                                         <span class="bk-guests">
                                             <i class="fa-solid fa-user-group" style="font-size:9px;color:#64748b;"></i>
                                             <span th:text="${b.adults} + ' lớn'
-                                                           + (${b.children} > 0 ? ', ' + ${b.children} + ' trẻ em' : '')">2 lớn</span>
+                                                           + (${b.children != null and b.children > 0} ? ', ' + ${b.children} + ' trẻ em' : '')
+                                                           + (${b.infants != null and b.infants > 0} ? ', ' + ${b.infants} + ' em bé' : '')
+                                                           + (${b.requestedExtraBeds != null and b.requestedExtraBeds > 0} ? ' • ' + ${b.requestedExtraBeds} + ' giường phụ' : '')">2 lớn</span>
                                         </span>
                                     </div>
                                 </td>

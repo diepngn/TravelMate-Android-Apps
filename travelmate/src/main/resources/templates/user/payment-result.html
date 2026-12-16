@@ -272,8 +272,19 @@
                 <div class="pr-divider"></div>
 
                 <div class="pr-actions">
-                    <a href="/my-bookings?tab=CONFIRMED" class="pr-btn pr-btn--primary">
-                        <i class="fa-solid fa-clipboard-list"></i> Xem đơn đặt phòng
+                    <a th:if="${androidDeepLink != null and !#strings.isEmpty(androidDeepLink)}"
+                       th:href="${androidDeepLink}"
+                       class="pr-btn pr-btn--primary">
+                        <i class="fa-solid fa-mobile-screen-button"></i> Quay lại ứng dụng TravelMate
+                    </a>
+                    <a th:if="${tripOrderId != null}"
+                       th:href="@{/trip-orders/{id}(id=${tripOrderId})}"
+                       class="pr-btn pr-btn--primary">
+                        <i class="fa-solid fa-route"></i> Xem chi tiết đơn Tour
+                    </a>
+                    <a th:href="${tripOrderId != null ? '/my-bookings?tab=tours' : '/my-bookings?tab=CONFIRMED'}" class="pr-btn pr-btn--primary"
+                       th:classappend="${tripOrderId != null ? ' pr-btn--ghost' : ''}">
+                        <i class="fa-solid fa-clipboard-list"></i> <span th:text="${tripOrderId != null ? 'Quản lý đơn đặt' : 'Xem đơn đặt phòng'}">Xem đơn đặt</span>
                     </a>
                     <a th:if="${travelDestinationLabel != null and !#strings.isEmpty(travelDestinationLabel)}"
                        th:href="@{/travel(destination=${travelDestinationLabel},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},rooms=${rooms})}"
@@ -321,6 +332,11 @@
                 <div class="pr-divider"></div>
 
                 <div class="pr-actions">
+                    <a th:if="${androidDeepLink != null and !#strings.isEmpty(androidDeepLink)}"
+                       th:href="${androidDeepLink}"
+                       class="pr-btn pr-btn--primary">
+                        <i class="fa-solid fa-mobile-screen-button"></i> Quay lại ứng dụng TravelMate
+                    </a>
                     <a href="/my-bookings" class="pr-btn pr-btn--primary">
                         <i class="fa-solid fa-clipboard-list"></i> Xem đơn đặt phòng
                     </a>

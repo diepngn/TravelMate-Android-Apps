@@ -189,6 +189,7 @@ public class RevenueService {
         List<Payment> allStayPayments = findOnlineRevenuePayments();
         EcosystemRevenueSummaryDto dto = new EcosystemRevenueSummaryDto();
         Map<Long, BigDecimal> stayPaidByTripOrderId = new HashMap<>();
+        Map<Long, BigDecimal> bundledStayAllocationByTripOrderId = new HashMap<>();
 
         for (Payment p : allStayPayments) {
             Booking b = p.getBooking();
@@ -207,6 +208,12 @@ public class RevenueService {
                 dto.setTourStayCount(dto.getTourStayCount() + 1);
                 if (b.getTripOrder() != null && b.getTripOrder().getId() != null) {
                     stayPaidByTripOrderId.merge(b.getTripOrder().getId(), gross, BigDecimal::add);
+                    if (Boolean.TRUE.equals(b.getStayIncludedInTourPrice())) {
+                        // Lưu trú đã gộp trong giá Tour: phần giá trị hợp đồng (commission + payout) nằm trong
+                        // TripOrder.paidAmount -> trừ khỏi tourNetRevenue để bảo toàn tổng thu = Payout + Platform.
+                        BigDecimal bundledAllocation = commission.add(payout).max(BigDecimal.ZERO);
+                        bundledStayAllocationByTripOrderId.merge(b.getTripOrder().getId(), bundledAllocation, BigDecimal::add);
+                    }
                 }
             } else {
                 dto.setStandaloneRoomGross(dto.getStandaloneRoomGross().add(gross));
@@ -224,10 +231,14 @@ public class RevenueService {
                 BigDecimal stayPaid = order.getId() != null
                         ? stayPaidByTripOrderId.getOrDefault(order.getId(), BigDecimal.ZERO)
                         : BigDecimal.ZERO;
+                BigDecimal bundledAllocation = order.getId() != null
+                        ? bundledStayAllocationByTripOrderId.getOrDefault(order.getId(), BigDecimal.ZERO)
+                        : BigDecimal.ZERO;
                 BigDecimal orderPaid = zeroIfNull(order.getPaidAmount());
-                BigDecimal tourNet = orderPaid.subtract(stayPaid).max(BigDecimal.ZERO);
+                BigDecimal tourGrossShare = orderPaid.subtract(stayPaid).max(BigDecimal.ZERO);
+                BigDecimal tourNet = tourGrossShare;
 
-                BigDecimal tourGross = tourNet;
+                BigDecimal tourGross = tourGrossShare;
                 BigDecimal adminVoucher = BigDecimal.ZERO;
                 BigDecimal discount = zeroIfNull(order.getDiscountAmount());
                 if (discount.compareTo(BigDecimal.ZERO) > 0
@@ -236,9 +247,9 @@ public class RevenueService {
                     BigDecimal expectedTourGross = order.getPaymentOption() == PaymentOption.DEPOSIT_30
                             ? tourSub.multiply(new BigDecimal("0.30")).setScale(0, RoundingMode.HALF_UP)
                             : tourSub;
-                    if (expectedTourGross.compareTo(tourNet) >= 0) {
+                    if (expectedTourGross.compareTo(tourGrossShare) >= 0) {
                         tourGross = expectedTourGross;
-                        adminVoucher = tourGross.subtract(tourNet).max(BigDecimal.ZERO);
+                        adminVoucher = tourGross.subtract(tourGrossShare).max(BigDecimal.ZERO);
                     }
                 }
 

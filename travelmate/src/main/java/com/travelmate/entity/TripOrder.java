@@ -72,6 +72,21 @@ public class TripOrder {
     @Column(name = "customer_email", nullable = false, length = 150)
     private String customerEmail;
 
+    @Column(nullable = false)
+    private Integer adults = 1;
+
+    @Column(nullable = false)
+    private Integer children = 0;
+
+    @Column(nullable = false)
+    private Integer infants = 0;
+
+    @Column(name = "children_ages_json", length = 200)
+    private String childrenAgesJson;
+
+    @Column(name = "pricing_policy_snapshot_json", columnDefinition = "LONGTEXT")
+    private String pricingPolicySnapshotJson;
+
     @Column(name = "tour_subtotal", nullable = false, precision = 15, scale = 0)
     private BigDecimal tourSubtotal = BigDecimal.ZERO;
 

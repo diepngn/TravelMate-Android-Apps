@@ -13,6 +13,10 @@ import ProfilePage from './pages/ProfilePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ToursPage from './pages/ToursPage';
+import TourDetailPage from './pages/TourDetailPage';
+import TourBookingPage from './pages/TourBookingPage';
+import TripOrderDetailPage from './pages/TripOrderDetailPage';
 
 export default function App() {
   return (
@@ -22,6 +26,10 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/accommodations" element={<AccommodationsPage />} />
           <Route path="/accommodations/:id" element={<AccommodationDetailPage />} />
+          <Route path="/tours" element={<ToursPage />} />
+          <Route path="/tours/:tourId" element={<TourDetailPage />} />
+          <Route path="/tour-booking" element={<TourBookingPage />} />
+          <Route path="/trip-orders/:id" element={<TripOrderDetailPage />} />
           <Route path="/booking" element={<BookingPage />} />
           <Route path="/my-bookings" element={<MyBookingsPage />} />
           <Route path="/travel" element={<TravelPage />} />

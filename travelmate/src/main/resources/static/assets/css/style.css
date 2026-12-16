@@ -33,6 +33,7 @@
 
 html {
     scroll-behavior: smooth;
+    overflow-x: clip;
 }
 
 body {
@@ -173,12 +174,13 @@ img {
 
 /* ===== HAMBURGER SIDEBAR MENU ===== */
 
-/* Logo wrapper – dùng chung cho logo + hamburger */
+/* Logo wrapper – logo phía trên, icon menu bên trái nằm ngay bên dưới logo */
 .logo-wrapper {
+    position: relative;
     display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 14px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
     flex-shrink: 0;
 }
 
@@ -187,11 +189,12 @@ img {
     background: none;
     border: none;
     cursor: pointer;
-    padding: 8px 4px;
+    padding: 5px 3px;
+    margin-left: 3px;
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    width: 32px;
+    gap: 4px;
+    width: 34px;
     flex-shrink: 0;
 }
 
@@ -474,17 +477,19 @@ img {
     left: 0;
     right: 0;
     z-index: 1200;
-    height: 76px;
+    height: auto;
+    min-height: 92px;
     padding: 0;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     transition: background-color 0.25s ease, box-shadow 0.25s ease, backdrop-filter 0.25s ease;
 }
 
 .header.scrolled {
     background-color: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(10px);
-    height: 76px;
+    height: auto;
+    min-height: 92px;
     padding: 0;
     box-shadow: var(--shadow-sm);
 }
@@ -494,7 +499,8 @@ img {
     top: 0;
     z-index: 1200;
     background: #fff;
-    height: 76px;
+    height: auto;
+    min-height: 92px;
     padding: 0;
     border-bottom: 1px solid #e2e8f0;
     box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
@@ -502,10 +508,12 @@ img {
 
 .navbar {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 24px;
     flex-wrap: nowrap;
-    height: 100%;
+    width: 100%;
+    padding-top: 14px;
+    padding-bottom: 6px;
 }
 
 .logo {
@@ -551,6 +559,7 @@ img {
     align-items: center;
     flex-wrap: nowrap;
     justify-content: center;
+    width: 100%;
 }
 
 .menu-list a {
@@ -604,6 +613,9 @@ img {
 .menu {
     flex: 1 1 auto;
     min-width: 0;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
 }
 
 .header-actions {
@@ -611,6 +623,7 @@ img {
     display: flex;
     align-items: center;
     gap: 12px;
+    min-height: 40px;
 }
 
 .language-switch {
@@ -2263,6 +2276,12 @@ header[style*="background:#fff"] .language-switch a:hover,
 @media (max-width: 992px) {
     .navbar {
         gap: 14px;
+        flex-wrap: wrap;
+        justify-content: space-between;
+    }
+
+    .hero-section {
+        padding-top: 150px;
     }
 
     .menu {
@@ -2317,8 +2336,47 @@ header[style*="background:#fff"] .language-switch a:hover,
 
 @media (max-width: 768px) {
     .header {
-        height: 76px;
+        height: auto;
+        min-height: 86px;
         padding: 0;
+    }
+
+    .navbar {
+        gap: 10px;
+        flex-wrap: nowrap;
+        padding-top: 12px;
+        padding-bottom: 6px;
+    }
+
+    .menu {
+        display: none;
+    }
+
+    .logo-icon {
+        width: 34px;
+        height: 34px;
+        font-size: 17px;
+        border-radius: 10px;
+    }
+
+    .logo-text {
+        font-size: 19px;
+    }
+
+    .hamburger-btn {
+        width: 30px;
+        margin-left: 2px;
+    }
+
+    .header-actions {
+        min-height: 34px;
+        gap: 8px;
+    }
+
+    .login-btn {
+        min-width: unset;
+        padding: 8px 14px;
+        font-size: 12.5px;
     }
 
     .dest-header p {
@@ -2434,8 +2492,45 @@ header[style*="background:#fff"] .language-switch a:hover,
         padding: 0 14px;
     }
 
+    .container.navbar {
+        padding: 12px 14px 6px;
+    }
+
+    .navbar {
+        gap: 8px;
+        justify-content: space-between;
+    }
+
+    .logo {
+        gap: 7px;
+    }
+
+    .logo-icon {
+        width: 30px;
+        height: 30px;
+        font-size: 15px;
+        border-radius: 9px;
+    }
+
     .logo-text {
-        font-size: 20px;
+        font-size: 16px;
+    }
+
+    .header-actions {
+        min-height: 30px;
+        gap: 6px;
+    }
+
+    .language-switch {
+        height: 28px;
+        padding: 0 7px;
+        font-size: 10.5px;
+        gap: 4px;
+    }
+
+    .login-btn {
+        padding: 6px 10px;
+        font-size: 11px;
     }
 
     .menu-list {
@@ -2862,6 +2957,33 @@ header[style*="background:#fff"] .notif-btn:hover,
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+@media (max-width: 1420px) {
+    .menu-list {
+        gap: 14px;
+    }
+    .menu-list a {
+        font-size: 13px;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 600px) {
+    .header-user-name {
+        display: none;
+    }
+    .header-user-btn {
+        padding: 3px 7px 3px 3px;
+        gap: 5px;
+    }
+    .notif-wrap {
+        margin-right: 0 !important;
+    }
+    .notif-btn {
+        padding: 5px 6px;
+        font-size: 1rem;
+    }
 }
 
 .header-chevron {

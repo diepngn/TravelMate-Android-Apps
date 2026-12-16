@@ -19,6 +19,8 @@ export default function MyBookingsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [bookings, setBookings] = useState([]);
+  const [tripOrders, setTripOrders] = useState([]);
+  const [orderTypeTab, setOrderTypeTab] = useState('stays');
   const [activeTab, setActiveTab] = useState('ALL');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -36,8 +38,14 @@ export default function MyBookingsPage() {
       return;
     }
     setLoading(true);
-    apiFetch('/api/v1/bookings')
-      .then(setBookings)
+    Promise.all([
+      apiFetch('/api/v1/bookings?includeTripStays=false'),
+      apiFetch('/api/v1/trip-orders').catch(() => []),
+    ])
+      .then(([stayList, tripList]) => {
+        setBookings(Array.isArray(stayList) ? stayList : []);
+        setTripOrders(Array.isArray(tripList) ? tripList : []);
+      })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   };
@@ -82,6 +90,9 @@ export default function MyBookingsPage() {
         children: String(draft.children),
         rooms: String(draft.rooms),
       });
+      if (Array.isArray(draft.childrenAges)) {
+        draft.childrenAges.forEach((age) => params.append('childrenAges', String(age)));
+      }
       navigate(`/booking?${params.toString()}`);
     } catch (err) {
       setError(err.message);
@@ -146,12 +157,60 @@ export default function MyBookingsPage() {
 
       <main className="mb-main">
         <div className="mb-header">
-          <h1>Đặt chỗ của tôi</h1>
-          <p>Quản lý lịch sử đặt phòng, thanh toán VNPAY và gửi đánh giá sau chuyến đi.</p>
+          <h1>Đơn đặt của tôi</h1>
+          <p>Quản lý lịch sử đặt phòng, Tour du lịch, thanh toán VNPAY và đánh giá.</p>
+        </div>
+
+        <div className="mb-type-switcher">
+          <button type="button" className={`mb-type-btn${orderTypeTab === 'stays' ? ' is-active' : ''}`} onClick={() => setOrderTypeTab('stays')}>
+            <span>Lưu trú</span> <span className="mb-type-count">{bookings.length}</span>
+          </button>
+          <button type="button" className={`mb-type-btn${orderTypeTab === 'tours' ? ' is-active' : ''}`} onClick={() => setOrderTypeTab('tours')}>
+            <span>Tour &amp; Combo</span> <span className="mb-type-count">{tripOrders.length}</span>
+          </button>
         </div>
 
         {success && <div className="mb-alert mb-alert-success">{success}</div>}
         {error && <div className="mb-alert mb-alert-error">{error}</div>}
+
+        {orderTypeTab === 'tours' ? (
+          tripOrders.length === 0 ? (
+            <div className="mb-empty">
+              <h3>Chưa có đơn Tour &amp; Combo nào</h3>
+              <Link to="/tours">Khám phá Tour du lịch</Link>
+            </div>
+          ) : (
+            tripOrders.map((to) => (
+              <div className="mb-card" key={to.id}>
+                <div>
+                  <div className="mb-code">{to.tripCode}</div>
+                  <div className="mb-hotel">{to.primaryTourName}</div>
+                  <div className="mb-room">{to.primaryTourDurationLabel}</div>
+                  <div className="mb-detail-grid">
+                    <div className="mb-detail-item">
+                      <i className="fa-solid fa-user-group" />
+                      <span>
+                        {to.adults || 0} người lớn
+                        {to.children > 0 ? `, ${to.children} trẻ em` : ''}
+                        {to.infants > 0 ? `, ${to.infants} trẻ nhỏ` : ''}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="mb-right">
+                  <div className="mb-badge-row">
+                    <span className="mb-status status-confirmed">{to.orderStatus}</span>
+                  </div>
+                  <div className="mb-amount">{formatVnd(to.totalAmount)}</div>
+                  <div className="mb-action-row">
+                    <Link to={`/trip-orders/${to.id}`} className="mb-rebook-btn">Chi tiết</Link>
+                  </div>
+                </div>
+              </div>
+            ))
+          )
+        ) : (
+        <>
 
         <div className="mb-filter-tabs">
           {STATUS_TABS.map((t) => {
@@ -185,8 +244,8 @@ export default function MyBookingsPage() {
             <div className="mb-card" key={b.id}>
               <div>
                 <div className="mb-code">{b.bookingCode}</div>
-                <div className="mb-hotel">{b.accommodationName}</div>
-                <div className="mb-room">{b.roomName}</div>
+                <div className="mb-hotel">{b.accommodationNameSnapshot || b.accommodationName}</div>
+                <div className="mb-room">{b.roomNameSnapshot || b.roomName}</div>
                 <div className="mb-detail-grid">
                   <div className="mb-detail-item">
                     <i className="fa-regular fa-calendar" />
@@ -194,13 +253,25 @@ export default function MyBookingsPage() {
                   </div>
                   <div className="mb-detail-item">
                     <i className="fa-solid fa-door-open" />
-                    <span>{b.roomQuantity} phòng</span>
+                    <span>
+                      {b.roomQuantity} phòng
+                      {b.requestedExtraBeds > 0 ? ` (${b.requestedExtraBeds} giường phụ)` : ''}
+                    </span>
                   </div>
                   <div className="mb-detail-item">
                     <i className="fa-solid fa-user-group" />
-                    <span>{b.adults} người lớn{b.children > 0 ? `, ${b.children} trẻ em` : ''}</span>
+                    <span>
+                      {b.adults} người lớn
+                      {b.children > 0 ? `, ${b.children} trẻ em` : ''}
+                      {b.infants > 0 ? `, ${b.infants} trẻ nhỏ` : ''}
+                    </span>
                   </div>
                 </div>
+                {b.pricingPolicySummarySnapshot && (
+                  <div style={{ marginTop: 6, fontSize: '0.76rem', color: '#0F3D75' }}>
+                    {b.pricingPolicySummarySnapshot}
+                  </div>
+                )}
               </div>
 
               <div className="mb-right">
@@ -247,6 +318,8 @@ export default function MyBookingsPage() {
               </div>
             </div>
           ))
+        )}
+        </>
         )}
       </main>
 

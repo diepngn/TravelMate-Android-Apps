@@ -170,6 +170,83 @@ class TourLinkServiceTest {
         assertThat(ntSeg.segment().resolvedCheckOut()).isEqualTo(depDate.plusDays(3));
     }
 
+    @Test
+    @DisplayName("Chống trùng lặp: một khách sạn có cả link theo chặng và link segment=null chỉ xuất hiện 1 lần trong chặng")
+    void getStayOptionsForTour_deduplicatesSameAccommodationAcrossExplicitAndNullSegmentLinks() {
+        Tour tour = buildTour(3L, "TOUR-DLNT-4N3D", TourType.MULTI_DAY_STAY, 4, 3, "Đà Lạt - Nha Trang");
+        LocalDate depDate = LocalDate.now().plusDays(5);
+        TourDeparture dep = new TourDeparture();
+        dep.setId(7L);
+        dep.setTour(tour);
+        dep.setDepartureDate(depDate);
+        dep.setReturnDate(depDate.plusDays(3));
+        dep.setStatus(TourDepartureStatus.OPEN);
+
+        TourStaySegment seg1 = new TourStaySegment(2L, tour, 1, "Chặng 1", "Đà Lạt", null, 0, 2, true, null);
+
+        Accommodation lata = new Accommodation();
+        lata.setId(1L);
+        lata.setName("LATA Hotel & Apartments");
+        lata.setCity("Đà Lạt");
+        lata.setPropertyType(PropertyType.HOTEL);
+        lata.setApprovalStatus(ApprovalStatus.APPROVED);
+
+        TourAccommodationLink explicitSegLink = new TourAccommodationLink();
+        explicitSegLink.setId(7L);
+        explicitSegLink.setTour(tour);
+        explicitSegLink.setSegment(seg1);
+        explicitSegLink.setAccommodation(lata);
+        explicitSegLink.setComboDiscountPercent(new BigDecimal("5.00"));
+        explicitSegLink.setRecommended(true);
+        explicitSegLink.setActive(true);
+
+        TourAccommodationLink strayNullSegLink = new TourAccommodationLink();
+        strayNullSegLink.setId(81L);
+        strayNullSegLink.setTour(tour);
+        strayNullSegLink.setSegment(null);
+        strayNullSegLink.setAccommodation(lata);
+        strayNullSegLink.setComboDiscountPercent(new BigDecimal("5.00"));
+        strayNullSegLink.setRecommended(false);
+        strayNullSegLink.setActive(true);
+
+        when(tourRepository.findById(3L)).thenReturn(Optional.of(tour));
+        when(departureRepository.findById(7L)).thenReturn(Optional.of(dep));
+        when(segmentRepository.findByTour_IdOrderBySegmentOrderAsc(3L)).thenReturn(List.of(seg1));
+        when(linkRepository.findByTour_IdAndActiveTrueOrderByDisplayOrderAscIdAsc(3L))
+                .thenReturn(List.of(strayNullSegLink, explicitSegLink));
+        when(roomRepository.findByAccommodationAndApprovalStatus(lata, ApprovalStatus.APPROVED))
+                .thenReturn(List.of());
+
+        TourStayOptionsResponse resp = tourLinkService.getStayOptionsForTour(3L, 7L);
+        assertThat(resp.segments()).hasSize(1);
+        assertThat(resp.segments().get(0).accommodations()).hasSize(1);
+        assertThat(resp.segments().get(0).accommodations().get(0).linkId()).isEqualTo(7L);
+        assertThat(resp.segments().get(0).accommodations().get(0).segmentId()).isEqualTo(2L);
+    }
+
+    @Test
+    @DisplayName("Từ chối liên kết thiếu segmentId trên Tour đã cấu hình chặng lưu trú")
+    void linkAccommodation_nullSegmentOnSegmentedTour_throws() {
+        Tour tour = buildTour(3L, "TOUR-DLNT-4N3D", TourType.MULTI_DAY_STAY, 4, 3, "Đà Lạt - Nha Trang");
+        TourStaySegment seg1 = new TourStaySegment(2L, tour, 1, "Chặng 1", "Đà Lạt", null, 0, 2, true, null);
+        Accommodation lata = new Accommodation();
+        lata.setId(1L);
+        lata.setName("LATA Hotel & Apartments");
+        lata.setCity("Đà Lạt");
+        lata.setApprovalStatus(ApprovalStatus.APPROVED);
+
+        when(tourRepository.findById(3L)).thenReturn(Optional.of(tour));
+        when(accommodationRepository.findById(1L)).thenReturn(Optional.of(lata));
+        when(segmentRepository.findByTour_IdOrderBySegmentOrderAsc(3L)).thenReturn(List.of(seg1));
+
+        LinkAccommodationRequest req = new LinkAccommodationRequest(
+                null, 1L, null, TourAccommodationRole.STANDARD, BigDecimal.ZERO, 1, false, true, null);
+
+        assertThatThrownBy(() -> tourLinkService.linkAccommodation(3L, req))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("chặng lưu trú");
+    }
+
     private Tour buildTour(Long id, String code, TourType type, int days, int nights, String dest) {
         Tour t = new Tour();
         t.setId(id);

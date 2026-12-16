@@ -28,6 +28,7 @@ import com.travelmate.repository.TourBookingRepository;
 import com.travelmate.repository.TourDepartureRepository;
 import com.travelmate.repository.TravelPostRepository;
 import com.travelmate.repository.UserRepository;
+import com.travelmate.repository.UserTravelPreferenceRepository;
 import com.travelmate.repository.VoucherRepository;
 import com.travelmate.util.DestinationAliasUtil;
 import org.slf4j.Logger;
@@ -70,6 +71,9 @@ public class ChatbotService {
     private final TourLinkService tourLinkService;
     private final TourBookingRepository tourBookingRepository;
     private final TourDepartureRepository tourDepartureRepository;
+
+    @Autowired(required = false)
+    private UserTravelPreferenceRepository userTravelPreferenceRepository;
 
     @Value("${travelmate.chatbot.groq.enabled:true}")
     private boolean groqEnabled = true;
@@ -1075,10 +1079,36 @@ public class ChatbotService {
                 : "Người dùng đã đăng nhập, có thể hướng dẫn xem Đặt phòng của tôi.\n");
 
         appendGroqAccommodationContext(sb, destination, preference, propertyType);
+        appendAnonymousPreferenceHint(sb, username);
         appendGroqTourContext(sb, destination);
         appendGroqTravelPostContext(sb, destination);
         appendGroqVoucherContext(sb);
         return sb.toString();
+    }
+
+    private void appendAnonymousPreferenceHint(StringBuilder sb, String username) {
+        if (username == null || userTravelPreferenceRepository == null) {
+            return;
+        }
+        userRepository.findByEmail(username)
+                .flatMap(userTravelPreferenceRepository::findByUser)
+                .ifPresent(pref -> {
+                    List<String> tags = new java.util.ArrayList<>();
+                    if (pref.getPreferredStarRatings() != null && !pref.getPreferredStarRatings().isBlank()) {
+                        tags.add("hạng sao " + pref.getPreferredStarRatings());
+                    }
+                    if (pref.getPreferredPropertyTypes() != null && !pref.getPreferredPropertyTypes().isBlank()) {
+                        tags.add("loại hình " + pref.getPreferredPropertyTypes());
+                    }
+                    if (pref.getPreferredTravelStyles() != null && !pref.getPreferredTravelStyles().isBlank()) {
+                        tags.add("phong cách " + pref.getPreferredTravelStyles());
+                    }
+                    if (!tags.isEmpty()) {
+                        sb.append("Sở thích tham khảo (không bắt buộc, không chứa thông tin cá nhân): ")
+                                .append(String.join("; ", tags))
+                                .append(".\n");
+                    }
+                });
     }
 
     private void appendGroqTourContext(StringBuilder sb, String destination) {

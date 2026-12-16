@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="/assets/css/style.css" />
     <link rel="stylesheet" href="/assets/css/news.css" />
     <link rel="stylesheet" href="/assets/css/travel.css" />
+    <link rel="stylesheet" href="/assets/css/tours-web.css" />
     <style>
         /* ===== POST DETAIL MODAL ===== */
         .tp-post-card{display:block;cursor:pointer;text-decoration:none;color:inherit;transition:transform .2s}
@@ -246,6 +247,58 @@
                     </div>
                 </div>
             </div>
+
+            <!-- ─── TOUR GỢI Ý THEO ĐIỂM ĐẾN ─── -->
+            <section th:if="${recommendedTours != null and !#lists.isEmpty(recommendedTours)}"
+                     style="margin: 22px 0 32px; background:#fff; border:1px solid #E2E8F0; border-radius:16px; padding:20px;">
+                <div class="section-header-between" style="margin-bottom:16px;">
+                    <div>
+                        <h2 style="margin:0 0 4px; font-size:1.2rem; color:#142438;">
+                            <i class="fa-solid fa-compass" style="color:#086BB8; margin-right:6px;"></i>
+                            <span th:text="${destinationMode ? 'Tour khám phá ' + destinationLabel : 'Tour du lịch chọn lọc'}">Tour gợi ý</span>
+                        </h2>
+                        <p style="margin:0; font-size:0.88rem; color:#64748B;">Đặt ngay lịch trình khởi hành thực tế và đồng bộ lưu trú.</p>
+                    </div>
+                    <a th:href="@{/tours(destination=${destinationMode ? destinationLabel : ''})}" class="tm-btn tm-btn--secondary tm-btn--sm">
+                        Xem tất cả Tour <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="tour-grid">
+                    <article class="tour-card" th:each="t : ${recommendedTours}">
+                        <a class="tour-card__media" th:href="@{/tours/{id}(id=${t.id()})}">
+                            <img th:src="${!#strings.isEmpty(t.thumbnailUrl()) ? t.thumbnailUrl() : '/assets/images/resort.jpg'}"
+                                 th:alt="${t.name()}" loading="lazy"
+                                 onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                            <div class="tour-card__top-badges">
+                                <span class="tm-badge tm-badge--dark" th:text="${t.tourTypeLabel()}">Tour</span>
+                                <span class="tm-badge tm-badge--success"
+                                      th:if="${t.availableDeparturesCount() > 0}"
+                                      th:text="${'Còn ' + t.totalRemainingSlots() + ' suất'}">Còn</span>
+                            </div>
+                        </a>
+                        <div class="tour-card__body">
+                            <h3 class="tour-card__title">
+                                <a th:href="@{/tours/{id}(id=${t.id()})}" th:text="${t.name()}">Tour</a>
+                            </h3>
+                            <div class="tour-card__facts">
+                                <div class="tour-card__fact">
+                                    <i class="fa-regular fa-clock"></i>
+                                    <span th:text="${t.durationLabel()}">Thời lượng</span>
+                                </div>
+                                <div class="tour-card__fact" th:if="${t.nextDepartureDate() != null}">
+                                    <i class="fa-regular fa-calendar"></i>
+                                    <span th:text="${'Khởi hành: ' + #temporals.format(t.nextDepartureDate(), 'dd/MM/yyyy')}">Ngày</span>
+                                </div>
+                            </div>
+                            <div class="tour-card__footer">
+                                <div class="tour-card__price-val tm-vnd"
+                                     th:text="${#numbers.formatDecimal(t.startingAdultPrice(), 1, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</div>
+                                <a th:href="@{/tours/{id}(id=${t.id()})}" class="tm-btn tm-btn--primary tm-btn--sm">Xem Tour</a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </section>
 
             <!-- ─── CẨM NANG ─── -->
             <div class="travel-tab-content active" id="tab-cam-nang" th:unless="${destinationMode}">

@@ -1,16 +1,17 @@
 # TOUR_KNOWN_ISSUES.md — Các Hạn chế & Lưu ý Môi trường Còn Lại
 
-Cập nhật: 2026-12-09
+Cập nhật: 2026-12-14
 
-1. **VNPay IPN Public Callback trên Môi trường Tailscale**:
-   - Backend TravelMate chạy trên PC cá nhân qua mạng riêng Tailscale (`100.64.214.6:8080`) với Windows Firewall khóa cổng ngoài để bảo vệ bảo mật. Máy chủ VNPay Sandbox công khai bên ngoài Internet không thể tự gọi webhook IPN vào địa chỉ Tailscale CGNAT nếu không có reverse proxy/tunnel công khai.
-   - Bù lại, luồng `/payment/vnpay-return` từ trình duyệt điện thoại và bảo vệ chữ ký/idempotency/`REFUND_PENDING` tại `PaymentController` + `PaymentService` đã được xác minh đầy đủ qua test chữ ký HMAC-SHA512 có kiểm soát.
-2. **Customer Web Frontend (`travelmate-web`)**:
-   - Phạm vi hoàn thiện lần này tập trung đúng theo kế hoạch ưu tiên trên **Backend Spring Boot + MySQL**, **Admin Web (Thymeleaf)**, **Customer Android App** và **Partner Android App**. Ứng dụng Customer React Web (`travelmate-web`) chưa bổ sung trang `/tours` riêng trong đợt nâng cấp này.
+1. **VNPay Sandbox External Merchant Approval (`BLOCKED_EXTERNAL`) & Tailscale IPN**:
+   - **Merchant Sandbox bên ngoài**: Terminal `VNPAY_TMN_CODE = JQ****O0` trên cổng công khai `sandbox.vnpayment.vn` hiện trả thông báo `"Website này chưa được phê duyệt"` (mã `71`). Đây là chặn từ phía cổng đối tác VNPAY Sandbox, nằm ngoài kiểm soát mã nguồn nội bộ (`BLOCKED_EXTERNAL`).
+   - **IPN trên Tailscale/Local**: Backend chạy trên máy cục bộ/Tailscale (`100.64.214.6:8080`) với Windows Firewall khóa cổng ngoài, nên webhook IPN công khai từ VNPAY không gọi trực tiếp vào IP nội bộ khi không có public tunnel. Toàn bộ quy trình sinh URL `HMAC-SHA512`, `/payment/vnpay/create/trip-order/{id}`, `/payment/vnpay-return`, `/payment/vnpay-ipn`, idempotency (`RspCode=02`) và `REFUND_PENDING` đã được xác minh tự động PASS tại Backend.
+2. **Customer Web (`localhost:8080` Thymeleaf MVC & `travelmate-web`) — ĐÃ XỬ LÝ**:
+   - Đã hoàn thiện đồng bộ đầy đủ phân hệ Tour & TripOrder trên cả Thymeleaf MVC (`http://localhost:8080`: `/tours`, `/tours/{id}`, `/tour-booking`, `/trip-orders/{id}`, `/my-bookings?tab=tours`, `index.html`, `hotel-detail.html`, `travel.html`) lẫn `travelmate-web` React SPA.
 3. **Script Migration SQL (`03_tour_ecosystem_schema_and_snapshots.sql`)**:
-   - Khi chạy xác minh DDL trực tiếp bằng `mysql.exe` với user `root`, mật khẩu cục bộ MySQL không trùng giá trị mặc định trong `application.properties`; toàn bộ cột mới, bảng `tour_categories`, `tour_destinations` và các trường snapshot đã được Spring Boot Hibernate đồng bộ trực tiếp vào `travelmate_db` và kiểm chứng thành công qua `356/356` bài test + khởi động ứng dụng thực tế.
-4. **Dữ liệu Test Tích hợp Concurrency & Tailscale Điện thoại**:
-   - Bộ test `TourStage5And7And8LifecycleIntegrationTest` tạo dữ liệu với mã prefix `TOUR-LC-*`, `TOUR-EXP*`, `TOUR-SLOT*`, `TOUR-ADMCAN*` trên MySQL thực để kiểm thử giao dịch đa luồng; trước khi nghiệm thu live đã dọn dẹp 15 tour test tạm qua API `DELETE /api/v1/admin/tours/{id}` để ứng dụng khách hàng chỉ hiển thị 4 tour mẫu sạch.
-   - Thiết bị POCO X7 Pro (`100.102.145.39`) cần bật lại Tailscale app sang `Connected` nếu thử nghiệm không dây bằng 4G/5G (`http://100.64.214.6:8080/`). Hiện USB `adb reverse tcp:8080 tcp:8080` đã được bật sẵn.
-5. **Trạng thái Git**:
-   - Mọi thay đổi mã nguồn trên 2 workspace (`TravelMate_DACN` và `TravelMate-Android-Apps`) đã hoàn thiện local nhưng chưa commit/push lên GitHub.
+   - Toàn bộ bảng/cột và snapshot đã được Spring Boot Hibernate đồng bộ trực tiếp vào `travelmate_db` và xác minh qua `379/379` bài test + khởi động ứng dụng thực tế.
+4. **Dữ liệu Test Tích hợp & Bộ lọc Ẩn Tour Test Tạm — ĐÃ XỬ LÝ**:
+   - `TourService.isCustomerVisibleTour` hiện chặn sẵn ở tầng dịch vụ mọi Tour `INACTIVE`, Tour hết lịch khởi hành tương lai hợp lệ và mã test tự động (`^TOUR-(SLOT|EXP|ADMCAN|LC-)\d+.*`); `GET /api/v1/tours` trả về sạch đúng `4` Tour thương mại đang mở bán.
+   - Thiết bị POCO X7 Pro (`100.102.145.39`) vẫn dùng chung cấu hình Tailscale (`http://100.64.214.6:8080/`) và USB `adb reverse tcp:8080 tcp:8080` không thay đổi.
+5. **Dữ liệu Copy Nhỏ & Trạng thái Git**:
+   - Lịch trình `Ngày 1` trong dữ liệu mẫu DB của Tour `TOUR-DLNT-4N3D` chứa sẵn tiền tố `"Ngày 1: ..."` khiến tiêu đề accordion hiển thị `"Ngày 1: Ngày 1: TP.HCM - Đà Lạt - Check-in Chặng 1"` (không ảnh hưởng bố cục hay nghiệp vụ).
+   - Toàn bộ thay đổi mã nguồn trên `TravelMate_DACN` đang ở nhánh `main` local, chưa tự động commit/push lên GitHub theo đúng yêu cầu.

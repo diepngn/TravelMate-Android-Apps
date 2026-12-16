@@ -1,6 +1,7 @@
 package com.travelmate.dto.api;
 
 import com.travelmate.entity.enums.TourAccommodationRole;
+import com.travelmate.service.pricing.PricingDtos.RoomChildPolicyDto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -64,8 +65,25 @@ public final class TourLinkDtos {
             Integer availableQuantity,
             boolean availableForBooking,
             String imageUrl,
-            boolean defaultForTour
+            boolean defaultForTour,
+            RoomChildPolicyDto childPolicy
     ) {
+        public LinkedRoomOptionDto(
+                Long roomId,
+                String roomCode,
+                String roomName,
+                String bedType,
+                Integer capacity,
+                BigDecimal pricePerNight,
+                BigDecimal effectiveNightlyPrice,
+                Integer availableQuantity,
+                boolean availableForBooking,
+                String imageUrl,
+                boolean defaultForTour
+        ) {
+            this(roomId, roomCode, roomName, bedType, capacity, pricePerNight, effectiveNightlyPrice,
+                    availableQuantity, availableForBooking, imageUrl, defaultForTour, null);
+        }
     }
 
     public record LinkedAccommodationOptionDto(

@@ -1,6 +1,8 @@
 package com.travelmate.service;
 
 import com.travelmate.config.VnpayConfigProperties;
+import com.travelmate.dto.api.BookingDtos.BookingQuoteRequest;
+import com.travelmate.dto.api.BookingDtos.BookingQuoteResponse;
 import com.travelmate.entity.*;
 import com.travelmate.entity.enums.*;
 import com.travelmate.entity.enums.BookingSource;
@@ -16,8 +18,17 @@ import com.travelmate.rmi.RoomReservationReleaseRequest;
 import com.travelmate.rmi.RoomReservationRequest;
 import com.travelmate.rmi.RoomReservationResult;
 import com.travelmate.rmi.RoomSoldOutException;
+import com.travelmate.service.pricing.AccommodationPricingService;
+import com.travelmate.service.pricing.AccommodationPricingService.AccommodationPriceResult;
+import com.travelmate.service.pricing.GuestAgeClassifier;
+import com.travelmate.service.pricing.PricingDtos;
+import com.travelmate.service.pricing.PricingDtos.RoomAllocationInput;
+import com.travelmate.service.pricing.PricingDtos.RoomChildPolicyDto;
+import com.travelmate.service.pricing.PricingPolicyValidator;
 import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,10 +75,23 @@ public class BookingService {
     private final RmiBookingClient rmiBookingClient;
     private final TransactionTemplate transactionTemplate;
     private TripBookingService tripBookingService;
+    private AccommodationPricingService accommodationPricingService;
 
     @Autowired(required = false)
     public void setTripBookingService(@org.springframework.context.annotation.Lazy TripBookingService tripBookingService) {
         this.tripBookingService = tripBookingService;
+    }
+
+    @Autowired(required = false)
+    public void setAccommodationPricingService(AccommodationPricingService accommodationPricingService) {
+        this.accommodationPricingService = accommodationPricingService;
+    }
+
+    private AccommodationPricingService pricingService() {
+        if (accommodationPricingService == null) {
+            accommodationPricingService = new AccommodationPricingService(new GuestAgeClassifier());
+        }
+        return accommodationPricingService;
     }
 
     public BookingService(BookingRepository bookingRepository,
@@ -302,6 +326,171 @@ public class BookingService {
                 checkIn, checkOut, adults, children, roomQuantity, paymentOption, voucherCode, null);
     }
 
+    private record BookingVoucherResult(
+            BigDecimal partnerCostBearerDiscount,
+            BigDecimal adminCostBearerDiscount,
+            BigDecimal discountAmount,
+            String appliedVoucherCode,
+            String appliedSystemCode,
+            String appliedPartnerCode,
+            VoucherCostBearer costBearer
+    ) {
+    }
+
+    @Transactional(readOnly = true)
+    public BookingQuoteResponse quoteBooking(BookingQuoteRequest request, User user) {
+        if (request == null || request.roomId() == null) {
+            throw new IllegalArgumentException("Thiếu mã phòng cần báo giá.");
+        }
+        Room room = roomRepository.findById(request.roomId())
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Không tìm thấy phòng #" + request.roomId()));
+        Accommodation accommodation = room.getAccommodation();
+        String unitLabel = unitLabelFor(room);
+
+        if (request.checkIn() == null || request.checkOut() == null || !request.checkOut().isAfter(request.checkIn())) {
+            throw new IllegalArgumentException("Ngày trả " + unitLabel + " phải sau ngày nhận " + unitLabel + "!");
+        }
+        if (request.checkIn().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("Ngày nhận " + unitLabel + " không được nhỏ hơn ngày hiện tại!");
+        }
+        if (request.roomQuantity() < 1 || request.roomQuantity() > 20) {
+            throw new IllegalArgumentException("Số lượng " + unitLabel + " phải từ 1 đến 20.");
+        }
+        PricingPolicyValidator.validatePassengerCounts(
+                request.adults(),
+                request.children(),
+                request.childrenAges(),
+                Boolean.TRUE.equals(request.requireExplicitAges())
+        );
+
+        int extraBeds = request.extraBedCount() != null ? Math.max(0, request.extraBedCount()) : 0;
+        AccommodationPriceResult priceResult = pricingService().evaluateStay(
+                room,
+                request.checkIn(),
+                request.checkOut(),
+                request.adults(),
+                request.children(),
+                request.childrenAges(),
+                request.roomQuantity(),
+                extraBeds,
+                request.roomAllocations(),
+                BigDecimal.ZERO,
+                false
+        );
+
+        boolean bookable = priceResult.bookable();
+        String rejectionReason = priceResult.rejectionReason();
+
+        if (bookable && (accommodation == null || accommodation.getApprovalStatus() != ApprovalStatus.APPROVED
+                || room.getApprovalStatus() != ApprovalStatus.APPROVED
+                || !Boolean.TRUE.equals(room.getAvailableForBooking()))) {
+            bookable = false;
+            rejectionReason = "Phòng hoặc cơ sở lưu trú hiện chưa mở bán trực tuyến.";
+        }
+        if (bookable && bookingRepository != null) {
+            List<BookingStatus> occupyStatuses = List.of(
+                    BookingStatus.PENDING_PAYMENT,
+                    BookingStatus.PENDING_ADMIN_APPROVAL,
+                    BookingStatus.CONFIRMED,
+                    BookingStatus.CHECKED_IN
+            );
+            int sumAllActive = bookingRepository.sumActiveQtyForRoom(room.getId(), occupyStatuses);
+            int totalRooms = (room.getAvailableQuantity() != null ? room.getAvailableQuantity() : 0) + sumAllActive;
+            int occupiedInRange = bookingRepository.sumOverlappingQtyForRoom(
+                    room.getId(), request.checkIn(), request.checkOut(), occupyStatuses);
+            int availableForRange = Math.max(0, totalRooms - occupiedInRange);
+            if (availableForRange < request.roomQuantity()) {
+                bookable = false;
+                rejectionReason = availableForRange <= 0
+                        ? "Đã hết phòng trong khoảng ngày đã chọn."
+                        : "Chỉ còn " + availableForRange + " " + unitLabel + " trống cho khoảng ngày đã chọn.";
+            }
+        }
+
+        BigDecimal totalBeforeDiscount = priceResult.customerSubtotalBeforeDiscount();
+        BookingVoucherResult vouchers = resolveVouchersForBooking(
+                room, totalBeforeDiscount, request.voucherCode(), request.partnerVoucherCode());
+        BigDecimal totalAmount = totalBeforeDiscount.subtract(vouchers.discountAmount()).max(BigDecimal.ZERO);
+
+        PaymentOption option;
+        try {
+            option = request.paymentOption() != null && !request.paymentOption().isBlank()
+                    ? PaymentOption.valueOf(request.paymentOption().trim().toUpperCase())
+                    : PaymentOption.FULL_PAYMENT;
+        } catch (IllegalArgumentException ex) {
+            option = PaymentOption.FULL_PAYMENT;
+        }
+
+        boolean depositAllowed = true;
+        String depositRejectedReason = null;
+        if (totalBeforeDiscount.compareTo(BigDecimal.ZERO) > 0) {
+            try {
+                VoucherCostBearer partnerCheckBearer = vouchers.partnerCostBearerDiscount().compareTo(BigDecimal.ZERO) > 0
+                        ? VoucherCostBearer.PARTNER : VoucherCostBearer.ADMIN;
+                validateDepositPartnerVoucher(PaymentOption.DEPOSIT_30, partnerCheckBearer,
+                        vouchers.partnerCostBearerDiscount(), totalBeforeDiscount);
+                validateStackedPartnerPayout(PaymentOption.DEPOSIT_30, room,
+                        vouchers.partnerCostBearerDiscount(), vouchers.discountAmount(), totalBeforeDiscount);
+            } catch (RuntimeException ex) {
+                depositAllowed = false;
+                depositRejectedReason = ex.getMessage();
+            }
+        }
+
+        BigDecimal depositAmount = pricingService().computeDepositAmount(
+                totalBeforeDiscount, totalAmount, PaymentOption.DEPOSIT_30);
+        BigDecimal paidAmount = option == PaymentOption.DEPOSIT_30
+                ? depositAmount
+                : totalAmount;
+        BigDecimal remainingAmount = totalAmount.subtract(paidAmount).max(BigDecimal.ZERO);
+        List<RoomChildAgeRule> rules = pricingService().loadRules(room);
+
+        return new BookingQuoteResponse(
+                room.getId(),
+                accommodation != null ? accommodation.getId() : null,
+                accommodation != null ? accommodation.getName() : null,
+                room.getRoomName(),
+                request.checkIn(),
+                request.checkOut(),
+                priceResult.nights(),
+                request.roomQuantity(),
+                request.adults(),
+                request.children(),
+                request.childrenAges() != null ? request.childrenAges() : List.of(),
+                priceResult.effectiveAdults(),
+                priceResult.freeChildrenCount(),
+                priceResult.chargedChildrenCount(),
+                priceResult.promotedFromChildrenCount(),
+                priceResult.extraAdultCount(),
+                priceResult.extraBedCount(),
+                priceResult.effectiveNightlyPrice(),
+                priceResult.roomBaseSubtotal(),
+                priceResult.extraAdultFeeSubtotal(),
+                priceResult.childSurchargeSubtotal(),
+                priceResult.extraBedFeeSubtotal(),
+                totalBeforeDiscount,
+                vouchers.partnerCostBearerDiscount(),
+                vouchers.adminCostBearerDiscount(),
+                vouchers.discountAmount(),
+                totalAmount,
+                option.name(),
+                depositAmount,
+                paidAmount,
+                remainingAmount,
+                depositAllowed,
+                depositRejectedReason,
+                bookable,
+                rejectionReason,
+                priceResult.policyNeedsSetup(),
+                priceResult.policySummary(),
+                RoomChildPolicyDto.from(room, rules),
+                priceResult.childBreakdowns(),
+                priceResult.lineItems(),
+                priceResult.policyVersion(),
+                priceResult.quoteSignature()
+        );
+    }
+
     /**
      * Tạo booking + payment VNPAY (hỗ trợ áp dụng đồng thời Voucher Nơi lưu trú + TravelMate Voucher).
      */
@@ -310,6 +499,20 @@ public class BookingService {
                                   LocalDate checkIn, LocalDate checkOut,
                                   int adults, int children, int roomQuantity,
                                   PaymentOption paymentOption, String voucherCode, String partnerVoucherCode) {
+        return createBooking(user, room, accommodation, customerName, customerPhone, customerEmail,
+                checkIn, checkOut, adults, children, roomQuantity, paymentOption, voucherCode, partnerVoucherCode,
+                null, 0, null, null, null, false);
+    }
+
+    public Booking createBooking(User user, Room room, Accommodation accommodation,
+                                  String customerName, String customerPhone, String customerEmail,
+                                  LocalDate checkIn, LocalDate checkOut,
+                                  int adults, int children, int roomQuantity,
+                                  PaymentOption paymentOption, String voucherCode, String partnerVoucherCode,
+                                  List<Integer> childrenAges, Integer extraBedCount,
+                                  List<RoomAllocationInput> roomAllocations,
+                                  BigDecimal expectedTotalAmount, String quoteSignature,
+                                  Boolean requireExplicitAges) {
 
         String unitLabel = unitLabelFor(room);
         String unitLabelCap = unitLabelCapFor(room);
@@ -333,13 +536,14 @@ public class BookingService {
             throw new RuntimeException("Số " + unitLabel + " đặt không vượt quá 20 " + unitLabel + " mỗi lần!");
         }
 
-        // === 0.0b. Validate số người ===
+        // === 0.0b. Validate số người & tuổi trẻ em ===
         if (adults < 1) {
             throw new RuntimeException("Cần ít nhất 1 người lớn khi đặt " + unitLabel + "!");
         }
         if (children < 0) {
             throw new RuntimeException("Số trẻ em không được âm!");
         }
+        PricingPolicyValidator.validatePassengerCounts(adults, children, childrenAges, Boolean.TRUE.equals(requireExplicitAges));
 
         // === 0.0c. Validate thông tin khách hàng ===
         if (customerName == null || customerName.isBlank()) {
@@ -372,14 +576,13 @@ public class BookingService {
         }
         validateOwnerAndOwnershipIfInitialized(accommodation, room, unitLabelCap);
 
-        // === 0.2. Validate sức chứa phòng ===
-        int totalGuests = adults + children;
-        int maxGuests = room.getCapacity() * roomQuantity;
-        if (totalGuests > maxGuests) {
-            throw new RuntimeException(
-                "Số khách vượt quá sức chứa của " + unitLabel + "! " +
-                "Tối đa " + maxGuests + " khách cho " + roomQuantity + " " + unitLabel + "."
-            );
+        // === 0.2. Validate sức chứa & chính sách trẻ em (chưa khoá DB) ===
+        int safeExtraBeds = extraBedCount != null ? Math.max(0, extraBedCount) : 0;
+        AccommodationPriceResult prePrice = pricingService().evaluateStay(
+                room, checkIn, checkOut, adults, children, childrenAges, roomQuantity,
+                safeExtraBeds, roomAllocations, BigDecimal.ZERO, false);
+        if (!prePrice.bookable()) {
+            throw new IllegalArgumentException(prePrice.rejectionReason());
         }
 
         return executeWithRmiReservation(
@@ -394,7 +597,9 @@ public class BookingService {
                         user, room.getId(), accommodation.getId(),
                         customerName, customerPhone, customerEmail,
                         checkIn, checkOut, adults, children, roomQuantity,
-                        paymentOption, voucherCode, partnerVoucherCode)
+                        paymentOption, voucherCode, partnerVoucherCode,
+                        childrenAges, safeExtraBeds, roomAllocations,
+                        expectedTotalAmount, quoteSignature)
         );
     }
 
@@ -417,9 +622,11 @@ public class BookingService {
                                              String customerName, String customerPhone, String customerEmail,
                                              LocalDate checkIn, LocalDate checkOut,
                                              int adults, int children, int roomQuantity,
-                                             PaymentOption paymentOption, String voucherCode, String partnerVoucherCode) {
+                                             PaymentOption paymentOption, String voucherCode, String partnerVoucherCode,
+                                             List<Integer> childrenAges, int extraBedCount,
+                                             List<RoomAllocationInput> roomAllocations,
+                                             BigDecimal expectedTotalAmount, String quoteSignature) {
         // === 1. Validate phòng còn đủ theo khoảng ngày yêu cầu (anti-overbooking) ===
-        // Dùng PESSIMISTIC_WRITE lock kết hợp với RMI Lock để bảo vệ tuyệt đối
         Room room = roomRepository.findByIdForUpdate(roomId)
                 .orElseThrow(() -> new RuntimeException("Phòng không tồn tại!"));
         Accommodation accommodation = room.getAccommodation() != null
@@ -438,7 +645,7 @@ public class BookingService {
         }
 
         List<BookingStatus> occupyStatuses = List.of(
-                BookingStatus.PENDING_PAYMENT,        // đang giữ phòng tạm khi user thanh toán VNPAY
+                BookingStatus.PENDING_PAYMENT,
                 BookingStatus.PENDING_ADMIN_APPROVAL,
                 BookingStatus.CONFIRMED,
                 BookingStatus.CHECKED_IN
@@ -466,16 +673,159 @@ public class BookingService {
             }
         }
 
-        // === 2. Tính tiền (trước khi giảm) ===
-        long numberOfNights = calculateNights(checkIn, checkOut);
-        BigDecimal totalBeforeDiscount = calculateTotalAmount(room, numberOfNights, roomQuantity);
+        // === 2. Tính tiền theo Pricing Engine chính thức (phòng + người lớn vượt chuẩn + trẻ em theo tuổi + giường phụ) ===
+        AccommodationPriceResult priceResult = pricingService().evaluateStay(
+                room, checkIn, checkOut, adults, children, childrenAges, roomQuantity,
+                extraBedCount, roomAllocations, BigDecimal.ZERO, false);
+        if (!priceResult.bookable()) {
+            throw new IllegalArgumentException(priceResult.rejectionReason());
+        }
+        if (quoteSignature != null && !quoteSignature.isBlank()
+                && !quoteSignature.equals(priceResult.quoteSignature())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Giá phòng hoặc chính sách trẻ em vừa thay đổi. Dữ liệu vừa thay đổi, vui lòng báo giá lại trước khi thanh toán.");
+        }
 
-        // === 2.1. Apply voucher (hỗ trợ tối đa 1 Voucher Nơi lưu trú + 1 TravelMate Voucher) ===
+        BigDecimal totalBeforeDiscount = priceResult.customerSubtotalBeforeDiscount();
+
+        // === 2.1. Apply voucher ===
+        BigDecimal minVnpay = new BigDecimal("5000");
+        BookingVoucherResult vouchers = resolveVouchersForBooking(room, totalBeforeDiscount, voucherCode, partnerVoucherCode);
+        BigDecimal partnerCostBearerDiscount = vouchers.partnerCostBearerDiscount();
+        BigDecimal adminCostBearerDiscount = vouchers.adminCostBearerDiscount();
+        BigDecimal discountAmount = vouchers.discountAmount();
+        String appliedVoucherCode = vouchers.appliedVoucherCode();
+        String appliedPartnerCode = vouchers.appliedPartnerCode();
+        VoucherCostBearer costBearer = vouchers.costBearer();
+
+        VoucherCostBearer partnerCheckBearer = partnerCostBearerDiscount.compareTo(BigDecimal.ZERO) > 0
+                ? VoucherCostBearer.PARTNER : VoucherCostBearer.ADMIN;
+        validateDepositPartnerVoucher(paymentOption, partnerCheckBearer, partnerCostBearerDiscount, totalBeforeDiscount);
+        validateStackedPartnerPayout(paymentOption, room, partnerCostBearerDiscount, discountAmount, totalBeforeDiscount);
+
+        BigDecimal totalAmount = totalBeforeDiscount.subtract(discountAmount);
+        if (totalAmount.compareTo(BigDecimal.ZERO) < 0) totalAmount = BigDecimal.ZERO;
+        if (expectedTotalAmount != null && expectedTotalAmount.compareTo(totalAmount) != 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Tổng thanh toán đã thay đổi từ " + PricingDtos.fmtVnd(expectedTotalAmount)
+                            + " thành " + PricingDtos.fmtVnd(totalAmount) + ". Vui lòng báo giá lại trước khi xác nhận.");
+        }
+
+        BigDecimal paidAmount = paymentOption == PaymentOption.DEPOSIT_30
+                ? calculatePaidAmount(totalBeforeDiscount, paymentOption).min(totalAmount)
+                : calculatePaidAmount(totalAmount, paymentOption);
+        BigDecimal remainingAmount = totalAmount.subtract(paidAmount).max(BigDecimal.ZERO);
+
+        if (paidAmount.compareTo(minVnpay) < 0) {
+            throw new RuntimeException(
+                "Số tiền thanh toán qua VNPAY phải tối thiểu 5.000₫. " +
+                "Mã giảm giá đã áp dụng vượt quá giới hạn cho phép.");
+        }
+
+        // === 3. Sinh booking code — placeholder ===
+        String bookingCode = "BK-PENDING";
+
+        // === 4. Tạo Booking + snapshot bất biến ===
+        Booking booking = new Booking();
+        booking.setBookingCode(bookingCode);
+        booking.setUser(user);
+        booking.setAccommodation(accommodation);
+        booking.setRoom(room);
+        booking.setAccommodationNameSnapshot(accommodation.getName());
+        booking.setAccommodationCitySnapshot(accommodation.getCity());
+        booking.setRoomNameSnapshot(room.getRoomName());
+        booking.setCustomerName(customerName);
+        booking.setCustomerPhone(customerPhone);
+        booking.setCustomerEmail(customerEmail);
+        booking.setCheckIn(checkIn);
+        booking.setCheckOut(checkOut);
+        booking.setAdults(adults);
+        booking.setChildren(children);
+        booking.setInfants(0);
+        booking.setChildrenAgesJson(PricingDtos.toAgesJson(childrenAges));
+        booking.setRequestedExtraBeds(priceResult.extraBedCount());
+        booking.setRoomQuantity(roomQuantity);
+        booking.setUnitPricePerNightSnapshot(priceResult.effectiveNightlyPrice());
+        booking.setRoomBaseSubtotalSnapshot(priceResult.roomBaseSubtotal());
+        booking.setExtraAdultCountSnapshot(priceResult.extraAdultCount());
+        booking.setExtraAdultFeeSnapshot(priceResult.extraAdultFeeSubtotal());
+        booking.setChargedChildCountSnapshot(priceResult.chargedChildrenCount());
+        booking.setFreeChildCountSnapshot(priceResult.freeChildrenCount());
+        booking.setChildSurchargeSnapshot(priceResult.childSurchargeSubtotal());
+        booking.setExtraBedCountSnapshot(priceResult.extraBedCount());
+        booking.setExtraBedFeeSnapshot(priceResult.extraBedFeeSubtotal());
+        booking.setChildPolicyVersionSnapshot(priceResult.policyVersion());
+        booking.setPricingPolicySummarySnapshot(priceResult.policySummary());
+        booking.setTotalAmount(totalAmount);
+        booking.setPaymentOption(paymentOption);
+        booking.setPaidAmount(paidAmount);
+        booking.setRemainingAmount(remainingAmount);
+        booking.setTotalBeforeDiscount(totalBeforeDiscount);
+        booking.setDiscountAmount(discountAmount);
+        booking.setVoucherCode(appliedVoucherCode);
+        booking.setPartnerVoucherCode(appliedPartnerCode);
+        booking.setVoucherCostBearer(costBearer);
+        booking.setPartnerVoucherAmountSnapshot(partnerCostBearerDiscount);
+        booking.setAdminVoucherAmountSnapshot(adminCostBearerDiscount);
+        booking.setBookingStatus(BookingStatus.PENDING_PAYMENT);
+        booking.setPaymentStatus(PaymentStatus.PENDING_PAYMENT);
+        booking.setBookingSource(BookingSource.ONLINE);
+        captureFinancialSnapshot(booking, false);
+        int holdMinutes = Math.max(1, vnpayConfig.getExpireMinutes());
+        booking.setExpireAt(LocalDateTime.now().plusMinutes(holdMinutes));
+        booking.setRemainingPaymentStatus(
+            paymentOption == PaymentOption.DEPOSIT_30
+                ? RemainingPaymentStatus.UNPAID
+                : RemainingPaymentStatus.NOT_REQUIRED
+        );
+
+        booking = bookingRepository.save(booking);
+
+        String finalCode = "BK-" + room.getRoomCode() + "-" + String.format("%06d", booking.getId());
+        booking.setBookingCode(finalCode);
+        booking = bookingRepository.save(booking);
+
+        Payment payment = new Payment();
+        payment.setBooking(booking);
+        payment.setPaymentMethod(PaymentMethod.VNPAY);
+        payment.setPaymentOption(paymentOption);
+        payment.setAmount(paidAmount);
+        payment.setGateway("VNPAY");
+        payment.setVnpTxnRef("TM" + booking.getId() + System.currentTimeMillis());
+        payment.setTransactionCode("TXN-" + String.format("%08d", booking.getId()));
+        payment.setPaymentStatus(PaymentStatus.PENDING_PAYMENT);
+        payment.setExpireAt(booking.getExpireAt());
+        payment.setNote(paymentOption == PaymentOption.DEPOSIT_30
+                ? "Cọc 30% qua VNPAY — đang chờ VNPAY ghi nhận giao dịch"
+                : "Thanh toán 100% qua VNPAY — đang chờ VNPAY ghi nhận giao dịch");
+        paymentRepository.save(payment);
+
+        room.setAvailableQuantity(room.getAvailableQuantity() - roomQuantity);
+        roomRepository.save(room);
+
+        if (booking.getAccommodation() != null) {
+            booking.getAccommodation().getName();
+            booking.getAccommodation().getCity();
+            booking.getAccommodation().getThumbnailUrl();
+        }
+        if (booking.getRoom() != null) {
+            booking.getRoom().getRoomName();
+        }
+
+        return booking;
+    }
+
+    private BookingVoucherResult resolveVouchersForBooking(Room room,
+                                                           BigDecimal totalBeforeDiscount,
+                                                           String voucherCode,
+                                                           String partnerVoucherCode) {
         BigDecimal partnerCostBearerDiscount = BigDecimal.ZERO;
         BigDecimal adminCostBearerDiscount = BigDecimal.ZERO;
         String appliedSystemCode = null;
         String appliedPartnerCode = null;
-        com.travelmate.entity.enums.VoucherCostBearer costBearer = null;
+        VoucherCostBearer costBearer = null;
 
         String cleanSystemCode = voucherCode != null ? voucherCode.trim().toUpperCase() : "";
         String cleanPartnerCode = partnerVoucherCode != null ? partnerVoucherCode.trim().toUpperCase() : "";
@@ -536,120 +886,8 @@ public class BookingService {
         } else {
             appliedVoucherCode = appliedSystemCode != null ? appliedSystemCode : appliedPartnerCode;
         }
-
-        VoucherCostBearer partnerCheckBearer = partnerCostBearerDiscount.compareTo(BigDecimal.ZERO) > 0
-                ? VoucherCostBearer.PARTNER : VoucherCostBearer.ADMIN;
-        validateDepositPartnerVoucher(paymentOption, partnerCheckBearer, partnerCostBearerDiscount, totalBeforeDiscount);
-        validateStackedPartnerPayout(paymentOption, room, partnerCostBearerDiscount, discountAmount, totalBeforeDiscount);
-
-        BigDecimal totalAmount = totalBeforeDiscount.subtract(discountAmount);
-        if (totalAmount.compareTo(BigDecimal.ZERO) < 0) totalAmount = BigDecimal.ZERO;
-
-        BigDecimal paidAmount = paymentOption == PaymentOption.DEPOSIT_30
-                ? calculatePaidAmount(totalBeforeDiscount, paymentOption).min(totalAmount)
-                : calculatePaidAmount(totalAmount, paymentOption);
-        BigDecimal remainingAmount = totalAmount.subtract(paidAmount).max(BigDecimal.ZERO);
-
-        // Số tiền gửi sang VNPAY phải tối thiểu 5.000₫
-        if (paidAmount.compareTo(minVnpay) < 0) {
-            throw new RuntimeException(
-                "Số tiền thanh toán qua VNPAY phải tối thiểu 5.000₫. " +
-                "Mã giảm giá đã áp dụng vượt quá giới hạn cho phép.");
-        }
-
-        // === 3. Sinh booking code — placeholder, sẽ cập nhật sau khi save lấy ID ===
-        String bookingCode = "BK-PENDING";
-
-        // === 4. Tạo Booking ===
-        Booking booking = new Booking();
-        booking.setBookingCode(bookingCode);
-        booking.setUser(user);
-        booking.setAccommodation(accommodation);
-        booking.setRoom(room);
-        booking.setCustomerName(customerName);
-        booking.setCustomerPhone(customerPhone);
-        booking.setCustomerEmail(customerEmail);
-        booking.setCheckIn(checkIn);
-        booking.setCheckOut(checkOut);
-        booking.setAdults(adults);
-        booking.setChildren(children);
-        booking.setRoomQuantity(roomQuantity);
-        booking.setTotalAmount(totalAmount);
-        booking.setPaymentOption(paymentOption);
-        booking.setPaidAmount(paidAmount);
-        booking.setRemainingAmount(remainingAmount);
-        // === VOUCHER FIELDS ===
-        booking.setTotalBeforeDiscount(totalBeforeDiscount);
-        booking.setDiscountAmount(discountAmount);
-        booking.setVoucherCode(appliedVoucherCode);
-        booking.setPartnerVoucherCode(appliedPartnerCode);
-        booking.setVoucherCostBearer(costBearer);
-        booking.setPartnerVoucherAmountSnapshot(partnerCostBearerDiscount);
-        booking.setAdminVoucherAmountSnapshot(adminCostBearerDiscount);
-        // Trạng thái ban đầu: chờ user hoàn tất thanh toán VNPAY
-        booking.setBookingStatus(BookingStatus.PENDING_PAYMENT);
-        booking.setPaymentStatus(PaymentStatus.PENDING_PAYMENT);
-        booking.setBookingSource(BookingSource.ONLINE);
-        captureFinancialSnapshot(booking, false);
-        // Phòng được giữ tạm theo cấu hình VNPAY, mặc định 3 phút để dễ quan sát trong môi trường local.
-        int holdMinutes = Math.max(1, vnpayConfig.getExpireMinutes());
-        booking.setExpireAt(LocalDateTime.now().plusMinutes(holdMinutes));
-        // Với cọc 30%: phần còn lại chưa thu → UNPAID
-        // Với thanh toán 100%: không cần thu thêm → NOT_REQUIRED
-        booking.setRemainingPaymentStatus(
-            paymentOption == PaymentOption.DEPOSIT_30
-                ? RemainingPaymentStatus.UNPAID
-                : RemainingPaymentStatus.NOT_REQUIRED
-        );
-
-        booking = bookingRepository.save(booking);
-
-        // === 3b. Cập nhật booking code dùng ID thực — chống trùng tuyệt đối ===
-        // Format: BK-<roomCode>-<bookingId padded 6 digits>
-        String finalCode = "BK-" + room.getRoomCode() + "-" + String.format("%06d", booking.getId());
-        booking.setBookingCode(finalCode);
-        booking = bookingRepository.save(booking);
-
-        // === 5. Tạo Payment — chờ user thanh toán qua VNPAY ===
-        Payment payment = new Payment();
-        payment.setBooking(booking);
-        payment.setPaymentMethod(PaymentMethod.VNPAY);
-        payment.setPaymentOption(paymentOption);
-        payment.setAmount(paidAmount);
-        payment.setGateway("VNPAY");
-        // vnpTxnRef dùng để VNPAY định danh giao dịch: TM<bookingId><timestamp>
-        payment.setVnpTxnRef("TM" + booking.getId() + System.currentTimeMillis());
-        // transactionCode nội bộ TravelMate
-        payment.setTransactionCode("TXN-" + String.format("%08d", booking.getId()));
-        payment.setPaymentStatus(PaymentStatus.PENDING_PAYMENT);
-        // expireAt đồng bộ với booking.expireAt
-        payment.setExpireAt(booking.getExpireAt());
-        payment.setNote(paymentOption == PaymentOption.DEPOSIT_30
-                ? "Cọc 30% qua VNPAY — đang chờ VNPAY ghi nhận giao dịch"
-                : "Thanh toán 100% qua VNPAY — đang chờ VNPAY ghi nhận giao dịch");
-        // paidAt chưa set — sẽ được set khi VNPAY ghi nhận thành công
-
-        paymentRepository.save(payment);
-
-        // === 6. Giảm số phòng trống ===
-        // ⚠️ ĐƠN GIẢN HÓA CHO ĐỒ ÁN:
-        // Giảm availableQuantity ngay sau khi user chuyển sang cổng thanh toán.
-        // Trong production thực tế cần cơ chế reserve/lock phức tạp hơn,
-        // ví dụ: chỉ giảm sau khi thanh toán được ghi nhận, hoặc dùng "hold" tạm thời.
-        room.setAvailableQuantity(room.getAvailableQuantity() - roomQuantity);
-        roomRepository.save(room);
-
-        // Hydrate tên cơ sở & tên phòng trước khi commit TX để controller dùng sau commit không bị lazy error
-        if (booking.getAccommodation() != null) {
-            booking.getAccommodation().getName();
-            booking.getAccommodation().getCity();
-            booking.getAccommodation().getThumbnailUrl();
-        }
-        if (booking.getRoom() != null) {
-            booking.getRoom().getRoomName();
-        }
-
-        return booking;
+        return new BookingVoucherResult(partnerCostBearerDiscount, adminCostBearerDiscount,
+                discountAmount, appliedVoucherCode, appliedSystemCode, appliedPartnerCode, costBearer);
     }
 
     private Booking executeWithRmiReservation(Room room,
@@ -1537,6 +1775,15 @@ public class BookingService {
                                        LocalDate checkIn, LocalDate checkOut,
                                        int adults, int children, int roomQuantity,
                                        String note) {
+        return createDirectBooking(partner, room, accommodation, customerName, customerPhone, customerEmail,
+                checkIn, checkOut, adults, children, roomQuantity, note, null, 0);
+    }
+
+    public Booking createDirectBooking(User partner, Room room, Accommodation accommodation,
+                                       String customerName, String customerPhone, String customerEmail,
+                                       LocalDate checkIn, LocalDate checkOut,
+                                       int adults, int children, int roomQuantity,
+                                       String note, List<Integer> childrenAges, Integer extraBedCount) {
         validatePartnerCanManageAccommodation(accommodation, partner);
         if (room == null || room.getId() == null) {
             throw new RuntimeException("Phòng/căn không tồn tại!");
@@ -1561,11 +1808,16 @@ public class BookingService {
         if (adults < 1) {
             throw new RuntimeException("Số người lớn phải ít nhất là 1!");
         }
-        int maxGuests = room.getCapacity() * roomQuantity;
-        if ((adults + children) > maxGuests) {
-            throw new RuntimeException(
-                "⚠️ Tổng số khách (" + (adults + children) + " người) vượt quá sức chứa tối đa của "
-                + roomQuantity + " phòng/căn (" + maxGuests + " người). Vui lòng tăng số lượng hoặc giảm số khách.");
+        if (children < 0) {
+            throw new RuntimeException("Số trẻ em không được âm!");
+        }
+        PricingPolicyValidator.validatePassengerCounts(adults, children, childrenAges, false);
+        int safeExtraBeds = extraBedCount != null ? Math.max(0, extraBedCount) : 0;
+        AccommodationPriceResult prePrice = pricingService().evaluateStay(
+                room, checkIn, checkOut, adults, children, childrenAges, roomQuantity,
+                safeExtraBeds, null, BigDecimal.ZERO, false);
+        if (!prePrice.bookable()) {
+            throw new RuntimeException("⚠️ " + prePrice.rejectionReason());
         }
 
         String requesterKey = partner != null && partner.getEmail() != null ? partner.getEmail() : "partner";
@@ -1580,7 +1832,8 @@ public class BookingService {
                 () -> persistDirectBookingInTx(
                         partner, room.getId(), accommodation.getId(),
                         customerName, customerPhone, customerEmail,
-                        checkIn, checkOut, adults, children, roomQuantity, note)
+                        checkIn, checkOut, adults, children, roomQuantity,
+                        note, childrenAges, safeExtraBeds)
         );
     }
 
@@ -1588,7 +1841,7 @@ public class BookingService {
                                              String customerName, String customerPhone, String customerEmail,
                                              LocalDate checkIn, LocalDate checkOut,
                                              int adults, int children, int roomQuantity,
-                                             String note) {
+                                             String note, List<Integer> childrenAges, int extraBedCount) {
         Room room = roomRepository.findByIdForUpdate(roomId)
                 .orElseThrow(() -> new RuntimeException("Phòng/căn không tồn tại!"));
         Accommodation accommodation = room.getAccommodation() != null
@@ -1617,11 +1870,21 @@ public class BookingService {
                 + ", bạn cần " + roomQuantity + ".");
         }
 
+        AccommodationPriceResult priceResult = pricingService().evaluateStay(
+                room, checkIn, checkOut, adults, children, childrenAges, roomQuantity,
+                extraBedCount, null, BigDecimal.ZERO, false);
+        if (!priceResult.bookable()) {
+            throw new RuntimeException("⚠️ " + priceResult.rejectionReason());
+        }
+
         Booking booking = new Booking();
         booking.setBookingCode("BK-PENDING");
         booking.setUser(partner);
         booking.setAccommodation(accommodation);
         booking.setRoom(room);
+        booking.setAccommodationNameSnapshot(accommodation.getName());
+        booking.setAccommodationCitySnapshot(accommodation.getCity());
+        booking.setRoomNameSnapshot(room.getRoomName());
         booking.setCustomerName(customerName != null && !customerName.isBlank() ? customerName : "Khách trực tiếp");
         booking.setCustomerPhone(customerPhone != null ? customerPhone : "");
         booking.setCustomerEmail(customerEmail != null ? customerEmail : "");
@@ -1629,12 +1892,23 @@ public class BookingService {
         booking.setCheckOut(checkOut);
         booking.setAdults(adults > 0 ? adults : 1);
         booking.setChildren(children >= 0 ? children : 0);
+        booking.setInfants(0);
+        booking.setChildrenAgesJson(PricingDtos.toAgesJson(childrenAges));
+        booking.setRequestedExtraBeds(priceResult.extraBedCount());
         booking.setRoomQuantity(roomQuantity);
+        booking.setUnitPricePerNightSnapshot(priceResult.effectiveNightlyPrice());
+        booking.setRoomBaseSubtotalSnapshot(priceResult.roomBaseSubtotal());
+        booking.setExtraAdultCountSnapshot(priceResult.extraAdultCount());
+        booking.setExtraAdultFeeSnapshot(priceResult.extraAdultFeeSubtotal());
+        booking.setChargedChildCountSnapshot(priceResult.chargedChildrenCount());
+        booking.setFreeChildCountSnapshot(priceResult.freeChildrenCount());
+        booking.setChildSurchargeSnapshot(priceResult.childSurchargeSubtotal());
+        booking.setExtraBedCountSnapshot(priceResult.extraBedCount());
+        booking.setExtraBedFeeSnapshot(priceResult.extraBedFeeSubtotal());
+        booking.setChildPolicyVersionSnapshot(priceResult.policyVersion());
+        booking.setPricingPolicySummarySnapshot(priceResult.policySummary());
 
-        long nights = Math.max(1, java.time.temporal.ChronoUnit.DAYS.between(checkIn, checkOut));
-        BigDecimal total = room.getPricePerNight()
-                .multiply(BigDecimal.valueOf(nights))
-                .multiply(BigDecimal.valueOf(roomQuantity));
+        BigDecimal total = priceResult.customerSubtotalBeforeDiscount();
         booking.setTotalAmount(total);
         booking.setTotalBeforeDiscount(total);
         booking.setDiscountAmount(BigDecimal.ZERO);
@@ -2001,6 +2275,8 @@ public class BookingService {
 
         paymentRepository.findByBooking(booking).ifPresent(payment -> {
             payment.setPaymentStatus(PaymentStatus.REFUNDED);
+            payment.setRefundedAt(LocalDateTime.now());
+            payment.setRefundNote(note != null && !note.isBlank() ? note.trim() : null);
             if (payment.getNote() == null) {
                 payment.setNote("Đã ghi nhận hoàn tiền — Admin xác nhận.");
             } else {

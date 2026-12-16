@@ -89,6 +89,15 @@ public class Booking {
     private Integer children = 0;
 
     @Column(nullable = false)
+    private Integer infants = 0;
+
+    @Column(name = "children_ages_json", length = 200)
+    private String childrenAgesJson;
+
+    @Column(name = "requested_extra_beds", nullable = false)
+    private Integer requestedExtraBeds = 0;
+
+    @Column(nullable = false)
     private Integer roomQuantity = 1;
 
     // ===== THÔNG TIN THANH TOÁN =====
@@ -184,6 +193,39 @@ public class Booking {
     /** Phi huy don giu lai theo chinh sach. */
     @Column(name = "cancellation_fee", precision = 15, scale = 0)
     private BigDecimal cancellationFee = BigDecimal.ZERO;
+
+    @Column(name = "unit_price_per_night_snapshot", precision = 15, scale = 0)
+    private BigDecimal unitPricePerNightSnapshot;
+
+    @Column(name = "room_base_subtotal_snapshot", precision = 15, scale = 0)
+    private BigDecimal roomBaseSubtotalSnapshot;
+
+    @Column(name = "extra_adult_count_snapshot", nullable = false)
+    private Integer extraAdultCountSnapshot = 0;
+
+    @Column(name = "extra_adult_fee_snapshot", nullable = false, precision = 15, scale = 0)
+    private BigDecimal extraAdultFeeSnapshot = BigDecimal.ZERO;
+
+    @Column(name = "charged_child_count_snapshot", nullable = false)
+    private Integer chargedChildCountSnapshot = 0;
+
+    @Column(name = "free_child_count_snapshot", nullable = false)
+    private Integer freeChildCountSnapshot = 0;
+
+    @Column(name = "child_surcharge_snapshot", nullable = false, precision = 15, scale = 0)
+    private BigDecimal childSurchargeSnapshot = BigDecimal.ZERO;
+
+    @Column(name = "extra_bed_count_snapshot", nullable = false)
+    private Integer extraBedCountSnapshot = 0;
+
+    @Column(name = "extra_bed_fee_snapshot", nullable = false, precision = 15, scale = 0)
+    private BigDecimal extraBedFeeSnapshot = BigDecimal.ZERO;
+
+    @Column(name = "child_policy_version_snapshot")
+    private Integer childPolicyVersionSnapshot;
+
+    @Column(name = "pricing_policy_summary_snapshot", length = 500)
+    private String pricingPolicySummarySnapshot;
 
     // ===== NGUỒN BOOKING =====
 

@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tour du lịch TravelMate — Khám phá lịch trình chọn lọc</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <link rel="stylesheet" href="/assets/css/style.css" />
+    <link rel="stylesheet" href="/assets/css/tours-web.css" />
+</head>
+
+<body style="background:#F5F7FA; color:#142438;">
+
+    <div th:replace="~{fragments/user-header :: header(true, 'tours')}"></div>
+
+    <section class="tour-catalog-hero tour-catalog-hero--photo">
+        <div class="tour-hero-bg" style="background-image: url('/assets/images/tours-hero-bay.jpg');"></div>
+        <div class="tour-hero-overlay"></div>
+        <div class="tour-hero-bottom"></div>
+        <div class="tm-wrap tour-catalog-hero__inner">
+            <nav class="tm-breadcrumb" aria-label="Breadcrumb">
+                <a th:href="@{/}"><i class="fa-solid fa-house"></i> Trang chủ</a>
+                <span>/</span>
+                <span>Tour du lịch</span>
+            </nav>
+            <h1>Tour du lịch &amp; Combo trải nghiệm</h1>
+            <p>Lịch khởi hành minh bạch, giữ suất theo thời gian thực và đồng bộ lưu trú đối tác.</p>
+        </div>
+    </section>
+
+    <main class="tm-wrap" style="padding-bottom: 56px;">
+        <form class="tour-filter-shell" th:action="@{/tours}" method="get" id="tourFilterForm">
+            <input type="hidden" name="tourType" id="filterTourType" th:value="${tourType}" />
+            <input type="hidden" name="categoryCode" id="filterCategoryCode" th:value="${categoryCode}" />
+
+            <div class="tour-filter-grid">
+                <div class="tour-filter-field">
+                    <label for="fKeyword">Từ khóa hoặc điểm đến</label>
+                    <input type="text" id="fKeyword" name="keyword" th:value="${!#strings.isEmpty(keyword) ? keyword : destination}"
+                           placeholder="Đà Lạt, Nha Trang, Phú Quốc..." />
+                </div>
+
+                <div class="tour-filter-field">
+                    <label for="fDepartureLoc">Điểm khởi hành</label>
+                    <select id="fDepartureLoc" name="departureLocation">
+                        <option value="">Tất cả điểm đi</option>
+                        <option th:each="loc : ${departureLocations}" th:value="${loc}" th:text="${loc}"
+                                th:selected="${loc.equalsIgnoreCase(departureLocation)}">TP. Hồ Chí Minh</option>
+                    </select>
+                </div>
+
+                <div class="tour-filter-field">
+                    <label for="fDepDate">Khởi hành từ ngày</label>
+                    <input type="date" id="fDepDate" name="departureDate" th:value="${departureDate}" />
+                </div>
+
+                <div class="tour-filter-field">
+                    <label for="fGuests">Số khách tối thiểu</label>
+                    <input type="number" id="fGuests" name="guests" min="1" max="50"
+                           th:value="${guests}" placeholder="VD: 2" />
+                </div>
+
+                <div class="tour-filter-field">
+                    <label for="fMaxPrice">Ngân sách tối đa</label>
+                    <select id="fMaxPrice" name="maxPrice">
+                        <option value="">Không giới hạn</option>
+                        <option value="1000000" th:selected="${maxPrice != null and maxPrice.intValue() == 1000000}">Dưới 1 triệu</option>
+                        <option value="3000000" th:selected="${maxPrice != null and maxPrice.intValue() == 3000000}">Dưới 3 triệu</option>
+                        <option value="5000000" th:selected="${maxPrice != null and maxPrice.intValue() == 5000000}">Dưới 5 triệu</option>
+                        <option value="10000000" th:selected="${maxPrice != null and maxPrice.intValue() == 10000000}">Dưới 10 triệu</option>
+                    </select>
+                </div>
+
+                <div>
+                    <button type="submit" class="tm-btn tm-btn--primary" style="width:100%;">
+                        <i class="fa-solid fa-magnifying-glass"></i> Lọc Tour
+                    </button>
+                </div>
+            </div>
+
+            <div class="tour-chips-row">
+                <a class="tour-chip" th:classappend="${#strings.isEmpty(tourType)} ? ' is-active' : ''"
+                   th:href="@{/tours(keyword=${keyword},destination=${destination},departureLocation=${departureLocation},categoryCode=${categoryCode},departureDate=${departureDate},guests=${guests},maxPrice=${maxPrice},sortBy=${sortBy})}">
+                    Tất cả loại hình
+                </a>
+                <a class="tour-chip" th:classappend="${tourType == 'DAY_TOUR'} ? ' is-active' : ''"
+                   th:href="@{/tours(tourType='DAY_TOUR',keyword=${keyword},destination=${destination},departureLocation=${departureLocation},categoryCode=${categoryCode},departureDate=${departureDate},guests=${guests},maxPrice=${maxPrice},sortBy=${sortBy})}">
+                    <i class="fa-regular fa-sun"></i> Tour trong ngày
+                </a>
+                <a class="tour-chip" th:classappend="${tourType == 'MULTI_DAY_STAY'} ? ' is-active' : ''"
+                   th:href="@{/tours(tourType='MULTI_DAY_STAY',keyword=${keyword},destination=${destination},departureLocation=${departureLocation},categoryCode=${categoryCode},departureDate=${departureDate},guests=${guests},maxPrice=${maxPrice},sortBy=${sortBy})}">
+                    <i class="fa-solid fa-route"></i> Tour nhiều ngày
+                </a>
+                <a class="tour-chip" th:classappend="${tourType == 'COMBO_TOUR_STAY'} ? ' is-active' : ''"
+                   th:href="@{/tours(tourType='COMBO_TOUR_STAY',keyword=${keyword},destination=${destination},departureLocation=${departureLocation},categoryCode=${categoryCode},departureDate=${departureDate},guests=${guests},maxPrice=${maxPrice},sortBy=${sortBy})}">
+                    <i class="fa-solid fa-layer-group"></i> Combo Tour &amp; Lưu trú
+                </a>
+
+                <th:block th:if="${categories != null and !#lists.isEmpty(categories)}">
+                    <span class="tour-chips-sep" aria-hidden="true"></span>
+                    <a th:each="c : ${categories}"
+                       th:if="${c.tourCount() > 0 and !#strings.equalsIgnoreCase(c.code(), 'RESORT_COMBO') and !#strings.equalsIgnoreCase(c.name(), 'Combo Tour & Lưu trú')}"
+                       class="tour-chip"
+                       th:classappend="${c.code().equalsIgnoreCase(categoryCode)} ? ' is-active' : ''"
+                       th:href="@{/tours(categoryCode=${c.code().equalsIgnoreCase(categoryCode) ? '' : c.code()},tourType=${tourType},keyword=${keyword},destination=${destination},departureLocation=${departureLocation},departureDate=${departureDate},guests=${guests},maxPrice=${maxPrice},sortBy=${sortBy})}">
+                        <i class="fa-solid fa-tag"></i> <span th:text="${c.name()}">Danh mục</span>
+                    </a>
+                </th:block>
+            </div>
+        </form>
+
+        <div class="tour-toolbar">
+            <div style="font-size:0.95rem; font-weight:700; color:#142438;">
+                Tìm thấy <span style="color:#086BB8;" th:text="${totalTours}">0</span> tour phù hợp
+                <a th:if="${!#strings.isEmpty(keyword) or !#strings.isEmpty(destination) or !#strings.isEmpty(departureLocation) or !#strings.isEmpty(tourType) or !#strings.isEmpty(categoryCode) or departureDate != null or guests != null or maxPrice != null}"
+                   th:href="@{/tours}"
+                   style="margin-left:10px; font-size:0.82rem; font-weight:600; color:#DC2626; text-decoration:none;">
+                    <i class="fa-solid fa-rotate-left"></i> Xóa bộ lọc
+                </a>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:10px;">
+                <label for="catalogSortSelect" style="font-size:0.84rem; font-weight:600; color:#64748B;">Sắp xếp:</label>
+                <select id="catalogSortSelect" class="tm-btn tm-btn--outline tm-btn--sm" style="min-width:190px; text-align:left;"
+                        onchange="onCatalogSortChange(this.value)">
+                    <option value="FEATURED" th:selected="${sortBy == 'FEATURED'}">Nổi bật nhất</option>
+                    <option value="NEXT_DEPARTURE_ASC" th:selected="${sortBy == 'NEXT_DEPARTURE_ASC'}">Khởi hành sớm nhất</option>
+                    <option value="PRICE_ASC" th:selected="${sortBy == 'PRICE_ASC'}">Giá tăng dần</option>
+                    <option value="PRICE_DESC" th:selected="${sortBy == 'PRICE_DESC'}">Giá giảm dần</option>
+                    <option value="DURATION_ASC" th:selected="${sortBy == 'DURATION_ASC'}">Thời lượng ngắn nhất</option>
+                    <option value="RATING_DESC" th:selected="${sortBy == 'RATING_DESC'}">Đánh giá cao nhất</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Tour Grid -->
+        <div class="tour-grid" th:if="${!#lists.isEmpty(tours)}">
+            <article class="tour-card" th:each="t : ${tours}">
+                <a class="tour-card__media" th:href="@{/tours/{id}(id=${t.id()})}">
+                    <img th:src="${!#strings.isEmpty(t.thumbnailUrl()) ? t.thumbnailUrl() : '/assets/images/resort.jpg'}"
+                         th:alt="${t.name()}" loading="lazy"
+                         onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                    <div class="tour-card__top-badges">
+                        <span class="tm-badge tm-badge--dark" th:text="${t.tourTypeLabel()}">Loại tour</span>
+                        <span class="tm-badge tm-badge--success"
+                              th:if="${t.availableDeparturesCount() > 0}"
+                              th:text="${'Còn ' + t.totalRemainingSlots() + ' suất'}">Còn suất</span>
+                        <span class="tm-badge tm-badge--danger"
+                              th:if="${t.availableDeparturesCount() <= 0}">Hết chỗ</span>
+                    </div>
+                </a>
+
+                <div class="tour-card__body">
+                    <h2 class="tour-card__title">
+                        <a th:href="@{/tours/{id}(id=${t.id()})}" th:text="${t.name()}">Tên tour</a>
+                    </h2>
+
+                    <div class="tour-card__facts">
+                        <div class="tour-card__fact">
+                            <i class="fa-solid fa-location-dot"></i>
+                            <span th:text="${'Khởi hành: ' + (!#strings.isEmpty(t.departureLocation()) ? t.departureLocation() : 'Đang cập nhật')}">Khởi hành</span>
+                        </div>
+                        <div class="tour-card__fact">
+                            <i class="fa-regular fa-clock"></i>
+                            <span th:text="${'Thời lượng: ' + (!#strings.isEmpty(t.durationLabel()) ? t.durationLabel() : (t.days() + ' ngày'))}">Thời lượng</span>
+                        </div>
+                        <div class="tour-card__fact" th:if="${t.nextDepartureDate() != null}">
+                            <i class="fa-regular fa-calendar"></i>
+                            <span th:text="${'Khởi hành gần nhất: ' + #temporals.format(t.nextDepartureDate(), 'dd/MM/yyyy')}">Ngày</span>
+                        </div>
+                        <div class="tour-card__fact">
+                            <i class="fa-solid fa-star" style="color:#F59E0B;"></i>
+                            <span th:if="${t.reviewCount() != null and t.reviewCount() > 0}"
+                                  th:text="${#numbers.formatDecimal(t.rating(), 1, 'POINT', 1, 'COMMA') + ' (' + t.reviewCount() + ' đánh giá)'}">4.8</span>
+                            <span th:if="${t.reviewCount() == null or t.reviewCount() <= 0}">Chưa có đánh giá</span>
+                        </div>
+                    </div>
+
+                    <div class="tour-card__footer">
+                        <div>
+                            <div class="tour-card__price-label">Giá người lớn từ</div>
+                            <div class="tour-card__price-val tm-vnd"
+                                 th:text="${#numbers.formatDecimal(t.startingAdultPrice(), 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</div>
+                        </div>
+                        <a th:href="@{/tours/{id}(id=${t.id()})}" class="tm-btn tm-btn--primary tm-btn--sm">
+                            Xem chi tiết <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <!-- Empty State -->
+        <div class="tour-panel" th:if="${#lists.isEmpty(tours)}" style="text-align:center; padding: 38px 20px;">
+            <i class="fa-regular fa-compass" style="font-size:2.6rem; color:#94A3B8; margin-bottom:12px; display:block;"></i>
+            <h2 style="margin:0 0 8px; font-size:1.2rem; color:#142438;">Không tìm thấy Tour phù hợp với bộ lọc</h2>
+            <p style="margin:0 0 18px; color:#64748B; font-size:0.92rem;">Bạn có thể xóa bớt tiêu chí tìm kiếm hoặc tham khảo các hành trình đang mở bán bên dưới.</p>
+            <a th:href="@{/tours}" class="tm-btn tm-btn--primary">Xem toàn bộ Tour đang mở bán</a>
+
+            <div class="tour-grid" th:if="${fallbackTours != null and !#lists.isEmpty(fallbackTours)}" style="margin-top:28px; text-align:left;">
+                <article class="tour-card" th:each="t : ${fallbackTours}">
+                    <a class="tour-card__media" th:href="@{/tours/{id}(id=${t.id()})}">
+                        <img th:src="${!#strings.isEmpty(t.thumbnailUrl()) ? t.thumbnailUrl() : '/assets/images/resort.jpg'}"
+                             th:alt="${t.name()}" loading="lazy"
+                             onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                    </a>
+                    <div class="tour-card__body">
+                        <h3 class="tour-card__title"><a th:href="@{/tours/{id}(id=${t.id()})}" th:text="${t.name()}">Tour</a></h3>
+                        <div class="tour-card__footer">
+                            <div class="tour-card__price-val tm-vnd"
+                                 th:text="${#numbers.formatDecimal(t.startingAdultPrice(), 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</div>
+                            <a th:href="@{/tours/{id}(id=${t.id()})}" class="tm-btn tm-btn--secondary tm-btn--sm">Xem Tour</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <div th:if="${totalPages > 1}" style="display:flex; justify-content:center; gap:8px; margin-top:28px; flex-wrap:wrap;">
+            <a th:each="p : ${#numbers.sequence(0, totalPages - 1)}"
+               th:href="@{/tours(page=${p},keyword=${keyword},destination=${destination},departureLocation=${departureLocation},tourType=${tourType},categoryCode=${categoryCode},departureDate=${departureDate},guests=${guests},maxPrice=${maxPrice},sortBy=${sortBy})}"
+               th:text="${p + 1}"
+               class="tm-btn tm-btn--sm"
+               th:classappend="${p == currentPage} ? ' tm-btn--primary' : ' tm-btn--outline'">1</a>
+        </div>
+    </main>
+
+    <div th:replace="~{fragments/user-footer :: footer}"></div>
+    <div th:replace="~{fragments/user-floating-actions :: floatingActions}"></div>
+
+    <script>
+        function onCatalogSortChange(sortVal) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('sortBy', sortVal);
+            url.searchParams.delete('page');
+            window.location.href = url.toString();
+        }
+    </script>
+</body>
+
+</html>

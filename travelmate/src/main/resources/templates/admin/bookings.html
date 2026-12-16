@@ -362,8 +362,8 @@
                                     partnerSt=${b.partnerStatus != null ? b.partnerStatus.name() : ''},
                                     payOpt=${b.paymentOption != null ? b.paymentOption.name() : 'FULL_PAYMENT'},
                                     remPaySt=${b.remainingPaymentStatus != null ? b.remainingPaymentStatus.name() : 'NOT_REQUIRED'},
-                                    accName=${b.accommodation != null ? b.accommodation.name : 'Không rõ cơ sở'},
-                                    roomName=${b.room != null ? b.room.roomName : 'Không rõ phòng'}
+                                    accName=${(b.accommodationNameSnapshot != null and !#strings.isEmpty(b.accommodationNameSnapshot)) ? b.accommodationNameSnapshot : (b.accommodation != null ? b.accommodation.name : 'Không rõ cơ sở')},
+                                    roomName=${(b.roomNameSnapshot != null and !#strings.isEmpty(b.roomNameSnapshot)) ? b.roomNameSnapshot : (b.room != null ? b.room.roomName : 'Không rõ phòng')}
                                 "
                                 th:attr="data-booking-status=${bkStatus},
                                          data-booking-source=${bkSource},
@@ -406,7 +406,7 @@
                                     <div style="font-weight:500;font-size:13px;" th:text="${accName}">Cơ sở</div>
                                     <div style="font-size:11px;color:var(--color-text-muted);" th:text="${roomName}">Phòng</div>
                                     <div style="font-size:11px;color:var(--color-text-muted);"
-                                         th:text="${(b.adults ?: 0) + ' người lớn' + (b.children != null and b.children gt 0 ? ', ' + b.children + ' trẻ em' : '')}">2 người lớn</div>
+                                         th:text="${(b.adults ?: 0) + ' người lớn' + (b.children != null and b.children gt 0 ? ', ' + b.children + ' trẻ em' : '') + (b.infants != null and b.infants gt 0 ? ', ' + b.infants + ' em bé' : '') + (b.requestedExtraBeds != null and b.requestedExtraBeds gt 0 ? ', ' + b.requestedExtraBeds + ' giường phụ' : '')}">2 người lớn</div>
                                 </td>
 
                                 <!-- Ngày -->

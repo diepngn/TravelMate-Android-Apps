@@ -2,14 +2,17 @@ package com.travelmate.config;
 
 import com.travelmate.entity.Accommodation;
 import com.travelmate.entity.Room;
+import com.travelmate.entity.RoomChildAgeRule;
 import com.travelmate.entity.User;
 import com.travelmate.entity.enums.ApprovalStatus;
+import com.travelmate.entity.enums.ChildPricingType;
 import com.travelmate.entity.enums.PropertyType;
 import com.travelmate.entity.PartnerSettlement;
 import com.travelmate.entity.enums.RoomCategory;
 import com.travelmate.entity.enums.SettlementStatus;
 import com.travelmate.repository.AccommodationRepository;
 import com.travelmate.repository.PartnerSettlementRepository;
+import com.travelmate.repository.RoomChildAgeRuleRepository;
 import com.travelmate.repository.RoomRepository;
 import com.travelmate.repository.UserRepository;
 import org.slf4j.Logger;
@@ -44,6 +47,7 @@ public class DataInitializer {
     public CommandLineRunner initDefaultData(UserRepository userRepository,
                                           AccommodationRepository accommodationRepository,
                                           RoomRepository roomRepository,
+                                          RoomChildAgeRuleRepository roomChildAgeRuleRepository,
                                           PartnerSettlementRepository settlementRepository,
                                           JdbcTemplate jdbcTemplate,
                                           PasswordEncoder passwordEncoder) {
@@ -293,8 +297,110 @@ public class DataInitializer {
             // ── FIX: Cập nhật settlement notes khớp đúng với partner ─────────
             fixSettlementNotes(settlementRepository, partnerHotel, partnerResort, partnerVilla, partnerHomestay);
 
+            // ── Chính sách trẻ em & sức chứa mặc định cho phòng demo chưa cấu hình ──
+            normalizeDemoRoomChildPoliciesIfUnconfigured(roomRepository, roomChildAgeRuleRepository);
+
             log.info("[DataInitializer] Initial data completed.");
         };
+    }
+
+    private void normalizeDemoRoomChildPoliciesIfUnconfigured(RoomRepository roomRepository,
+                                                              RoomChildAgeRuleRepository ruleRepository) {
+        List<Room> rooms = roomRepository.findAllWithAccommodationOrderByIdDesc();
+        int updated = 0;
+        for (Room room : rooms) {
+            if (Boolean.TRUE.equals(room.getChildPolicyConfigured())) {
+                continue;
+            }
+            if (room.getCapacity() == null || room.getCapacity() < 1) {
+                continue;
+            }
+            PropertyType type = room.getAccommodation() != null && room.getAccommodation().getPropertyType() != null
+                    ? room.getAccommodation().getPropertyType()
+                    : PropertyType.HOTEL;
+            int cap = room.getCapacity();
+            int extraCapAllowance = cap >= 4 ? 2 : 1;
+            int maxOcc = cap + extraCapAllowance;
+            int includedAdults = cap;
+            int maxAdults = Math.min(maxOcc, cap + 1);
+            int maxChildren = Math.min(3, Math.max(1, cap));
+            int maxFreeChildren = cap >= 4 ? 2 : 1;
+            int freeMaxAge = type == PropertyType.RESORT ? 6 : 6;
+            int adultThreshold = 12;
+
+            BigDecimal childSurcharge;
+            BigDecimal extraAdultFee;
+            BigDecimal extraBedFee;
+            switch (type) {
+                case RESORT -> {
+                    childSurcharge = new BigDecimal("200000");
+                    extraAdultFee = new BigDecimal("350000");
+                    extraBedFee = new BigDecimal("400000");
+                }
+                case VILLA -> {
+                    childSurcharge = new BigDecimal("250000");
+                    extraAdultFee = new BigDecimal("300000");
+                    extraBedFee = new BigDecimal("350000");
+                }
+                case HOMESTAY -> {
+                    childSurcharge = new BigDecimal("120000");
+                    extraAdultFee = new BigDecimal("180000");
+                    extraBedFee = new BigDecimal("200000");
+                }
+                default -> {
+                    childSurcharge = new BigDecimal("150000");
+                    extraAdultFee = new BigDecimal("250000");
+                    extraBedFee = new BigDecimal("250000");
+                }
+            }
+
+            room.setIncludedAdults(includedAdults);
+            room.setIncludedChildren(0);
+            room.setMaxAdults(maxAdults);
+            room.setMaxChildren(maxChildren);
+            room.setMaxOccupancy(maxOcc);
+            room.setExtraAdultFee(extraAdultFee);
+            room.setMaxFreeChildren(maxFreeChildren);
+            room.setFreeChildMaxAge(freeMaxAge);
+            room.setAdultAgeThreshold(adultThreshold);
+            room.setChildPolicyMode(ChildPricingType.FIXED_AMOUNT);
+            room.setChildFeeValue(childSurcharge);
+            room.setExtraBedAvailable(true);
+            room.setExtraBedFee(extraBedFee);
+            room.setChildPolicyConfigured(true);
+            if (room.getChildPolicyVersion() == null) {
+                room.setChildPolicyVersion(1);
+            }
+            Room saved = roomRepository.save(room);
+
+            if (ruleRepository.findByRoom_IdOrderByMinAgeInclusiveAsc(saved.getId()).isEmpty()) {
+                RoomChildAgeRule freeRule = new RoomChildAgeRule();
+                freeRule.setRoom(saved);
+                freeRule.setMinAgeInclusive(0);
+                freeRule.setMaxAgeExclusive(freeMaxAge);
+                freeRule.setPricingType(ChildPricingType.FREE);
+                freeRule.setFeeValue(BigDecimal.ZERO);
+                freeRule.setChargeUnit("PER_NIGHT");
+                freeRule.setBeddingCondition("SHARED_BED");
+                freeRule.setCountsTowardFreeQuota(true);
+
+                RoomChildAgeRule childRule = new RoomChildAgeRule();
+                childRule.setRoom(saved);
+                childRule.setMinAgeInclusive(freeMaxAge);
+                childRule.setMaxAgeExclusive(adultThreshold);
+                childRule.setPricingType(ChildPricingType.FIXED_AMOUNT);
+                childRule.setFeeValue(childSurcharge);
+                childRule.setChargeUnit("PER_NIGHT");
+                childRule.setBeddingCondition("ANY");
+                childRule.setCountsTowardFreeQuota(false);
+
+                ruleRepository.saveAll(List.of(freeRule, childRule));
+            }
+            updated++;
+        }
+        if (updated > 0) {
+            log.info("[DataInitializer] Normalized default child pricing policies for {} unconfigured rooms.", updated);
+        }
     }
 
     // ── INITIALIZATION METHODS ───────────────────────────────────────────────

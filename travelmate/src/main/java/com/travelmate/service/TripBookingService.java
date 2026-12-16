@@ -8,12 +8,23 @@ import com.travelmate.entity.*;
 import com.travelmate.entity.enums.*;
 import com.travelmate.repository.*;
 import com.travelmate.rmi.*;
+import com.travelmate.service.pricing.AccommodationPricingService;
+import com.travelmate.service.pricing.AccommodationPricingService.AccommodationPriceResult;
+import com.travelmate.service.pricing.GuestAgeClassifier;
+import com.travelmate.service.pricing.GuestAgeClassifier.TourClassificationResult;
+import com.travelmate.service.pricing.PricingDtos;
+import com.travelmate.service.pricing.PricingDtos.PriceLineItemDto;
+import com.travelmate.service.pricing.PricingDtos.TourChildPolicyDto;
+import com.travelmate.service.pricing.PricingPolicyValidator;
+import com.travelmate.service.pricing.TourPricingService;
 import com.travelmate.util.DestinationAliasUtil;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,6 +75,48 @@ public class TripBookingService {
     private final ObjectMapper objectMapper;
     private final TransactionTemplate writeTxTemplate;
     private final TransactionTemplate readTxTemplate;
+    private PaymentService paymentService;
+    private TourPricingService tourPricingService;
+    private AccommodationPricingService accommodationPricingService;
+    private RoomChildAgeRuleRepository roomChildAgeRuleRepository;
+
+    @Autowired(required = false)
+    public void setPaymentService(PaymentService paymentService) {
+        this.paymentService = paymentService;
+    }
+
+    @Autowired(required = false)
+    public void setTourPricingService(TourPricingService tourPricingService) {
+        this.tourPricingService = tourPricingService;
+    }
+
+    @Autowired(required = false)
+    public void setAccommodationPricingService(AccommodationPricingService accommodationPricingService) {
+        this.accommodationPricingService = accommodationPricingService;
+    }
+
+    @Autowired(required = false)
+    public void setRoomChildAgeRuleRepository(RoomChildAgeRuleRepository roomChildAgeRuleRepository) {
+        this.roomChildAgeRuleRepository = roomChildAgeRuleRepository;
+    }
+
+    private TourPricingService tourPricing() {
+        if (tourPricingService == null) {
+            tourPricingService = new TourPricingService(new GuestAgeClassifier());
+        }
+        return tourPricingService;
+    }
+
+    private AccommodationPricingService stayPricing() {
+        if (accommodationPricingService == null) {
+            AccommodationPricingService svc = new AccommodationPricingService(new GuestAgeClassifier());
+            if (roomChildAgeRuleRepository != null) {
+                svc.setRuleRepository(roomChildAgeRuleRepository);
+            }
+            accommodationPricingService = svc;
+        }
+        return accommodationPricingService;
+    }
 
     @Value("${vnpay.expire-minutes:${travelmate.vnpay.expire-minutes:15}}")
     private int paymentExpireMinutes = 15;
@@ -177,19 +230,28 @@ public class TripBookingService {
             throw new IllegalArgumentException("Lịch khởi hành không thuộc về tour đã chọn.");
         }
 
+        PricingPolicyValidator.validatePassengerCounts(
+                request.adults(),
+                request.children(),
+                request.childrenAges(),
+                Boolean.TRUE.equals(request.requireExplicitAges())
+        );
         int totalGuests = request.adults() + request.children();
-        if (request.adults() < 1 || request.children() < 0) {
-            throw new IllegalArgumentException("Số lượng hành khách không hợp lệ.");
-        }
 
         Booking linkedExisting = resolveAndValidateLinkedExistingBooking(
                 request.linkedExistingBookingId(), user, tour, departure);
 
+        TourClassificationResult tourClass = tourPricing().evaluateTourTickets(
+                tour, departure, request.adults(), request.children(), request.childrenAges(), null);
+        int slotsNeeded = Math.max(0, tourClass.slotsConsumed());
+
         TourDeparture.AvailabilityEvaluation eval = departure.evaluateAvailability(
-                tour, totalGuests, LocalDateTime.now(TourDeparture.VIETNAM_ZONE));
+                tour, Math.max(1, slotsNeeded), LocalDateTime.now(TourDeparture.VIETNAM_ZONE));
         boolean hasStaySelections = request.staySelections() != null && !request.staySelections().isEmpty();
+        List<Integer> resolvedChildAges = request.childrenAges() != null ? request.childrenAges() : List.of();
         List<ResolvedSegmentSelection> resolvedStays = (eval.bookable() || hasStaySelections)
-                ? resolveStaySelections(tour, departure, totalGuests, request.staySelections(), false)
+                ? resolveStaySelections(tour, departure, request.adults(), request.children(), resolvedChildAges,
+                        request.staySelections(), false)
                 : List.of();
 
         boolean slotsOk = eval.bookable();
@@ -205,8 +267,10 @@ public class TripBookingService {
                 }
                 if (!stay.capacitySufficient) {
                     slotsOk = false;
-                    availabilityMessage = "Số phòng đã chọn tại " + stay.accommodation.getName()
-                            + " không đủ sức chứa cho " + totalGuests + " khách.";
+                    availabilityMessage = stay.rejectionReason != null && !stay.rejectionReason().isBlank()
+                            ? stay.rejectionReason
+                            : "Số phòng đã chọn tại " + stay.accommodation.getName()
+                                + " không đủ sức chứa cho " + totalGuests + " khách.";
                     break;
                 }
             }
@@ -214,8 +278,7 @@ public class TripBookingService {
 
         TripOrderType orderType = resolvedStays.isEmpty() ? TripOrderType.TOUR_ONLY : TripOrderType.COMBO_TOUR_STAY;
         PricingBreakdown pricing = computePricing(
-                departure, request.adults(), request.children(),
-                resolvedStays, paymentOption, orderType, request.voucherCode());
+                tourClass, resolvedStays, paymentOption, orderType, request.voucherCode());
 
         List<SegmentStayQuoteDto> stayDtos = resolvedStays.stream()
                 .map(s -> new SegmentStayQuoteDto(
@@ -237,9 +300,34 @@ public class TripBookingService {
                         s.stayTotal,
                         s.availableInRange,
                         s.capacitySufficient,
-                        s.stayIncludedInTourPrice
+                        s.stayIncludedInTourPrice,
+                        s.extraAdultFeeSubtotal,
+                        s.childSurchargeSubtotal,
+                        s.extraBedCount,
+                        s.extraBedFeeSubtotal,
+                        s.childPolicySummary,
+                        s.childBreakdowns
                 ))
                 .toList();
+
+        List<PriceLineItemDto> lineItems = new ArrayList<>(tourPricing().buildTourLineItems(tourClass));
+        for (ResolvedSegmentSelection stay : resolvedStays) {
+            lineItems.addAll(stay.lineItems);
+        }
+        String staySigToken = resolvedStays.stream()
+                .map(s -> s.room.getId() + ":" + s.roomQuantity + ":" + s.extraBedCount + ":v" + s.policyVersion)
+                .collect(Collectors.joining(","));
+        String quoteSig = TourPricingService.computeTripQuoteSignature(
+                tour.getId(),
+                departure.getId(),
+                request.adults(),
+                request.children(),
+                resolvedChildAges,
+                tourClass.policyVersion(),
+                paymentOption.name(),
+                staySigToken,
+                pricing.totalAmount
+        );
 
         return new TripOrderQuoteResponse(
                 tour.getId(),
@@ -254,8 +342,8 @@ public class TripBookingService {
                 request.children(),
                 totalGuests,
                 departure.getRemainingSlots(),
-                departure.getAdultPrice(),
-                departure.getChildPrice(),
+                tourClass.unitAdultPrice(),
+                tourClass.unitChildPrice(),
                 pricing.tourSubtotal,
                 pricing.accommodationSubtotal,
                 pricing.totalBeforeDiscount,
@@ -268,7 +356,19 @@ public class TripBookingService {
                 stayDtos,
                 slotsOk,
                 availabilityMessage != null ? availabilityMessage
-                        : (linkedExisting != null ? "Kết hợp với đơn phòng " + linkedExisting.getBookingCode() : "Đủ suất và phòng trống")
+                        : (linkedExisting != null ? "Kết hợp với đơn phòng " + linkedExisting.getBookingCode() : "Đủ suất và phòng trống"),
+                tourClass.effectiveAdults(),
+                tourClass.effectiveChildren(),
+                tourClass.effectiveInfants(),
+                tourClass.promotedFromChildrenCount(),
+                tourClass.unitInfantPrice(),
+                tourClass.adultSubtotal(),
+                tourClass.childSubtotal(),
+                tourClass.infantSubtotal(),
+                TourChildPolicyDto.from(tour, departure),
+                tourClass.childBreakdowns(),
+                lineItems,
+                quoteSig
         );
     }
 
@@ -279,9 +379,22 @@ public class TripBookingService {
     }
 
     public TripOrderDetailDto createTripOrder(TripOrderCreateRequest request, User user, String clientIp) {
+        return createTripOrder(request, user, clientIp, null);
+    }
+
+    public TripOrderDetailDto createTripOrder(TripOrderCreateRequest request,
+                                            User user,
+                                            String clientIp,
+                                            String returnUrlOverride) {
         if (request.adults() < 1 || request.children() < 0) {
             throw new IllegalArgumentException("Số lượng hành khách không hợp lệ.");
         }
+        PricingPolicyValidator.validatePassengerCounts(
+                request.adults(),
+                request.children(),
+                request.childrenAges(),
+                Boolean.TRUE.equals(request.requireExplicitAges())
+        );
         PaymentOption paymentOption = parsePaymentOption(request.paymentOption());
         int totalGuests = request.adults() + request.children();
 
@@ -290,7 +403,7 @@ public class TripBookingService {
             return executeRead(() -> {
                 TripOrder existing = tripOrderRepository.findById(preCheck.existingIdempotentOrderId)
                         .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy đơn du lịch."));
-                String url = buildTripOrderVnpayUrlIfConfigured(existing, clientIp);
+                String url = buildTripOrderVnpayUrlIfConfigured(existing, clientIp, returnUrlOverride);
                 return toDetailDto(existing, url);
             });
         }
@@ -299,7 +412,7 @@ public class TripBookingService {
         CompositeTripReservationRequest rmiRequest = new CompositeTripReservationRequest(
                 preCheck.departureId,
                 preCheck.departureCode,
-                totalGuests,
+                preCheck.tourSlotsNeeded,
                 preCheck.tourSlotsHint,
                 preCheck.stayHoldItems,
                 user.getEmail(),
@@ -317,7 +430,7 @@ public class TripBookingService {
         boolean committed = false;
         String createdTripCode = null;
         try {
-            TripOrderDetailDto created = executeWrite(() -> persistTripOrderInTx(request, user, paymentOption, totalGuests, clientIp));
+            TripOrderDetailDto created = executeWrite(() -> persistTripOrderInTx(request, user, paymentOption, totalGuests, clientIp, returnUrlOverride));
             committed = true;
             createdTripCode = created.tripCode();
             return created;
@@ -338,8 +451,16 @@ public class TripBookingService {
         }
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public String generateVnpayUrlForTripOrder(Long tripOrderId, User user, String clientIp) {
+        return generateVnpayLaunchPayloadForTripOrder(tripOrderId, user, clientIp, null).get("paymentUrl");
+    }
+
+    @Transactional
+    public Map<String, String> generateVnpayLaunchPayloadForTripOrder(Long tripOrderId,
+                                                                      User user,
+                                                                      String clientIp,
+                                                                      String returnUrlOverride) {
         TripOrder order = tripOrderRepository.findById(tripOrderId)
                 .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy đơn du lịch #" + tripOrderId));
         if (order.getUser() == null || !Objects.equals(order.getUser().getId(), user.getId())) {
@@ -351,11 +472,23 @@ public class TripBookingService {
         if (order.getExpireAt() != null && LocalDateTime.now().isAfter(order.getExpireAt())) {
             throw new IllegalArgumentException("Phiên giữ chỗ đã hết hạn thanh toán. Vui lòng đặt lại.");
         }
-        String url = buildTripOrderVnpayUrlIfConfigured(order, clientIp);
+        Payment payment = paymentRepository != null
+                ? paymentRepository.findByTripOrder_Id(order.getId()).orElse(null)
+                : null;
+        if (payment == null) {
+            throw new IllegalStateException("Không tìm thấy giao dịch thanh toán cho đơn " + order.getTripCode());
+        }
+        if (paymentService != null) {
+            payment = paymentService.preparePaymentForLaunch(payment, clientIp);
+        }
+        String url = buildVnpayUrlForPayment(order, payment, clientIp, returnUrlOverride);
         if (url == null) {
             throw new IllegalStateException("VNPAY Sandbox chưa được cấu hình (thiếu VNPAY_TMN_CODE / VNPAY_HASH_SECRET).");
         }
-        return url;
+        Map<String, String> out = new LinkedHashMap<>();
+        out.put("paymentUrl", url);
+        out.put("vnpTxnRef", payment.getVnpTxnRef() != null ? payment.getVnpTxnRef() : "");
+        return out;
     }
 
     // ─── Cancel Unified TripOrder & Refund Policy ───────────────────────────────
@@ -456,7 +589,8 @@ public class TripBookingService {
                 TourDeparture dep = departureRepository.findByIdForUpdate(tb.getDeparture().getId())
                         .orElse(tb.getDeparture());
                 int booked = dep.getBookedGuests() != null ? dep.getBookedGuests() : 0;
-                dep.setBookedGuests(Math.max(0, booked - tb.getTotalGuests()));
+                int releaseSlots = tb.getSlotsConsumed() != null ? tb.getSlotsConsumed() : tb.getTotalGuests();
+                dep.setBookedGuests(Math.max(0, booked - releaseSlots));
                 dep.syncStatusFromCapacity();
                 departureRepository.save(dep);
             }
@@ -477,9 +611,20 @@ public class TripBookingService {
                     b.setCancellationFee(zeroIfNull(b.getPaidAmount()));
                     b.setRefundAmount(BigDecimal.ZERO);
                     b.setOnsiteAmountSnapshot(BigDecimal.ZERO);
-                    if (!Boolean.TRUE.equals(b.getStayIncludedInTourPrice())) {
+                    if (Boolean.TRUE.equals(b.getStayIncludedInTourPrice())) {
+                        BigDecimal origContract = zeroIfNull(b.getCommissionBaseAmount());
+                        BigDecimal forfeitedBase = origContract.multiply(DEPOSIT_RATE).setScale(0, RoundingMode.HALF_UP);
+                        BigDecimal rate = b.getCommissionRateSnapshot() != null
+                                ? b.getCommissionRateSnapshot()
+                                : commissionService.getEffectiveCommissionRate(b.getRoom());
+                        BigDecimal forfeitedComm = forfeitedBase.multiply(rate).setScale(0, RoundingMode.HALF_UP);
+                        BigDecimal forfeitedPayout = forfeitedBase.subtract(forfeitedComm).max(BigDecimal.ZERO);
+                        b.setCommissionBaseAmount(forfeitedBase);
+                        b.setCommissionAmountSnapshot(forfeitedComm);
+                        b.setPartnerPayoutSnapshot(forfeitedPayout);
+                    } else {
                         b.setPartnerPayoutSnapshot(
-                                zeroIfNull(b.getPaidAmount()).subtract(zeroIfNull(b.getCommissionAmountSnapshot())));
+                                zeroIfNull(b.getPaidAmount()).subtract(zeroIfNull(b.getCommissionAmountSnapshot())).max(BigDecimal.ZERO));
                     }
                 } else {
                     b.setRefundAmount(wasPaid ? zeroIfNull(b.getPaidAmount()) : BigDecimal.ZERO);
@@ -576,6 +721,16 @@ public class TripBookingService {
 
     // ─── Internal Persistence ───────────────────────────────────────────────────
 
+    private List<Integer> resolveChildAgesList(int children,
+                                               List<Integer> explicitAges,
+                                               List<PassengerInput> passengers,
+                                               LocalDate serviceDate) {
+        if (children <= 0) {
+            return List.of();
+        }
+        return new GuestAgeClassifier().resolveChildAges(children, explicitAges, passengers, serviceDate);
+    }
+
     private PreCheckSnapshot preCheckTripOrder(TripOrderCreateRequest request, User user, int totalGuests) {
         if (request.idempotencyKey() != null && !request.idempotencyKey().isBlank()) {
             String key = request.idempotencyKey().trim();
@@ -591,18 +746,26 @@ public class TripBookingService {
         if (tour == null || !Objects.equals(tour.getId(), request.tourId())) {
             throw new IllegalArgumentException("Tour hoặc lịch khởi hành không hợp lệ.");
         }
+        List<Integer> resolvedAges = resolveChildAgesList(
+                request.children(), request.childrenAges(), request.passengers(), departure.getDepartureDate());
+        TourClassificationResult tourClass = tourPricing().evaluateTourTickets(
+                tour, departure, request.adults(), request.children(), resolvedAges, request.passengers());
+
         LocalDateTime now = LocalDateTime.now(TourDeparture.VIETNAM_ZONE);
-        validateDepartureAvailabilityAndSnapshot(tour, departure, totalGuests, request, now);
+        validateDepartureAvailabilityAndSnapshot(tour, departure, tourClass.slotsConsumed(), tourClass, request, now);
 
         resolveAndValidateLinkedExistingBooking(request.linkedExistingBookingId(), user, tour, departure);
 
         List<ResolvedSegmentSelection> resolvedStays = resolveStaySelections(
-                tour, departure, totalGuests, request.staySelections(), false);
+                tour, departure, request.adults(), request.children(), resolvedAges, request.staySelections(), false);
 
         for (ResolvedSegmentSelection stay : resolvedStays) {
             if (!stay.capacitySufficient) {
-                throw new IllegalArgumentException("Số lượng phòng đã chọn tại " + stay.accommodation.getName()
-                        + " không đủ sức chứa cho " + totalGuests + " hành khách.");
+                throw new IllegalArgumentException(
+                        stay.rejectionReason != null && !stay.rejectionReason.isBlank()
+                                ? stay.rejectionReason
+                                : "Số lượng phòng đã chọn tại " + stay.accommodation.getName()
+                                    + " không đủ sức chứa cho " + totalGuests + " hành khách.");
             }
         }
 
@@ -618,19 +781,21 @@ public class TripBookingService {
                 .toList();
 
         String source = tour.getTourType() == TourType.COMBO_TOUR_STAY ? "COMBO" : "TOUR";
-        return new PreCheckSnapshot(null, departure.getId(), departure.getDepartureCode(), tourSlotsHint, holdItems, source);
+        return new PreCheckSnapshot(null, departure.getId(), departure.getDepartureCode(),
+                Math.max(0, tourClass.slotsConsumed()), tourSlotsHint, holdItems, source);
     }
 
     private TripOrderDetailDto persistTripOrderInTx(TripOrderCreateRequest request,
                                                      User user,
                                                      PaymentOption paymentOption,
                                                      int totalGuests,
-                                                     String clientIp) {
+                                                     String clientIp,
+                                                     String returnUrlOverride) {
         if (request.idempotencyKey() != null && !request.idempotencyKey().isBlank()) {
             String key = request.idempotencyKey().trim();
             Optional<TripOrder> existingOpt = tripOrderRepository.findByIdempotencyKeyAndUser_Id(key, user.getId());
             if (existingOpt.isPresent()) {
-                String url = buildTripOrderVnpayUrlIfConfigured(existingOpt.get(), clientIp);
+                String url = buildTripOrderVnpayUrlIfConfigured(existingOpt.get(), clientIp, returnUrlOverride);
                 return toDetailDto(existingOpt.get(), url);
             }
         }
@@ -641,19 +806,29 @@ public class TripBookingService {
         if (tour == null || !Objects.equals(tour.getId(), request.tourId())) {
             throw new IllegalArgumentException("Tour hoặc lịch khởi hành không hợp lệ.");
         }
+        List<Integer> resolvedAges = resolveChildAgesList(
+                request.children(), request.childrenAges(), request.passengers(), departure.getDepartureDate());
+        PricingPolicyValidator.validatePassengerCounts(
+                request.adults(), request.children(), resolvedAges, Boolean.TRUE.equals(request.requireExplicitAges()));
+        TourClassificationResult tourClass = tourPricing().evaluateTourTickets(
+                tour, departure, request.adults(), request.children(), resolvedAges, request.passengers());
+
         LocalDateTime now = LocalDateTime.now(TourDeparture.VIETNAM_ZONE);
-        validateDepartureAvailabilityAndSnapshot(tour, departure, totalGuests, request, now);
+        validateDepartureAvailabilityAndSnapshot(tour, departure, tourClass.slotsConsumed(), tourClass, request, now);
 
         Booking linkedExisting = resolveAndValidateLinkedExistingBooking(
                 request.linkedExistingBookingId(), user, tour, departure);
 
         List<ResolvedSegmentSelection> resolvedStays = resolveStaySelections(
-                tour, departure, totalGuests, request.staySelections(), true);
+                tour, departure, request.adults(), request.children(), resolvedAges, request.staySelections(), true);
 
         for (ResolvedSegmentSelection stay : resolvedStays) {
             if (!stay.capacitySufficient) {
-                throw new IllegalArgumentException("Số lượng phòng đã chọn tại " + stay.accommodation.getName()
-                        + " không đủ sức chứa cho " + totalGuests + " hành khách.");
+                throw new IllegalArgumentException(
+                        stay.rejectionReason != null && !stay.rejectionReason.isBlank()
+                                ? stay.rejectionReason
+                                : "Số lượng phòng đã chọn tại " + stay.accommodation.getName()
+                                    + " không đủ sức chứa cho " + totalGuests + " hành khách.");
             }
             if (stay.availableInRange < stay.roomQuantity) {
                 throw new RoomSoldOutException("⚠️ Đã hết phòng! Phòng " + stay.room.getRoomName() + " tại "
@@ -664,8 +839,27 @@ public class TripBookingService {
 
         TripOrderType orderType = resolvedStays.isEmpty() ? TripOrderType.TOUR_ONLY : TripOrderType.COMBO_TOUR_STAY;
         PricingBreakdown pricing = computePricing(
-                departure, request.adults(), request.children(),
-                resolvedStays, paymentOption, orderType, request.voucherCode());
+                tourClass, resolvedStays, paymentOption, orderType, request.voucherCode());
+
+        String staySigToken = resolvedStays.stream()
+                .map(s -> s.room.getId() + ":" + s.roomQuantity + ":" + s.extraBedCount + ":v" + s.policyVersion)
+                .collect(Collectors.joining(","));
+        String serverSig = TourPricingService.computeTripQuoteSignature(
+                tour.getId(), departure.getId(), request.adults(), request.children(),
+                resolvedAges, tourClass.policyVersion(), paymentOption.name(), staySigToken, pricing.totalAmount);
+        if (request.quoteSignature() != null && !request.quoteSignature().isBlank()
+                && !request.quoteSignature().equals(serverSig)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Giá hoặc chính sách trẻ em của Tour/phòng vừa thay đổi. Dữ liệu vừa thay đổi, vui lòng báo giá lại trước khi thanh toán.");
+        }
+        if (request.expectedTotalAmount() != null
+                && request.expectedTotalAmount().compareTo(pricing.totalAmount) != 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Tổng thanh toán đã thay đổi từ " + PricingDtos.fmtVnd(request.expectedTotalAmount())
+                            + " thành " + PricingDtos.fmtVnd(pricing.totalAmount) + ". Vui lòng báo giá lại trước khi thanh toán.");
+        }
 
         LocalDateTime expireAt = LocalDateTime.now().plusMinutes(Math.max(1, paymentExpireMinutes));
 
@@ -679,6 +873,11 @@ public class TripBookingService {
         tripOrder.setCustomerName(request.customerName().trim());
         tripOrder.setCustomerPhone(request.customerPhone().trim());
         tripOrder.setCustomerEmail(request.customerEmail().trim());
+        tripOrder.setAdults(tourClass.effectiveAdults());
+        tripOrder.setChildren(tourClass.effectiveChildren());
+        tripOrder.setInfants(tourClass.effectiveInfants());
+        tripOrder.setChildrenAgesJson(PricingDtos.toAgesJson(resolvedAges));
+        tripOrder.setPricingPolicySnapshotJson(tourClass.policySummary());
         tripOrder.setTourSubtotal(pricing.tourSubtotal);
         tripOrder.setAccommodationSubtotal(pricing.accommodationSubtotal);
         tripOrder.setTotalBeforeDiscount(pricing.totalBeforeDiscount);
@@ -702,7 +901,7 @@ public class TripBookingService {
         }
         TripOrder savedTrip = tripOrderRepository.save(tripOrder);
 
-        departure.setBookedGuests((departure.getBookedGuests() != null ? departure.getBookedGuests() : 0) + totalGuests);
+        departure.setBookedGuests((departure.getBookedGuests() != null ? departure.getBookedGuests() : 0) + tourClass.slotsConsumed());
         departure.syncStatusFromCapacity();
         departureRepository.save(departure);
 
@@ -713,11 +912,20 @@ public class TripBookingService {
         tb.setTour(tour);
         tb.setDeparture(departure);
         tb.setLinkedExistingBooking(linkedExisting);
-        tb.setAdults(request.adults());
-        tb.setChildren(request.children());
+        tb.setAdults(tourClass.effectiveAdults());
+        tb.setChildren(tourClass.effectiveChildren());
+        tb.setInfants(tourClass.effectiveInfants());
+        tb.setChildrenAgesJson(PricingDtos.toAgesJson(resolvedAges));
         tb.setTotalGuests(totalGuests);
-        tb.setUnitAdultPrice(departure.getAdultPrice());
-        tb.setUnitChildPrice(departure.getChildPrice());
+        tb.setSlotsConsumed(tourClass.slotsConsumed());
+        tb.setUnitAdultPrice(tourClass.unitAdultPrice());
+        tb.setUnitChildPrice(tourClass.unitChildPrice());
+        tb.setUnitInfantPrice(tourClass.unitInfantPrice());
+        tb.setAdultSubtotal(tourClass.adultSubtotal());
+        tb.setChildSubtotal(tourClass.childSubtotal());
+        tb.setInfantSubtotal(tourClass.infantSubtotal());
+        tb.setPolicyVersionSnapshot(tourClass.policyVersion());
+        tb.setPricingPolicySummarySnapshot(tourClass.policySummary());
         tb.setTourAmount(pricing.tourSubtotal);
         tb.setDepartureDate(departure.getDepartureDate());
         tb.setReturnDate(departure.getReturnDate());
@@ -742,7 +950,7 @@ public class TripBookingService {
         tb.setExpireAt(expireAt);
         TourBooking savedTb = tourBookingRepository.save(tb);
 
-        List<TourPassenger> savedPassengers = savePassengers(savedTb, request, totalGuests);
+        List<TourPassenger> savedPassengers = savePassengers(savedTb, tour, request, totalGuests, resolvedAges);
 
         BookingSource roomSource = tour.getTourType() == TourType.COMBO_TOUR_STAY
                 ? BookingSource.COMBO : BookingSource.TOUR;
@@ -770,7 +978,21 @@ public class TripBookingService {
             booking.setCheckOut(stay.checkOut);
             booking.setAdults(request.adults());
             booking.setChildren(request.children());
+            booking.setInfants(0);
+            booking.setChildrenAgesJson(PricingDtos.toAgesJson(resolvedAges));
+            booking.setRequestedExtraBeds(stay.extraBedCount);
             booking.setRoomQuantity(stay.roomQuantity);
+            booking.setUnitPricePerNightSnapshot(stay.effectiveNightlyPrice);
+            booking.setRoomBaseSubtotalSnapshot(stay.roomBaseSubtotal);
+            booking.setExtraAdultCountSnapshot(stay.extraAdultCount);
+            booking.setExtraAdultFeeSnapshot(stay.extraAdultFeeSubtotal);
+            booking.setChargedChildCountSnapshot(stay.chargedChildCount);
+            booking.setFreeChildCountSnapshot(stay.freeChildCount);
+            booking.setChildSurchargeSnapshot(stay.childSurchargeSubtotal);
+            booking.setExtraBedCountSnapshot(stay.extraBedCount);
+            booking.setExtraBedFeeSnapshot(stay.extraBedFeeSubtotal);
+            booking.setChildPolicyVersionSnapshot(stay.policyVersion);
+            booking.setPricingPolicySummarySnapshot(stay.childPolicySummary);
             booking.setTotalBeforeDiscount(stay.stayTotal);
             booking.setTotalAmount(stay.stayTotal);
             booking.setDiscountAmount(BigDecimal.ZERO);
@@ -816,7 +1038,11 @@ public class TripBookingService {
             payment.setExpireAt(expireAt);
             payment.setNote("Thanh toán hợp nhất đơn " + savedTrip.getTripCode());
             Payment savedPayment = paymentRepository.save(payment);
-            vnpayUrl = buildVnpayUrlForPayment(savedTrip, savedPayment, clientIp);
+            vnpayUrl = buildVnpayUrlForPayment(savedTrip, savedPayment, clientIp, returnUrlOverride);
+            if (vnpayUrl != null && paymentService != null) {
+                savedPayment.setVnpayLaunchedAt(LocalDateTime.now());
+                paymentRepository.save(savedPayment);
+            }
         }
 
         return buildDetailDto(savedTrip, List.of(savedTb), Map.of(savedTb.getId(), savedPassengers), savedRoomBookings, vnpayUrl);
@@ -833,13 +1059,21 @@ public class TripBookingService {
 
     @Transactional(readOnly = true)
     public TripOrderDetailDto getTripOrderDetail(Long tripOrderId, User user) {
+        return getTripOrderDetail(tripOrderId, user, "127.0.0.1", null);
+    }
+
+    @Transactional(readOnly = true)
+    public TripOrderDetailDto getTripOrderDetail(Long tripOrderId,
+                                                 User user,
+                                                 String clientIp,
+                                                 String returnUrlOverride) {
         TripOrder order = tripOrderRepository.findById(tripOrderId)
                 .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy đơn du lịch #" + tripOrderId));
         if (order.getUser() == null || !Objects.equals(order.getUser().getId(), user.getId())) {
             throw new AccessDeniedException("Bạn không có quyền xem đơn du lịch này.");
         }
         String url = order.getOrderStatus() == TripOrderStatus.PENDING_PAYMENT
-                ? buildTripOrderVnpayUrlIfConfigured(order, "127.0.0.1")
+                ? buildTripOrderVnpayUrlIfConfigured(order, clientIp, returnUrlOverride)
                 : null;
         return toDetailDto(order, url);
     }
@@ -933,7 +1167,8 @@ public class TripBookingService {
                 TourDeparture dep = departureRepository.findByIdForUpdate(tb.getDeparture().getId())
                         .orElse(tb.getDeparture());
                 int booked = dep.getBookedGuests() != null ? dep.getBookedGuests() : 0;
-                dep.setBookedGuests(Math.max(0, booked - tb.getTotalGuests()));
+                int releaseSlots = tb.getSlotsConsumed() != null ? tb.getSlotsConsumed() : tb.getTotalGuests();
+                dep.setBookedGuests(Math.max(0, booked - releaseSlots));
                 dep.syncStatusFromCapacity();
                 departureRepository.save(dep);
             }
@@ -948,8 +1183,28 @@ public class TripBookingService {
                 if (b.getPartnerStatus() == PartnerBookingStatus.PARTNER_CONFIRMED) {
                     b.setPartnerStatus(PartnerBookingStatus.PARTNER_CANCELLED);
                 }
-                b.setRefundAmount(wasPaid && fullRefund ? zeroIfNull(b.getPaidAmount()) : BigDecimal.ZERO);
-                b.setCancellationFee(BigDecimal.ZERO);
+                if (nextPaymentStatus == PaymentStatus.DEPOSIT_FORFEITED) {
+                    b.setCancellationFee(zeroIfNull(b.getPaidAmount()));
+                    b.setRefundAmount(BigDecimal.ZERO);
+                    b.setOnsiteAmountSnapshot(BigDecimal.ZERO);
+                    if (Boolean.TRUE.equals(b.getStayIncludedInTourPrice())) {
+                        BigDecimal origContract = zeroIfNull(b.getCommissionBaseAmount());
+                        BigDecimal forfeitedBase = origContract.multiply(DEPOSIT_RATE).setScale(0, RoundingMode.HALF_UP);
+                        BigDecimal rate = b.getCommissionRateSnapshot() != null
+                                ? b.getCommissionRateSnapshot()
+                                : commissionService.getEffectiveCommissionRate(b.getRoom());
+                        BigDecimal forfeitedComm = forfeitedBase.multiply(rate).setScale(0, RoundingMode.HALF_UP);
+                        b.setCommissionBaseAmount(forfeitedBase);
+                        b.setCommissionAmountSnapshot(forfeitedComm);
+                        b.setPartnerPayoutSnapshot(forfeitedBase.subtract(forfeitedComm).max(BigDecimal.ZERO));
+                    } else {
+                        b.setPartnerPayoutSnapshot(
+                                zeroIfNull(b.getPaidAmount()).subtract(zeroIfNull(b.getCommissionAmountSnapshot())).max(BigDecimal.ZERO));
+                    }
+                } else {
+                    b.setRefundAmount(wasPaid && fullRefund ? zeroIfNull(b.getPaidAmount()) : BigDecimal.ZERO);
+                    b.setCancellationFee(BigDecimal.ZERO);
+                }
                 b.setNote("Admin hủy đơn tổng " + order.getTripCode() + ": " + cancelNote);
                 bookingRepository.save(b);
 
@@ -1089,6 +1344,16 @@ public class TripBookingService {
         boolean reviewed = isTripOrderReviewed(primaryTb);
         boolean canCancel = computeCanCancel(order, rooms);
         boolean canReview = computeCanReview(order, primaryTb, reviewed);
+        Tour primaryTour = primaryTb != null ? primaryTb.getTour() : null;
+        String tourImageUrl = primaryTour != null ? primaryTour.getThumbnailUrl() : null;
+        String tourDuration = primaryTb != null
+                ? (primaryTb.getDurationLabelSnapshot() != null ? primaryTb.getDurationLabelSnapshot()
+                        : (primaryTour != null ? primaryTour.getDurationLabel() : null))
+                : null;
+        String tourDest = primaryTb != null
+                ? (primaryTb.getDestinationSummarySnapshot() != null ? primaryTb.getDestinationSummarySnapshot()
+                        : (primaryTour != null ? primaryTour.getDestinationSummary() : null))
+                : null;
 
         return new TripOrderSummaryDto(
                 order.getId(),
@@ -1118,7 +1383,16 @@ public class TripBookingService {
                 zeroIfNull(order.getCancellationFee()),
                 reviewed,
                 canCancel,
-                canReview
+                canReview,
+                tourImageUrl,
+                tourDuration,
+                tourDest,
+                order.getAdults() != null ? order.getAdults() : (primaryTb != null ? primaryTb.getAdults() : null),
+                order.getChildren() != null ? order.getChildren() : (primaryTb != null ? primaryTb.getChildren() : null),
+                order.getInfants() != null ? order.getInfants() : (primaryTb != null && primaryTb.getInfants() != null ? primaryTb.getInfants() : 0),
+                PricingDtos.parseAgesJson(order.getChildrenAgesJson() != null
+                        ? order.getChildrenAgesJson()
+                        : (primaryTb != null ? primaryTb.getChildrenAgesJson() : null))
         );
     }
 
@@ -1172,14 +1446,25 @@ public class TripBookingService {
     }
 
     private String buildTripOrderVnpayUrlIfConfigured(TripOrder order, String clientIp) {
+        return buildTripOrderVnpayUrlIfConfigured(order, clientIp, null);
+    }
+
+    private String buildTripOrderVnpayUrlIfConfigured(TripOrder order, String clientIp, String returnUrlOverride) {
         if (paymentRepository == null || vnpayService == null || order == null) {
             return null;
         }
         Payment payment = paymentRepository.findByTripOrder_Id(order.getId()).orElse(null);
-        return buildVnpayUrlForPayment(order, payment, clientIp);
+        return buildVnpayUrlForPayment(order, payment, clientIp, returnUrlOverride);
     }
 
     private String buildVnpayUrlForPayment(TripOrder order, Payment payment, String clientIp) {
+        return buildVnpayUrlForPayment(order, payment, clientIp, null);
+    }
+
+    private String buildVnpayUrlForPayment(TripOrder order,
+                                           Payment payment,
+                                           String clientIp,
+                                           String returnUrlOverride) {
         if (vnpayService == null || payment == null || payment.getVnpTxnRef() == null) {
             return null;
         }
@@ -1189,7 +1474,8 @@ public class TripBookingService {
                     payment.getAmount().longValue(),
                     "TravelMate TripOrder " + order.getTripCode(),
                     (clientIp != null && !clientIp.isBlank()) ? clientIp : "127.0.0.1",
-                    order.getExpireAt()
+                    order.getExpireAt(),
+                    returnUrlOverride
             );
         } catch (IllegalStateException ex) {
             return null;
@@ -1233,6 +1519,12 @@ public class TripBookingService {
         Integer freeHours = order.getFreeCancelHoursSnapshot() != null
                 ? order.getFreeCancelHoursSnapshot()
                 : (primaryTb != null ? primaryTb.getFreeCancelHoursSnapshot() : 72);
+        Payment payment = (paymentRepository != null && order.getId() != null)
+                ? paymentRepository.findByTripOrder_Id(order.getId()).orElse(null)
+                : null;
+        String primaryTourImageUrl = (primaryTb != null && primaryTb.getTour() != null)
+                ? primaryTb.getTour().getThumbnailUrl()
+                : null;
 
         return new TripOrderDetailDto(
                 order.getId(),
@@ -1269,7 +1561,16 @@ public class TripBookingService {
                 order.getRefundNote(),
                 reviewed,
                 canCancel,
-                canReview
+                canReview,
+                payment != null ? payment.getVnpTxnRef() : null,
+                com.travelmate.dto.api.BookingDtos.PaymentSummaryDto.from(payment),
+                primaryTourImageUrl,
+                order.getAdults() != null ? order.getAdults() : (primaryTb != null ? primaryTb.getAdults() : null),
+                order.getChildren() != null ? order.getChildren() : (primaryTb != null ? primaryTb.getChildren() : null),
+                order.getInfants() != null ? order.getInfants() : (primaryTb != null && primaryTb.getInfants() != null ? primaryTb.getInfants() : 0),
+                PricingDtos.parseAgesJson(order.getChildrenAgesJson() != null
+                        ? order.getChildrenAgesJson()
+                        : (primaryTb != null ? primaryTb.getChildrenAgesJson() : null))
         );
     }
 
@@ -1279,6 +1580,9 @@ public class TripBookingService {
                                                             TourDeparture departure) {
         if (linkedBookingId == null) {
             return null;
+        }
+        if (user == null) {
+            throw new AccessDeniedException("Vui lòng đăng nhập để kiểm tra đơn phòng liên kết.");
         }
         if (tour.getTourType() != TourType.DAY_TOUR) {
             throw new IllegalArgumentException(
@@ -1313,7 +1617,9 @@ public class TripBookingService {
 
     private List<ResolvedSegmentSelection> resolveStaySelections(Tour tour,
                                                                  TourDeparture departure,
-                                                                 int totalGuests,
+                                                                 int adults,
+                                                                 int children,
+                                                                 List<Integer> childrenAges,
                                                                  List<StaySelectionRequest> rawSelections,
                                                                  boolean lockRooms) {
         List<TourStaySegment> tourSegments = segmentRepository.findByTour_IdOrderBySegmentOrderAsc(tour.getId());
@@ -1426,19 +1732,33 @@ public class TripBookingService {
             if (room.getPricePerNight() == null || room.getPricePerNight().compareTo(BigDecimal.ZERO) <= 0) {
                 throw new IllegalArgumentException("Phòng '" + room.getRoomName() + "' chưa có giá phòng hợp lệ.");
             }
-            boolean capacitySufficient = roomCap * sel.roomQuantity() >= totalGuests;
 
-            BigDecimal effectiveNightly = TourLinkService.applyComboDiscount(room.getPricePerNight(), comboDiscountPct);
             boolean includedInTourPrice = segment != null && Boolean.TRUE.equals(segment.getStayIncludedInTourPrice());
-            BigDecimal contractRoomValue = effectiveNightly
-                    .multiply(BigDecimal.valueOf(nights))
-                    .multiply(BigDecimal.valueOf(sel.roomQuantity()));
-            BigDecimal stayTotal = includedInTourPrice ? BigDecimal.ZERO : contractRoomValue;
+            int extraBeds = sel.extraBedCount() != null ? Math.max(0, sel.extraBedCount()) : 0;
+            AccommodationPriceResult eval = stayPricing().evaluateStay(
+                    room,
+                    checkIn,
+                    checkOut,
+                    adults,
+                    children,
+                    childrenAges,
+                    sel.roomQuantity(),
+                    extraBeds,
+                    sel.roomAllocations(),
+                    comboDiscountPct,
+                    includedInTourPrice
+            );
 
             resolved.add(new ResolvedSegmentSelection(
                     segment, acc, room, sel.roomQuantity(), checkIn, checkOut, nights,
-                    comboDiscountPct, effectiveNightly, contractRoomValue, stayTotal,
-                    availInRange, capacitySufficient, includedInTourPrice
+                    comboDiscountPct, eval.effectiveNightlyPrice(), eval.roomBaseSubtotal(),
+                    eval.contractTotalBeforeDiscount(), eval.customerSubtotalBeforeDiscount(),
+                    availInRange, eval.bookable(), eval.rejectionReason(), includedInTourPrice,
+                    eval.extraAdultCount(), eval.extraAdultFeeSubtotal(),
+                    eval.chargedChildrenCount(), eval.freeChildrenCount(), eval.childSurchargeSubtotal(),
+                    eval.extraBedCount(), eval.extraBedFeeSubtotal(),
+                    eval.policySummary(), eval.policyVersion(),
+                    eval.childBreakdowns(), eval.lineItems()
             ));
         }
         return resolved;
@@ -1454,13 +1774,22 @@ public class TripBookingService {
                         "Khách sạn '" + acc.getName() + "' (" + acc.getCity()
                                 + ") không phù hợp thành phố chặng '" + segment.getDestinationCity() + "'.");
             }
-            List<TourAccommodationLink> segLinks = activeLinks.stream()
-                    .filter(l -> (l.getSegment() != null && Objects.equals(l.getSegment().getId(), segment.getId()))
-                            || l.getSegment() == null)
+            List<TourAccommodationLink> exactSegmentLinks = activeLinks.stream()
+                    .filter(l -> l.getSegment() != null && Objects.equals(l.getSegment().getId(), segment.getId()))
                     .toList();
+            List<TourAccommodationLink> segLinks = !exactSegmentLinks.isEmpty()
+                    ? exactSegmentLinks
+                    : activeLinks.stream()
+                        .filter(l -> (l.getSegment() != null && Objects.equals(l.getSegment().getId(), segment.getId()))
+                                || l.getSegment() == null)
+                        .toList();
             Optional<TourAccommodationLink> exact = segLinks.stream()
                     .filter(l -> l.getAccommodation() != null && Objects.equals(l.getAccommodation().getId(), acc.getId()))
-                    .findFirst();
+                    .min(Comparator
+                            .comparing((TourAccommodationLink l) -> l.getSegment() != null ? 0 : 1)
+                            .thenComparing(l -> Boolean.TRUE.equals(l.getRecommended()) ? 0 : 1)
+                            .thenComparing(TourAccommodationLink::getDisplayOrder, Comparator.nullsLast(Comparator.naturalOrder()))
+                            .thenComparing(TourAccommodationLink::getId, Comparator.nullsLast(Comparator.naturalOrder())));
             if (!segLinks.isEmpty() && exact.isEmpty()) {
                 throw new IllegalArgumentException(
                         "Cơ sở '" + acc.getName() + "' chưa được liên kết cho chặng '" + segment.getTitle() + "'.");
@@ -1477,16 +1806,12 @@ public class TripBookingService {
                         ? tourLinks.get(0).getComboDiscountPercent() : BigDecimal.ZERO);
     }
 
-    private PricingBreakdown computePricing(TourDeparture departure,
-                                            int adults,
-                                            int children,
+    private PricingBreakdown computePricing(TourClassificationResult tourClass,
                                             List<ResolvedSegmentSelection> stays,
                                             PaymentOption option,
                                             TripOrderType orderType,
                                             String voucherCode) {
-        BigDecimal adultSub = departure.getAdultPrice().multiply(BigDecimal.valueOf(adults));
-        BigDecimal childSub = departure.getChildPrice().multiply(BigDecimal.valueOf(children));
-        BigDecimal tourSubtotal = adultSub.add(childSub);
+        BigDecimal tourSubtotal = tourClass.tourSubtotal();
 
         BigDecimal accommodationSubtotal = stays.stream()
                 .map(s -> s.stayTotal)
@@ -1535,8 +1860,6 @@ public class TripBookingService {
         BigDecimal rate = commissionService.getEffectiveCommissionRate(room);
         String source = commissionService.isRoomOverride(room) ? "ROOM_OVERRIDE" : "PROPERTY_TYPE_DEFAULT";
         if (stay.stayIncludedInTourPrice) {
-            // Khách không bị tính thêm tiền phòng (paidAmount=0, onlinePaid=0),
-            // nhưng vẫn lưu giá trị phòng hợp đồng & khoản đối soát Partner để Partner được quyết toán đúng.
             BigDecimal contractBase = zeroIfNull(stay.contractRoomValue);
             BigDecimal commission = contractBase.multiply(rate).setScale(0, RoundingMode.HALF_UP);
             BigDecimal payout = contractBase.subtract(commission).max(BigDecimal.ZERO);
@@ -1547,8 +1870,8 @@ public class TripBookingService {
             booking.setPartnerVoucherAmountSnapshot(BigDecimal.ZERO);
             booking.setAdminVoucherAmountSnapshot(BigDecimal.ZERO);
             booking.setPartnerPayoutSnapshot(payout);
-            booking.setOnlinePaidAmountSnapshot(BigDecimal.ZERO);
-            booking.setOnsiteAmountSnapshot(BigDecimal.ZERO);
+            booking.setOnlinePaidAmountSnapshot(zeroIfNull(booking.getPaidAmount()));
+            booking.setOnsiteAmountSnapshot(zeroIfNull(booking.getRemainingAmount()));
             return;
         }
 
@@ -1575,14 +1898,49 @@ public class TripBookingService {
         booking.setOnsiteAmountSnapshot(onsite);
     }
 
-    private List<TourPassenger> savePassengers(TourBooking tb, TripOrderCreateRequest req, int totalGuests) {
+    private List<TourPassenger> savePassengers(TourBooking tb,
+                                               Tour tour,
+                                               TripOrderCreateRequest req,
+                                               int totalGuests,
+                                               List<Integer> resolvedChildAges) {
         List<TourPassenger> result = new ArrayList<>();
         if (req.passengers() != null && !req.passengers().isEmpty()) {
+            LocalDate depDate = tb.getDepartureDate();
+            int infantMax = tour.getInfantMaxAge() != null ? tour.getInfantMaxAge() : 2;
+            int adultMin = tour.getAdultMinAge() != null ? tour.getAdultMinAge() : 12;
+            int childCursor = 0;
             for (PassengerInput input : req.passengers()) {
                 TourPassenger p = new TourPassenger();
                 p.setTourBooking(tb);
                 p.setFullName(input.fullName().trim());
-                p.setPassengerType("CHILD".equalsIgnoreCase(input.passengerType()) ? "CHILD" : "ADULT");
+                Integer age = input.ageAtService();
+                if (age == null && input.dateOfBirth() != null && depDate != null) {
+                    age = Math.max(0, java.time.Period.between(input.dateOfBirth(), depDate).getYears());
+                }
+                if (age == null && ("CHILD".equalsIgnoreCase(input.passengerType()) || "INFANT".equalsIgnoreCase(input.passengerType()))
+                        && resolvedChildAges != null && childCursor < resolvedChildAges.size()) {
+                    age = resolvedChildAges.get(childCursor++);
+                }
+                String resolvedType;
+                if (age != null) {
+                    if (age >= adultMin) {
+                        resolvedType = "ADULT";
+                    } else if (Boolean.TRUE.equals(tour.getChildPolicyConfigured()) && age < infantMax) {
+                        resolvedType = "INFANT";
+                    } else {
+                        resolvedType = "CHILD";
+                    }
+                } else {
+                    if ("INFANT".equalsIgnoreCase(input.passengerType())) {
+                        resolvedType = "INFANT";
+                    } else if ("CHILD".equalsIgnoreCase(input.passengerType())) {
+                        resolvedType = "CHILD";
+                    } else {
+                        resolvedType = "ADULT";
+                    }
+                }
+                p.setPassengerType(resolvedType);
+                p.setAgeAtService(age);
                 p.setGender(trimOrNull(input.gender()));
                 p.setDateOfBirth(input.dateOfBirth());
                 p.setIdentityNumber(trimOrNull(input.identityNumber()));
@@ -1618,13 +1976,14 @@ public class TripBookingService {
 
     private void validateDepartureAvailabilityAndSnapshot(Tour tour,
                                                           TourDeparture departure,
-                                                          int totalGuests,
+                                                          int slotsNeeded,
+                                                          TourClassificationResult tourClass,
                                                           TripOrderCreateRequest request,
                                                           LocalDateTime now) {
-        TourDeparture.AvailabilityEvaluation eval = departure.evaluateAvailability(tour, totalGuests, now);
+        TourDeparture.AvailabilityEvaluation eval = departure.evaluateAvailability(tour, Math.max(1, slotsNeeded), now);
         if (!eval.bookable()) {
             boolean wasSupposedAvailable = request.expectedRemainingSlots() != null
-                    && request.expectedRemainingSlots() >= totalGuests;
+                    && request.expectedRemainingSlots() >= slotsNeeded;
             String msg = wasSupposedAvailable && (eval.code() == TourDeparture.AvailabilityCode.INSUFFICIENT_SLOTS
                     || eval.code() == TourDeparture.AvailabilityCode.SOLD_OUT
                     || eval.code() == TourDeparture.AvailabilityCode.CLOSED
@@ -1640,11 +1999,11 @@ public class TripBookingService {
         }
 
         boolean adultPriceChanged = request.expectedAdultPrice() != null
-                && departure.getAdultPrice() != null
-                && departure.getAdultPrice().compareTo(request.expectedAdultPrice()) != 0;
+                && tourClass.unitAdultPrice() != null
+                && tourClass.unitAdultPrice().compareTo(request.expectedAdultPrice()) != 0;
         boolean childPriceChanged = request.expectedChildPrice() != null
-                && departure.getChildPrice() != null
-                && departure.getChildPrice().compareTo(request.expectedChildPrice()) != 0;
+                && tourClass.unitChildPrice() != null
+                && tourClass.unitChildPrice().compareTo(request.expectedChildPrice()) != 0;
         if (adultPriceChanged || childPriceChanged) {
             throw new RoomSoldOutException(
                     "Giá lịch khởi hành " + departure.getDepartureCode()
@@ -1749,12 +2108,13 @@ public class TripBookingService {
             Long existingIdempotentOrderId,
             Long departureId,
             String departureCode,
+            int tourSlotsNeeded,
             int tourSlotsHint,
             List<CompositeStayHoldItem> stayHoldItems,
             String bookingSourceLabel
     ) {
         static PreCheckSnapshot existing(Long orderId) {
-            return new PreCheckSnapshot(orderId, null, null, 0, List.of(), null);
+            return new PreCheckSnapshot(orderId, null, null, 0, 0, List.of(), null);
         }
     }
 
@@ -1768,11 +2128,24 @@ public class TripBookingService {
             int nights,
             BigDecimal comboDiscountPercent,
             BigDecimal effectiveNightlyPrice,
+            BigDecimal roomBaseSubtotal,
             BigDecimal contractRoomValue,
             BigDecimal stayTotal,
             int availableInRange,
             boolean capacitySufficient,
-            boolean stayIncludedInTourPrice
+            String rejectionReason,
+            boolean stayIncludedInTourPrice,
+            int extraAdultCount,
+            BigDecimal extraAdultFeeSubtotal,
+            int chargedChildCount,
+            int freeChildCount,
+            BigDecimal childSurchargeSubtotal,
+            int extraBedCount,
+            BigDecimal extraBedFeeSubtotal,
+            String childPolicySummary,
+            int policyVersion,
+            List<PricingDtos.ChildAgeBreakdownDto> childBreakdowns,
+            List<PriceLineItemDto> lineItems
     ) {
     }
 

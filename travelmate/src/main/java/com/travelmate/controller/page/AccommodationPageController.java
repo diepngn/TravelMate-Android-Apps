@@ -5,6 +5,7 @@ import com.travelmate.entity.Accommodation;
 import com.travelmate.entity.Booking;
 import com.travelmate.entity.Review;
 import com.travelmate.entity.Room;
+import com.travelmate.entity.RoomChildAgeRule;
 import com.travelmate.entity.RoomImage;
 import com.travelmate.entity.TravelPost;
 import com.travelmate.entity.enums.ApprovalStatus;
@@ -16,6 +17,7 @@ import com.travelmate.service.AvailabilityService;
 import com.travelmate.service.ReviewService;
 import com.travelmate.service.RoomImageService;
 import com.travelmate.service.TravelPostService;
+import com.travelmate.service.pricing.PricingDtos.RoomChildPolicyDto;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -88,6 +90,12 @@ public class AccommodationPageController {
     private final AvailabilityService availabilityService;
     private final TravelPostService travelPostService;
     private final RoomImageService roomImageService;
+    private com.travelmate.service.TourLinkService tourLinkService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setTourLinkService(com.travelmate.service.TourLinkService tourLinkService) {
+        this.tourLinkService = tourLinkService;
+    }
 
     public AccommodationPageController(AccommodationService accommodationService,
                                        ReviewService reviewService,
@@ -126,8 +134,12 @@ public class AccommodationPageController {
             @RequestParam(required = false, defaultValue = "0") int children,
             @RequestParam(required = false, defaultValue = "1") int rooms,
             @RequestParam(required = false, defaultValue = "") String voucherCode,
+            @RequestParam(required = false) List<Integer> childrenAges,
             Model model) {
 
+        int safeAdults = Math.max(1, adults);
+        int safeChildren = Math.max(0, children);
+        int safeRooms = Math.max(1, rooms);
         // Parse type string → PropertyType enum, fallback HOTEL nếu sai
         PropertyType propertyType = parsePropertyType(type);
         String safeVoucherCode = normalizeVoucherCode(voucherCode);
@@ -135,8 +147,13 @@ public class AccommodationPageController {
                 ? (safeVoucherCode.isBlank() ? "Đà Lạt" : "")
                 : keyword.trim();
 
-        // Tìm kiếm theo loại hình + keyword
-        List<Accommodation> hotels = accommodationService.searchByType(propertyType, effectiveKeyword);
+        // Tìm kiếm theo loại hình + keyword + lọc theo sức chứa & số khách khi có yêu cầu vượt mức chuẩn (2NL, 0TE, 1P)
+        List<Accommodation> searchedHotels = accommodationService.searchByType(propertyType, effectiveKeyword);
+        List<Accommodation> hotels = (safeChildren > 0 || safeAdults > 2 || safeRooms > 1)
+                ? searchedHotels.stream()
+                    .filter(acc -> accommodationService.canAccommodationServeGuests(acc, safeAdults, safeChildren, safeRooms))
+                    .toList()
+                : searchedHotels;
 
         // ── Tính tình trạng phòng theo ngày cho từng accommodation (hiện badge trên card) ──
         Map<Long, Map<String, Object>> accAvailMap = new HashMap<>();
@@ -232,9 +249,10 @@ public class AccommodationPageController {
         model.addAttribute("checkOut", checkOut);
         model.addAttribute("checkInDisplay", formatDateVN(checkIn));
         model.addAttribute("checkOutDisplay", formatDateVN(checkOut));
-        model.addAttribute("adults", adults);
-        model.addAttribute("children", children);
-        model.addAttribute("rooms", rooms);
+        model.addAttribute("adults", safeAdults);
+        model.addAttribute("children", safeChildren);
+        model.addAttribute("childrenAges", childrenAges != null ? childrenAges : List.of());
+        model.addAttribute("rooms", safeRooms);
         model.addAttribute("voucherCode", safeVoucherCode);
         model.addAttribute("totalResults", hotels.size());
         model.addAttribute("accAvailMap", accAvailMap);
@@ -251,8 +269,13 @@ public class AccommodationPageController {
     }
 
     public String listHotels(String type, String keyword, String checkIn, String checkOut,
+                             int adults, int children, int rooms, String voucherCode, Model model) {
+        return listHotels(type, keyword, checkIn, checkOut, adults, children, rooms, voucherCode, null, model);
+    }
+
+    public String listHotels(String type, String keyword, String checkIn, String checkOut,
                              int adults, int children, int rooms, Model model) {
-        return listHotels(type, keyword, checkIn, checkOut, adults, children, rooms, "", model);
+        return listHotels(type, keyword, checkIn, checkOut, adults, children, rooms, "", null, model);
     }
 
     /**
@@ -271,6 +294,7 @@ public class AccommodationPageController {
             @RequestParam(required = false, defaultValue = "0") int children,
             @RequestParam(required = false, defaultValue = "1") int rooms,
             @RequestParam(required = false, defaultValue = "") String voucherCode,
+            @RequestParam(required = false) List<Integer> childrenAges,
             Model model) {
 
         // Tìm khách sạn theo ID
@@ -365,11 +389,23 @@ public class AccommodationPageController {
         }
 
         // Truyền vào template
+        Map<Long, List<RoomChildAgeRule>> rulesMap = accommodationService.getRoomChildAgeRulesMap(displayRooms);
+        Map<Long, RoomChildPolicyDto> roomChildPoliciesMap = new HashMap<>();
+        for (Room r : displayRooms) {
+            if (r.getId() != null) {
+                roomChildPoliciesMap.put(
+                        r.getId(),
+                        RoomChildPolicyDto.from(r, rulesMap.getOrDefault(r.getId(), List.of()))
+                );
+            }
+        }
+
         model.addAttribute("hotel", hotel);
         model.addAttribute("availableRooms", displayRooms);
         model.addAttribute("roomImagesMap", roomImagesMap);
         model.addAttribute("galleryImages", galleryImages);
         model.addAttribute("availabilityMap", availabilityMap);
+        model.addAttribute("roomChildPoliciesMap", roomChildPoliciesMap);
         model.addAttribute("datesSelected", datesSelected);
         model.addAttribute("reviews", reviews);
         model.addAttribute("reviewCount", reviews.size());
@@ -377,22 +413,49 @@ public class AccommodationPageController {
         model.addAttribute("checkOut", checkOut);
         model.addAttribute("checkInDisplay", formatDateVN(checkIn));
         model.addAttribute("checkOutDisplay", formatDateVN(checkOut));
-        model.addAttribute("adults", adults);
-        model.addAttribute("children", children);
-        model.addAttribute("rooms", rooms);
+        model.addAttribute("adults", Math.max(1, adults));
+        model.addAttribute("children", Math.max(0, children));
+        model.addAttribute("childrenAges", childrenAges != null ? childrenAges : List.of());
+        model.addAttribute("rooms", Math.max(1, rooms));
         model.addAttribute("voucherCode", normalizeVoucherCode(voucherCode));
         model.addAttribute("bookedRanges", bookedRanges);
         model.addAttribute("roomTotalQtyMap", roomTotalQtyMap);
         model.addAttribute("travelSuggestions", travelPostService.getTopVisibleByDestination(hotel.getCity()));
         model.addAttribute("travelDestinationLabel", travelPostService.getDestinationDisplayName(hotel.getCity()));
         model.addAttribute("travelDestinationSlug", travelPostService.normalizeDestination(hotel.getCity()));
+        if (tourLinkService != null) {
+            LocalDate recIn = null;
+            LocalDate recOut = null;
+            if (!checkIn.isEmpty() && !checkOut.isEmpty()) {
+                try {
+                    LocalDate parsedIn = LocalDate.parse(checkIn);
+                    LocalDate parsedOut = LocalDate.parse(checkOut);
+                    if (parsedOut.isAfter(parsedIn)) {
+                        recIn = parsedIn;
+                        recOut = parsedOut;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            try {
+                model.addAttribute("recommendedTours",
+                        tourLinkService.getRecommendedToursForAccommodation(id, recIn, recOut));
+            } catch (RuntimeException ignored) {
+                model.addAttribute("recommendedTours", List.of());
+            }
+        }
 
         return "user/hotel-detail";
     }
 
     public String hotelDetail(Long id, String checkIn, String checkOut,
+                              int adults, int children, int rooms, String voucherCode, Model model) {
+        return hotelDetail(id, checkIn, checkOut, adults, children, rooms, voucherCode, null, model);
+    }
+
+    public String hotelDetail(Long id, String checkIn, String checkOut,
                               int adults, int children, int rooms, Model model) {
-        return hotelDetail(id, checkIn, checkOut, adults, children, rooms, "", model);
+        return hotelDetail(id, checkIn, checkOut, adults, children, rooms, "", null, model);
     }
 
     private List<Map<String, String>> buildDetailGallery(Accommodation hotel, List<Room> galleryRooms,

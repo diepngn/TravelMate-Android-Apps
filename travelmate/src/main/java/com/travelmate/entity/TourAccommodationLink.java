@@ -18,6 +18,9 @@ import java.time.LocalDateTime;
  */
 @Entity
 @Table(name = "tour_accommodation_links",
+       uniqueConstraints = {
+           @UniqueConstraint(name = "uk_tal_segment_accommodation", columnNames = {"segment_id", "accommodation_id"})
+       },
        indexes = {
            @Index(name = "idx_tal_tour", columnList = "tour_id, active, display_order"),
            @Index(name = "idx_tal_segment", columnList = "segment_id, active"),

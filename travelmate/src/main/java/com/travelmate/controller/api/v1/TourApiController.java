@@ -53,6 +53,7 @@ public class TourApiController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long destinationId,
             @RequestParam(required = false) String destination,
+            @RequestParam(required = false) String departureLocation,
             @RequestParam(required = false) String tourType,
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) String categoryCode,
@@ -79,7 +80,7 @@ public class TourApiController {
         TourSearchCriteria criteria = new TourSearchCriteria(
                 keyword, destinationId, destination, parsedType, departureDate, guests,
                 minPrice, maxPrice, minDays, maxDays, hasAccommodation, availableOnly,
-                minRating, sortBy, categoryId, categoryCode
+                minRating, sortBy, categoryId, categoryCode, departureLocation
         );
         return ResponseEntity.ok(ApiResponse.ok(tourService.searchActiveTours(criteria)));
     }

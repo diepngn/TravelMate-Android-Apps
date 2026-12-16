@@ -60,6 +60,14 @@ public class CustomUserDetails implements UserDetails {
         return user.getAvatarUrl();
     }
 
+    public boolean matchesTokenVersion(Integer tokenVersionClaim) {
+        int currentVersion = user.getSafeTokenVersion();
+        if (currentVersion <= 0) {
+            return tokenVersionClaim == null || tokenVersionClaim == 0;
+        }
+        return tokenVersionClaim != null && tokenVersionClaim == currentVersion;
+    }
+
     // ===== Implement UserDetails interface =====
 
     @Override

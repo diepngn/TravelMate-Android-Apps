@@ -39,8 +39,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Khởi tạo dữ liệu mẫu Tour du lịch & nhiều lịch khởi hành gắn trực tiếp với
@@ -135,10 +138,163 @@ public class TourDataInitializer {
 
         syncSampleCategoriesDestinationsAndUpcomingDepartures();
         seedStaySegmentsAndAccommodationLinks();
+        cleanupDuplicateTourStayLinksSafely();
+        seedDefaultTourChildPoliciesIfUnconfigured();
         seedTourVouchersIfMissing();
 
         if (createdCount > 0) {
             log.info("[TourDataInitializer] Seeded {} sample TravelMate tours with multi-departure schedules.", createdCount);
+        }
+    }
+
+    private void seedDefaultTourChildPoliciesIfUnconfigured() {
+        applyTourChildPolicyIfUnconfigured("TOUR-DL-1D-01",
+                BigDecimal.ZERO, com.travelmate.entity.enums.ChildPricingType.FIXED_AMOUNT,
+                null, null, 5, 5, 12, false, true);
+        applyTourChildPolicyIfUnconfigured("TOUR-DL-3N2D",
+                BigDecimal.ZERO, com.travelmate.entity.enums.ChildPricingType.FIXED_AMOUNT,
+                null, null, 2, 2, 12, false, true);
+        applyTourChildPolicyIfUnconfigured("TOUR-DLNT-4N3D",
+                BigDecimal.ZERO, com.travelmate.entity.enums.ChildPricingType.FIXED_AMOUNT,
+                null, null, 2, 2, 12, false, true);
+        applyTourChildPolicyIfUnconfigured("TOUR-PQ-3N2D-COMBO",
+                new BigDecimal("200000"), com.travelmate.entity.enums.ChildPricingType.PERCENTAGE,
+                new BigDecimal("70.00"), null, 2, 2, 12, false, true);
+    }
+
+    private void applyTourChildPolicyIfUnconfigured(String tourCode,
+                                                    BigDecimal baseInfantPrice,
+                                                    com.travelmate.entity.enums.ChildPricingType childPricingType,
+                                                    BigDecimal childPricePercentage,
+                                                    BigDecimal infantPricePercentage,
+                                                    int infantMaxAge,
+                                                    int childMinAge,
+                                                    int adultMinAge,
+                                                    boolean infantConsumesSlot,
+                                                    boolean childConsumesSlot) {
+        tourRepository.findByTourCodeIgnoreCase(tourCode).ifPresent(tour -> {
+            if (Boolean.TRUE.equals(tour.getChildPolicyConfigured())) {
+                return;
+            }
+            tour.setBaseInfantPrice(baseInfantPrice);
+            tour.setChildPricingType(childPricingType);
+            tour.setChildPricePercentage(childPricePercentage);
+            tour.setInfantPricePercentage(infantPricePercentage);
+            if (childPricingType == com.travelmate.entity.enums.ChildPricingType.PERCENTAGE
+                    && childPricePercentage != null
+                    && tour.getBaseAdultPrice() != null) {
+                tour.setBaseChildPrice(tour.getBaseAdultPrice()
+                        .multiply(childPricePercentage)
+                        .divide(BigDecimal.valueOf(100), 0, java.math.RoundingMode.HALF_UP));
+            }
+            tour.setInfantMaxAge(infantMaxAge);
+            tour.setChildMinAge(childMinAge);
+            tour.setAdultMinAge(adultMinAge);
+            tour.setInfantConsumesSlot(infantConsumesSlot);
+            tour.setChildConsumesSlot(childConsumesSlot);
+            tour.setChildPolicyConfigured(true);
+            if (tour.getPolicyVersion() == null) {
+                tour.setPolicyVersion(1);
+            }
+            Tour saved = tourRepository.save(tour);
+
+            // Ghi nhận override cho lịch khởi hành có giá khác giá mặc định tour để bảo toàn giá từng đợt đã công bố
+            List<TourDeparture> deps = departureRepository.findByTour_IdOrderByDepartureDateAsc(saved.getId());
+            for (TourDeparture dep : deps) {
+                boolean depChanged = false;
+                if (dep.getAdultPriceOverride() == null && dep.getAdultPrice() != null
+                        && saved.getBaseAdultPrice() != null
+                        && dep.getAdultPrice().compareTo(saved.getBaseAdultPrice()) != 0) {
+                    dep.setAdultPriceOverride(dep.getAdultPrice());
+                    depChanged = true;
+                }
+                if (childPricingType == com.travelmate.entity.enums.ChildPricingType.FIXED_AMOUNT
+                        && dep.getChildPriceOverride() == null && dep.getChildPrice() != null
+                        && saved.getBaseChildPrice() != null
+                        && dep.getChildPrice().compareTo(saved.getBaseChildPrice()) != 0) {
+                    dep.setChildPriceOverride(dep.getChildPrice());
+                    depChanged = true;
+                } else if (childPricingType == com.travelmate.entity.enums.ChildPricingType.PERCENTAGE
+                        && dep.getChildPriceOverride() == null) {
+                    dep.setChildPrice(dep.resolveEffectiveChildPrice(saved));
+                    depChanged = true;
+                }
+                if (dep.getInfantPrice() == null) {
+                    dep.setInfantPrice(dep.resolveEffectiveInfantPrice(saved));
+                    depChanged = true;
+                }
+                if (depChanged) {
+                    departureRepository.save(dep);
+                }
+            }
+        });
+    }
+
+    /**
+     * Dọn dẹp an toàn các bản ghi tour_accommodation_links bị trùng trong cùng một chặng
+     * (bao gồm các liên kết segment_id = NULL dư thừa trên Tour đã chia chặng),
+     * luôn giữ lại liên kết chuẩn gắn trực tiếp với chặng và không xóa booking/khách sạn.
+     */
+    private void cleanupDuplicateTourStayLinksSafely() {
+        List<Tour> tours = tourRepository.findAll();
+        List<TourAccommodationLink> toRemove = new ArrayList<>();
+
+        for (Tour tour : tours) {
+            List<TourStaySegment> segments = staySegmentRepository.findByTour_IdOrderBySegmentOrderAsc(tour.getId());
+            List<TourAccommodationLink> allLinks = linkRepository.findByTour_IdOrderByDisplayOrderAscIdAsc(tour.getId());
+            if (allLinks.isEmpty()) {
+                continue;
+            }
+
+            Set<Long> accsLinkedToConcreteSegments = new HashSet<>();
+            Set<String> seenSegmentAccKeys = new HashSet<>();
+
+            // Duyệt ưu tiên: bản ghi có segment != null, active=true, recommended=true, id nhỏ nhất đứng trước
+            List<TourAccommodationLink> prioritized = allLinks.stream()
+                    .sorted(Comparator
+                            .comparing((TourAccommodationLink l) -> l.getSegment() != null ? 0 : 1)
+                            .thenComparing(l -> Boolean.TRUE.equals(l.getActive()) ? 0 : 1)
+                            .thenComparing(l -> Boolean.TRUE.equals(l.getRecommended()) ? 0 : 1)
+                            .thenComparing(TourAccommodationLink::getId, Comparator.nullsLast(Comparator.naturalOrder())))
+                    .toList();
+
+            for (TourAccommodationLink link : prioritized) {
+                if (link.getAccommodation() == null || link.getAccommodation().getId() == null) {
+                    continue;
+                }
+                Long accId = link.getAccommodation().getId();
+                Long segId = link.getSegment() != null ? link.getSegment().getId() : null;
+                if (segId != null) {
+                    accsLinkedToConcreteSegments.add(accId);
+                    if (!seenSegmentAccKeys.add(segId + ":" + accId)) {
+                        toRemove.add(link);
+                    }
+                } else if (!segments.isEmpty() && accsLinkedToConcreteSegments.contains(accId)) {
+                    toRemove.add(link);
+                } else if (!seenSegmentAccKeys.add("NULL:" + accId)) {
+                    toRemove.add(link);
+                }
+            }
+        }
+
+        if (!toRemove.isEmpty()) {
+            try {
+                if (jdbcTemplate != null) {
+                    jdbcTemplate.execute(
+                            "CREATE TABLE IF NOT EXISTS tour_accommodation_links_backup_20261212 AS "
+                                    + "SELECT * FROM tour_accommodation_links WHERE 1 = 0");
+                    for (TourAccommodationLink dup : toRemove) {
+                        jdbcTemplate.update(
+                                "INSERT IGNORE INTO tour_accommodation_links_backup_20261212 "
+                                        + "SELECT * FROM tour_accommodation_links WHERE id = ?",
+                                dup.getId());
+                    }
+                }
+            } catch (Exception ex) {
+                log.debug("[TourDataInitializer] Skipped DB backup table step: {}", ex.getMessage());
+            }
+            linkRepository.deleteAllInBatch(toRemove);
+            log.info("[TourDataInitializer] Cleaned {} duplicate tour_accommodation_links rows safely.", toRemove.size());
         }
     }
 

@@ -3,6 +3,8 @@ package com.travelmate.controller.page;
 import com.travelmate.dto.PartnerRevenueSummaryDto;
 import com.travelmate.dto.RevenueItemDto;
 import com.travelmate.dto.RoomAvailabilityDto;
+import com.travelmate.dto.api.PartnerDtos.RoomChildAgeRuleInput;
+import com.travelmate.service.pricing.PricingDtos.RoomChildPolicyDto;
 import com.travelmate.entity.Accommodation;
 import com.travelmate.entity.Amenity;
 import com.travelmate.entity.Booking;
@@ -12,6 +14,7 @@ import com.travelmate.entity.PartnerWithdrawalRequest;
 import com.travelmate.entity.PartnerSettlement;
 import com.travelmate.entity.Review;
 import com.travelmate.entity.Room;
+import com.travelmate.entity.RoomChildAgeRule;
 import com.travelmate.entity.RoomVoucherAssignment;
 import com.travelmate.entity.SupportTicket;
 import com.travelmate.entity.User;
@@ -503,6 +506,18 @@ public class PartnerPageController {
             @RequestParam(required = false, defaultValue = "STANDARD") String roomCategory,
             @RequestParam(required = false) BigDecimal commissionRateOverride,
             @RequestParam(required = false) List<Long> amenityIds,
+            @RequestParam(required = false) Integer includedAdults,
+            @RequestParam(required = false) Integer maxAdults,
+            @RequestParam(required = false) Integer maxChildren,
+            @RequestParam(required = false) Integer maxOccupancy,
+            @RequestParam(required = false) BigDecimal extraAdultFee,
+            @RequestParam(required = false) Integer maxFreeChildren,
+            @RequestParam(required = false) Integer freeChildMaxAge,
+            @RequestParam(required = false) Integer adultAgeThreshold,
+            @RequestParam(required = false) String childPolicyMode,
+            @RequestParam(required = false) BigDecimal childFeeValue,
+            @RequestParam(required = false) Boolean extraBedAvailable,
+            @RequestParam(required = false) BigDecimal extraBedFee,
             @AuthenticationPrincipal CustomUserDetails userDetails,
             RedirectAttributes ra) {
 
@@ -523,6 +538,19 @@ public class PartnerPageController {
             Room room = accommodationService.createRoom(partner, id, roomCode, roomName, bedType,
                     capacity, pricePerNight, availableQuantity, primaryImageUrl, description,
                     category, commissionRateOverride, amenityIds);
+
+            if (includedAdults != null || maxOccupancy != null || freeChildMaxAge != null
+                    || childFeeValue != null || extraAdultFee != null || Boolean.TRUE.equals(extraBedAvailable)) {
+                List<RoomChildAgeRuleInput> ageRules = buildStandardPartnerAgeRules(
+                        freeChildMaxAge, adultAgeThreshold, childPolicyMode, childFeeValue);
+                accommodationService.updateRoomChildPolicy(
+                        partner, room.getId(),
+                        includedAdults, 0, maxAdults, maxChildren, maxOccupancy,
+                        extraAdultFee, maxFreeChildren, freeChildMaxAge, adultAgeThreshold,
+                        childPolicyMode, childFeeValue, extraBedAvailable, extraBedFee,
+                        true, ageRules
+                );
+            }
 
             if (!uploadedImageUrls.isEmpty()) {
                 List<String> captions = uploadedImageUrls.stream()
@@ -1368,6 +1396,11 @@ public class PartnerPageController {
                 .stream().filter(a -> a.getApprovalStatus() == ApprovalStatus.APPROVED)
                 .collect(Collectors.toList());
         List<Room> myRooms = accommodationService.getApprovedRoomsForPartner(partner);
+        Map<Long, List<RoomChildAgeRule>> rulesByRoomId = accommodationService.getRoomChildAgeRulesMap(myRooms);
+        Map<Long, RoomChildPolicyDto> roomPolicyMap = new java.util.HashMap<>();
+        for (Room r : myRooms) {
+            roomPolicyMap.put(r.getId(), RoomChildPolicyDto.from(r, rulesByRoomId.getOrDefault(r.getId(), List.of())));
+        }
 
         addUnitLabels(model, partner);
         model.addAttribute("roomStatuses",      roomStatuses);
@@ -1378,6 +1411,7 @@ public class PartnerPageController {
         model.addAttribute("blocked",           blocked);
         model.addAttribute("myAccommodations",  myAccommodations);
         model.addAttribute("myRooms",           myRooms);
+        model.addAttribute("roomPolicyMap",     roomPolicyMap);
         model.addAttribute("partnerName",       partner.getName() != null ? partner.getName() : partner.getEmail());
         model.addAttribute("today",             java.time.LocalDate.now());
         return "partner/room-status";
@@ -1419,10 +1453,15 @@ public class PartnerPageController {
             @RequestParam(required = false) String customerPhone,
             @RequestParam(required = false) String customerEmail,
             @RequestParam(required = false) String note,
+            @RequestParam(required = false) List<Integer> childrenAges,
+            @RequestParam(defaultValue = "0") Integer extraBedCount,
             @AuthenticationPrincipal CustomUserDetails userDetails,
             RedirectAttributes ra) {
         User partner = getCurrentPartner(userDetails);
         try {
+            if (children != null && children < 0) {
+                throw new IllegalArgumentException("Số trẻ em không được âm.");
+            }
             Accommodation accommodation = accommodationService.getById(accommodationId)
                     .orElseThrow(() -> new RuntimeException("Không tìm thấy cơ sở lưu trú!"));
             Room room = accommodationService.getRoomById(roomId)
@@ -1432,7 +1471,7 @@ public class PartnerPageController {
 
             Booking b = bookingService.createDirectBooking(partner, room, accommodation,
                     customerName, customerPhone, customerEmail,
-                    ciDate, coDate, adults, children, roomQuantity, note);
+                    ciDate, coDate, adults, children, roomQuantity, note, childrenAges, extraBedCount);
 
             logPartnerAction(partner, "PARTNER_CREATE_DIRECT_BOOKING", "BOOKING", b.getId(),
                     "Partner tạo booking trực tiếp: " + b.getBookingCode(), note);
@@ -1517,5 +1556,62 @@ public class PartnerPageController {
             ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
         }
         return "redirect:/partner/room-status";
+    }
+
+    @PostMapping("/rooms/{roomId}/child-policy")
+    public String updateRoomChildPolicyFromWeb(
+            @PathVariable Long roomId,
+            @RequestParam(required = false) Integer includedAdults,
+            @RequestParam(required = false) Integer maxAdults,
+            @RequestParam(required = false) Integer maxChildren,
+            @RequestParam(required = false) Integer maxOccupancy,
+            @RequestParam(required = false) BigDecimal extraAdultFee,
+            @RequestParam(required = false) Integer maxFreeChildren,
+            @RequestParam(required = false) Integer freeChildMaxAge,
+            @RequestParam(required = false) Integer adultAgeThreshold,
+            @RequestParam(required = false) String childPolicyMode,
+            @RequestParam(required = false) BigDecimal childFeeValue,
+            @RequestParam(required = false, defaultValue = "false") Boolean extraBedAvailable,
+            @RequestParam(required = false) BigDecimal extraBedFee,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            RedirectAttributes ra) {
+        User partner = getCurrentPartner(userDetails);
+        try {
+            List<RoomChildAgeRuleInput> ageRules = buildStandardPartnerAgeRules(
+                    freeChildMaxAge, adultAgeThreshold, childPolicyMode, childFeeValue);
+            Room updated = accommodationService.updateRoomChildPolicy(
+                    partner, roomId,
+                    includedAdults, 0, maxAdults, maxChildren, maxOccupancy,
+                    extraAdultFee, maxFreeChildren, freeChildMaxAge, adultAgeThreshold,
+                    childPolicyMode, childFeeValue, extraBedAvailable, extraBedFee,
+                    true, ageRules
+            );
+            logPartnerAction(partner, "PARTNER_UPDATE_CHILD_POLICY", "ROOM", roomId,
+                    "Cập nhật chính sách trẻ em & sức chứa: " + updated.getRoomName(), null);
+            ra.addFlashAttribute("successMessage", "✅ Đã cập nhật chính sách trẻ em cho " + updated.getRoomName());
+        } catch (RuntimeException e) {
+            ra.addFlashAttribute("errorMessage", "❌ " + e.getMessage());
+        }
+        return "redirect:/partner/room-status";
+    }
+
+    private static List<RoomChildAgeRuleInput> buildStandardPartnerAgeRules(
+            Integer freeChildMaxAge,
+            Integer adultAgeThreshold,
+            String childPolicyMode,
+            BigDecimal childFeeValue) {
+        int freeAge = freeChildMaxAge != null && freeChildMaxAge > 0 ? freeChildMaxAge : 0;
+        int adultAge = adultAgeThreshold != null && adultAgeThreshold >= 2 ? adultAgeThreshold : 12;
+        String mode = childPolicyMode != null && !childPolicyMode.isBlank()
+                ? childPolicyMode.trim().toUpperCase() : "FIXED_AMOUNT";
+        BigDecimal fee = childFeeValue != null ? childFeeValue : BigDecimal.ZERO;
+        List<RoomChildAgeRuleInput> rules = new ArrayList<>();
+        if (freeAge > 0 && freeAge < adultAge) {
+            rules.add(new RoomChildAgeRuleInput(0, freeAge, "FREE", BigDecimal.ZERO, "PER_NIGHT", "SHARED_BED", true));
+        }
+        if (freeAge < adultAge) {
+            rules.add(new RoomChildAgeRuleInput(freeAge, adultAge, mode, fee, "PER_NIGHT", "ANY", "FREE".equals(mode)));
+        }
+        return rules;
     }
 }

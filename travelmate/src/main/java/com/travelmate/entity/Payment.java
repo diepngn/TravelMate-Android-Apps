@@ -130,4 +130,28 @@ public class Payment {
     /** Thời điểm VNPAY ghi nhận giao dịch thành công (từ IPN/Return) */
     @Column(name = "confirmed_from_gateway_at")
     private LocalDateTime confirmedFromGatewayAt;
+
+    /** Thời điểm gần nhất mở cổng thanh toán VNPAY cho giao dịch này */
+    @Column(name = "vnpay_launched_at")
+    private LocalDateTime vnpayLaunchedAt;
+
+    /** Thời điểm gần nhất backend chủ động gọi QueryDR */
+    @Column(name = "last_queried_at")
+    private LocalDateTime lastQueriedAt;
+
+    /** Số lần gọi QueryDR đối soát cho giao dịch này */
+    @Column(name = "gateway_query_count")
+    private Integer gatewayQueryCount = 0;
+
+    /** Thời điểm phát sinh yêu cầu hoàn tiền / đối soát */
+    @Column(name = "refund_requested_at")
+    private LocalDateTime refundRequestedAt;
+
+    /** Thời điểm Admin xác nhận đã hoàn tiền */
+    @Column(name = "refunded_at")
+    private LocalDateTime refundedAt;
+
+    /** Ghi chú đối soát / hoàn tiền */
+    @Column(name = "refund_note", length = 500)
+    private String refundNote;
 }

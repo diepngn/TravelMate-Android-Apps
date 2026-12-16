@@ -61,7 +61,9 @@ class EcosystemRevenueAndSettlementTest {
 
         Tour multiTour = tourRepository.findByTourCodeIgnoreCase("TOUR-DLNT-4N3D").orElseThrow();
         TourDeparture dep = departureRepository.findByTour_IdOrderByDepartureDateAsc(multiTour.getId())
-                .stream().filter(d -> d.getRemainingSlots() >= 2).findFirst().orElseThrow();
+                .stream()
+                .filter(d -> d.evaluateAvailability(multiTour, 2, java.time.LocalDateTime.now(TourDeparture.VIETNAM_ZONE)).bookable())
+                .findFirst().orElseThrow();
         List<TourStaySegment> segs = segmentRepository.findByTour_IdOrderBySegmentOrderAsc(multiTour.getId());
 
         Accommodation lata = accommodationRepository.findFirstByNameIgnoreCase("LATA Hotel & Apartments").orElseThrow();
@@ -116,7 +118,9 @@ class EcosystemRevenueAndSettlementTest {
 
         Tour multiTour = tourRepository.findByTourCodeIgnoreCase("TOUR-DLNT-4N3D").orElseThrow();
         TourDeparture dep = departureRepository.findByTour_IdOrderByDepartureDateAsc(multiTour.getId())
-                .stream().filter(d -> d.getRemainingSlots() >= 2).findFirst().orElseThrow();
+                .stream()
+                .filter(d -> d.evaluateAvailability(multiTour, 2, java.time.LocalDateTime.now(TourDeparture.VIETNAM_ZONE)).bookable())
+                .findFirst().orElseThrow();
         List<TourStaySegment> segs = segmentRepository.findByTour_IdOrderBySegmentOrderAsc(multiTour.getId());
 
         Accommodation lata = accommodationRepository.findFirstByNameIgnoreCase("LATA Hotel & Apartments").orElseThrow();

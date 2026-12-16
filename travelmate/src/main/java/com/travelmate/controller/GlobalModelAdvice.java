@@ -42,6 +42,8 @@ public class GlobalModelAdvice {
         return path.equals("/")
                 || path.equals("/accommodations")
                 || path.startsWith("/accommodations/")
+                || path.equals("/tours")
+                || path.startsWith("/tours/")
                 || path.equals("/travel")
                 || path.equals("/news")
                 || path.equals("/vouchers")

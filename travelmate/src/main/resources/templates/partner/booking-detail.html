@@ -50,14 +50,17 @@
                         <tr><td style="padding:8px 0;color:#6b7280;">Số điện thoại:</td><td style="padding:8px 0;" th:text="${booking.customerPhone}">—</td></tr>
                         <tr><td style="padding:8px 0;color:#6b7280;">Email:</td><td style="padding:8px 0;" th:text="${booking.customerEmail}">—</td></tr>
                         <tr><td style="padding:8px 0;color:#6b7280;">Số người lớn:</td><td style="padding:8px 0;" th:text="${booking.adults} + ' người'">—</td></tr>
-                        <tr><td style="padding:8px 0;color:#6b7280;">Trẻ em:</td><td style="padding:8px 0;" th:text="${booking.children} + ' người'">—</td></tr>
+                        <tr><td style="padding:8px 0;color:#6b7280;">Trẻ em / Em bé:</td><td style="padding:8px 0;" th:text="${(booking.children ?: 0) + ' trẻ em' + ((booking.infants != null and booking.infants gt 0) ? ', ' + booking.infants + ' em bé' : '')}">—</td></tr>
+                        <tr th:if="${booking.childrenAgesJson != null and booking.childrenAgesJson != '[]'}"><td style="padding:8px 0;color:#6b7280;">Tuổi trẻ em:</td><td style="padding:8px 0;" th:text="${booking.childrenAgesJson}">—</td></tr>
+                        <tr th:if="${booking.requestedExtraBeds != null and booking.requestedExtraBeds gt 0}"><td style="padding:8px 0;color:#6b7280;">Giường phụ:</td><td style="padding:8px 0;" th:text="${booking.requestedExtraBeds} + ' giường'">—</td></tr>
                     </table>
                 </div>
                 <div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:var(--space-5);">
                     <h3 style="font-size:15px;font-weight:700;margin-bottom:var(--space-4);color:var(--color-primary);">🏨 Thông tin lưu trú</h3>
                     <table style="width:100%;border-collapse:collapse;font-size:14px;">
-                        <tr><td style="padding:8px 0;color:#6b7280;width:140px;">Cơ sở:</td><td style="padding:8px 0;font-weight:600;" th:text="${booking.accommodation.name}">—</td></tr>
-                        <tr><td style="padding:8px 0;color:#6b7280;" th:text="${(unitLabelCap ?: 'Phòng') + ':'}">Phòng:</td><td style="padding:8px 0;" th:text="${booking.room.roomName}">—</td></tr>
+                        <tr><td style="padding:8px 0;color:#6b7280;width:140px;">Cơ sở:</td><td style="padding:8px 0;font-weight:600;" th:text="${booking.accommodationNameSnapshot ?: (booking.accommodation != null ? booking.accommodation.name : '—')}">—</td></tr>
+                        <tr><td style="padding:8px 0;color:#6b7280;" th:text="${(unitLabelCap ?: 'Phòng') + ':'}">Phòng:</td><td style="padding:8px 0;" th:text="${booking.roomNameSnapshot ?: (booking.room != null ? booking.room.roomName : '—')}">—</td></tr>
+                        <tr th:if="${booking.pricingPolicySummarySnapshot != null}"><td style="padding:8px 0;color:#6b7280;">Chính sách áp dụng:</td><td style="padding:8px 0;font-size:12.5px;color:#475569;" th:text="${booking.pricingPolicySummarySnapshot}">—</td></tr>
                         <tr><td style="padding:8px 0;color:#6b7280;" th:text="${'Số ' + (unitLabel ?: 'phòng') + ' đặt:'}">Số phòng đặt:</td><td style="padding:8px 0;" th:text="${booking.roomQuantity + ' ' + (unitLabel ?: 'phòng')}">—</td></tr>
                         <tr><td style="padding:8px 0;color:#6b7280;" th:text="${'Ngày nhận ' + (unitLabel ?: 'phòng') + ':'}">Nhận phòng:</td><td style="padding:8px 0;font-weight:600;color:#16a34a;" th:text="${#temporals.format(booking.checkIn,'dd/MM/yyyy')}">—</td></tr>
                         <tr><td style="padding:8px 0;color:#6b7280;" th:text="${'Ngày trả ' + (unitLabel ?: 'phòng') + ':'}">Trả phòng:</td><td style="padding:8px 0;font-weight:600;color:#dc2626;" th:text="${#temporals.format(booking.checkOut,'dd/MM/yyyy')}">—</td></tr>
@@ -87,6 +90,22 @@
                     </div>
 
                     <table style="width:100%;border-collapse:collapse;font-size:14px;">
+                        <tr th:if="${booking.roomBaseSubtotalSnapshot != null and booking.roomBaseSubtotalSnapshot.compareTo(T(java.math.BigDecimal).ZERO) gt 0}">
+                            <td style="padding:6px 0;color:#6b7280;">Tiền phòng cơ bản:</td>
+                            <td style="padding:6px 0;" th:text="${#numbers.formatDecimal(booking.roomBaseSubtotalSnapshot,0,'POINT',0,'COMMA')} + '₫'">—</td>
+                        </tr>
+                        <tr th:if="${booking.extraAdultFeeSnapshot != null and booking.extraAdultFeeSnapshot.compareTo(T(java.math.BigDecimal).ZERO) gt 0}">
+                            <td style="padding:6px 0;color:#6b7280;">Phụ thu thêm người lớn:</td>
+                            <td style="padding:6px 0;" th:text="${#numbers.formatDecimal(booking.extraAdultFeeSnapshot,0,'POINT',0,'COMMA')} + '₫'">—</td>
+                        </tr>
+                        <tr th:if="${booking.childSurchargeSnapshot != null and booking.childSurchargeSnapshot.compareTo(T(java.math.BigDecimal).ZERO) gt 0}">
+                            <td style="padding:6px 0;color:#6b7280;">Phụ thu trẻ em:</td>
+                            <td style="padding:6px 0;" th:text="${#numbers.formatDecimal(booking.childSurchargeSnapshot,0,'POINT',0,'COMMA')} + '₫'">—</td>
+                        </tr>
+                        <tr th:if="${booking.extraBedFeeSnapshot != null and booking.extraBedFeeSnapshot.compareTo(T(java.math.BigDecimal).ZERO) gt 0}">
+                            <td style="padding:6px 0;color:#6b7280;">Phụ thu giường phụ:</td>
+                            <td style="padding:6px 0;" th:text="${#numbers.formatDecimal(booking.extraBedFeeSnapshot,0,'POINT',0,'COMMA')} + '₫'">—</td>
+                        </tr>
                         <tr><td style="padding:8px 0;color:#6b7280;width:160px;">Tổng tiền đơn:</td>
                             <td style="padding:8px 0;font-weight:700;font-size:16px;color:var(--color-primary);"
                                 th:if="${booking.bookingSource == null or booking.bookingSource.name() == 'ONLINE'}"

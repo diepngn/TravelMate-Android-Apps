@@ -316,6 +316,11 @@ class UserPortalFlowTemplateTest {
         String englishMessages = Files.readString(Path.of("src/main/resources/messages_en.properties"));
 
         assertThat(header).contains("language-switch", "?lang=vi", "?lang=en", "#{nav.home}");
+        String navSection = header.substring(header.indexOf("<nav class=\"menu\""), header.indexOf("</nav>", header.indexOf("<nav class=\"menu\"")));
+        assertThat(navSection)
+                .containsSubsequence("#{nav.home}", "#{nav.book}", "#{nav.tours}", "#{nav.travel}", "#{nav.orders}")
+                .doesNotContain("/news");
+        assertThat(header).contains("href=\"@{/news}\"", "#{nav.news}");
         assertThat(header).contains(
                 "header-avatar-fallback",
                 "referrerpolicy=\"no-referrer\"",

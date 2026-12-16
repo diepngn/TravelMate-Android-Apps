@@ -28,6 +28,35 @@ public class PaymentService {
     private final TripOrderRepository tripOrderRepository;
     private final TourBookingRepository tourBookingRepository;
     private final TourDepartureRepository departureRepository;
+    private VnpayService vnpayService;
+
+    @Autowired(required = false)
+    public void setVnpayService(VnpayService vnpayService) {
+        this.vnpayService = vnpayService;
+    }
+
+    public record PaymentVerificationResult(
+            String vnpTxnRef,
+            String orderType,
+            Long bookingId,
+            Long tripOrderId,
+            String orderCode,
+            String orderStatus,
+            String paymentStatus,
+            String paymentOption,
+            java.math.BigDecimal amount,
+            String vnpTransactionNo,
+            String vnpBankCode,
+            String vnpPayDate,
+            boolean gatewayConfigured,
+            boolean verifiedByGateway,
+            String verificationSource,
+            String message,
+            String errorCode,
+            boolean canRetryPayment,
+            String nextPayUrlEndpoint
+    ) {
+    }
 
     public PaymentService(PaymentRepository paymentRepository,
                           BookingRepository bookingRepository,
@@ -82,12 +111,12 @@ public class PaymentService {
 
         // Idempotency: đã xử lý rồi → không xử lý lại
         if (payment.getPaymentStatus() != PaymentStatus.PENDING_PAYMENT) {
-            // Bảo vệ thanh toán muộn sau khi phiên hết hạn/hủy: đánh dấu đối soát hoàn tiền, KHÔNG giữ lại chỗ
+            // Bảo vệ thanh toán muộn sau khi phiên hết hạn/hủy: đánh dấu REFUND_PENDING để đối soát hoàn tiền, KHÔNG giữ lại chỗ
             if ((payment.getPaymentStatus() == PaymentStatus.EXPIRED || payment.getPaymentStatus() == PaymentStatus.CANCELLED)
                     && "00".equals(vnpParams.get("vnp_ResponseCode"))) {
-                payment.setNote("Giao dịch VNPAY về muộn sau khi đơn đã "
-                        + payment.getPaymentStatus().name() + " — giữ để đối soát hoàn tiền, không mở lại chỗ.");
-                paymentRepository.save(payment);
+                markLatePaymentRefundPending(payment, vnpParams,
+                        "Giao dịch VNPAY về muộn sau khi đơn đã " + payment.getPaymentStatus().name()
+                                + " — giữ để đối soát hoàn tiền, không mở lại chỗ.");
                 return false;
             }
             log.info("PaymentService.markGatewaySuccess: Payment {} đã ở trạng thái {} — bỏ qua",
@@ -110,14 +139,29 @@ public class PaymentService {
             return confirmUnifiedTripOrderPayment(payment);
         }
 
+        Booking booking = payment.getBooking();
+        LocalDateTime now = LocalDateTime.now();
+        if (booking != null && booking.getBookingStatus() != BookingStatus.PENDING_PAYMENT) {
+            markLatePaymentRefundPending(payment, vnpParams,
+                    "Thanh toán VNPAY thành công nhưng đơn " + booking.getBookingCode()
+                            + " đã ở trạng thái " + booking.getBookingStatus().name() + " — chuyển đối soát hoàn tiền.");
+            return false;
+        }
+        if (booking != null && booking.getExpireAt() != null && booking.getExpireAt().isBefore(now)) {
+            markLatePaymentRefundPending(payment, vnpParams,
+                    "Thanh toán VNPAY về sau khi quá hạn giữ chỗ đơn " + booking.getBookingCode()
+                            + " — giải phóng phòng và chuyển đối soát hoàn tiền.");
+            return false;
+        }
+
         payment.setPaymentStatus(PaymentStatus.APPROVED);
-        payment.setPaidAt(LocalDateTime.now());
-        payment.setApprovedAt(LocalDateTime.now());
+        payment.setPaidAt(now);
+        payment.setApprovedAt(now);
+        payment.setExpireAt(null);
         payment.setNote("VNPAY ghi nhận thành công; TravelMate tự động ghi nhận thanh toán.");
         paymentRepository.save(payment);
 
         // Cập nhật booking
-        Booking booking = payment.getBooking();
         booking.setBookingStatus(BookingStatus.CONFIRMED);
         booking.setPaymentStatus(PaymentStatus.APPROVED);
         booking.setPartnerStatus(PartnerBookingStatus.PARTNER_CONFIRMED);
@@ -399,7 +443,8 @@ public class PaymentService {
                         TourDeparture dep = departureRepository.findByIdForUpdate(tb.getDeparture().getId())
                                 .orElse(tb.getDeparture());
                         int booked = dep.getBookedGuests() != null ? dep.getBookedGuests() : 0;
-                        dep.setBookedGuests(Math.max(0, booked - tb.getTotalGuests()));
+                        int releaseSlots = tb.getSlotsConsumed() != null ? tb.getSlotsConsumed() : tb.getTotalGuests();
+                        dep.setBookedGuests(Math.max(0, booked - releaseSlots));
                         dep.syncStatusFromCapacity();
                         departureRepository.save(dep);
                     }
@@ -431,6 +476,290 @@ public class PaymentService {
                 }
             }
         }
+    }
+
+    // ===== RETRY LAUNCH, QUERYDR RECONCILIATION & VERIFICATION =====
+
+    private void markLatePaymentRefundPending(Payment payment, Map<String, String> vnpParams, String reason) {
+        LocalDateTime now = LocalDateTime.now();
+        payment.setVnpTransactionNo(vnpParams.get("vnp_TransactionNo"));
+        payment.setVnpBankCode(vnpParams.get("vnp_BankCode"));
+        payment.setVnpBankTranNo(vnpParams.get("vnp_BankTranNo"));
+        payment.setVnpCardType(vnpParams.get("vnp_CardType"));
+        payment.setVnpResponseCode(vnpParams.get("vnp_ResponseCode"));
+        payment.setVnpTransactionStatus(vnpParams.get("vnp_TransactionStatus"));
+        payment.setVnpPayDate(vnpParams.get("vnp_PayDate"));
+        payment.setConfirmedFromGatewayAt(now);
+        payment.setRawReturnPayload(buildPayload(vnpParams));
+        payment.setPaymentStatus(PaymentStatus.REFUND_PENDING);
+        payment.setExpireAt(null);
+        payment.setRefundRequestedAt(now);
+        payment.setNote(reason);
+        paymentRepository.save(payment);
+
+        Booking booking = payment.getBooking();
+        if (booking != null) {
+            if (booking.getBookingStatus() == BookingStatus.PENDING_PAYMENT && booking.getRoom() != null) {
+                Room room = roomRepository.findById(booking.getRoom().getId()).orElse(booking.getRoom());
+                int avail = room.getAvailableQuantity() != null ? room.getAvailableQuantity() : 0;
+                int qty = booking.getRoomQuantity() != null ? booking.getRoomQuantity() : 1;
+                room.setAvailableQuantity(avail + qty);
+                roomRepository.save(room);
+            }
+            booking.setBookingStatus(BookingStatus.CANCELLED);
+            booking.setPaymentStatus(PaymentStatus.REFUND_PENDING);
+            booking.setExpireAt(null);
+            booking.setRefundAmount(payment.getAmount());
+            booking.setCancellationFee(java.math.BigDecimal.ZERO);
+            String existingNote = booking.getNote();
+            booking.setNote((existingNote == null || existingNote.isBlank()) ? reason : existingNote + "\n" + reason);
+            bookingRepository.save(booking);
+        }
+    }
+
+    /**
+     * Chuẩn bị trước khi mở cổng thanh toán VNPAY:
+     * - Kiểm tra nếu giao dịch trước đã có phản hồi APPROVED qua QueryDR -> xác nhận ngay và chặn thanh toán trùng.
+     * - Xoay vòng vnpTxnRef nếu đã từng mở cổng trước đó để tránh trùng mã giao dịch trên VNPAY.
+     */
+    @Transactional
+    public Payment preparePaymentForLaunch(Payment payment, String clientIp) {
+        if (payment == null) {
+            throw new IllegalArgumentException("Không tìm thấy giao dịch thanh toán.");
+        }
+        if (payment.getPaymentStatus() == PaymentStatus.APPROVED) {
+            throw new IllegalStateException("Giao dịch này đã được thanh toán thành công.");
+        }
+        if (payment.getPaymentStatus() != PaymentStatus.PENDING_PAYMENT) {
+            throw new IllegalArgumentException("Giao dịch không còn ở trạng thái chờ thanh toán.");
+        }
+        if (payment.getVnpayLaunchedAt() != null) {
+            reconcilePendingPaymentViaQueryDr(payment, clientIp, true);
+            Payment refreshed = paymentRepository.findById(payment.getId()).orElse(payment);
+            if (refreshed.getPaymentStatus() == PaymentStatus.APPROVED) {
+                throw new IllegalStateException(
+                        "Giao dịch trước đó đã được VNPAY xác nhận thành công. Hệ thống đã cập nhật đơn của bạn.");
+            }
+            if (refreshed.getPaymentStatus() != PaymentStatus.PENDING_PAYMENT) {
+                throw new IllegalArgumentException(
+                        "Phiên thanh toán trước đã kết thúc (" + refreshed.getPaymentStatus().name() + "). Vui lòng đặt đơn mới.");
+            }
+            String prefix = refreshed.getTripOrder() != null && refreshed.getBooking() == null
+                    ? "TMTRP" + refreshed.getTripOrder().getId()
+                    : "TM" + (refreshed.getBooking() != null ? refreshed.getBooking().getId() : refreshed.getId());
+            String nextRef = prefix + "R" + Long.toString(System.currentTimeMillis(), 36).toUpperCase();
+            if (nextRef.length() > 36) {
+                nextRef = nextRef.substring(0, 36);
+            }
+            String oldRef = refreshed.getVnpTxnRef();
+            refreshed.setVnpTxnRef(nextRef);
+            refreshed.setLastQueriedAt(null);
+            refreshed.setNote("Tạo phiên VNPAY mới (ref trước: " + oldRef + ")");
+            payment = refreshed;
+        }
+        payment.setVnpayLaunchedAt(LocalDateTime.now());
+        return paymentRepository.save(payment);
+    }
+
+    /**
+     * Chủ động kiểm tra và đồng bộ trạng thái một giao dịch theo vnpTxnRef (cho Customer App / polling).
+     */
+    @Transactional
+    public PaymentVerificationResult verifyAndSyncStatusForUser(String vnpTxnRef,
+                                                                 User user,
+                                                                 String clientIp,
+                                                                 boolean triggerQueryDr) {
+        Payment payment = paymentRepository.findByVnpTxnRef(vnpTxnRef)
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException(
+                        "Không tìm thấy giao dịch với mã " + vnpTxnRef));
+        verifyPaymentOwnership(payment, user);
+
+        String source = "LOCAL_DB";
+        String queryMessage = null;
+        if (payment.getPaymentStatus() == PaymentStatus.PENDING_PAYMENT && triggerQueryDr) {
+            VnpayService.QueryDrResult qr = reconcilePendingPaymentViaQueryDr(payment, clientIp, false);
+            payment = paymentRepository.findById(payment.getId()).orElse(payment);
+            if (qr != null && qr.reachable()) {
+                source = "QUERYDR";
+                queryMessage = qr.message();
+            }
+        }
+        return buildVerificationResult(payment, source, queryMessage, null);
+    }
+
+    /**
+     * Xác minh callback query params (từ Deep Link / Chrome Custom Tabs) cho Customer App.
+     */
+    @Transactional
+    public PaymentVerificationResult verifySignedReturnForUser(Map<String, String> params,
+                                                               User user,
+                                                               String clientIp) {
+        if (params == null || params.isEmpty()) {
+            throw new IllegalArgumentException("Thiếu tham số trả về từ VNPAY.");
+        }
+        String vnpTxnRef = params.get("vnp_TxnRef");
+        if (vnpTxnRef == null || vnpTxnRef.isBlank()) {
+            throw new IllegalArgumentException("Thiếu mã tham chiếu giao dịch vnp_TxnRef.");
+        }
+        Payment payment = paymentRepository.findByVnpTxnRef(vnpTxnRef.trim())
+                .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException(
+                        "Không tìm thấy giao dịch với mã " + vnpTxnRef));
+        verifyPaymentOwnership(payment, user);
+
+        if (vnpayService == null || !vnpayService.isGatewayConfigured()) {
+            throw new IllegalStateException("Cổng VNPAY chưa được cấu hình trên máy chủ.");
+        }
+        if (!vnpayService.verifySignature(params)) {
+            return buildVerificationResult(payment, "INVALID_SIGNATURE",
+                    "Chữ ký VNPAY không hợp lệ, giao dịch không được xác nhận.", "97");
+        }
+        String amountStr = params.get("vnp_Amount");
+        if (!vnpayService.validateAmount(amountStr, payment.getAmount().longValue())) {
+            return buildVerificationResult(payment, "AMOUNT_MISMATCH",
+                    "Số tiền từ VNPAY không khớp với giá trị đơn hàng.", "04");
+        }
+
+        String responseCode = params.get("vnp_ResponseCode");
+        String txStatus = params.get("vnp_TransactionStatus");
+        if ("00".equals(responseCode) && "00".equals(txStatus)) {
+            markGatewaySuccess(payment.getVnpTxnRef(), params);
+        } else {
+            markGatewayFailed(payment.getVnpTxnRef(), responseCode, params);
+        }
+        Payment refreshed = paymentRepository.findById(payment.getId()).orElse(payment);
+        return buildVerificationResult(refreshed, "SIGNED_RETURN", null, responseCode);
+    }
+
+    private VnpayService.QueryDrResult reconcilePendingPaymentViaQueryDr(Payment payment,
+                                                                        String clientIp,
+                                                                        boolean forceBypassCooldown) {
+        if (vnpayService == null || !vnpayService.isGatewayConfigured()
+                || payment.getPaymentStatus() != PaymentStatus.PENDING_PAYMENT) {
+            return null;
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (!forceBypassCooldown && payment.getLastQueriedAt() != null
+                && payment.getLastQueriedAt().plusSeconds(4).isAfter(now)) {
+            return null;
+        }
+
+        payment.setLastQueriedAt(now);
+        int count = payment.getGatewayQueryCount() != null ? payment.getGatewayQueryCount() : 0;
+        payment.setGatewayQueryCount(count + 1);
+        paymentRepository.save(payment);
+
+        LocalDateTime txTime = payment.getVnpayLaunchedAt() != null ? payment.getVnpayLaunchedAt() : now;
+        String orderInfo = payment.getTripOrder() != null
+                ? "QueryDR TripOrder " + payment.getTripOrder().getTripCode()
+                : (payment.getBooking() != null ? "QueryDR Booking " + payment.getBooking().getBookingCode() : "QueryDR " + payment.getVnpTxnRef());
+
+        VnpayService.QueryDrResult qr = vnpayService.queryTransaction(payment.getVnpTxnRef(), txTime, orderInfo, clientIp);
+        if (!qr.reachable() || !qr.signatureValid()) {
+            return qr;
+        }
+        if (qr.amountVnd() != null && payment.getAmount() != null
+                && qr.amountVnd().longValue() != payment.getAmount().longValue()) {
+            log.warn("VNPAY QueryDR amount mismatch: txnRef={}, expected={}, got={}",
+                    payment.getVnpTxnRef(), payment.getAmount(), qr.amountVnd());
+            return qr;
+        }
+
+        Map<String, String> synth = new java.util.LinkedHashMap<>();
+        synth.put("vnp_TxnRef", payment.getVnpTxnRef());
+        if (qr.responseCode() != null) synth.put("vnp_ResponseCode", qr.responseCode());
+        if (qr.transactionStatus() != null) synth.put("vnp_TransactionStatus", qr.transactionStatus());
+        if (qr.transactionNo() != null) synth.put("vnp_TransactionNo", qr.transactionNo());
+        if (qr.bankCode() != null) synth.put("vnp_BankCode", qr.bankCode());
+        if (qr.payDate() != null) synth.put("vnp_PayDate", qr.payDate());
+        if (qr.amountVnd() != null) synth.put("vnp_Amount", String.valueOf(qr.amountVnd() * 100L));
+
+        if (qr.gatewayTransactionApproved()) {
+            markGatewaySuccess(payment.getVnpTxnRef(), synth);
+        } else if (qr.gatewayTransactionFailed()) {
+            String mappedFailCode = switch (qr.transactionStatus()) {
+                case "11" -> "11";
+                case "02", "07" -> "24";
+                default -> "99";
+            };
+            markGatewayFailed(payment.getVnpTxnRef(), mappedFailCode, synth);
+        }
+        return qr;
+    }
+
+    private void verifyPaymentOwnership(Payment payment, User user) {
+        Long ownerId = null;
+        if (payment.getBooking() != null && payment.getBooking().getUser() != null) {
+            ownerId = payment.getBooking().getUser().getId();
+        } else if (payment.getTripOrder() != null && payment.getTripOrder().getUser() != null) {
+            ownerId = payment.getTripOrder().getUser().getId();
+        }
+        if (user == null || ownerId == null || !ownerId.equals(user.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Bạn không có quyền xem hoặc xác minh giao dịch này.");
+        }
+    }
+
+    private PaymentVerificationResult buildVerificationResult(Payment payment,
+                                                            String source,
+                                                            String overrideMessage,
+                                                            String errorCode) {
+        Booking booking = payment.getBooking();
+        TripOrder tripOrder = payment.getTripOrder();
+        boolean isTripOrder = tripOrder != null && booking == null;
+        String orderType = isTripOrder ? "TRIP_ORDER" : "BOOKING";
+        Long bookingId = booking != null ? booking.getId() : null;
+        Long tripOrderId = tripOrder != null ? tripOrder.getId() : null;
+        String orderCode = isTripOrder
+                ? tripOrder.getTripCode()
+                : (booking != null ? booking.getBookingCode() : payment.getVnpTxnRef());
+        String orderStatus = isTripOrder
+                ? tripOrder.getOrderStatus().name()
+                : (booking != null ? booking.getBookingStatus().name() : payment.getPaymentStatus().name());
+
+        boolean notExpired = isTripOrder
+                ? (tripOrder.getExpireAt() == null || tripOrder.getExpireAt().isAfter(LocalDateTime.now()))
+                : (booking == null || booking.getExpireAt() == null || booking.getExpireAt().isAfter(LocalDateTime.now()));
+        boolean canRetry = payment.getPaymentStatus() == PaymentStatus.PENDING_PAYMENT && notExpired;
+        String retryEndpoint = isTripOrder && tripOrderId != null
+                ? "api/v1/trip-orders/" + tripOrderId + "/vnpay-url"
+                : (bookingId != null ? "api/v1/payments/vnpay-url/" + bookingId : null);
+
+        String message = overrideMessage != null ? overrideMessage : switch (payment.getPaymentStatus()) {
+            case APPROVED -> payment.getPaymentOption() == PaymentOption.DEPOSIT_30
+                    ? "Đã xác nhận cọc 30% qua VNPAY. TravelMate đã giữ chỗ thành công."
+                    : "Thanh toán 100% thành công qua VNPAY. Đơn đặt của bạn đã được xác nhận.";
+            case PENDING_PAYMENT -> "Giao dịch đang chờ VNPAY xác nhận. Vui lòng hoàn tất trên cổng thanh toán hoặc kiểm tra lại.";
+            case CANCELLED -> "Giao dịch đã bị hủy. Chỗ giữ tạm đã được mở lại.";
+            case EXPIRED -> "Phiên thanh toán đã hết hạn giữ chỗ.";
+            case REFUND_PENDING -> "Giao dịch đến sau khi đơn đã hủy/hết hạn — đang chờ đối soát hoàn tiền.";
+            case REFUNDED -> "Khoản thanh toán đã được hoàn tiền.";
+            default -> "Thanh toán không thành công (trạng thái: " + payment.getPaymentStatus().name() + ").";
+        };
+
+        boolean gwConfigured = vnpayService != null && vnpayService.isGatewayConfigured();
+        boolean verifiedByGateway = payment.getPaymentStatus() == PaymentStatus.APPROVED;
+
+        return new PaymentVerificationResult(
+                payment.getVnpTxnRef(),
+                orderType,
+                bookingId,
+                tripOrderId,
+                orderCode,
+                orderStatus,
+                payment.getPaymentStatus().name(),
+                payment.getPaymentOption() != null ? payment.getPaymentOption().name() : null,
+                payment.getAmount(),
+                payment.getVnpTransactionNo(),
+                payment.getVnpBankCode(),
+                payment.getVnpPayDate(),
+                gwConfigured,
+                verifiedByGateway,
+                source,
+                message,
+                errorCode != null ? errorCode : payment.getVnpResponseCode(),
+                canRetry,
+                retryEndpoint
+        );
     }
 
     // ===== PRIVATE HELPERS =====

@@ -1,17 +1,22 @@
 package com.travelmate.service;
 
+import com.travelmate.dto.api.PartnerDtos.RoomChildAgeRuleInput;
 import com.travelmate.entity.Accommodation;
 import com.travelmate.entity.Amenity;
 import com.travelmate.entity.Room;
+import com.travelmate.entity.RoomChildAgeRule;
 import com.travelmate.entity.User;
 import com.travelmate.entity.enums.ApprovalStatus;
 import com.travelmate.entity.enums.BookingStatus;
+import com.travelmate.entity.enums.ChildPricingType;
 import com.travelmate.entity.enums.PropertyType;
 import com.travelmate.entity.enums.RoomCategory;
 import com.travelmate.repository.AccommodationRepository;
 import com.travelmate.repository.AmenityRepository;
 import com.travelmate.repository.BookingRepository;
+import com.travelmate.repository.RoomChildAgeRuleRepository;
 import com.travelmate.repository.RoomRepository;
+import com.travelmate.service.pricing.PricingPolicyValidator;
 import com.travelmate.util.DestinationAliasUtil;
 import com.travelmate.util.GeoCoordinateValidator;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,6 +61,7 @@ public class AccommodationService {
     private final RoomRepository roomRepository;
     private final AmenityRepository amenityRepository;
     private BookingRepository bookingRepository;
+    private RoomChildAgeRuleRepository roomChildAgeRuleRepository;
 
     public AccommodationService(AccommodationRepository accommodationRepository,
                                  RoomRepository roomRepository,
@@ -68,6 +74,11 @@ public class AccommodationService {
     @Autowired(required = false)
     public void setBookingRepository(BookingRepository bookingRepository) {
         this.bookingRepository = bookingRepository;
+    }
+
+    @Autowired(required = false)
+    public void setRoomChildAgeRuleRepository(RoomChildAgeRuleRepository roomChildAgeRuleRepository) {
+        this.roomChildAgeRuleRepository = roomChildAgeRuleRepository;
     }
 
     private static boolean ownerIsActive(Accommodation accommodation) {
@@ -728,5 +739,181 @@ public class AccommodationService {
 
     public long countApprovedRooms() {
         return roomRepository.countByApprovalStatus(ApprovalStatus.APPROVED);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RoomChildAgeRule> getRoomChildAgeRules(Room room) {
+        if (room == null || room.getId() == null) {
+            return List.of();
+        }
+        if (roomChildAgeRuleRepository != null) {
+            return roomChildAgeRuleRepository.findByRoom_IdOrderByMinAgeInclusiveAsc(room.getId());
+        }
+        return org.hibernate.Hibernate.isInitialized(room.getChildAgeRules()) && room.getChildAgeRules() != null
+                ? room.getChildAgeRules()
+                : List.of();
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Map<Long, List<RoomChildAgeRule>> getRoomChildAgeRulesMap(List<Room> rooms) {
+        if (rooms == null || rooms.isEmpty() || roomChildAgeRuleRepository == null) {
+            return java.util.Map.of();
+        }
+        List<Long> ids = rooms.stream().map(Room::getId).filter(java.util.Objects::nonNull).toList();
+        if (ids.isEmpty()) {
+            return java.util.Map.of();
+        }
+        java.util.Map<Long, List<RoomChildAgeRule>> map = new java.util.HashMap<>();
+        for (RoomChildAgeRule rule : roomChildAgeRuleRepository.findByRoom_IdInOrderByRoom_IdAscMinAgeInclusiveAsc(ids)) {
+            if (rule.getRoom() != null && rule.getRoom().getId() != null) {
+                map.computeIfAbsent(rule.getRoom().getId(), k -> new ArrayList<>()).add(rule);
+            }
+        }
+        return map;
+    }
+
+    @Transactional
+    public Room updateRoomChildPolicy(User partner,
+                                      Long roomId,
+                                      Integer includedAdults,
+                                      Integer includedChildren,
+                                      Integer maxAdults,
+                                      Integer maxChildren,
+                                      Integer maxOccupancy,
+                                      BigDecimal extraAdultFee,
+                                      Integer maxFreeChildren,
+                                      Integer freeChildMaxAge,
+                                      Integer adultAgeThreshold,
+                                      String childPolicyMode,
+                                      BigDecimal childFeeValue,
+                                      Boolean extraBedAvailable,
+                                      BigDecimal extraBedFee,
+                                      Boolean childPolicyConfigured,
+                                      List<RoomChildAgeRuleInput> ageRuleInputs) {
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy phòng/căn!"));
+        validateManagedAccommodation(partner, room.getAccommodation());
+        applyRoomChildPolicy(room, includedAdults, includedChildren, maxAdults, maxChildren, maxOccupancy,
+                extraAdultFee, maxFreeChildren, freeChildMaxAge, adultAgeThreshold, childPolicyMode,
+                childFeeValue, extraBedAvailable, extraBedFee, childPolicyConfigured, ageRuleInputs);
+        return roomRepository.save(room);
+    }
+
+    @Transactional
+    public void applyRoomChildPolicy(Room room,
+                                     Integer includedAdults,
+                                     Integer includedChildren,
+                                     Integer maxAdults,
+                                     Integer maxChildren,
+                                     Integer maxOccupancy,
+                                     BigDecimal extraAdultFee,
+                                     Integer maxFreeChildren,
+                                     Integer freeChildMaxAge,
+                                     Integer adultAgeThreshold,
+                                     String childPolicyMode,
+                                     BigDecimal childFeeValue,
+                                     Boolean extraBedAvailable,
+                                     BigDecimal extraBedFee,
+                                     Boolean childPolicyConfigured,
+                                     List<RoomChildAgeRuleInput> ageRuleInputs) {
+        if (room == null) {
+            return;
+        }
+        boolean hasAnyPolicyInput = includedAdults != null || includedChildren != null || maxAdults != null
+                || maxChildren != null || maxOccupancy != null || extraAdultFee != null
+                || maxFreeChildren != null || freeChildMaxAge != null || adultAgeThreshold != null
+                || (childPolicyMode != null && !childPolicyMode.isBlank()) || childFeeValue != null
+                || extraBedAvailable != null || extraBedFee != null
+                || Boolean.TRUE.equals(childPolicyConfigured)
+                || (ageRuleInputs != null);
+        if (!hasAnyPolicyInput) {
+            return;
+        }
+
+        if (maxOccupancy != null) room.setMaxOccupancy(maxOccupancy);
+        else if (room.getMaxOccupancy() == null) room.setMaxOccupancy(room.resolveMaxOccupancy());
+
+        if (maxAdults != null) room.setMaxAdults(maxAdults);
+        else if (room.getMaxAdults() == null) room.setMaxAdults(room.resolveMaxAdults());
+
+        if (includedAdults != null) room.setIncludedAdults(includedAdults);
+        else if (room.getIncludedAdults() == null) room.setIncludedAdults(room.resolveIncludedAdults());
+
+        if (includedChildren != null) room.setIncludedChildren(includedChildren);
+        else if (room.getIncludedChildren() == null) room.setIncludedChildren(0);
+
+        if (maxChildren != null) room.setMaxChildren(maxChildren);
+        else if (room.getMaxChildren() == null) room.setMaxChildren(room.resolveMaxChildren());
+
+        if (extraAdultFee != null) room.setExtraAdultFee(extraAdultFee);
+        if (maxFreeChildren != null) room.setMaxFreeChildren(maxFreeChildren);
+        if (freeChildMaxAge != null) room.setFreeChildMaxAge(freeChildMaxAge);
+        if (adultAgeThreshold != null) room.setAdultAgeThreshold(adultAgeThreshold);
+        else if (room.getAdultAgeThreshold() == null) room.setAdultAgeThreshold(12);
+
+        if (childPolicyMode != null && !childPolicyMode.isBlank()) {
+            try {
+                room.setChildPolicyMode(ChildPricingType.valueOf(childPolicyMode.trim().toUpperCase()));
+            } catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException("Chế độ tính giá trẻ em không hợp lệ: " + childPolicyMode);
+            }
+        }
+        if (childFeeValue != null) room.setChildFeeValue(childFeeValue);
+        if (extraBedAvailable != null) room.setExtraBedAvailable(extraBedAvailable);
+        if (extraBedFee != null) room.setExtraBedFee(extraBedFee);
+
+        List<RoomChildAgeRule> parsedRules;
+        if (ageRuleInputs != null) {
+            parsedRules = new ArrayList<>();
+            for (RoomChildAgeRuleInput in : ageRuleInputs) {
+                RoomChildAgeRule rule = new RoomChildAgeRule();
+                rule.setRoom(room);
+                rule.setMinAgeInclusive(in.minAgeInclusive());
+                rule.setMaxAgeExclusive(in.maxAgeExclusive());
+                try {
+                    rule.setPricingType(ChildPricingType.valueOf(in.pricingType().trim().toUpperCase()));
+                } catch (Exception ex) {
+                    throw new IllegalArgumentException("Hình thức tính phí nhóm tuổi không hợp lệ: " + in.pricingType());
+                }
+                rule.setFeeValue(in.feeValue() != null ? in.feeValue() : BigDecimal.ZERO);
+                rule.setChargeUnit(in.chargeUnit() != null && !in.chargeUnit().isBlank()
+                        ? in.chargeUnit().trim().toUpperCase() : "PER_NIGHT");
+                rule.setBeddingCondition(in.beddingCondition() != null && !in.beddingCondition().isBlank()
+                        ? in.beddingCondition().trim().toUpperCase() : "ANY");
+                rule.setCountsTowardFreeQuota(Boolean.TRUE.equals(in.countsTowardFreeQuota()));
+                parsedRules.add(rule);
+            }
+        } else {
+            parsedRules = getRoomChildAgeRules(room);
+        }
+
+        PricingPolicyValidator.validateRoomPolicy(room, parsedRules);
+
+        if (ageRuleInputs != null && room.getId() != null && roomChildAgeRuleRepository != null) {
+            roomChildAgeRuleRepository.deleteByRoom_Id(room.getId());
+            if (!parsedRules.isEmpty()) {
+                roomChildAgeRuleRepository.saveAll(parsedRules);
+            }
+        }
+        if (ageRuleInputs != null) {
+            room.getChildAgeRules().clear();
+            room.getChildAgeRules().addAll(parsedRules);
+        }
+        room.setChildPolicyConfigured(childPolicyConfigured != null ? childPolicyConfigured : true);
+        int curVer = room.getChildPolicyVersion() != null ? room.getChildPolicyVersion() : 1;
+        room.setChildPolicyVersion(curVer + 1);
+    }
+
+    public boolean canAccommodationServeGuests(Accommodation acc, int adults, int children, int roomQuantity) {
+        if (acc == null) {
+            return false;
+        }
+        int safeRooms = Math.max(1, roomQuantity);
+        int totalGuests = Math.max(1, adults) + Math.max(0, children);
+        return getAllApprovedRooms(acc).stream().anyMatch(room -> {
+            int maxCap = room.resolveMaxOccupancy() * safeRooms;
+            int maxAd = room.resolveMaxAdults() * safeRooms;
+            return totalGuests <= maxCap && adults <= maxAd && room.getAvailableQuantity() >= safeRooms;
+        });
     }
 }

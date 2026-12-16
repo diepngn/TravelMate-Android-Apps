@@ -1,5 +1,6 @@
 package com.travelmate.entity;
 
+import com.travelmate.entity.enums.ChildPricingType;
 import com.travelmate.entity.enums.TourDepartureStatus;
 import com.travelmate.entity.enums.TourStatus;
 import jakarta.persistence.*;
@@ -90,6 +91,21 @@ public class TourDeparture {
 
     @Column(name = "child_price", nullable = false, precision = 15, scale = 0)
     private BigDecimal childPrice;
+
+    @Column(name = "infant_price", precision = 15, scale = 0)
+    private BigDecimal infantPrice;
+
+    @Column(name = "adult_price_override", precision = 15, scale = 0)
+    private BigDecimal adultPriceOverride;
+
+    @Column(name = "child_price_override", precision = 15, scale = 0)
+    private BigDecimal childPriceOverride;
+
+    @Column(name = "infant_price_override", precision = 15, scale = 0)
+    private BigDecimal infantPriceOverride;
+
+    @Column(name = "child_price_percentage_override", precision = 5, scale = 2)
+    private BigDecimal childPricePercentageOverride;
 
     @Column(name = "max_capacity", nullable = false)
     private Integer maxCapacity;
@@ -290,5 +306,84 @@ public class TourDeparture {
         } else {
             this.status = TourDepartureStatus.OPEN;
         }
+    }
+
+    public BigDecimal resolveEffectiveAdultPrice(Tour targetTour) {
+        if (adultPriceOverride != null) {
+            return adultPriceOverride.max(BigDecimal.ZERO);
+        }
+        Tour t = targetTour != null ? targetTour : tour;
+        if (t != null && Boolean.TRUE.equals(t.getChildPolicyConfigured()) && t.getBaseAdultPrice() != null) {
+            return t.getBaseAdultPrice().max(BigDecimal.ZERO);
+        }
+        if (adultPrice != null) {
+            return adultPrice.max(BigDecimal.ZERO);
+        }
+        return t != null && t.getBaseAdultPrice() != null ? t.getBaseAdultPrice().max(BigDecimal.ZERO) : BigDecimal.ZERO;
+    }
+
+    public BigDecimal resolveEffectiveChildPrice(Tour targetTour) {
+        Tour t = targetTour != null ? targetTour : tour;
+        if (childPriceOverride != null) {
+            return childPriceOverride.max(BigDecimal.ZERO);
+        }
+        BigDecimal effAdult = resolveEffectiveAdultPrice(t);
+        if (childPricePercentageOverride != null) {
+            return effAdult.multiply(childPricePercentageOverride)
+                    .divide(BigDecimal.valueOf(100), 0, java.math.RoundingMode.HALF_UP)
+                    .max(BigDecimal.ZERO);
+        }
+        if (t != null && t.getChildPricingType() == ChildPricingType.PERCENTAGE && t.getChildPricePercentage() != null) {
+            return effAdult.multiply(t.getChildPricePercentage())
+                    .divide(BigDecimal.valueOf(100), 0, java.math.RoundingMode.HALF_UP)
+                    .max(BigDecimal.ZERO);
+        }
+        if (t != null && t.getChildPricingType() == ChildPricingType.ADULT_RATE) {
+            return effAdult;
+        }
+        if (t != null && t.getChildPricingType() == ChildPricingType.FREE) {
+            return BigDecimal.ZERO;
+        }
+        if (t != null && Boolean.TRUE.equals(t.getChildPolicyConfigured()) && t.getBaseChildPrice() != null) {
+            return t.getBaseChildPrice().max(BigDecimal.ZERO);
+        }
+        if (childPrice != null) {
+            return childPrice.max(BigDecimal.ZERO);
+        }
+        return t != null && t.getBaseChildPrice() != null ? t.getBaseChildPrice().max(BigDecimal.ZERO) : BigDecimal.ZERO;
+    }
+
+    public BigDecimal resolveEffectiveInfantPrice(Tour targetTour) {
+        Tour t = targetTour != null ? targetTour : tour;
+        if (infantPriceOverride != null) {
+            return infantPriceOverride.max(BigDecimal.ZERO);
+        }
+        if (t != null && Boolean.TRUE.equals(t.getChildPolicyConfigured())) {
+            if (t.getBaseInfantPrice() != null) {
+                return t.getBaseInfantPrice().max(BigDecimal.ZERO);
+            }
+            if (t.getInfantPricePercentage() != null) {
+                return resolveEffectiveAdultPrice(t)
+                        .multiply(t.getInfantPricePercentage())
+                        .divide(BigDecimal.valueOf(100), 0, java.math.RoundingMode.HALF_UP)
+                        .max(BigDecimal.ZERO);
+            }
+            return BigDecimal.ZERO;
+        }
+        if (infantPrice != null) {
+            return infantPrice.max(BigDecimal.ZERO);
+        }
+        if (t != null) {
+            if (t.getBaseInfantPrice() != null) {
+                return t.getBaseInfantPrice().max(BigDecimal.ZERO);
+            }
+            if (t.getInfantPricePercentage() != null) {
+                return resolveEffectiveAdultPrice(t)
+                        .multiply(t.getInfantPricePercentage())
+                        .divide(BigDecimal.valueOf(100), 0, java.math.RoundingMode.HALF_UP)
+                        .max(BigDecimal.ZERO);
+            }
+        }
+        return resolveEffectiveChildPrice(t);
     }
 }

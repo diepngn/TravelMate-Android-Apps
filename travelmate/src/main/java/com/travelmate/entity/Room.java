@@ -1,6 +1,7 @@
 package com.travelmate.entity;
 
 import com.travelmate.entity.enums.ApprovalStatus;
+import com.travelmate.entity.enums.ChildPricingType;
 import com.travelmate.entity.enums.RoomCategory;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -128,6 +129,58 @@ public class Room {
     @Column(name = "commission_rate_override", precision = 5, scale = 2)
     private BigDecimal commissionRateOverride;
 
+    // ===== CHÍNH SÁCH TRẺ EM & SỨC CHỨA CHI TIẾT =====
+
+    @Column(name = "included_adults")
+    private Integer includedAdults;
+
+    @Column(name = "included_children", nullable = false)
+    private Integer includedChildren = 0;
+
+    @Column(name = "max_adults")
+    private Integer maxAdults;
+
+    @Column(name = "max_children")
+    private Integer maxChildren;
+
+    @Column(name = "max_occupancy")
+    private Integer maxOccupancy;
+
+    @Column(name = "extra_adult_fee", nullable = false, precision = 15, scale = 0)
+    private BigDecimal extraAdultFee = BigDecimal.ZERO;
+
+    @Column(name = "max_free_children", nullable = false)
+    private Integer maxFreeChildren = 0;
+
+    @Column(name = "free_child_max_age")
+    private Integer freeChildMaxAge;
+
+    @Column(name = "adult_age_threshold", nullable = false)
+    private Integer adultAgeThreshold = 12;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "child_policy_mode", length = 30)
+    private ChildPricingType childPolicyMode;
+
+    @Column(name = "child_fee_value", nullable = false, precision = 15, scale = 2)
+    private BigDecimal childFeeValue = BigDecimal.ZERO;
+
+    @Column(name = "extra_bed_available", nullable = false)
+    private Boolean extraBedAvailable = false;
+
+    @Column(name = "extra_bed_fee", nullable = false, precision = 15, scale = 0)
+    private BigDecimal extraBedFee = BigDecimal.ZERO;
+
+    @Column(name = "child_policy_configured", nullable = false)
+    private Boolean childPolicyConfigured = false;
+
+    @Column(name = "child_policy_version", nullable = false)
+    private Integer childPolicyVersion = 1;
+
+    @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("minAgeInclusive ASC, id ASC")
+    private List<RoomChildAgeRule> childAgeRules = new ArrayList<>();
+
     /**
      * Khách sạn chứa phòng này.
      * LAZY: chỉ load khi cần (tối ưu performance).
@@ -148,4 +201,48 @@ public class Room {
         inverseJoinColumns = @JoinColumn(name = "amenity_id")
     )
     private List<Amenity> amenities = new ArrayList<>();
+
+    public int resolveMaxOccupancy() {
+        int cap = capacity != null && capacity > 0 ? capacity : 2;
+        return maxOccupancy != null && maxOccupancy > 0 ? maxOccupancy : cap;
+    }
+
+    public int resolveIncludedAdults() {
+        int maxAd = resolveMaxAdults();
+        if (includedAdults != null && includedAdults > 0) {
+            return Math.min(includedAdults, maxAd);
+        }
+        return maxAd;
+    }
+
+    public int resolveIncludedChildren() {
+        return includedChildren != null && includedChildren > 0 ? includedChildren : 0;
+    }
+
+    public int resolveMaxAdults() {
+        int occ = resolveMaxOccupancy();
+        if (maxAdults != null && maxAdults > 0) {
+            return Math.min(maxAdults, occ);
+        }
+        return occ;
+    }
+
+    public int resolveMaxChildren() {
+        int occ = resolveMaxOccupancy();
+        if (maxChildren != null && maxChildren >= 0) {
+            return maxChildren;
+        }
+        return occ;
+    }
+
+    public int resolveAdultAgeThreshold() {
+        return adultAgeThreshold != null && adultAgeThreshold >= 1 ? adultAgeThreshold : 12;
+    }
+
+    public int resolveMaxFreeChildren() {
+        if (!Boolean.TRUE.equals(childPolicyConfigured)) {
+            return 0;
+        }
+        return maxFreeChildren != null && maxFreeChildren >= 0 ? maxFreeChildren : 0;
+    }
 }

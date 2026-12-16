@@ -393,6 +393,72 @@
                                  </div>
                             </div>
 
+                            <!-- ★ CHÍNH SÁCH TRẺ EM & SỨC CHỨA PHÒNG -->
+                            <details class="room-form-full" style="margin-top:var(--space-5);padding:16px 20px;background:#f0f7ff;border-radius:12px;border:1px solid #bfdbfe;">
+                                <summary style="font-weight:700;font-size:14px;color:#0f3d75;cursor:pointer;">
+                                    👶 Chính sách trẻ em, sức chứa &amp; giường phụ (Khuyến nghị cấu hình rõ ràng)
+                                </summary>
+                                <div class="room-form-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;">
+                                    <div class="form-group">
+                                        <label class="form-label">Người lớn tiêu chuẩn</label>
+                                        <input type="number" name="includedAdults" class="form-control" min="1" max="20" value="2" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Người lớn tối đa</label>
+                                        <input type="number" name="maxAdults" class="form-control" min="1" max="20" value="3" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Trẻ em tối đa</label>
+                                        <input type="number" name="maxChildren" class="form-control" min="0" max="15" value="2" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Tổng khách tối đa</label>
+                                        <input type="number" name="maxOccupancy" class="form-control" min="1" max="25" value="4" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Trẻ em miễn phí tối đa (số trẻ)</label>
+                                        <input type="number" name="maxFreeChildren" class="form-control" min="0" max="10" value="1" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Tuổi miễn phí tối đa (&lt; tuổi)</label>
+                                        <input type="number" name="freeChildMaxAge" class="form-control" min="0" max="15" value="6" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Tuổi tính như người lớn (≥)</label>
+                                        <input type="number" name="adultAgeThreshold" class="form-control" min="6" max="18" value="12" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Cách tính phụ thu trẻ em</label>
+                                        <select name="childPolicyMode" class="form-control">
+                                            <option value="FIXED_AMOUNT" selected>Số tiền cố định / đêm (đ)</option>
+                                            <option value="PERCENTAGE">Phần trăm giá phòng (%)</option>
+                                            <option value="ADULT_RATE">Tính như thêm người lớn</option>
+                                            <option value="FREE">Miễn phí toàn bộ trẻ em</option>
+                                            <option value="NOT_ALLOWED">Không tiếp nhận trẻ em ở nhóm trên</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Giá trị phụ thu (đ hoặc %)</label>
+                                        <input type="number" name="childFeeValue" class="form-control" min="0" step="1000" value="150000" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Phụ thu thêm người lớn (đ/đêm)</label>
+                                        <input type="number" name="extraAdultFee" class="form-control" min="0" step="10000" value="250000" />
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Hỗ trợ giường phụ</label>
+                                        <select name="extraBedAvailable" class="form-control">
+                                            <option value="false" selected>Không</option>
+                                            <option value="true">Có giường phụ</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Phí giường phụ (đ/đêm)</label>
+                                        <input type="number" name="extraBedFee" class="form-control" min="0" step="10000" value="250000" />
+                                    </div>
+                                </div>
+                            </details>
+
                             <!-- ★ TIỆN NGHI PHÒNG / CĂN -->
                             <div class="room-amenity-panel room-form-full"
                                  th:if="${amenityGroups != null and !amenityGroups.isEmpty()}"

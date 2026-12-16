@@ -146,7 +146,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
                 .requestMatchers("/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/forgot-password").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/home/**", "/api/v1/accommodations/**", "/api/v1/tours/**", "/api/v1/vouchers/**", "/api/v1/travel/**", "/api/v1/news/**", "/api/v1/navigation/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/contact/**", "/api/v1/navigation/walking-route").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/contact/**", "/api/v1/navigation/walking-route", "/api/v1/bookings/quote", "/api/v1/trip-orders/quote").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/voucher/**").permitAll()
                 .requestMatchers("/api/v1/bookings/**", "/api/v1/trip-orders/**", "/api/v1/profile/**", "/api/v1/payments/**").hasRole("USER")
                 .requestMatchers("/api/v1/partner/**").hasRole("PARTNER")
@@ -164,7 +164,7 @@ public class SecurityConfig {
                 // /accommodations (danh sách) và /accommodations/{id} (chi tiết) đều public
                 // Chỉ /booking mới yêu cầu đăng nhập (cấu hình bên dưới)
                 // /error phải public để Spring Boot error page hiển thị được khi có exception
-                .requestMatchers("/", "/accommodations", "/accommodations/**", "/travel", "/news",
+                .requestMatchers("/", "/accommodations", "/accommodations/**", "/tours", "/tours/**", "/travel", "/news",
                                  "/contact", "/contact/submit", "/contact/report", "/vouchers", "/error").permitAll()
 
                 // VNPAY callback routes — KHÔNG cần đăng nhập
@@ -187,7 +187,8 @@ public class SecurityConfig {
 
                 // Booking routes — chỉ USER role mới được đặt phòng / xem booking của mình
                 // ADMIN và PARTNER không cần dùng luồng này
-                .requestMatchers("/booking", "/booking/**", "/my-bookings", "/my-bookings/**")
+                .requestMatchers("/booking", "/booking/**", "/tour-booking", "/tour-booking/**",
+                                 "/my-bookings", "/my-bookings/**", "/trip-orders", "/trip-orders/**")
                     .hasRole("USER")
 
                 // Payment initiation — chỉ USER (tạo URL VNPAY để redirect)
