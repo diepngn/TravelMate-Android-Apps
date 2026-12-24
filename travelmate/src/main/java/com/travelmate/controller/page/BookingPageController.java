@@ -158,7 +158,7 @@ public class BookingPageController {
                         safeExtraBeds,
                         null,
                         "FULL_PAYMENT",
-                        cleanVoucher.isBlank() ? null : cleanVoucher,
+                        null,
                         null,
                         false
                 ),
@@ -311,7 +311,7 @@ public class BookingPageController {
             LocalDate checkInDate  = LocalDate.parse(checkIn);
             LocalDate checkOutDate = LocalDate.parse(checkOut);
             PaymentOption option   = PaymentOption.valueOf(paymentOption);
-            boolean explicitAgesRequired = children > 0 && childrenAges != null;
+            boolean explicitAgesRequired = false;
 
             Booking booking = bookingService.createBooking(
                     user, room, accommodation,
@@ -513,7 +513,7 @@ public class BookingPageController {
      * User gửi đánh giá cho booking đã COMPLETED.
      *
      * POST /my-bookings/{bookingId}/review
-     * Form data: rating (1-10), comment
+     * Form data: rating (1-5), comment
      */
     @PostMapping("/my-bookings/{bookingId}/review")
     public String submitReview(
