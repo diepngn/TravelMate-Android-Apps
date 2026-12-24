@@ -31,7 +31,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("ReviewService — Review theo thang điểm 10")
+@DisplayName("ReviewService — Review theo thang điểm 1-5 sao")
 class ReviewServiceTest {
 
     @Mock private ReviewRepository reviewRepository;
@@ -49,7 +49,7 @@ class ReviewServiceTest {
     }
 
     @Test
-    @DisplayName("User tao review thang 10 cho booking completed online va cap nhat diem hien thi")
+    @DisplayName("User tao review thang 5 sao cho booking completed online va cap nhat diem hien thi")
     void completedOnlineBookingCanBeReviewedAndRecalculatesRating() {
         User user = user(10L);
         Accommodation accommodation = accommodation(20L);
@@ -61,33 +61,33 @@ class ReviewServiceTest {
         when(reviewRepository.findByAccommodationOrderByCreatedAtDesc(accommodation))
                 .thenAnswer(invocation -> {
                     Review review = new Review();
-                    review.setRating(8);
+                    review.setRating(4);
                     review.setIsHidden(false);
                     return List.of(review);
                 });
 
-        Review review = reviewService.createReview(user, 30L, 8, "Phòng sạch, vị trí thuận tiện");
+        Review review = reviewService.createReview(user, 30L, 4, "Phòng sạch, vị trí thuận tiện");
 
         assertThat(review.getUser()).isEqualTo(user);
         assertThat(review.getBooking()).isEqualTo(booking);
         assertThat(review.getComment()).isEqualTo("Phòng sạch, vị trí thuận tiện");
-        assertThat(accommodation.getRating()).isEqualTo(8.0);
+        assertThat(accommodation.getRating()).isEqualTo(4.0);
         assertThat(accommodation.getReviewCount()).isEqualTo(1);
         verify(accommodationRepository).save(accommodation);
     }
 
     @Test
-    @DisplayName("Diem review ngoai thang 1-10 bi tu choi")
-    void ratingOutsideTenPointScaleIsRejected() {
+    @DisplayName("Diem review ngoai thang 1-5 sao bi tu choi")
+    void ratingOutsideFiveStarScaleIsRejected() {
         User user = user(10L);
         Accommodation accommodation = accommodation(20L);
         Booking booking = booking(30L, user, accommodation, BookingStatus.COMPLETED, BookingSource.ONLINE);
         when(bookingRepository.findById(30L)).thenReturn(Optional.of(booking));
         when(reviewRepository.existsByBooking(booking)).thenReturn(false);
 
-        assertThatThrownBy(() -> reviewService.createReview(user, 30L, 11, "Điểm không hợp lệ"))
+        assertThatThrownBy(() -> reviewService.createReview(user, 30L, 6, "Điểm không hợp lệ"))
                 .isInstanceOf(RuntimeException.class)
-                .hasMessageContaining("1 đến 10");
+                .hasMessageContaining("1 đến 5 sao");
         verify(reviewRepository, never()).save(org.mockito.ArgumentMatchers.any());
     }
 
@@ -99,7 +99,7 @@ class ReviewServiceTest {
         Booking booking = booking(30L, user, accommodation, BookingStatus.COMPLETED, BookingSource.DIRECT);
         when(bookingRepository.findById(30L)).thenReturn(Optional.of(booking));
 
-        assertThatThrownBy(() -> reviewService.createReview(user, 30L, 10, "Tốt"))
+        assertThatThrownBy(() -> reviewService.createReview(user, 30L, 5, "Tốt"))
                 .isInstanceOf(RuntimeException.class)
                 .hasMessageContaining("TravelMate Online");
         verify(reviewRepository, never()).save(org.mockito.ArgumentMatchers.any());
@@ -112,7 +112,7 @@ class ReviewServiceTest {
         Review review = new Review();
         review.setId(99L);
         review.setAccommodation(accommodation);
-        review.setRating(10);
+        review.setRating(5);
         review.setIsHidden(false);
         when(reviewRepository.findById(99L)).thenReturn(Optional.of(review));
         when(reviewRepository.findByAccommodationOrderByCreatedAtDesc(accommodation)).thenReturn(List.of(review));
@@ -127,7 +127,7 @@ class ReviewServiceTest {
     }
 
     @Test
-    @DisplayName("Room dưới 2/10 hai tháng liên tiếp sẽ bị tạm ngừng mở bán")
+    @DisplayName("Room dưới 2.0/5.0 sao hai tháng liên tiếp sẽ bị tạm ngừng mở bán")
     void lowRatingsForTwoConsecutiveMonthsSuspendRoomBooking() {
         User partner = user(40L);
         Accommodation accommodation = accommodation(20L);

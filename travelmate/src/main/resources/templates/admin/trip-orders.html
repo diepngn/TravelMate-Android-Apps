@@ -1,55 +1,41 @@
 <!doctype html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Đơn Tour &amp; Combo (TripOrder) – Admin TravelMate</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/assets/css/base.css" />
-    <link rel="stylesheet" href="/assets/css/layout.css" />
-    <link rel="stylesheet" href="/assets/css/components.css" />
-    <link rel="stylesheet" href="/assets/css/admin.css" />
-    <link rel="stylesheet" href="/assets/css/responsive.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <th:block th:replace="~{fragments/admin-layout :: adminHeadTags('Đơn Tour & Combo (TripOrder)')}"></th:block>
     <style>
         .tm-grid-5 { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:20px; }
-        .tm-kpi { background:#fff; border-radius:12px; padding:14px 16px; border:1px solid #e2e8f0; }
-        .tm-kpi__label { font-size:11px; color:#64748b; font-weight:700; text-transform:uppercase; }
-        .tm-kpi__val { font-size:20px; font-weight:800; color:#0f172a; margin-top:4px; }
-        .filter-bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
-        .filter-tab { padding:7px 14px; border-radius:20px; font-size:12.5px; font-weight:600; color:#64748b; background:#fff; border:1px solid #e2e8f0; text-decoration:none; }
-        .filter-tab.active { background:#2563eb; color:#fff; border-color:#2563eb; }
-        .tm-table-wrap { overflow-x:auto; border:1px solid #e2e8f0; border-radius:12px; background:#fff; }
-        .tm-table { width:100%; border-collapse:collapse; font-size:13px; min-width:1040px; }
-        .tm-table th { background:#f8fafc; padding:10px 12px; text-align:left; font-weight:700; border-bottom:1px solid #e2e8f0; white-space:nowrap; }
-        .tm-table td { padding:10px 12px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
+        .tm-kpi__label { font-size:11px; color:var(--tm-muted); font-weight:700; text-transform:uppercase; }
+        .tm-kpi__val { font-size:20px; font-weight:800; color:var(--tm-text); margin-top:4px; }
+        .tm-table { min-width:1040px; }
         .badge-pill { display:inline-block; padding:2px 9px; border-radius:20px; font-size:11px; font-weight:700; }
-        .st-confirmed { background:#dbeafe; color:#1e40af; }
-        .st-completed { background:#dcfce7; color:#15803d; }
-        .st-pending { background:#fef3c7; color:#92400e; }
-        .st-cancelled { background:#fee2e2; color:#991b1b; }
+        .st-confirmed { background:var(--tm-info-bg); color:var(--tm-info); }
+        .st-completed { background:var(--tm-success-bg); color:var(--tm-success); }
+        .st-pending { background:var(--tm-warning-bg); color:var(--tm-warning); }
+        .st-cancelled { background:var(--tm-danger-bg); color:var(--tm-danger); }
     </style>
 </head>
 <body>
-<div class="admin-wrapper">
-    <aside th:replace="~{fragments/admin-sidebar :: sidebar('trip-orders')}"></aside><!-- Link required by test: /admin/travel-posts -->
-    <div class="admin-sidebar-overlay"></div>
+<div class="tm-shell">
+    <th:block th:replace="~{fragments/admin-layout :: adminSidebar('tour-mgmt', 'trip-orders')}"></th:block><!-- Link required by test: /admin/travel-posts -->
 
-    <div class="admin-main">
-        <header class="admin-topbar">
-            <div style="display:flex;align-items:center;gap:var(--space-4)">
-                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
-                <h1 class="admin-topbar__title">🧾 Quản lý Đơn Tổng Tour &amp; Combo (TripOrder)</h1>
-            </div>
-            <div class="admin-topbar__actions">
-                <a href="/admin/tours" class="btn btn--outline btn--sm">🧭 Quản lý Tour</a>
-            </div>
-        </header>
+    <div class="tm-main">
+        <th:block th:replace="~{fragments/admin-layout :: adminHeader('Quản lý Tour & Combo', 'Đơn Tour & Combo')}"></th:block>
 
-        <main class="admin-content">
-            <div th:if="${successMessage}" style="margin-bottom:16px;padding:12px 16px;background:#ecfdf5;border-radius:8px;font-size:13px;color:#065f46;border:1px solid #a7f3d0;" th:text="${successMessage}"></div>
-            <div th:if="${errorMessage}" style="margin-bottom:16px;padding:12px 16px;background:#fef2f2;border-radius:8px;font-size:13px;color:#991b1b;border:1px solid #fecaca;" th:text="${errorMessage}"></div>
+        <main class="tm-content tm-page-enter">
+            <th:block th:replace="~{fragments/admin-layout :: adminSubmenu('tour-mgmt', 'trip-orders')}"></th:block>
+
+            <div class="tm-page-head">
+                <div>
+                    <h1 class="tm-page-title">Đơn Tour &amp; Combo</h1>
+                    <p class="tm-page-subtitle">Quản lý đơn tổng TripOrder, trạng thái thanh toán VNPAY và các chặng lưu trú đi kèm.</p>
+                </div>
+                <div class="tm-head-actions">
+                    <a href="/admin/tours" class="tm-btn tm-btn--sm">Quản lý Tour</a>
+                </div>
+            </div>
+
+            <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+            <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
 
             <div class="tm-grid-5">
                 <div class="tm-kpi"><div class="tm-kpi__label">Tổng TripOrder</div><div class="tm-kpi__val" th:text="${totalOrders}">0</div></div>
@@ -125,8 +111,7 @@
         </main>
     </div>
 </div>
-<script src="/assets/js/main.js"></script>
-<script src="/assets/js/admin.js"></script>
+<th:block th:replace="~{fragments/admin-layout :: adminOverlaysAndScripts}"></th:block>
 <script>
     document.getElementById('tripSearch')?.addEventListener('input', function() {
         var q = (this.value || '').toLowerCase();

@@ -72,11 +72,11 @@
                     <div class="kpi-card">
                         <div class="kpi-card__label">Điểm trung bình</div>
                         <div class="kpi-card__value"
-                             th:text="${totalCount > 0 ? #numbers.formatDecimal(avgRating, 1, 1) + ' điểm' : '--'}">--</div>
+                             th:text="${totalCount > 0 ? #numbers.formatDecimal(avgRating, 1, 1) + ' / 5.0 ★' : '--'}">--</div>
                         <div class="kpi-card__sub"
-                             th:text="${totalCount > 0 and avgRating >= 9 ? 'Tuyệt vời' :
-                                       (totalCount > 0 and avgRating >= 8 ? 'Rất tốt' :
-                                       (totalCount > 0 and avgRating >= 7 ? 'Tốt' :
+                             th:text="${totalCount > 0 and avgRating >= 4.5 ? 'Tuyệt vời' :
+                                       (totalCount > 0 and avgRating >= 4.0 ? 'Rất tốt' :
+                                       (totalCount > 0 and avgRating >= 3.0 ? 'Tốt' :
                                        (totalCount > 0 ? 'Trung bình' : 'Chưa có dữ liệu')))}">--</div>
                     </div>
                 </div>
@@ -124,7 +124,7 @@
 
                                 <!-- Đánh giá -->
                                 <td style="white-space: nowrap;">
-                                    <div class="review-score" th:text="${r.rating} + ' điểm'">10 điểm</div>
+                                    <div class="review-score" th:text="${r.rating} + ' ★'">5 ★</div>
                                 </td>
 
                                 <!-- Nội dung -->

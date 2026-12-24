@@ -20,11 +20,6 @@ export default function TourDetailPage() {
   const [selectedDepId, setSelectedDepId] = useState(null);
   const [adults, setAdults] = useState(Math.max(1, Number(searchParams.get('adults') || 2)));
   const [children, setChildren] = useState(initialChildren);
-  const [childAges, setChildAges] = useState(() => {
-    const parsed = searchParams.getAll('childrenAges').map(Number).filter((n) => Number.isFinite(n) && n >= 0 && n <= 17);
-    while (parsed.length < initialChildren) parsed.push(6);
-    return parsed.slice(0, initialChildren);
-  });
   const [previewQuote, setPreviewQuote] = useState(null);
   const [error, setError] = useState('');
 
@@ -57,17 +52,17 @@ export default function TourDetailPage() {
           departureId: selectedDepId,
           adults,
           children,
-          childrenAges: childAges.slice(0, children),
+          childrenAges: [],
           paymentOption: 'FULL_PAYMENT',
           staySelections: [],
-          requireExplicitAges: children > 0,
+          requireExplicitAges: false,
         }),
       })
         .then(setPreviewQuote)
         .catch(() => setPreviewQuote(null));
     }, 180);
     return () => clearTimeout(timer);
-  }, [tourId, selectedDepId, adults, children, childAges]);
+  }, [tourId, selectedDepId, adults, children]);
 
   if (error) {
     return (
@@ -107,7 +102,6 @@ export default function TourDetailPage() {
       adults: String(adults),
       children: String(children),
     });
-    childAges.slice(0, children).forEach((age) => p.append('childrenAges', String(age)));
     navigate(`/tour-booking?${p.toString()}`);
   };
 
@@ -200,12 +194,12 @@ export default function TourDetailPage() {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, margin: '12px 0' }}>
                 <div>
-                  <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>Người lớn</label>
+                  <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>Người lớn (≥16t)</label>
                   <input type="number" min="1" value={adults} onChange={(e) => setAdults(Math.max(1, Number(e.target.value)))}
                     style={{ width: '100%', height: 42, border: '1px solid #E2E8F0', borderRadius: 10, padding: '0 10px' }} />
                 </div>
                 <div>
-                  <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>Trẻ em (0–17 tuổi)</label>
+                  <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>Trẻ em (dưới 16 tuổi)</label>
                   <input
                     type="number"
                     min="0"
@@ -214,42 +208,11 @@ export default function TourDetailPage() {
                     onChange={(e) => {
                       const cnt = Math.max(0, Math.min(20, Number(e.target.value || 0)));
                       setChildren(cnt);
-                      setChildAges((prev) => {
-                        const next = prev.slice(0, cnt);
-                        while (next.length < cnt) next.push(6);
-                        return next;
-                      });
                     }}
                     style={{ width: '100%', height: 42, border: '1px solid #E2E8F0', borderRadius: 10, padding: '0 10px' }}
                   />
                 </div>
               </div>
-
-              {children > 0 && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
-                  {Array.from({ length: children }, (_, idx) => (
-                    <label key={idx} style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>
-                      <span>Tuổi trẻ {idx + 1}</span>
-                      <select
-                        value={childAges[idx] ?? 6}
-                        onChange={(e) => {
-                          const v = Number(e.target.value);
-                          setChildAges((prev) => {
-                            const next = [...prev];
-                            next[idx] = v;
-                            return next;
-                          });
-                        }}
-                        style={{ height: 36, border: '1px solid #CBD5E1', borderRadius: 8, padding: '0 8px', background: '#fff' }}
-                      >
-                        {Array.from({ length: 18 }, (_, age) => (
-                          <option key={age} value={age}>{age === 0 ? '< 1 tuổi' : `${age} tuổi`}</option>
-                        ))}
-                      </select>
-                    </label>
-                  ))}
-                </div>
-              )}
 
               {tourPolicy?.policySummary && (
                 <div style={{ background: '#EAF4FF', color: '#0F3D75', borderRadius: 10, padding: '8px 10px', fontSize: '0.78rem', fontWeight: 600, marginBottom: 12 }}>
@@ -263,16 +226,10 @@ export default function TourDetailPage() {
                     <span>Người lớn ({previewQuote.effectiveAdults})</span>
                     <strong>{fmtVnd(previewQuote.adultSubtotal)}</strong>
                   </div>
-                  {previewQuote.effectiveChildren > 0 && (
+                  {(previewQuote.effectiveChildren + (previewQuote.effectiveInfants || 0)) > 0 && (
                     <div className="price-row-split">
-                      <span>Trẻ em ({previewQuote.effectiveChildren})</span>
-                      <strong>{fmtVnd(previewQuote.childSubtotal)}</strong>
-                    </div>
-                  )}
-                  {previewQuote.effectiveInfants > 0 && (
-                    <div className="price-row-split">
-                      <span>Trẻ nhỏ ({previewQuote.effectiveInfants})</span>
-                      <strong>{Number(previewQuote.infantSubtotal || 0) === 0 ? 'Miễn phí' : fmtVnd(previewQuote.infantSubtotal)}</strong>
+                      <span>Trẻ em ({previewQuote.effectiveChildren + (previewQuote.effectiveInfants || 0)})</span>
+                      <strong>{fmtVnd((Number(previewQuote.childSubtotal || 0) + Number(previewQuote.infantSubtotal || 0)))}</strong>
                     </div>
                   )}
                 </div>

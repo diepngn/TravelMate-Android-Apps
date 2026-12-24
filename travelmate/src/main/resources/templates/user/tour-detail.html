@@ -239,19 +239,14 @@
                     <!-- Separate Adult & Child Price Rows -->
                     <div style="margin:14px 0; padding:12px; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:12px;">
                         <div class="price-row-split">
-                            <span th:text="${'Giá người lớn (từ ' + (tour.childPolicy != null ? tour.childPolicy.adultMinAge : 12) + ' tuổi)'}">Giá người lớn (từ 12 tuổi)</span>
+                            <span th:text="${'Giá người lớn (từ ' + (tour.childPolicy != null and tour.childPolicy.adultMinAge > 0 ? tour.childPolicy.adultMinAge : 16) + ' tuổi)'}">Giá người lớn (từ 16 tuổi)</span>
                             <strong class="tm-vnd" style="color:#C76508;" id="detailAdultPrice"
                                     th:text="${#numbers.formatDecimal(tour.startingAdultPrice(), 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong>
                         </div>
                         <div class="price-row-split">
-                            <span th:text="${'Giá trẻ em (' + (tour.childPolicy != null ? tour.childPolicy.childMinAge : 2) + '–' + (tour.childPolicy != null ? (tour.childPolicy.adultMinAge - 1) : 11) + ' tuổi)'}">Giá trẻ em</span>
+                            <span th:text="${'Giá trẻ em (dưới ' + (tour.childPolicy != null and tour.childPolicy.adultMinAge > 0 ? tour.childPolicy.adultMinAge : 16) + ' tuổi)'}">Giá trẻ em (dưới 16 tuổi)</span>
                             <strong class="tm-vnd" style="color:#C76508;" id="detailChildPrice"
                                     th:text="${#numbers.formatDecimal(tour.baseChildPrice(), 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong>
-                        </div>
-                        <div class="price-row-split" th:if="${tour.childPolicy != null and tour.childPolicy.infantMaxAge gt 0}">
-                            <span th:text="${'Giá em bé (dưới ' + tour.childPolicy.infantMaxAge + ' tuổi)'}">Giá em bé</span>
-                            <strong class="tm-vnd" style="color:#168447;" id="detailInfantPrice"
-                                    th:text="${tour.baseInfantPrice != null and tour.baseInfantPrice.doubleValue() > 0 ? #numbers.formatDecimal(tour.baseInfantPrice(), 1, 'POINT', 0, 'COMMA') + ' đ' : 'Miễn phí'}">Miễn phí</strong>
                         </div>
                     </div>
                     <div th:if="${tour.childPolicy != null and tour.childPolicy.policySummary != null}"
@@ -261,21 +256,17 @@
                     <!-- Guest Controls -->
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;">
                         <div>
-                            <label for="detailAdultsInput" style="display:block; font-size:0.78rem; font-weight:700; margin-bottom:5px;">Người lớn</label>
+                            <label for="detailAdultsInput" style="display:block; font-size:0.78rem; font-weight:700; margin-bottom:5px;">Người lớn (≥16t)</label>
                             <input type="number" id="detailAdultsInput" min="1" max="30" th:value="${adults}"
                                    style="width:100%; height:44px; border:1px solid #E2E8F0; border-radius:10px; padding:0 12px; font-weight:700; box-sizing:border-box;"
                                    onchange="recalcDetailEstimate()" />
                         </div>
                         <div>
-                            <label for="detailChildrenInput" style="display:block; font-size:0.78rem; font-weight:700; margin-bottom:5px;">Trẻ em (0–17t)</label>
+                            <label for="detailChildrenInput" style="display:block; font-size:0.78rem; font-weight:700; margin-bottom:5px;">Trẻ em (dưới 16t)</label>
                             <input type="number" id="detailChildrenInput" min="0" max="20" th:value="${children}"
                                    style="width:100%; height:44px; border:1px solid #E2E8F0; border-radius:10px; padding:0 12px; font-weight:700; box-sizing:border-box;"
                                    onchange="onDetailChildrenChanged()" oninput="onDetailChildrenChanged()" />
                         </div>
-                    </div>
-                    <div id="detailChildAgesBox" style="display:none;margin-bottom:14px;padding:10px 12px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;">
-                        <div style="font-size:0.76rem;font-weight:700;color:#0F3D75;margin-bottom:6px;">Tuổi từng trẻ em (0–17 tuổi)</div>
-                        <div id="detailChildAgesGrid" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
                     </div>
 
                     <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:14px;">
@@ -340,40 +331,10 @@
         }
 
         const TOUR_CHILD_POLICY = /*[[${tour.childPolicy()}]]*/ null;
-        let detailChildAges = Array.isArray(/*[[${childrenAges}]]*/ []) ? [.../*[[${childrenAges}]]*/ []] : [];
 
         function syncDetailChildAgesUI() {
-            const count = Math.max(0, Math.min(20, Number(document.getElementById('detailChildrenInput')?.value || 0)));
             const box = document.getElementById('detailChildAgesBox');
-            const grid = document.getElementById('detailChildAgesGrid');
-            if (!box || !grid) return;
-            while (detailChildAges.length < count) detailChildAges.push(7);
-            if (detailChildAges.length > count) detailChildAges.length = count;
-            box.style.display = count > 0 ? 'block' : 'none';
-            grid.innerHTML = '';
-            detailChildAges.forEach((ageVal, idx) => {
-                const wrap = document.createElement('div');
-                wrap.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:74px;';
-                const lbl = document.createElement('label');
-                lbl.style.cssText = 'font-size:0.7rem;color:#64748B;font-weight:600;';
-                lbl.textContent = 'Trẻ ' + (idx + 1);
-                const sel = document.createElement('select');
-                sel.style.cssText = 'padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.78rem;background:#fff;';
-                for (let a = 0; a <= 17; a++) {
-                    const opt = document.createElement('option');
-                    opt.value = String(a);
-                    opt.textContent = a + ' tuổi';
-                    if (a === Number(ageVal)) opt.selected = true;
-                    sel.appendChild(opt);
-                }
-                sel.addEventListener('change', () => {
-                    detailChildAges[idx] = Number(sel.value);
-                    recalcDetailEstimate();
-                });
-                wrap.appendChild(lbl);
-                wrap.appendChild(sel);
-                grid.appendChild(wrap);
-            });
+            if (box) box.style.display = 'none';
         }
 
         function onDetailChildrenChanged() {
@@ -386,19 +347,14 @@
             const activeCard = document.querySelector('.dep-option-card.is-selected') || document.querySelector('.dep-option-card');
             const adultPrice = activeCard ? Number(activeCard.dataset.adultPrice || 0) : 0;
             const childPrice = activeCard ? Number(activeCard.dataset.childPrice || 0) : 0;
-            const infantPrice = activeCard && activeCard.dataset.infantPrice !== undefined
-                ? Number(activeCard.dataset.infantPrice || 0)
-                : Number((TOUR_CHILD_POLICY && TOUR_CHILD_POLICY.baseInfantPrice) || 0);
             const adults = Math.max(1, Number(document.getElementById('detailAdultsInput')?.value || 1));
             const children = Math.max(0, Number(document.getElementById('detailChildrenInput')?.value || 0));
 
             const adultEl = document.getElementById('detailAdultPrice');
             const childEl = document.getElementById('detailChildPrice');
-            const infantEl = document.getElementById('detailInfantPrice');
             const estEl = document.getElementById('detailEstimateTotal');
             if (adultEl && activeCard) adultEl.textContent = fmtVnd(adultPrice);
             if (childEl && activeCard) childEl.textContent = fmtVnd(childPrice);
-            if (infantEl) infantEl.textContent = infantPrice > 0 ? fmtVnd(infantPrice) : 'Miễn phí';
 
             if (!selectedDepId) {
                 if (estEl) estEl.textContent = fmtVnd(adults * adultPrice + children * childPrice);
@@ -415,7 +371,7 @@
                             departureId: selectedDepId,
                             adults,
                             children,
-                            childrenAges: detailChildAges.slice(0, children),
+                            childrenAges: [],
                             paymentOption: 'FULL_PAYMENT',
                             staySelections: []
                         })
@@ -436,7 +392,6 @@
                 adults: String(adults),
                 children: String(children)
             });
-            detailChildAges.slice(0, children).forEach(a => params.append('childrenAges', String(a)));
             if (selectedDepId) params.set('departureId', String(selectedDepId));
             window.location.href = '/tour-booking?' + params.toString();
         }

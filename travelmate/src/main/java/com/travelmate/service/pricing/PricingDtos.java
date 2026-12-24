@@ -156,11 +156,11 @@ public final class PricingDtos {
             }
             BigDecimal effAdult = dep != null ? dep.resolveEffectiveAdultPrice(tour) : tour.getBaseAdultPrice();
             BigDecimal effChild = dep != null ? dep.resolveEffectiveChildPrice(tour) : tour.getBaseChildPrice();
-            BigDecimal effInfant = dep != null ? dep.resolveEffectiveInfantPrice(tour) : tour.getBaseInfantPrice();
+            BigDecimal effInfant = BigDecimal.ZERO;
             boolean configured = Boolean.TRUE.equals(tour.getChildPolicyConfigured());
-            int infantMax = tour.getInfantMaxAge() != null ? tour.getInfantMaxAge() : 2;
-            int childMin = tour.getChildMinAge() != null ? tour.getChildMinAge() : infantMax;
-            int adultMin = tour.getAdultMinAge() != null ? tour.getAdultMinAge() : 12;
+            int infantMax = 0;
+            int childMin = 0;
+            int adultMin = tour.getAdultMinAge() != null && tour.getAdultMinAge() > 0 ? tour.getAdultMinAge() : 16;
             String summary = buildTourPolicySummary(tour, effAdult, effChild, effInfant);
             return new TourChildPolicyDto(
                     effAdult,
@@ -168,11 +168,11 @@ public final class PricingDtos {
                     effInfant,
                     tour.getChildPricingType() != null ? tour.getChildPricingType().name() : ChildPricingType.FIXED_AMOUNT.name(),
                     tour.getChildPricePercentage(),
-                    tour.getInfantPricePercentage(),
+                    null,
                     infantMax,
                     childMin,
                     adultMin,
-                    Boolean.TRUE.equals(tour.getInfantConsumesSlot()),
+                    false,
                     Boolean.TRUE.equals(tour.getChildConsumesSlot()),
                     configured,
                     !configured,
@@ -233,21 +233,14 @@ public final class PricingDtos {
     }
 
     public static String buildTourPolicySummary(Tour tour, BigDecimal adultPrice, BigDecimal childPrice, BigDecimal infantPrice) {
-        int infantMax = tour.getInfantMaxAge() != null ? tour.getInfantMaxAge() : 2;
-        int childMin = tour.getChildMinAge() != null ? tour.getChildMinAge() : infantMax;
-        int adultMin = tour.getAdultMinAge() != null ? tour.getAdultMinAge() : 12;
+        int adultMin = tour.getAdultMinAge() != null && tour.getAdultMinAge() > 0 ? tour.getAdultMinAge() : 16;
 
         if (!Boolean.TRUE.equals(tour.getChildPolicyConfigured())) {
-            return "Người lớn: " + fmtVnd(adultPrice) + "; Trẻ em: " + fmtVnd(childPrice) + ".";
+            return "Người lớn (từ " + adultMin + " tuổi): " + fmtVnd(adultPrice)
+                    + "; Trẻ em (dưới " + adultMin + " tuổi): " + fmtVnd(childPrice) + ".";
         }
         StringBuilder sb = new StringBuilder();
-        if (infantMax > 0) {
-            sb.append("Dưới ").append(infantMax).append(" tuổi: ")
-              .append(infantPrice == null || infantPrice.compareTo(BigDecimal.ZERO) == 0 ? "Miễn phí" : fmtVnd(infantPrice))
-              .append(Boolean.TRUE.equals(tour.getInfantConsumesSlot()) ? " (giữ 1 chỗ)" : " (ngồi chung người lớn)")
-              .append("; ");
-        }
-        sb.append("Từ ").append(childMin).append("–").append(adultMin - 1).append(" tuổi: ");
+        sb.append("Trẻ em dưới ").append(adultMin).append(" tuổi (0–").append(adultMin - 1).append(" tuổi): ");
         if (tour.getChildPricingType() == ChildPricingType.PERCENTAGE && tour.getChildPricePercentage() != null) {
             sb.append(stripZero(tour.getChildPricePercentage())).append("% vé người lớn (").append(fmtVnd(childPrice)).append(")");
         } else if (childPrice != null && childPrice.compareTo(BigDecimal.ZERO) == 0) {
@@ -255,6 +248,7 @@ public final class PricingDtos {
         } else {
             sb.append(fmtVnd(childPrice));
         }
+        sb.append(Boolean.TRUE.equals(tour.getChildConsumesSlot()) ? " (tính 1 suất)" : " (không chiếm suất)");
         sb.append("; Từ ").append(adultMin).append(" tuổi: ").append(fmtVnd(adultPrice)).append(" (giá người lớn).");
         return sb.toString();
     }

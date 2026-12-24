@@ -77,19 +77,17 @@ export default function TripOrderDetailPage() {
                   <div style={{ display: 'grid', gap: 6, marginBottom: 12, padding: 12, background: '#F8FAFC', borderRadius: 10, fontSize: '0.86rem' }}>
                     <div>
                       Hành khách: <strong>{order.tourBookings[0].adults || 0} người lớn</strong>
-                      {order.tourBookings[0].children > 0 ? `, ${order.tourBookings[0].children} trẻ em` : ''}
-                      {order.tourBookings[0].infants > 0 ? `, ${order.tourBookings[0].infants} trẻ nhỏ` : ''}
+                      {((order.tourBookings[0].children || 0) + (order.tourBookings[0].infants || 0)) > 0
+                        ? `, ${(order.tourBookings[0].children || 0) + (order.tourBookings[0].infants || 0)} trẻ em`
+                        : ''}
                     </div>
                     {order.tourBookings[0].pricingPolicySummary && (
                       <div style={{ color: '#0F3D75', fontWeight: 600 }}>{order.tourBookings[0].pricingPolicySummary}</div>
                     )}
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, color: '#475569' }}>
                       <span>Người lớn: <strong>{fmtVnd(order.tourBookings[0].adultSubtotal)}</strong></span>
-                      {order.tourBookings[0].children > 0 && (
-                        <span>Trẻ em: <strong>{fmtVnd(order.tourBookings[0].childSubtotal)}</strong></span>
-                      )}
-                      {order.tourBookings[0].infants > 0 && (
-                        <span>Trẻ nhỏ: <strong>{Number(order.tourBookings[0].infantSubtotal || 0) === 0 ? 'Miễn phí' : fmtVnd(order.tourBookings[0].infantSubtotal)}</strong></span>
+                      {((order.tourBookings[0].children || 0) + (order.tourBookings[0].infants || 0)) > 0 && (
+                        <span>Trẻ em: <strong>{fmtVnd(Number(order.tourBookings[0].childSubtotal || 0) + Number(order.tourBookings[0].infantSubtotal || 0))}</strong></span>
                       )}
                     </div>
                   </div>

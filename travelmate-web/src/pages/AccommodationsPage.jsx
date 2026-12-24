@@ -21,12 +21,6 @@ export default function AccommodationsPage() {
   const [adults, setAdults] = useState(Math.max(1, Number(searchParams.get('adults') || 2)));
   const [children, setChildren] = useState(Math.max(0, Number(searchParams.get('children') || 0)));
   const [rooms, setRooms] = useState(Math.max(1, Number(searchParams.get('rooms') || 1)));
-  const [childAges, setChildAges] = useState(() => {
-    const cnt = Math.max(0, Number(searchParams.get('children') || 0));
-    const parsed = searchParams.getAll('childrenAges').map(Number).filter((n) => Number.isFinite(n) && n >= 0 && n <= 17);
-    while (parsed.length < cnt) parsed.push(6);
-    return parsed.slice(0, cnt);
-  });
   const [sortBy, setSortBy] = useState('default');
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -38,14 +32,11 @@ export default function AccommodationsPage() {
     const a = Math.max(1, Number(searchParams.get('adults') || 2));
     const c = Math.max(0, Number(searchParams.get('children') || 0));
     const r = Math.max(1, Number(searchParams.get('rooms') || 1));
-    const ages = searchParams.getAll('childrenAges').map(Number).filter((n) => Number.isFinite(n) && n >= 0 && n <= 17);
-    while (ages.length < c) ages.push(6);
     setType(t);
     setKeyword(kw);
     setAdults(a);
     setChildren(c);
     setRooms(r);
-    setChildAges(ages.slice(0, c));
     setLoading(true);
     setError('');
     const q = new URLSearchParams();
@@ -70,7 +61,6 @@ export default function AccommodationsPage() {
       children: String(children),
       rooms: String(rooms),
     });
-    childAges.slice(0, children).forEach((age) => next.append('childrenAges', String(age)));
     setSearchParams(next);
   };
 
@@ -82,7 +72,6 @@ export default function AccommodationsPage() {
       children: String(children),
       rooms: String(rooms),
     });
-    childAges.slice(0, children).forEach((age) => p.append('childrenAges', String(age)));
     return `/accommodations/${hotelId}?${p.toString()}`;
   };
 
@@ -152,15 +141,10 @@ export default function AccommodationsPage() {
                 <input type="number" min={1} max={20} value={adults} title="Người lớn" aria-label="Người lớn"
                   onChange={(e) => setAdults(Math.max(1, Number(e.target.value)))} style={{ width: 42, textAlign: 'center' }} />
                 <span style={{ fontSize: '0.75rem', color: '#64748b' }}>NL</span>
-                <input type="number" min={0} max={10} value={children} title="Trẻ em" aria-label="Trẻ em"
+                <input type="number" min={0} max={10} value={children} title="Trẻ em (dưới 16 tuổi)" aria-label="Trẻ em"
                   onChange={(e) => {
                     const cnt = Math.max(0, Math.min(10, Number(e.target.value)));
                     setChildren(cnt);
-                    setChildAges((prev) => {
-                      const next = prev.slice(0, cnt);
-                      while (next.length < cnt) next.push(6);
-                      return next;
-                    });
                   }} style={{ width: 42, textAlign: 'center' }} />
                 <span style={{ fontSize: '0.75rem', color: '#64748b' }}>TE</span>
                 <input type="number" min={1} max={20} value={rooms} title="Số phòng" aria-label="Số phòng"
@@ -171,31 +155,6 @@ export default function AccommodationsPage() {
                 <i className="fa-solid fa-magnifying-glass" /> Tìm kiếm
               </button>
             </div>
-            {children > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10, paddingTop: 10, borderTop: '1px solid #e2e8f0' }}>
-                {Array.from({ length: children }, (_, idx) => (
-                  <label key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', fontWeight: 600, color: '#142438', background: '#fff', padding: '4px 10px', borderRadius: 8, border: '1px solid #cbd5e1' }}>
-                    <span>Trẻ {idx + 1}:</span>
-                    <select
-                      value={childAges[idx] ?? 6}
-                      onChange={(e) => {
-                        const v = Number(e.target.value);
-                        setChildAges((prev) => {
-                          const next = [...prev];
-                          next[idx] = v;
-                          return next;
-                        });
-                      }}
-                      style={{ border: 'none', background: 'transparent', fontWeight: 700, fontSize: '0.78rem', color: '#0f3d75' }}
-                    >
-                      {Array.from({ length: 18 }, (_, age) => (
-                        <option key={age} value={age}>{age === 0 ? '< 1 tuổi' : `${age} tuổi`}</option>
-                      ))}
-                    </select>
-                  </label>
-                ))}
-              </div>
-            )}
           </form>
         </div>
       </div>
@@ -283,9 +242,9 @@ export default function AccommodationsPage() {
 
                   <div className="hcl-price-box">
                     <div className="hcl-rating-box">
-                      <div className="rating-score">{hotel.rating ?? '—'}</div>
+                      <div className="rating-score">{hotel.rating ? `${Number(hotel.rating).toFixed(1)}★` : '—'}</div>
                       <div className="rating-label">
-                        {hotel.rating >= 9 ? 'Xuất sắc' : hotel.rating >= 8 ? 'Rất tốt' : 'Tốt'}
+                        {hotel.rating >= 4.5 ? 'Xuất sắc' : hotel.rating >= 4.0 ? 'Rất tốt' : 'Tốt'}
                       </div>
                       <div className="rating-count">{hotel.reviewCount || 0} đánh giá</div>
                     </div>

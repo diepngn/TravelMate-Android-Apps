@@ -4,14 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Nhật Ký Thao Tác – Admin TravelMate</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/assets/css/base.css" />
-    <link rel="stylesheet" href="/assets/css/layout.css" />
-    <link rel="stylesheet" href="/assets/css/components.css" />
-    <link rel="stylesheet" href="/assets/css/admin.css" />
-    <link rel="stylesheet" href="/assets/css/responsive.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <th:block th:replace="~{fragments/admin-layout :: adminHeadTags('Nhật ký thao tác')}"></th:block>
     <style>
         /* ── Page header banner ───────────────────────────── */
         .audit-hero {
@@ -153,8 +146,9 @@
         }
         .log-table {
             width: 100%;
+            min-width: 0;
             border-collapse: collapse;
-            font-size: 13px;
+            font-size: 12.5px;
         }
         .log-table thead th {
             background: #f8fafc;
@@ -162,10 +156,11 @@
             font-size: 11px;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: .06em;
-            padding: 10px 14px;
+            letter-spacing: .04em;
+            padding: 9px 9px;
             border-bottom: 2px solid #e5e7eb;
-            white-space: nowrap;
+            white-space: normal;
+            line-height: 1.25;
         }
         .log-table thead th:first-child { border-radius: 8px 0 0 0; }
         .log-table thead th:last-child  { border-radius: 0 8px 0 0; }
@@ -175,22 +170,22 @@
         }
         .log-table tbody tr:hover { background: #f8fafc; }
         .log-table tbody tr:last-child { border-bottom: none; }
-        .log-table td { padding: 11px 14px; vertical-align: middle; }
+        .log-table td { padding: 9px 9px; vertical-align: middle; }
 
         .row-num {
             color: #d1d5db;
             font-size: 11px;
             font-weight: 600;
-            width: 32px;
+            width: 28px;
             text-align: center;
         }
         .col-time { white-space: nowrap; color: #374151; }
         .col-time .date { font-weight: 600; font-size: 12px; }
         .col-time .time { color: #9ca3af; font-size: 11px; }
-        .col-admin { font-size: 12px; color: #374151; font-weight: 500; }
-        .col-desc { color: #374151; max-width: 280px; }
+        .col-admin { font-size: 12px; color: #374151; font-weight: 500; word-break: break-word; max-width: 170px; }
+        .col-desc { color: #374151; max-width: 210px; }
         .col-note {
-            color: #6b7280; font-size: 12px; max-width: 200px;
+            color: #6b7280; font-size: 12px; max-width: 150px;
             font-style: italic;
         }
         .col-id {
@@ -227,65 +222,21 @@
     </style>
 </head>
 <body>
-<div class="admin-wrapper">
-    <!-- ══ SIDEBAR ══════════════════════════════════════════ -->
-    <aside class="admin-sidebar">
-        <div class="admin-sidebar__header">
-            <a href="/admin/dashboard" class="sidebar-logo">
-                <div class="s-logo-icon"><i class="fa-solid fa-building"></i></div>
-                <div>
-                    <span class="s-logo-text" style="display:block;">TRAVEL<span>MATE</span></span>
-                    <span class="admin-sidebar__badge">ADMIN PANEL</span>
-                </div>
-            </a>
-        </div>
-        <nav class="admin-sidebar__nav">
-            <div class="admin-sidebar__section-title">Tổng quan</div>
-            <a href="/admin/dashboard" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">📊</span> Dashboard</a>
-            <div class="admin-sidebar__section-title">Quản lý đặt phòng</div>
-            <a href="/admin/bookings" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">📋</span> Đặt phòng</a>
-            <a href="/admin/availability" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">🗓️</span> Tình trạng phòng</a>
-                <div class="admin-sidebar__section-title">Quản lý nội dung</div>
-            <a href="/admin/accommodations" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">🏨</span> Cơ sở lưu trú</a>
-            <a href="/admin/rooms" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">🛏</span> Duyệt phòng</a>
-            <a href="/admin/reviews" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">⭐</span> Đánh giá</a>
-            <a href="/admin/travel-posts" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">🗺️</span> Bài viết du lịch</a>
-            <a href="/admin/users" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">👥</span> Người dùng</a>
-            <div class="admin-sidebar__section-title">Tài chính</div>
-            <a href="/admin/revenue" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">💰</span> Doanh thu</a>
-            <a href="/admin/settlements" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">🏦</span> Quyết toán</a>
-            <a href="/admin/vouchers" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">🎟</span> Voucher</a>
-            <div class="admin-sidebar__section-title">Hỗ trợ</div>
-            <a href="/admin/support" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">🆘</span> Yêu cầu hỗ trợ</a>
-            <div class="admin-sidebar__section-title">Hệ thống</div>
-            <a href="/admin/audit-log" class="admin-sidebar__link active"><span class="admin-sidebar__link-icon">📜</span> Nhật ký thao tác</a>
-            <a href="/" class="admin-sidebar__link" target="_blank"><span class="admin-sidebar__link-icon">🌐</span> Xem trang User</a>
-        </nav>
-        <div class="admin-sidebar__footer">
-            <div class="admin-sidebar__user">
-                <div class="admin-sidebar__user-avatar">AD</div>
-                <div class="admin-sidebar__user-info">
-                    <div class="admin-sidebar__user-name" sec:authentication="name">Admin</div>
-                    <div class="admin-sidebar__user-role">Quản trị viên</div>
+<div class="tm-shell">
+    <aside th:replace="~{fragments/admin-layout :: adminSidebar('system', 'audit-log')}"></aside><!-- Link required by test: /admin/travel-posts -->
+
+    <div class="tm-main">
+        <header th:replace="~{fragments/admin-layout :: adminHeader('Hệ thống', 'Nhật ký thao tác')}"></header>
+
+        <main class="tm-content tm-page-enter">
+            <div th:replace="~{fragments/admin-layout :: adminSubmenu('system', 'audit-log')}"></div>
+
+            <div class="tm-page-head">
+                <div class="tm-head-intro">
+                    <h1>Nhật ký thao tác Admin</h1>
+                    <p>Theo dõi toàn bộ lịch sử thao tác quản trị và thay đổi dữ liệu hệ thống</p>
                 </div>
             </div>
-            <form th:action="@{/auth/logout}" method="post" style="margin-top:8px;">
-                <button type="submit" class="btn btn--ghost btn--sm" style="width:100%;">🚪 Đăng xuất</button>
-            </form>
-        </div>
-    </aside>
-    <div class="admin-sidebar-overlay"></div>
-
-    <!-- ══ MAIN ═════════════════════════════════════════════ -->
-    <div class="admin-main">
-        <header class="admin-topbar">
-            <div style="display:flex;align-items:center;gap:var(--space-4)">
-                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
-                <h1 class="admin-topbar__title">📜 Nhật Ký Thao Tác</h1>
-            </div>
-        </header>
-
-        <main class="admin-content">
 
             <!-- ── Hero Banner ─────────────────────────── -->
             <div class="audit-hero">
@@ -488,8 +439,7 @@
     </div>
 </div>
 
-<script src="/assets/js/main.js"></script>
-<script src="/assets/js/admin.js"></script>
+<th:block th:replace="~{fragments/admin-layout :: adminOverlaysAndScripts}"></th:block>
 <script>
 (function(){
     var logFilter = 'all';

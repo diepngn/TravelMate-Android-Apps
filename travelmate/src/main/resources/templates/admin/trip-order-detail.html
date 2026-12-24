@@ -1,48 +1,35 @@
 <!doctype html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title th:text="${order.tripCode + ' — Chi tiết TripOrder | Admin TravelMate'}">Chi tiết TripOrder</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/assets/css/base.css" />
-    <link rel="stylesheet" href="/assets/css/layout.css" />
-    <link rel="stylesheet" href="/assets/css/components.css" />
-    <link rel="stylesheet" href="/assets/css/admin.css" />
-    <link rel="stylesheet" href="/assets/css/responsive.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <th:block th:replace="~{fragments/admin-layout :: adminHeadTags('Chi tiết đơn Tour & Combo')}"></th:block>
     <style>
         .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:20px; }
         @media(max-width:850px){ .detail-grid { grid-template-columns:1fr; } }
-        .tm-card { background:#fff; border-radius:12px; padding:18px 20px; box-shadow:0 1px 4px rgba(0,0,0,.07); border:1px solid #f1f5f9; margin-bottom:20px; }
-        .tm-card h2 { font-size:14px; font-weight:700; text-transform:uppercase; color:#64748b; margin:0 0 12px; }
-        .info-row { display:flex; justify-content:space-between; padding:7px 0; border-bottom:1px solid #f1f5f9; font-size:13px; gap:10px; }
-        .info-row:last-child { border-bottom:none; }
-        .tm-table { width:100%; border-collapse:collapse; font-size:13px; }
-        .tm-table th { background:#f8fafc; padding:9px 10px; text-align:left; border-bottom:1px solid #e2e8f0; }
-        .tm-table td { padding:9px 10px; border-bottom:1px solid #f1f5f9; }
+        .tm-card h2 { font-size:14px; font-weight:700; text-transform:uppercase; color:var(--tm-muted); margin:0 0 12px; }
     </style>
 </head>
 <body>
-<div class="admin-wrapper">
-    <aside th:replace="~{fragments/admin-sidebar :: sidebar('trip-orders')}"></aside><!-- Link required by test: /admin/travel-posts -->
-    <div class="admin-sidebar-overlay"></div>
+<div class="tm-shell">
+    <th:block th:replace="~{fragments/admin-layout :: adminSidebar('tour-mgmt', 'trip-orders')}"></th:block><!-- Link required by test: /admin/travel-posts -->
 
-    <div class="admin-main">
-        <header class="admin-topbar">
-            <div style="display:flex;align-items:center;gap:var(--space-4)">
-                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
-                <h1 class="admin-topbar__title" th:text="'🧾 Đơn tổng ' + ${order.tripCode}">Chi tiết TripOrder</h1>
-            </div>
-            <div class="admin-topbar__actions">
-                <a href="/admin/trip-orders" class="btn btn--ghost btn--sm">← Danh sách TripOrder</a>
-            </div>
-        </header>
+    <div class="tm-main">
+        <th:block th:replace="~{fragments/admin-layout :: adminHeader('Quản lý Tour & Combo', 'Chi tiết đơn tổng')}"></th:block>
 
-        <main class="admin-content">
-            <div th:if="${successMessage}" style="margin-bottom:16px;padding:12px 16px;background:#ecfdf5;border-radius:8px;font-size:13px;color:#065f46;border:1px solid #a7f3d0;" th:text="${successMessage}"></div>
-            <div th:if="${errorMessage}" style="margin-bottom:16px;padding:12px 16px;background:#fef2f2;border-radius:8px;font-size:13px;color:#991b1b;border:1px solid #fecaca;" th:text="${errorMessage}"></div>
+        <main class="tm-content tm-page-enter">
+            <th:block th:replace="~{fragments/admin-layout :: adminSubmenu('tour-mgmt', 'trip-orders')}"></th:block>
+
+            <div class="tm-page-head">
+                <div>
+                    <h1 class="tm-page-title" th:text="'Đơn tổng ' + ${order.tripCode}">Chi tiết TripOrder</h1>
+                    <p class="tm-page-subtitle">Chi tiết thông tin khách hàng, vé Tour, các chặng lưu trú và nhật ký xử lý đơn tổng.</p>
+                </div>
+                <div class="tm-head-actions">
+                    <a href="/admin/trip-orders" class="tm-btn tm-btn--sm">Quay lại danh sách</a>
+                </div>
+            </div>
+
+            <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+            <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
 
             <!-- Action Banner -->
             <div class="tm-card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
@@ -101,7 +88,7 @@
                 <h2>Hạng mục Tour (Snapshot tại thời điểm đặt)</h2>
                 <p style="font-size:14px;font-weight:700;margin:0 0 6px;" th:text="${tb.tourCode + ' — ' + tb.tourName}">Tour</p>
                 <p style="font-size:13px;color:#475569;margin:0 0 6px;"
-                   th:text="'Đợt: ' + ${tb.departureCode} + ' | Đi ' + ${tb.departureDate} + ' → Về ' + ${tb.returnDate} + ' | Điểm đón: ' + ${tb.meetingPoint ?: '—'} + ' (' + ${tb.adults} + ' NL, ' + ${tb.children} + ' TE' + (${tb.infants != null and tb.infants gt 0} ? ', ' + ${tb.infants} + ' EB' : '') + ')'"></p>
+                   th:text="'Đợt: ' + ${tb.departureCode} + ' | Đi ' + ${tb.departureDate} + ' → Về ' + ${tb.returnDate} + ' | Điểm đón: ' + ${tb.meetingPoint ?: '—'} + ' (' + ${tb.adults} + ' NL, ' + ${(tb.children ?: 0) + (tb.infants ?: 0)} + ' TE)'"></p>
                 <p th:if="${tb.pricingPolicySummary != null}" style="font-size:12px;color:#0f3d75;background:#eaf4ff;padding:8px 10px;border-radius:8px;margin:0 0 10px;"
                    th:text="'Chính sách giá áp dụng: ' + ${tb.pricingPolicySummary}"></p>
                 <div th:if="${!#lists.isEmpty(tb.passengers)}" style="margin-top:8px;">
@@ -162,7 +149,6 @@
         </main>
     </div>
 </div>
-<script src="/assets/js/main.js"></script>
-<script src="/assets/js/admin.js"></script>
+<th:block th:replace="~{fragments/admin-layout :: adminOverlaysAndScripts}"></th:block>
 </body>
 </html>

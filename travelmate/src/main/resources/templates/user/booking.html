@@ -318,18 +318,8 @@
                      th:style="${quote != null and !quote.bookable()} ? 'display:block;background:#FEF2F2;border:1px solid #FECACA;color:#DC2626;padding:10px 14px;border-radius:10px;font-size:0.84rem;font-weight:700;margin-bottom:14px;' : 'display:none;background:#FEF2F2;border:1px solid #FECACA;color:#DC2626;padding:10px 14px;border-radius:10px;font-size:0.84rem;font-weight:700;margin-bottom:14px;'"
                      th:text="${quote != null ? quote.rejectionReason() : ''}"></div>
 
-                <div th:if="${children gt 0}" style="margin-bottom:14px;">
-                    <div style="font-size:0.82rem;font-weight:700;color:#142438;margin-bottom:8px;">Tuổi từng trẻ em tại ngày nhận phòng (0–17 tuổi)</div>
-                    <div id="bkChildAgesGrid" style="display:flex;flex-wrap:wrap;gap:10px;">
-                        <div th:each="idx : ${#numbers.sequence(0, children - 1)}" style="display:flex;flex-direction:column;gap:4px;min-width:100px;">
-                            <label style="font-size:0.75rem;color:#64748B;font-weight:600;" th:text="${'Trẻ ' + (idx + 1)}">Trẻ 1</label>
-                            <select class="bk-input bk-child-age-select" style="padding:7px 10px;height:40px;" onchange="refreshLiveBookingQuote()"
-                                    th:with="curAge=${childrenAges != null and idx lt #lists.size(childrenAges) ? childrenAges[idx] : 6}">
-                                <option th:each="a : ${#numbers.sequence(0, 17)}" th:value="${a}" th:text="${a + ' tuổi'}" th:selected="${a == curAge}">6 tuổi</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
+                <div th:if="${children gt 0}" style="margin-bottom:14px;font-size:0.84rem;color:#0F3D75;font-weight:600;"
+                     th:text="${children + ' trẻ em (dưới 16 tuổi — áp dụng đồng nhất chính sách trẻ em)'}">1 trẻ em (dưới 16 tuổi)</div>
 
                 <div th:if="${quote != null and quote.childPolicy() != null and quote.childPolicy().extraBedAvailable()}" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:8px;border-top:1px dashed #E2E8F0;">
                     <div>
@@ -726,9 +716,7 @@
         <input type="hidden" name="extraBedCount" id="formExtraBedCount" th:value="${extraBedCount ?: 0}" />
         <input type="hidden" name="expectedTotalAmount" id="formExpectedTotalAmount" th:value="${totalAmount}" />
         <input type="hidden" name="quoteSignature" id="formQuoteSignature" th:value="${quote != null ? quote.quoteSignature() : ''}" />
-        <div id="formChildrenAgesHost">
-            <input type="hidden" name="childrenAges" th:each="age : ${childrenAges}" th:value="${age}" />
-        </div>
+        <div id="formChildrenAgesHost"></div>
         <input type="hidden" name="customerName" id="formCustomerName" th:value="${userName}" />
         <input type="hidden" name="customerPhone" id="formCustomerPhone" th:value="${userPhone}" />
         <input type="hidden" name="customerEmail" id="formCustomerEmail" th:value="${userEmail}" />
@@ -750,27 +738,18 @@
         var ADULTS_VAL      = /*[[${adults}]]*/ 2;
         var CHILDREN_VAL    = /*[[${children}]]*/ 0;
         var ROOMS_VAL       = /*[[${rooms}]]*/ 1;
+        var QUOTE_BOOKABLE  = /*[[${quote != null ? quote.bookable() : true}]]*/ true;
         /*]]>*/
     </script>
 
     <script>
         function getSelectedChildAges() {
-            return Array.from(document.querySelectorAll('.bk-child-age-select')).map(s => Number(s.value || 6));
+            return [];
         }
 
         function syncHiddenAgesAndExtraBed() {
-            const ages = getSelectedChildAges();
             const host = document.getElementById('formChildrenAgesHost');
-            if (host) {
-                host.innerHTML = '';
-                ages.forEach(a => {
-                    const inp = document.createElement('input');
-                    inp.type = 'hidden';
-                    inp.name = 'childrenAges';
-                    inp.value = String(a);
-                    host.appendChild(inp);
-                });
-            }
+            if (host) host.innerHTML = '';
             const ebInput = document.getElementById('extraBedInput');
             const ebForm = document.getElementById('formExtraBedCount');
             if (ebForm) ebForm.value = ebInput ? Math.max(0, Number(ebInput.value || 0)) : 0;
@@ -825,11 +804,12 @@
 
                 const alertBanner = document.getElementById('bkQuoteAlertBanner');
                 const submitBtn = document.getElementById('submitBtn');
+                QUOTE_BOOKABLE = q.bookable !== false;
                 if (alertBanner) {
-                    alertBanner.style.display = !q.bookable ? 'block' : 'none';
+                    alertBanner.style.display = !QUOTE_BOOKABLE ? 'block' : 'none';
                     alertBanner.textContent = q.rejectionReason || '';
                 }
-                if (submitBtn && !q.bookable) submitBtn.disabled = true;
+                if (submitBtn && !QUOTE_BOOKABLE) submitBtn.disabled = true;
                 else if (submitBtn) updateSubmitBtn();
 
                 const wrap = document.getElementById('right-panel-total-wrap');
@@ -901,7 +881,7 @@
             const cb  = document.getElementById('termsCheckbox');
             const btn = document.getElementById('submitBtn');
             if (!btn) return;
-            const checked = cb && cb.checked;
+            const checked = QUOTE_BOOKABLE && cb && cb.checked;
             btn.disabled = !checked;
             btn.style.opacity = checked ? '1' : '0.5';
             btn.style.cursor  = checked ? 'pointer' : 'not-allowed';
@@ -1001,6 +981,10 @@
             const msg     = document.getElementById('voucherMsg');
             const applyBtn = document.querySelector('[onclick="applyVoucher()"]');
 
+            if (!QUOTE_BOOKABLE || Number(BASE_TOTAL_RAW || 0) <= 0) {
+                msg.innerHTML = '<span style="color:#d97706;">⚠ Số khách/phòng hiện tại chưa đủ điều kiện đặt phòng — chưa thể áp dụng voucher.</span>';
+                return;
+            }
             if (!code) {
                 msg.innerHTML = '<span style="color:#dc2626;">⚠ Vui lòng nhập mã voucher.</span>';
                 return;

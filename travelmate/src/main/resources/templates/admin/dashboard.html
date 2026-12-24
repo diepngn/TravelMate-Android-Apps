@@ -3,8 +3,8 @@
 <head th:replace="~{fragments/admin-layout :: adminHead('Tổng quan')}"></head>
 <body>
 <div class="tm-shell">
-    <!-- Sidebar Dock (8 mục chính) -->
-    <th:block th:replace="~{fragments/admin-layout :: adminSidebar('overview')}"></th:block><!-- Link required by test: /admin/travel-posts -->
+    <!-- Sidebar Dock (Tổng quan + 5 Nhóm Chức Năng) -->
+    <th:block th:replace="~{fragments/admin-layout :: adminSidebar('overview', 'dashboard')}"></th:block><!-- Link required by test: /admin/travel-posts -->
 
     <div class="tm-main">
         <!-- Admin Header -->

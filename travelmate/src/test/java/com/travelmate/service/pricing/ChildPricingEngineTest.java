@@ -190,16 +190,14 @@ class ChildPricingEngineTest {
         Tour badTour = new Tour();
         badTour.setBaseAdultPrice(new BigDecimal("1000000"));
         badTour.setBaseChildPrice(new BigDecimal("700000"));
-        badTour.setInfantMaxAge(6);
-        badTour.setChildMinAge(4);
-        badTour.setAdultMinAge(12);
+        badTour.setAdultMinAge(20);
         assertThatThrownBy(() -> PricingPolicyValidator.validateTourPolicy(badTour))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    @DisplayName("TC06: Tour PERCENTAGE & Em bé <5 miễn phí + infantConsumesSlot=false + Lịch khởi hành override=0 không bị fallback")
-    void tourClassification_percentageInfantSlotAndDepartureOverrides() {
+    @DisplayName("TC06: Tour PERCENTAGE gộp em bé & trẻ em (<16 tuổi), >=16 tuổi tính giá NL + override=0 không fallback")
+    void tourClassification_unifiedUnder16AndAdult16PlusAndDepartureOverrides() {
         Tour tour = new Tour();
         tour.setId(10L);
         tour.setTourCode("TOUR-UNIT-01");
@@ -212,10 +210,9 @@ class ChildPricingEngineTest {
         tour.setChildPricePercentage(new BigDecimal("70"));
         tour.setBaseChildPrice(new BigDecimal("1400000"));
         tour.setBaseInfantPrice(new BigDecimal("200000"));
-        tour.setInfantMaxAge(2);
-        tour.setChildMinAge(2);
-        tour.setAdultMinAge(12);
-        tour.setInfantConsumesSlot(false);
+        tour.setInfantMaxAge(0);
+        tour.setChildMinAge(0);
+        tour.setAdultMinAge(16);
         tour.setChildConsumesSlot(true);
 
         TourDeparture inheritDep = new TourDeparture();
@@ -224,28 +221,25 @@ class ChildPricingEngineTest {
         inheritDep.setDepartureDate(LocalDate.now().plusDays(10));
         inheritDep.setMaxCapacity(20);
         inheritDep.setStatus(TourDepartureStatus.OPEN);
-        // adultPriceOverride=null, childPriceOverride=null, infantPriceOverride=null -> inherit Tour
+        // adultPriceOverride=null, childPriceOverride=null -> inherit Tour
 
         TourClassificationResult res = tourPricingService.evaluateTourTickets(
-                tour, inheritDep, 2, 3, List.of(1, 8, 12), List.of()
+                tour, inheritDep, 2, 3, List.of(1, 15, 16), List.of()
         );
 
-        // 2 adults + age 12 promoted = 3 adults (6,000,000)
-        // age 8 -> 70% = 1,400,000
-        // age 1 -> infant = 200,000
-        // infantConsumesSlot=false -> slotsConsumed = 3 + 1 = 4 (not 5!)
+        // 2 adults + age 16 promoted = 3 adults (6,000,000)
+        // age 1 & age 15 (< 16) -> 2 children * 70% (1,400,000) = 2,800,000 (infant merged into child)
+        // Total = 8,800,000, slotsConsumed = 5, effectiveInfants = 0
         assertThat(res.effectiveAdults()).isEqualTo(3);
         assertThat(res.promotedFromChildrenCount()).isEqualTo(1);
-        assertThat(res.effectiveChildren()).isEqualTo(1);
-        assertThat(res.effectiveInfants()).isEqualTo(1);
-        assertThat(res.slotsConsumed()).isEqualTo(4);
-        assertThat(res.tourSubtotal()).isEqualByComparingTo("7600000");
+        assertThat(res.effectiveChildren()).isEqualTo(2);
+        assertThat(res.effectiveInfants()).isZero();
+        assertThat(res.slotsConsumed()).isEqualTo(5);
+        assertThat(res.tourSubtotal()).isEqualByComparingTo("8800000");
 
         // Now test explicit 0 override on departure (0 = miễn phí thật, KHÔNG rơi về Tour 1,400,000)
         inheritDep.setChildPriceOverride(BigDecimal.ZERO);
-        inheritDep.setInfantPriceOverride(BigDecimal.ZERO);
         assertThat(inheritDep.resolveEffectiveChildPrice(tour)).isEqualByComparingTo("0");
-        assertThat(inheritDep.resolveEffectiveInfantPrice(tour)).isEqualByComparingTo("0");
     }
 
     private Room buildRoom(int cap, BigDecimal price, boolean configured) {

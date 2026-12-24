@@ -21,10 +21,10 @@ import org.springframework.stereotype.Component;
 public class VnpayConfigProperties {
 
     /** URL cổng thanh toán VNPAY Sandbox */
-    private String payUrl = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
+    private String payUrl = "https://sandbox.vnpaytest.vn/paymentv2/vpcpay.html";
 
     /** URL API truy vấn giao dịch VNPAY (QueryDR / Transaction WebAPI) */
-    private String queryDrUrl = "https://sandbox.vnpayment.vn/merchant_webapi/api/transaction";
+    private String queryDrUrl = "https://sandbox.vnpaytest.vn/merchant_webapi/api/transaction";
 
     /** Deep link quay về Customer Android App sau khi thanh toán trên trình duyệt */
     private String androidReturnUri = "travelmate://payment-result";

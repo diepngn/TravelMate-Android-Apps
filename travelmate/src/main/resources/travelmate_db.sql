@@ -691,7 +691,7 @@
         '15 Phan Bội Châu, Phường 1',
         'Đà Lạt',
         '/assets/images/accommodations/lata/cover/room-hero.jpg',
-        4, 8.6, 771, 'HOTEL', 'APPROVED', 3, NOW(), NOW()
+        4, 4.3, 771, 'HOTEL', 'APPROVED', 3, NOW(), NOW()
     ),
     (
         'Tulip Hotel 2 Dalat',
@@ -699,7 +699,7 @@
         '56 Bùi Thị Xuân, Phường 2',
         'Đà Lạt',
         '/assets/images/accommodations/hotel/tulip-hotel-2-dalat/cover.jpg',
-        3, 8.2, 456, 'HOTEL', 'APPROVED', 3, NOW(), NOW()
+        3, 4.1, 456, 'HOTEL', 'APPROVED', 3, NOW(), NOW()
     ),
     (
         'TravelMate Grand Hotel',
@@ -707,7 +707,7 @@
         '88 Nguyễn Chí Thanh, Phường 6',
         'Đà Lạt',
         '/assets/images/accommodations/hotel/travelmate-grand-hotel/cover.jpg',
-        5, 9.2, 1205, 'HOTEL', 'APPROVED', 3, NOW(), NOW()
+        5, 4.6, 1205, 'HOTEL', 'APPROVED', 3, NOW(), NOW()
     );
 
     -- ─── ROOMS (v2: thêm room_category + commission_rate_override) ────────────
@@ -787,7 +787,7 @@
         'Nguyễn Tất Thành, Cam Lâm',
         'Nha Trang',
         '/assets/images/accommodations/villa/the-anam-villa-nha-trang/cover.jpg',
-        5, 9.4, 632, 'VILLA', 'APPROVED', 7, NOW(), NOW()
+        5, 4.7, 632, 'VILLA', 'APPROVED', 7, NOW(), NOW()
     ),
     (
         'Ba Na Hills Forest Villa',
@@ -795,7 +795,7 @@
         'Km 20 Huyện Hòa Vang',
         'Đà Nẵng',
         '/assets/images/accommodations/villa/ba-na-hills-forest-villa/cover.jpg',
-        4, 8.8, 415, 'VILLA', 'APPROVED', 7, NOW(), NOW()
+        4, 4.4, 415, 'VILLA', 'APPROVED', 7, NOW(), NOW()
     );
 
     -- Rooms – Villa 1: The Anam Villa Nha Trang (id=4) — VILLA (default 12%)
@@ -836,7 +836,7 @@
         '42 Nguyễn Trung Trực, Cẩm Châu',
         'Hội An',
         '/assets/images/accommodations/homestay/hoa-lu-riverside-homestay/cover.jpg',
-        3, 8.9, 289, 'HOMESTAY', 'APPROVED', 8, NOW(), NOW()
+        3, 4.5, 289, 'HOMESTAY', 'APPROVED', 8, NOW(), NOW()
     ),
     (
         'Mộc Nhiên Garden Homestay Đà Lạt',
@@ -844,7 +844,7 @@
         '18 Đường Vạn Kiếp, Phường 5',
         'Đà Lạt',
         '/assets/images/accommodations/homestay/moc-nhien-garden-homestay-da-lat/cover.jpg',
-        3, 8.5, 178, 'HOMESTAY', 'APPROVED', 8, NOW(), NOW()
+        3, 4.3, 178, 'HOMESTAY', 'APPROVED', 8, NOW(), NOW()
     );
 
     -- Rooms – Homestay 1: Hoa Lư Riverside (id=6) — HOMESTAY (default 10%)
@@ -885,7 +885,7 @@
         'Đảo Hòn Tre, Vĩnh Nguyên',
         'Nha Trang',
         '/assets/images/accommodations/resort/vinpearl-resort-spa-nha-trang/cover.jpg',
-        5, 9.1, 1847, 'RESORT', 'APPROVED', 4, NOW(), NOW()
+        5, 4.6, 1847, 'RESORT', 'APPROVED', 4, NOW(), NOW()
     ),
     (
         'Furama Resort Đà Nẵng',
@@ -893,7 +893,7 @@
         '68 Hồ Xuân Hương, Mỹ An',
         'Đà Nẵng',
         '/assets/images/accommodations/resort/furama-resort-da-nang/cover.jpg',
-        5, 9.0, 1203, 'RESORT', 'APPROVED', 4, NOW(), NOW()
+        5, 4.5, 1203, 'RESORT', 'APPROVED', 4, NOW(), NOW()
     );
 
     -- ─── TÌNH HUỐNG: accommodation PENDING + REJECTED để kiểm tra luồng duyệt ─
@@ -1271,18 +1271,18 @@
     -- Review cho Booking #7 (BK-LATA-FAM-0001, acc1 LATA Hotel, COMPLETED)
     -- booking_id = 7, user_id = 2, accommodation_id = 1
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (2, 1, 7, 10, 'Phòng rất sạch sẽ, nhân viên nhiệt tình. View đẹp, gần trung tâm chợ đêm Đà Lạt. Phòng gia đình rộng rãi, rất phù hợp cho gia đình có trẻ nhỏ. Lần sau sẽ quay lại!', DATE_SUB(NOW(), INTERVAL 7 DAY));
+    (2, 1, 7, 5, 'Phòng rất sạch sẽ, nhân viên nhiệt tình. View đẹp, gần trung tâm chợ đêm Đà Lạt. Phòng gia đình rộng rãi, rất phù hợp cho gia đình có trẻ nhỏ. Lần sau sẽ quay lại!', DATE_SUB(NOW(), INTERVAL 7 DAY));
 
     -- Review cho Booking #10 (BK-MND-ATT-0001, acc7 Mộc Nhiên Homestay, COMPLETED)
     -- booking_id = 10, user_id = 2, accommodation_id = 7
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (2, 7, 10, 8, 'Homestay rất yên tĩnh, không gian thơ mộng giữa vườn hoa dã quỳ. Phòng áp mái có cửa sổ kính nhìn đồi thông rất lãng mạn. WiFi buổi tối hơi yếu nhưng nhìn chung rất đáng tiền.', DATE_SUB(NOW(), INTERVAL 5 DAY));
+    (2, 7, 10, 4, 'Homestay rất yên tĩnh, không gian thơ mộng giữa vườn hoa dã quỳ. Phòng áp mái có cửa sổ kính nhìn đồi thông rất lãng mạn. WiFi buổi tối hơi yếu nhưng nhìn chung rất đáng tiền.', DATE_SUB(NOW(), INTERVAL 5 DAY));
 
     -- Cập nhật rating + reviewCount cho accommodation sau khi thêm review
     -- acc1 LATA Hotel: 1 review, 10 điểm → rating = 10.0
-    UPDATE accommodations SET rating = 10.0, review_count = 1 WHERE id = 1;
+    UPDATE accommodations SET rating = 5.0, review_count = 1 WHERE id = 1;
     -- acc7 Mộc Nhiên: 1 review, 8 điểm → rating = 8.0
-    UPDATE accommodations SET rating = 8.0, review_count = 1 WHERE id = 7;
+    UPDATE accommodations SET rating = 4.0, review_count = 1 WHERE id = 7;
 
 
     -- =============================================
@@ -2025,65 +2025,65 @@
 
     -- Booking #15 → acc1 LATA Hotel (10 điểm)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (2, 1, 15, 10,
+    (2, 1, 15, 5,
     'Dùng voucher SUMMER10 rất hời! Phòng sạch sẽ, check-in nhanh, vị trí trung tâm Đà Lạt tiện lợi. Nhân viên lễ tân thân thiện và nhiệt tình hỗ trợ hành lý.',
     DATE_SUB(NOW(), INTERVAL 13 DAY));
 
     -- Booking #17 → acc1 LATA Hotel (8 điểm, voucher LATA20)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (2, 1, 17, 8,
+    (2, 1, 17, 4,
     'Voucher LATA20 giảm được nhiều, phòng Deluxe rộng có ban công nhìn vườn đẹp. Bữa sáng ổn nhưng chưa đa dạng lắm. Nhìn chung rất đáng tiền, sẽ quay lại.',
     DATE_SUB(NOW(), INTERVAL 19 DAY));
 
     -- Booking #21 → acc3 TM Grand Hotel (10 điểm)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (2, 3, 21, 10,
+    (2, 3, 21, 5,
     'TravelMate Grand Hotel thật sự xứng đáng 5 sao! Spa tuyệt vời, nhà hàng fine dining ngon, phòng view thung lũng cực đẹp. Dịch vụ butler tận tâm, chắc chắn sẽ quay lại.',
     DATE_SUB(NOW(), INTERVAL 34 DAY));
 
     -- Booking #22 → acc4 Anam Villa (10 điểm)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (2, 4, 22, 10,
+    (2, 4, 22, 5,
     'The Anam Villa là thiên đường nghỉ dưỡng! Butler phục vụ tận tình, hồ bơi private sát biển, bữa sáng đặt tại phòng tuyệt hảo. Giá xứng đáng với đẳng cấp nhận được.',
     DATE_SUB(NOW(), INTERVAL 33 DAY));
 
     -- Booking #16 → acc8 Vinpearl Resort (10 điểm)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (2, 8, 16, 10,
+    (2, 8, 16, 5,
     'Vinpearl Resort đẳng cấp! Bãi biển riêng tuyệt đẹp, hồ bơi lớn, phòng view biển thoáng mát. Dịch vụ chuyên nghiệp, bữa sáng buffet phong phú. Sẽ quay lại vào dịp khác!',
     DATE_SUB(NOW(), INTERVAL 12 DAY));
 
     -- Booking #18 → acc7 Mộc Nhiên Homestay (8 điểm)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (2, 7, 18, 8,
+    (2, 7, 18, 4,
     'Homestay Mộc Nhiên yên tĩnh và thơ mộng, không gian xanh mướt giữa núi đồi Đà Lạt. Chủ nhà rất thân thiện, gợi ý nhiều địa điểm hay. WiFi ổn định hơn lần trước!',
     DATE_SUB(NOW(), INTERVAL 20 DAY));
 
     -- Booking #19 → acc9 Furama Resort (10 điểm)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (2, 9, 19, 10,
+    (2, 9, 19, 5,
     'Furama Resort Đà Nẵng là kỳ nghỉ tuyệt vời nhất! Phòng rộng có ban công nhìn thẳng ra biển Mỹ Khê. Spa tuyệt vời, nhà hàng phục vụ tận tình. Chắc chắn sẽ quay lại!',
     DATE_SUB(NOW(), INTERVAL 27 DAY));
 
     -- Booking #20 → acc8 Vinpearl Resort (8 điểm)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (2, 8, 20, 8,
+    (2, 8, 20, 4,
     'Kỳ nghỉ thứ hai tại Vinpearl, lần này dùng voucher VNT100K. Phòng Deluxe tiện nghi đầy đủ. Bãi biển đẹp nhưng khá đông vào cuối tuần. Nhìn chung rất đáng tiền.',
     DATE_SUB(NOW(), INTERVAL 26 DAY));
 
     -- Cập nhật rating + review_count (ghi đè tất cả về đúng giá trị cuối)
     -- acc1: 3 reviews (7=10, 15=10, 17=8) → avg = 9.3
-    UPDATE accommodations SET rating = 9.3, review_count = 3 WHERE id = 1;
+    UPDATE accommodations SET rating = 4.7, review_count = 3 WHERE id = 1;
     -- acc3 TM Grand: 1 review (21=10) → avg = 10.0
-    UPDATE accommodations SET rating = 10.0, review_count = 1 WHERE id = 3;
+    UPDATE accommodations SET rating = 5.0, review_count = 1 WHERE id = 3;
     -- acc4 Anam Villa: 1 review (22=10) → avg = 10.0
-    UPDATE accommodations SET rating = 10.0, review_count = 1 WHERE id = 4;
+    UPDATE accommodations SET rating = 5.0, review_count = 1 WHERE id = 4;
     -- acc7 Mộc Nhiên: 2 reviews (10=8, 18=8) → avg = 8.0
-    UPDATE accommodations SET rating = 8.0, review_count = 2 WHERE id = 7;
+    UPDATE accommodations SET rating = 4.0, review_count = 2 WHERE id = 7;
     -- acc8 Vinpearl: 2 reviews (16=10, 20=8) → avg = 9.0
-    UPDATE accommodations SET rating = 9.0, review_count = 2 WHERE id = 8;
+    UPDATE accommodations SET rating = 4.5, review_count = 2 WHERE id = 8;
     -- acc9 Furama: 1 review (19=10) → avg = 10.0
-    UPDATE accommodations SET rating = 10.0, review_count = 1 WHERE id = 9;
+    UPDATE accommodations SET rating = 5.0, review_count = 1 WHERE id = 9;
 
     -- =============================================
     -- DỮ LIỆU KHỞI TẠO — PARTNER SETTLEMENTS THEO THÁNG
@@ -2313,47 +2313,47 @@
 
     -- Booking #23 → acc2 Tulip Hotel (10 điểm, user2 Trần Thị Mai)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (5, 2, 23, 10,
+    (5, 2, 23, 5,
     'Tulip Hotel 2 Dalat tuy 3 sao nhưng chất lượng vượt mong đợi! Phòng Standard sạch sẽ thoải mái, view đồi thông Đà Lạt buổi sáng rất đẹp. Nhân viên thân thiện, check-in nhanh chóng. Giá rất phải chăng cho vị trí trung tâm gần hồ Xuân Hương. Chắc chắn sẽ quay lại!',
     DATE_SUB(NOW(), INTERVAL 39 DAY));
 
     -- Booking #24 → acc2 Tulip Hotel (8 điểm, user Nguyễn Văn An)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (2, 2, 24, 8,
+    (2, 2, 24, 4,
     'Khách sạn phong cách Châu Âu cổ điển rất duyên dáng. Phòng Superior có ban công nhìn hồ Xuân Hương tuyệt đẹp vào buổi sáng. Bữa sáng buffet ổn, WiFi ổn định. Giá xứng đáng với chất lượng, phù hợp cho cặp đôi.',
     DATE_SUB(NOW(), INTERVAL 46 DAY));
 
     -- Booking #25 → acc5 Ba Na Hills Forest Villa (10 điểm, user3 Lê Văn Đức)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (6, 5, 25, 10,
+    (6, 5, 25, 5,
     'Trải nghiệm đỉnh cao giữa rừng Bà Nà! Bungalow gỗ tự nhiên ấm áp, sàn kính ngắm rừng về đêm cực kỳ ảo diệu. Không khí trong lành, yên tĩnh tuyệt đối. Gần cáp treo và các điểm tham quan nổi tiếng. Đáng từng đồng tiền bỏ ra!',
     DATE_SUB(NOW(), INTERVAL 53 DAY));
 
     -- Booking #26 → acc5 Ba Na Hills Forest Villa (8 điểm, user2 Trần Thị Mai)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (5, 5, 26, 8,
+    (5, 5, 26, 4,
     'Villa giữa rừng Bà Nà rất thơ mộng và độc đáo. Sân hiên có bếp BBQ cùng nhóm bạn rất vui vẻ. Phòng hơi nhỏ hơn ảnh nhưng trang thiết bị đầy đủ và sạch sẽ. Nhân viên nhiệt tình, đồ ăn ngon. Sẽ giới thiệu cho bạn bè!',
     DATE_SUB(NOW(), INTERVAL 60 DAY));
 
     -- Booking #27 → acc6 Hoa Lư Riverside Homestay (10 điểm, user Nguyễn Văn An)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (2, 6, 27, 10,
+    (2, 6, 27, 5,
     'Hoa Lư Riverside Homestay là viên ngọc ẩn của Hội An! Nhà cổ 3 gian mái ngói bên sông Thu Bồn, buổi sáng ăn bánh mì do chủ nhà tự làm ngon tuyệt. Được mượn xe đạp miễn phí đi phố cổ chỉ 5 phút. Chủ nhà hiếu khách và nhiệt tình tư vấn địa điểm!',
     DATE_SUB(NOW(), INTERVAL 67 DAY));
 
     -- Booking #28 → acc6 Hoa Lư Riverside Homestay (10 điểm, user3 Lê Văn Đức)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (6, 6, 28, 10,
+    (6, 6, 28, 5,
     'Homestay truyền thống đậm chất Hội An! Phòng Deluxe nhà tắm riêng sạch sẽ, cửa sổ nhìn vườn xanh mát. Bữa sáng phở và bánh mì tự làm siêu ngon. Vị trí đi bộ ra phố cổ 5 phút. Một trải nghiệm đáng nhớ khác biệt hoàn toàn với khách sạn thông thường!',
     DATE_SUB(NOW(), INTERVAL 74 DAY));
 
     -- Cập nhật rating + review_count cho acc2, acc5, acc6
     -- acc2 Tulip Hotel: 2 reviews (23=10, 24=8) → avg = 9.0
-    UPDATE accommodations SET rating = 9.0, review_count = 2 WHERE id = 2;
+    UPDATE accommodations SET rating = 4.5, review_count = 2 WHERE id = 2;
     -- acc5 Ba Na Hills Villa: 2 reviews (25=10, 26=8) → avg = 9.0
-    UPDATE accommodations SET rating = 9.0, review_count = 2 WHERE id = 5;
+    UPDATE accommodations SET rating = 4.5, review_count = 2 WHERE id = 5;
     -- acc6 Hoa Lư Homestay: 2 reviews (27=10, 28=10) → avg = 10.0
-    UPDATE accommodations SET rating = 10.0, review_count = 2 WHERE id = 6;
+    UPDATE accommodations SET rating = 5.0, review_count = 2 WHERE id = 6;
 
     -- Các booking 23–28 đã được gộp vào block partner_settlements monthly phía trên.
     -- Không insert thêm settlement dạng kỳ 7 ngày để tránh trùng unique key theo partner + tháng.
@@ -2833,37 +2833,37 @@
 
     -- Booking #29 → acc4 Anam Villa (10 điểm, user2)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (5, 4, 29, 10,
+    (5, 4, 29, 5,
     'Phòng Beachfront Pool Villa tại Anam là trải nghiệm không thể quên! Hồ bơi tràn ra biển, butler phục vụ 24/7, bữa sáng đặt tại phòng hoàn hảo. Không gian riêng tư tuyệt đối, thích hợp cho tuần trăng mật hoặc nghỉ dưỡng cao cấp.',
     DATE_SUB(NOW(), INTERVAL 15 DAY));
 
     -- Booking #30 → acc5 Ba Na Hills (8 điểm, user3)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (6, 5, 30, 8,
+    (6, 5, 30, 4,
     'Treetop Suite Bà Nà quả thật độc đáo — ban công 360° nhìn toàn rừng thông cực ảo. Dùng voucher ANAM15 được giảm tốt. Bồn tắm jacuzzi ngoài trời về đêm tuyệt vời. Chỉ hơi tiếc dịch vụ ăn uống tại chỗ còn ít lựa chọn.',
     DATE_SUB(NOW(), INTERVAL 28 DAY));
 
     -- Booking #31 → acc6 Hoa Lư (10 điểm, user2)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (5, 6, 31, 10,
+    (5, 6, 31, 5,
     'Phòng gia đình nhà Hoa Lư cực kỳ thoải mái cho cả nhà! Ban công nhìn sông Thu Bồn thơ mộng, trẻ con rất thích. Chủ nhà nhiệt tình dẫn đi phố cổ và chỉ hàng ăn ngon. Bánh mì tự làm buổi sáng ngon nhất Hội An!',
     DATE_SUB(NOW(), INTERVAL 21 DAY));
 
     -- Booking #32 → acc7 Mộc Nhiên (10 điểm, user)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (2, 7, 32, 10,
+    (2, 7, 32, 5,
     'Phòng Gia Đình Mộc Nhiên có sân thượng nhìn vườn dã quỳ cực lãng mạn! Dùng voucher HOALUU50K tiết kiệm được 50K. Lò sưởi củi buổi tối ấm áp, không khí Đà Lạt trong lành, bữa sáng thơm ngon. Sẽ quay lại mùa dã quỳ nở!',
     DATE_SUB(NOW(), INTERVAL 36 DAY));
 
     -- Cập nhật rating + review_count (tổng hợp cuối cùng)
     -- acc4 Anam Villa: reviews 22(10)+29(10) → avg = 10.0
-    UPDATE accommodations SET rating = 10.0, review_count = 2 WHERE id = 4;
+    UPDATE accommodations SET rating = 5.0, review_count = 2 WHERE id = 4;
     -- acc5 Ba Na Hills: reviews 25(10)+26(8)+30(8) → avg = 8.7
-    UPDATE accommodations SET rating = 8.7, review_count = 3 WHERE id = 5;
+    UPDATE accommodations SET rating = 4.4, review_count = 3 WHERE id = 5;
     -- acc6 Hoa Lư: reviews 27(10)+28(10)+31(10) → avg = 10.0
-    UPDATE accommodations SET rating = 10.0, review_count = 3 WHERE id = 6;
+    UPDATE accommodations SET rating = 5.0, review_count = 3 WHERE id = 6;
     -- acc7 Mộc Nhiên: reviews 10(8)+18(8)+32(10) → avg = 8.7
-    UPDATE accommodations SET rating = 8.7, review_count = 3 WHERE id = 7;
+    UPDATE accommodations SET rating = 4.4, review_count = 3 WHERE id = 7;
 
     -- Các booking #29–#32 đã được gộp vào settlement monthly phía trên.
     -- Không insert settlement bổ sung dạng kỳ 7 ngày để tránh trùng kỳ tháng.
@@ -4558,47 +4558,47 @@
 
     -- EXT01 → acc2 Tulip Hotel (6 điểm, user3 Lê Văn Đức)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (6, 2, @ext01, 6,
+    (6, 2, @ext01, 3,
     'Khách sạn ổn nhưng chưa đáp ứng kỳ vọng. Phòng Family hơi tối và nhỏ hơn ảnh chụp. Bữa sáng đơn điệu, chủ yếu là bánh mì và trứng chiên. Vị trí gần hồ Xuân Hương là điểm cộng duy nhất đáng kể. Nhân viên thân thiện nhưng quy trình check-in khá chậm so với mức giá phải trả.',
     DATE_SUB(NOW(), INTERVAL 83 DAY));
 
     -- EXT02 → acc2 Tulip Hotel (6 điểm, user2 Trần Thị Mai)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (5, 2, @ext02, 6,
+    (5, 2, @ext02, 3,
     'Phòng VIP Panorama thực tế không đẹp như quảng cáo — ban công hẹp, view bị che bởi tòa nhà bên cạnh. WiFi yếu vào giờ cao điểm buổi tối. Điều hoà có tiếng ồn lớn, khó ngủ. Giá cả chưa tương xứng với chất lượng nhận được, cần cải thiện nhiều hơn.',
     DATE_SUB(NOW(), INTERVAL 89 DAY));
 
     -- EXT03 → acc7 Mộc Nhiên Homestay (6 điểm, user3 Lê Văn Đức)
     INSERT INTO reviews (user_id, accommodation_id, booking_id, rating, comment, created_at) VALUES
-    (6, 7, @ext03, 6,
+    (6, 7, @ext03, 3,
     'Không gian nhà gỗ Đà Lạt đẹp mắt nhưng tiện nghi còn hạn chế. Nước nóng hay bị yếu, cửa sổ không kín gió nên lạnh vào ban đêm. Chủ nhà thân thiện nhưng ít có mặt để hỗ trợ. Bữa sáng ngon nhưng phần ăn nhỏ. Cần đầu tư thêm vào cơ sở vật chất để xứng với giá.',
     DATE_SUB(NOW(), INTERVAL 80 DAY));
 
     -- Cập nhật rating + review_count sau khi thêm 3 review 6/10
     -- acc2 Tulip Hotel: 4 reviews (10+8+6+6) → avg = 7.5
-    UPDATE accommodations SET rating = 7.5, review_count = 4 WHERE id = 2;
+    UPDATE accommodations SET rating = 3.8, review_count = 4 WHERE id = 2;
     -- acc7 Mộc Nhiên Homestay: 4 reviews (8+8+10+6) → avg = 8.0
-    UPDATE accommodations SET rating = 8.0, review_count = 4 WHERE id = 7;
+    UPDATE accommodations SET rating = 4.0, review_count = 4 WHERE id = 7;
 
     -- =============================================
-    -- KIỂM TRA PHÂN BỐ ĐIỂM SAU IMPORT v8
+    -- KIỂM TRA PHÂN BỐ ĐIỂM SAU IMPORT v8 (Thang 1–5 sao)
     -- SELECT id, name, star_rating, rating, review_count
     --   FROM accommodations WHERE approval_status = 'APPROVED' ORDER BY rating DESC;
-    -- Kỳ vọng:
-    --   acc3  TM Grand Hotel       5★  10.0/10  1 review
-    --   acc4  Anam Villa           5★  10.0/10  2 reviews
-    --   acc6  Hoa Lư Homestay      3★  10.0/10  3 reviews
-    --   acc9  Furama Resort        5★  10.0/10  1 review
-    --   acc1  LATA Hotel           4★   9.3/10  3 reviews
-    --   acc8  Vinpearl Resort      5★   9.0/10  2 reviews
-    --   acc5  Ba Na Hills Villa    4★   8.7/10  3 reviews
-    --   acc7  Mộc Nhiên Homestay   3★   8.0/10  4 reviews  ← 8+ filter thấy
-    --   acc2  Tulip Hotel          3★   7.5/10  4 reviews  ← 7+ filter thấy, 8+ không thấy
+    -- Kỳ vọng (quy đổi 1–5 sao):
+    --   acc3  TM Grand Hotel       5★  5.0/5.0  1 review
+    --   acc4  Anam Villa           5★  5.0/5.0  2 reviews
+    --   acc6  Hoa Lư Homestay      3★  5.0/5.0  3 reviews
+    --   acc9  Furama Resort        5★  5.0/5.0  1 review
+    --   acc1  LATA Hotel           4★  4.7/5.0  3 reviews
+    --   acc8  Vinpearl Resort      5★  4.5/5.0  2 reviews
+    --   acc5  Ba Na Hills Villa    4★  4.4/5.0  3 reviews
+    --   acc7  Mộc Nhiên Homestay   3★  4.0/5.0  4 reviews  ← 4.0+ filter thấy
+    --   acc2  Tulip Hotel          3★  3.8/5.0  4 reviews  ← 3.5+ filter thấy, 4.0+ không thấy
     --
     -- Kiểm tra bộ lọc điểm đánh giá:
-    --   Filter 9+ "Tuyệt vời"  → 4 kết quả (acc1, acc3, acc4, acc6, acc8, acc9 = 6 nếu 10.0 tính)
-    --   Filter 8+ "Rất tốt"    → 8 kết quả (thêm acc5, acc7 — bỏ acc2)
-    --   Filter 7+ "Tốt"        → 9 kết quả (tất cả acc đã duyệt, kể cả acc2)
+    --   Filter 4.5+ "Xuất sắc" → 6 kết quả (acc1, acc3, acc4, acc6, acc8, acc9)
+    --   Filter 4.0+ "Rất tốt"  → 8 kết quả (thêm acc5, acc7 — bỏ acc2)
+    --   Filter 3.5+ "Tốt"      → 9 kết quả (tất cả acc đã duyệt, kể cả acc2)
     --   Không lọc             → 9 kết quả + 2 pending/rejected
     --
     -- Kiểm tra bộ lọc sao:
@@ -5007,7 +5007,7 @@
      'Khách sạn 5 sao quốc tế tọa lạc ngay trung tâm bãi biển Trần Phú, view biển toàn cảnh.',
      '32-34 Trần Phú, Lộc Thọ', 'Nha Trang',
      '/assets/images/accommodations/catalog/hotel-exterior.jpg',
-     5, 9.0, 1456, 'HOTEL', 'APPROVED', 4, NOW(), NOW());
+     5, 4.5, 1456, 'HOTEL', 'APPROVED', 4, NOW(), NOW());
     SET @nt_hotel_id = LAST_INSERT_ID();
 
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category) VALUES
@@ -5026,7 +5026,7 @@
      'Khách sạn 4 sao hiện đại tọa lạc bên sông Hàn, cách bãi biển Mỹ Khê 5 phút.',
      '36 Bạch Đằng, Hải Châu', 'Đà Nẵng',
      '/assets/images/accommodations/catalog/hotel-exterior.jpg',
-     4, 8.7, 2103, 'HOTEL', 'APPROVED', 3, NOW(), NOW());
+     4, 4.4, 2103, 'HOTEL', 'APPROVED', 3, NOW(), NOW());
     SET @dn_hotel_id = LAST_INSERT_ID();
 
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category) VALUES
@@ -5045,7 +5045,7 @@
      'Khách sạn boutique 4 sao phong cách Đông Dương nằm sát phố cổ, cách Chùa Cầu 300m.',
      '132 Hùng Vương, Cẩm Phô', 'Hội An',
      '/assets/images/accommodations/catalog/hotel-exterior.jpg',
-     4, 8.8, 987, 'HOTEL', 'APPROVED', 3, NOW(), NOW());
+     4, 4.4, 987, 'HOTEL', 'APPROVED', 3, NOW(), NOW());
     SET @ha_hotel_id = LAST_INSERT_ID();
 
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category) VALUES
@@ -5064,7 +5064,7 @@
      'Khách sạn lịch sử 5 sao nằm tại trung tâm quận Hoàn Kiếm, kiến trúc Pháp cổ điển.',
      '15 Ngô Quyền, Tràng Tiền, Hoàn Kiếm', 'Hà Nội',
      '/assets/images/accommodations/catalog/hotel-exterior.jpg',
-     5, 9.4, 3201, 'HOTEL', 'APPROVED', 4, NOW(), NOW());
+     5, 4.7, 3201, 'HOTEL', 'APPROVED', 4, NOW(), NOW());
     SET @hn_hotel_id = LAST_INSERT_ID();
 
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category) VALUES
@@ -5084,7 +5084,7 @@
      'Khách sạn boutique hướng thung lũng Mường Hoa, phù hợp nghỉ dưỡng và săn mây.',
      '25 Fansipan, Thị xã Sa Pa', 'Sa Pa',
      '/assets/images/accommodations/catalog/hotel-exterior.jpg',
-     4, 8.9, 342, 'HOTEL', 'APPROVED', 3, NOW(), NOW());
+     4, 4.5, 342, 'HOTEL', 'APPROVED', 3, NOW(), NOW());
     SET @sapa_id = LAST_INSERT_ID();
 
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category) VALUES
@@ -5101,7 +5101,7 @@
      'Resort ven biển phía tây đảo Phú Quốc, có hồ bơi ngoài trời và nhà hàng hải sản.',
      'Bãi Trường, Dương Tơ', 'Phú Quốc',
      '/assets/images/accommodations/catalog/resort-exterior.jpg',
-     5, 9.2, 876, 'RESORT', 'APPROVED', 4, NOW(), NOW());
+     5, 4.6, 876, 'RESORT', 'APPROVED', 4, NOW(), NOW());
     SET @pq_id = LAST_INSERT_ID();
 
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category) VALUES
@@ -5124,7 +5124,7 @@
            '12 Hoàng Hoa Thám, Phường 10',
            'Đà Lạt',
            '/assets/images/accommodations/catalog/villa-exterior.jpg',
-           4, 8.9, 216, 'VILLA', 'APPROVED', 7, NOW(), NOW()
+           4, 4.5, 216, 'VILLA', 'APPROVED', 7, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Pine Hill Villa Đà Lạt');
     SET @pine_dalat_villa_id = (SELECT id FROM accommodations WHERE name = 'Pine Hill Villa Đà Lạt' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5144,7 +5144,7 @@
            'Bãi Trường, Dương Tơ',
            'Phú Quốc',
            '/assets/images/accommodations/catalog/villa-exterior.jpg',
-           5, 9.1, 334, 'VILLA', 'APPROVED', 7, NOW(), NOW()
+           5, 4.6, 334, 'VILLA', 'APPROVED', 7, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Sunset Beach Villa Phú Quốc');
     SET @sunset_pq_villa_id = (SELECT id FROM accommodations WHERE name = 'Sunset Beach Villa Phú Quốc' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5164,7 +5164,7 @@
            'Đội 3, Văn Lâm, Ninh Hải',
            'Ninh Bình',
            '/assets/images/accommodations/catalog/homestay-exterior.jpg',
-           3, 8.8, 189, 'HOMESTAY', 'APPROVED', 8, NOW(), NOW()
+           3, 4.4, 189, 'HOMESTAY', 'APPROVED', 8, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Tam Cốc Garden Homestay');
     SET @tamcoc_hs_id = (SELECT id FROM accommodations WHERE name = 'Tam Cốc Garden Homestay' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5184,7 +5184,7 @@
            'Lao Chải, Sa Pa',
            'Sa Pa',
            '/assets/images/accommodations/catalog/homestay-exterior.jpg',
-           3, 8.7, 241, 'HOMESTAY', 'APPROVED', 8, NOW(), NOW()
+           3, 4.4, 241, 'HOMESTAY', 'APPROVED', 8, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Sapa Valley Homestay');
     SET @sapa_hs_id = (SELECT id FROM accommodations WHERE name = 'Sapa Valley Homestay' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5204,7 +5204,7 @@
            'Bãi Cháy, Hạ Long',
            'Quảng Ninh',
            '/assets/images/accommodations/catalog/resort-exterior.jpg',
-           5, 9.0, 512, 'RESORT', 'APPROVED', 4, NOW(), NOW()
+           5, 4.5, 512, 'RESORT', 'APPROVED', 4, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Legacy Bay Resort Hạ Long');
     SET @halong_resort_id = (SELECT id FROM accommodations WHERE name = 'Legacy Bay Resort Hạ Long' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5233,7 +5233,7 @@
            'Khách sạn 5 sao biểu tượng tại trung tâm Quận 1, gần chợ Bến Thành và các địa điểm lịch sử.',
            '76 Lê Lai, Bến Thành, Quận 1', 'Hồ Chí Minh',
            '/assets/images/accommodations/catalog/hotel-exterior.jpg',
-           5, 9.1, 3421, 'HOTEL', 'APPROVED', 3, NOW(), NOW()
+           5, 4.6, 3421, 'HOTEL', 'APPROVED', 3, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'New World Sài Gòn Hotel');
     SET @hcm_hotel_id = (SELECT id FROM accommodations WHERE name = 'New World Sài Gòn Hotel' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5253,7 +5253,7 @@
            'Khách sạn 5 sao đẳng cấp nằm ngay bờ biển Vũng Tàu, view biển toàn cảnh.',
            '18 Thùy Vân, Phường 8', 'Vũng Tàu',
            '/assets/images/accommodations/catalog/hotel-exterior.jpg',
-           5, 8.9, 1876, 'HOTEL', 'APPROVED', 3, NOW(), NOW()
+           5, 4.5, 1876, 'HOTEL', 'APPROVED', 3, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Pullman Vũng Tàu');
     SET @vt_hotel_id = (SELECT id FROM accommodations WHERE name = 'Pullman Vũng Tàu' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5273,7 +5273,7 @@
            'Khu nghỉ dưỡng 5 sao bên sông Hậu, kiến trúc địa phương kết hợp hiện đại, trải nghiệm sông nước miền Tây.',
            '1 Lê Lợi, Ninh Kiều', 'Cần Thơ',
            '/assets/images/accommodations/catalog/resort-exterior.jpg',
-           5, 9.2, 987, 'RESORT', 'APPROVED', 4, NOW(), NOW()
+           5, 4.6, 987, 'RESORT', 'APPROVED', 4, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Azerai Cần Thơ Resort');
     SET @cantho_id = (SELECT id FROM accommodations WHERE name = 'Azerai Cần Thơ Resort' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5293,7 +5293,7 @@
            'Resort biển phong cách làng chài, nằm trên bãi biển Mũi Né với hồ bơi vô cực và đồi cát gần kề.',
            '56 Nguyễn Đình Chiểu, Hàm Tiến', 'Mũi Né',
            '/assets/images/accommodations/catalog/resort-exterior.jpg',
-           4, 8.6, 1234, 'RESORT', 'APPROVED', 4, NOW(), NOW()
+           4, 4.3, 1234, 'RESORT', 'APPROVED', 4, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'TTC Resort Mũi Né');
     SET @muine_id = (SELECT id FROM accommodations WHERE name = 'TTC Resort Mũi Né' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5318,7 +5318,7 @@
            'Khách sạn trung tâm thành phố Lào Cai, thuận tiện đi Sa Pa, cửa khẩu quốc tế và chợ Cốc Lếu.',
            '86 Hoàng Liên, phường Cốc Lếu', 'Lào Cai',
            '/assets/images/accommodations/hotel/intercontinental-nha-trang/cover.jpg',
-           4, 8.6, 184, 'HOTEL', 'APPROVED', @owner_nobank_id, NOW(), NOW()
+           4, 4.3, 184, 'HOTEL', 'APPROVED', @owner_nobank_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Lào Cai Central Hotel');
     SET @laocai_hotel_id = (SELECT id FROM accommodations WHERE name = 'Lào Cai Central Hotel' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5342,7 +5342,7 @@
            'Homestay gần chợ phiên Bắc Hà, nhà sàn gỗ, bếp lửa chung và trải nghiệm ẩm thực địa phương.',
            'Thôn Na Hối, thị trấn Bắc Hà', 'Lào Cai',
            '/assets/images/accommodations/homestay/sapa-valley-homestay/cover.jpg',
-           3, 8.8, 96, 'HOMESTAY', 'APPROVED', @owner_homestay_id, NOW(), NOW()
+           3, 4.4, 96, 'HOMESTAY', 'APPROVED', @owner_homestay_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Bắc Hà Valley Homestay');
     SET @bacha_hs_id = (SELECT id FROM accommodations WHERE name = 'Bắc Hà Valley Homestay' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5366,7 +5366,7 @@
            'Khách sạn nhỏ tại phố cổ Đồng Văn, phù hợp khách đi cung Hà Giang loop và nghỉ qua đêm sau chặng đèo.',
            '18 Phố Cổ, thị trấn Đồng Văn', 'Hà Giang',
            '/assets/images/accommodations/hotel/novotel-da-nang-premier/cover.jpg',
-           3, 8.5, 128, 'HOTEL', 'APPROVED', @owner_nobank_id, NOW(), NOW()
+           3, 4.3, 128, 'HOTEL', 'APPROVED', @owner_nobank_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Đồng Văn Stone Hotel');
     SET @dongvan_hotel_id = (SELECT id FROM accommodations WHERE name = 'Đồng Văn Stone Hotel' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5390,7 +5390,7 @@
            'Homestay nhìn hẻm Tu Sản và dòng Nho Quế, có sân hiên ngắm bình minh trên đèo Mã Pì Lèng.',
            'Pải Lủng, Mèo Vạc', 'Hà Giang',
            '/assets/images/accommodations/homestay/sapa-valley-homestay/cover.jpg',
-           3, 8.9, 142, 'HOMESTAY', 'APPROVED', @owner_homestay_id, NOW(), NOW()
+           3, 4.5, 142, 'HOMESTAY', 'APPROVED', @owner_homestay_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Mã Pì Lèng View Homestay');
     SET @mapileng_hs_id = (SELECT id FROM accommodations WHERE name = 'Mã Pì Lèng View Homestay' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5414,7 +5414,7 @@
            'Khu nghỉ nhà gỗ giữa ruộng bậc thang, phù hợp mùa lúa chín và các chuyến trekking nhẹ.',
            'La Pán Tẩn, Mù Cang Chải', 'Yên Bái',
            '/assets/images/accommodations/homestay/tam-coc-garden-homestay/cover.jpg',
-           3, 8.7, 118, 'HOMESTAY', 'APPROVED', @owner_homestay_id, NOW(), NOW()
+           3, 4.4, 118, 'HOMESTAY', 'APPROVED', @owner_homestay_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Mù Cang Chải Eco Lodge');
     SET @mucangchai_hs_id = (SELECT id FROM accommodations WHERE name = 'Mù Cang Chải Eco Lodge' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5438,7 +5438,7 @@
            'Resort khoáng nóng ở thung lũng Tú Lệ, có bể ngâm ngoài trời và nhà hàng đặc sản Tây Bắc.',
            'Bản Chao, Tú Lệ, Văn Chấn', 'Yên Bái',
            '/assets/images/accommodations/resort/legacy-bay-resort-ha-long/cover.jpg',
-           4, 8.8, 164, 'RESORT', 'APPROVED', @owner_resort_id, NOW(), NOW()
+           4, 4.4, 164, 'RESORT', 'APPROVED', @owner_resort_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Tú Lệ Hot Spring Resort');
     SET @tule_resort_id = (SELECT id FROM accommodations WHERE name = 'Tú Lệ Hot Spring Resort' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5462,7 +5462,7 @@
            'Khách sạn cạnh đồi chè Mộc Châu, thuận tiện đi thác Dải Yếm, rừng thông Bản Áng và trang trại bò sữa.',
            'Tiểu khu 32, thị trấn Nông Trường', 'Sơn La',
            '/assets/images/accommodations/hotel/pullman-vung-tau/cover.jpg',
-           4, 8.6, 206, 'HOTEL', 'APPROVED', @owner_nobank_id, NOW(), NOW()
+           4, 4.3, 206, 'HOTEL', 'APPROVED', @owner_nobank_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Mộc Châu Tea Hill Hotel');
     SET @mochau_hotel_id = (SELECT id FROM accommodations WHERE name = 'Mộc Châu Tea Hill Hotel' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5486,7 +5486,7 @@
            'Farmstay có vườn dâu, khu BBQ và xe đạp miễn phí, phù hợp gia đình có trẻ nhỏ.',
            'Bản Áng 2, Đông Sang', 'Sơn La',
            '/assets/images/accommodations/homestay/tam-coc-garden-homestay/cover.jpg',
-           3, 8.9, 134, 'HOMESTAY', 'APPROVED', @owner_homestay_id, NOW(), NOW()
+           3, 4.5, 134, 'HOMESTAY', 'APPROVED', @owner_homestay_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Mộc Châu Farmstay');
     SET @mochau_farm_id = (SELECT id FROM accommodations WHERE name = 'Mộc Châu Farmstay' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5510,7 +5510,7 @@
            'Villa ven sông gần khu danh thắng Tràng An, có bếp riêng, sân vườn và không gian yên tĩnh cho gia đình.',
            'Xã Trường Yên, Hoa Lư', 'Ninh Bình',
            '/assets/images/accommodations/villa/pine-hill-villa-da-lat/cover.jpg',
-           4, 9.0, 172, 'VILLA', 'APPROVED', @owner_villa_id, NOW(), NOW()
+           4, 4.5, 172, 'VILLA', 'APPROVED', @owner_villa_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Tràng An River Villa');
     SET @trangan_villa_id = (SELECT id FROM accommodations WHERE name = 'Tràng An River Villa' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5534,7 +5534,7 @@
            'Khách sạn gần bến du thuyền Hạ Long, thuận tiện đi tour vịnh và khu vui chơi Bãi Cháy.',
            'Đường Hạ Long, Bãi Cháy', 'Quảng Ninh',
            '/assets/images/accommodations/hotel/intercontinental-nha-trang/cover.jpg',
-           4, 8.7, 268, 'HOTEL', 'APPROVED', @owner_nobank_id, NOW(), NOW()
+           4, 4.4, 268, 'HOTEL', 'APPROVED', @owner_nobank_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Hạ Long Marina Hotel');
     SET @halong_hotel_id = (SELECT id FROM accommodations WHERE name = 'Hạ Long Marina Hotel' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5558,7 +5558,7 @@
            'Homestay sát biển Bãi Sau, có bếp chung, sân thượng và phòng gia đình cho chuyến đi cuối tuần.',
            '120 Thùy Vân, Phường 2', 'Vũng Tàu',
            '/assets/images/accommodations/homestay/tam-coc-garden-homestay/cover.jpg',
-           3, 8.6, 156, 'HOMESTAY', 'APPROVED', @owner_homestay_id, NOW(), NOW()
+           3, 4.3, 156, 'HOMESTAY', 'APPROVED', @owner_homestay_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Vũng Tàu Beachfront Homestay');
     SET @vungtau_hs_id = (SELECT id FROM accommodations WHERE name = 'Vũng Tàu Beachfront Homestay' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5582,7 +5582,7 @@
            'Homestay ven sông gần chợ nổi Cái Răng, có thuyền nhỏ, bữa sáng miền Tây và vườn cây ăn trái.',
            'Khu vực Cái Răng, Cần Thơ', 'Cần Thơ',
            '/assets/images/accommodations/homestay/hoa-lu-riverside-homestay/cover.jpg',
-           3, 8.8, 201, 'HOMESTAY', 'APPROVED', @owner_homestay_id, NOW(), NOW()
+           3, 4.4, 201, 'HOMESTAY', 'APPROVED', @owner_homestay_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Mekong Riverside Homestay Cần Thơ');
     SET @mekong_hs_id = (SELECT id FROM accommodations WHERE name = 'Mekong Riverside Homestay Cần Thơ' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5606,7 +5606,7 @@
            'Khách sạn gần Grand World và VinWonders, phù hợp gia đình muốn kết hợp vui chơi và nghỉ biển.',
            'Gành Dầu, Phú Quốc', 'Phú Quốc',
            '/assets/images/accommodations/hotel/new-world-sai-gon-hotel/cover.jpg',
-           4, 8.7, 392, 'HOTEL', 'APPROVED', @owner_nobank_id, NOW(), NOW()
+           4, 4.4, 392, 'HOTEL', 'APPROVED', @owner_nobank_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Grand World Phú Quốc Hotel');
     SET @grandworld_hotel_id = (SELECT id FROM accommodations WHERE name = 'Grand World Phú Quốc Hotel' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5630,7 +5630,7 @@
            'Villa gần đồi cát bay Mũi Né, có bếp riêng, hồ bơi nhỏ và sân BBQ cho nhóm bạn.',
            'Hàm Tiến, Phan Thiết', 'Mũi Né',
            '/assets/images/accommodations/villa/sunset-beach-villa-phu-quoc/cover.jpg',
-           4, 8.9, 188, 'VILLA', 'APPROVED', @owner_villa_id, NOW(), NOW()
+           4, 4.5, 188, 'VILLA', 'APPROVED', @owner_villa_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Mũi Né Sand Dune Villa');
     SET @muine_villa_id = (SELECT id FROM accommodations WHERE name = 'Mũi Né Sand Dune Villa' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5656,7 +5656,7 @@
            'Khu nghỉ dưỡng biệt thự Pháp cổ giữa rừng thông Đà Lạt, có spa, hồ bơi nước ấm và nhà hàng sân vườn.',
            'Lê Lai, Phường 5', 'Đà Lạt',
            '/assets/images/accommodations/resort/legacy-bay-resort-ha-long/cover.jpg',
-           5, 9.1, 428, 'RESORT', 'APPROVED', @owner_resort_id, NOW(), NOW()
+           5, 4.6, 428, 'RESORT', 'APPROVED', @owner_resort_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Ana Mandara Villas Dalat Resort');
     SET @ana_dalat_resort_id = (SELECT id FROM accommodations WHERE name = 'Ana Mandara Villas Dalat Resort' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5680,7 +5680,7 @@
            'Resort ven hồ Tuyền Lâm với không gian rộng, phù hợp gia đình nghỉ dưỡng và hội nhóm công ty.',
            'Phân khu chức năng 7.9, Hồ Tuyền Lâm', 'Đà Lạt',
            '/assets/images/accommodations/resort/azerai-can-tho-resort/cover.jpg',
-           4, 8.8, 612, 'RESORT', 'APPROVED', @owner_resort_id, NOW(), NOW()
+           4, 4.4, 612, 'RESORT', 'APPROVED', @owner_resort_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Terracotta Hotel & Resort Đà Lạt');
     SET @terracotta_resort_id = (SELECT id FROM accommodations WHERE name = 'Terracotta Hotel & Resort Đà Lạt' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5704,7 +5704,7 @@
            'Resort phong cách châu Âu trên đồi thông, có sân golf, hồ bơi trong nhà và khu nhà hàng nhìn thung lũng.',
            'Khu du lịch hồ Tuyền Lâm', 'Đà Lạt',
            '/assets/images/accommodations/resort/sunset-pearl-resort-phu-quoc/cover.jpg',
-           5, 8.9, 537, 'RESORT', 'APPROVED', @owner_resort_id, NOW(), NOW()
+           5, 4.5, 537, 'RESORT', 'APPROVED', @owner_resort_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Swiss-Belresort Tuyen Lam Đà Lạt');
     SET @swiss_resort_id = (SELECT id FROM accommodations WHERE name = 'Swiss-Belresort Tuyen Lam Đà Lạt' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5728,7 +5728,7 @@
            'Homestay gần đồi chè Cầu Đất, có khu vườn rau, bếp chung và trải nghiệm săn mây buổi sáng.',
            'Thôn Trường Thọ, Xuân Trường', 'Đà Lạt',
            '/assets/images/homestay-o-da-lat.jpg',
-           3, 8.7, 148, 'HOMESTAY', 'APPROVED', @owner_homestay_id, NOW(), NOW()
+           3, 4.4, 148, 'HOMESTAY', 'APPROVED', @owner_homestay_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Cầu Đất Farm Homestay');
     SET @caudat_hs_id = (SELECT id FROM accommodations WHERE name = 'Cầu Đất Farm Homestay' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5752,7 +5752,7 @@
            'Homestay nhỏ bên hồ Tuyền Lâm, có sân vườn, bếp chung và dịch vụ thuê xe máy đi các điểm gần hồ.',
            'Đường Hoa Cẩm Tú Cầu, Phường 3', 'Đà Lạt',
            '/assets/images/accommodations/homestay/hoa-lu-riverside-homestay/cover.jpg',
-           3, 8.8, 176, 'HOMESTAY', 'APPROVED', @owner_homestay_id, NOW(), NOW()
+           3, 4.4, 176, 'HOMESTAY', 'APPROVED', @owner_homestay_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Hồ Tuyền Lâm Homestay');
     SET @huyenlam_hs_id = (SELECT id FROM accommodations WHERE name = 'Hồ Tuyền Lâm Homestay' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5776,7 +5776,7 @@
            'Villa riêng trong thung lũng hoa oải hương, có sân BBQ, bếp riêng và phòng khách rộng.',
            'Đường Đống Đa, Phường 3', 'Đà Lạt',
            '/assets/images/accommodations/villa/ba-na-hills-forest-villa/cover.jpg',
-           4, 8.9, 203, 'VILLA', 'APPROVED', @owner_villa_id, NOW(), NOW()
+           4, 4.5, 203, 'VILLA', 'APPROVED', @owner_villa_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Lavender Valley Villa Đà Lạt');
     SET @lavender_villa_id = (SELECT id FROM accommodations WHERE name = 'Lavender Valley Villa Đà Lạt' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -5800,7 +5800,7 @@
            'Villa ven hồ Tuyền Lâm dành cho nhóm bạn và gia đình, có hồ bơi riêng, bếp và sân ngắm hoàng hôn.',
            'Khu du lịch hồ Tuyền Lâm', 'Đà Lạt',
            '/assets/images/accommodations/villa/sunset-beach-villa-phu-quoc/cover.jpg',
-           5, 9.2, 257, 'VILLA', 'APPROVED', @owner_villa_id, NOW(), NOW()
+           5, 4.6, 257, 'VILLA', 'APPROVED', @owner_villa_id, NOW(), NOW()
     WHERE NOT EXISTS (SELECT 1 FROM accommodations WHERE name = 'Tuyền Lâm Lake Villa');
     SET @tuyenlam_villa_id = (SELECT id FROM accommodations WHERE name = 'Tuyền Lâm Lake Villa' LIMIT 1);
     INSERT INTO rooms (accommodation_id, room_code, room_name, bed_type, capacity, price_per_night, available_quantity, description, image_url, room_category)
@@ -6361,23 +6361,23 @@
     SELECT b.user_id, b.accommodation_id, b.id, d.rating, d.comment,
            DATE_ADD(b.check_out, INTERVAL 1 DAY)
     FROM (
-        SELECT 'BK-REV-LCH-001' AS booking_code, 9 AS rating, 'Khách sạn sạch, vị trí thuận tiện để hôm sau đi Sa Pa. Phòng gia đình rộng và nhân viên hỗ trợ gửi hành lý rất nhanh.' AS comment
-        UNION ALL SELECT 'BK-REV-BHV-001', 9, 'Homestay yên tĩnh, bữa sáng địa phương ngon. Ban công nhìn thung lũng đúng như mô tả.'
-        UNION ALL SELECT 'BK-REV-DVS-001', 8, 'Phòng suite rộng, nằm gần phố cổ Đồng Văn nên đi bộ buổi tối rất tiện. Nước nóng ổn định.'
-        UNION ALL SELECT 'BK-REV-MPL-001', 10, 'View núi rất đẹp, chủ nhà thân thiện và hỗ trợ đặt thuyền Nho Quế. Gia đình tôi rất hài lòng.'
-        UNION ALL SELECT 'BK-REV-MCC-001', 9, 'Bungalow sạch, ngắm ruộng bậc thang từ ban công. Đường vào hơi quanh co nhưng đáng trải nghiệm.'
-        UNION ALL SELECT 'BK-REV-TLR-001', 9, 'Khu khoáng nóng sạch, phòng gia đình rộng, trẻ con rất thích hồ bơi. Nhà hàng phục vụ nhanh.'
-        UNION ALL SELECT 'BK-REV-MCT-001', 8, 'Vị trí gần đồi chè, phòng có ban công thoáng. Bữa sáng đơn giản nhưng vừa miệng.'
-        UNION ALL SELECT 'BK-REV-MCF-001', 9, 'Farmstay có sân rộng, khu BBQ tiện cho gia đình. Chủ nhà chuẩn bị xe đạp miễn phí.'
-        UNION ALL SELECT 'BK-REV-TRV-001', 10, 'Villa ven sông đẹp, bếp đầy đủ, không gian riêng tư. Rất hợp chuyến nghỉ ngắn ở Ninh Bình.'
-        UNION ALL SELECT 'BK-REV-HLM-001', 9, 'Suite nhìn vịnh đẹp, gần bến du thuyền. Gia đình di chuyển đi tour Hạ Long rất thuận tiện.'
-        UNION ALL SELECT 'BK-REV-VBF-001', 8, 'Homestay gần biển, phòng có ban công và máy lạnh tốt. Cuối tuần hơi đông nhưng đáng tiền.'
-        UNION ALL SELECT 'BK-REV-MRH-001', 9, 'Chủ nhà chuẩn bị thuyền đi chợ nổi đúng giờ, phòng gia đình sạch và thoáng.'
-        UNION ALL SELECT 'BK-REV-GWP-001', 8, 'Phòng gần khu vui chơi nên rất tiện cho trẻ nhỏ. Buổi tối hơi náo nhiệt nhưng dịch vụ tốt.'
-        UNION ALL SELECT 'BK-REV-MSD-001', 9, 'Villa riêng tư, sân BBQ đẹp, đi đồi cát rất gần. Phù hợp cặp đôi hoặc nhóm nhỏ.'
-        UNION ALL SELECT 'BK-REV-BHV-002', 8, 'Phòng gia đình đủ rộng, có khu sinh hoạt chung. Bữa sáng nóng và chủ nhà nhiệt tình.'
-        UNION ALL SELECT 'BK-REV-HLM-002', 9, 'Phòng deluxe sạch, nhìn vịnh đẹp. Nhân viên lễ tân hỗ trợ check-in nhanh.'
-        UNION ALL SELECT 'BK-REV-LCH-002', 8, 'Phòng tiêu chuẩn gọn, phù hợp công tác. Vị trí trung tâm giúp đi lại thuận tiện.'
+        SELECT 'BK-REV-LCH-001' AS booking_code, 5 AS rating, 'Khách sạn sạch, vị trí thuận tiện để hôm sau đi Sa Pa. Phòng gia đình rộng và nhân viên hỗ trợ gửi hành lý rất nhanh.' AS comment
+        UNION ALL SELECT 'BK-REV-BHV-001', 5, 'Homestay yên tĩnh, bữa sáng địa phương ngon. Ban công nhìn thung lũng đúng như mô tả.'
+        UNION ALL SELECT 'BK-REV-DVS-001', 4, 'Phòng suite rộng, nằm gần phố cổ Đồng Văn nên đi bộ buổi tối rất tiện. Nước nóng ổn định.'
+        UNION ALL SELECT 'BK-REV-MPL-001', 5, 'View núi rất đẹp, chủ nhà thân thiện và hỗ trợ đặt thuyền Nho Quế. Gia đình tôi rất hài lòng.'
+        UNION ALL SELECT 'BK-REV-MCC-001', 5, 'Bungalow sạch, ngắm ruộng bậc thang từ ban công. Đường vào hơi quanh co nhưng đáng trải nghiệm.'
+        UNION ALL SELECT 'BK-REV-TLR-001', 5, 'Khu khoáng nóng sạch, phòng gia đình rộng, trẻ con rất thích hồ bơi. Nhà hàng phục vụ nhanh.'
+        UNION ALL SELECT 'BK-REV-MCT-001', 4, 'Vị trí gần đồi chè, phòng có ban công thoáng. Bữa sáng đơn giản nhưng vừa miệng.'
+        UNION ALL SELECT 'BK-REV-MCF-001', 5, 'Farmstay có sân rộng, khu BBQ tiện cho gia đình. Chủ nhà chuẩn bị xe đạp miễn phí.'
+        UNION ALL SELECT 'BK-REV-TRV-001', 5, 'Villa ven sông đẹp, bếp đầy đủ, không gian riêng tư. Rất hợp chuyến nghỉ ngắn ở Ninh Bình.'
+        UNION ALL SELECT 'BK-REV-HLM-001', 5, 'Suite nhìn vịnh đẹp, gần bến du thuyền. Gia đình di chuyển đi tour Hạ Long rất thuận tiện.'
+        UNION ALL SELECT 'BK-REV-VBF-001', 4, 'Homestay gần biển, phòng có ban công và máy lạnh tốt. Cuối tuần hơi đông nhưng đáng tiền.'
+        UNION ALL SELECT 'BK-REV-MRH-001', 5, 'Chủ nhà chuẩn bị thuyền đi chợ nổi đúng giờ, phòng gia đình sạch và thoáng.'
+        UNION ALL SELECT 'BK-REV-GWP-001', 4, 'Phòng gần khu vui chơi nên rất tiện cho trẻ nhỏ. Buổi tối hơi náo nhiệt nhưng dịch vụ tốt.'
+        UNION ALL SELECT 'BK-REV-MSD-001', 5, 'Villa riêng tư, sân BBQ đẹp, đi đồi cát rất gần. Phù hợp cặp đôi hoặc nhóm nhỏ.'
+        UNION ALL SELECT 'BK-REV-BHV-002', 4, 'Phòng gia đình đủ rộng, có khu sinh hoạt chung. Bữa sáng nóng và chủ nhà nhiệt tình.'
+        UNION ALL SELECT 'BK-REV-HLM-002', 5, 'Phòng deluxe sạch, nhìn vịnh đẹp. Nhân viên lễ tân hỗ trợ check-in nhanh.'
+        UNION ALL SELECT 'BK-REV-LCH-002', 4, 'Phòng tiêu chuẩn gọn, phù hợp công tác. Vị trí trung tâm giúp đi lại thuận tiện.'
     ) d
     JOIN bookings b ON b.booking_code = d.booking_code
     WHERE NOT EXISTS (SELECT 1 FROM reviews rv WHERE rv.booking_id = b.id);

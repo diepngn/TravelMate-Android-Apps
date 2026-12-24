@@ -2,25 +2,23 @@
   'use strict';
 
   const SEARCH_ITEMS = [
-    { label: 'Tổng quan điều hành', group: 'Tổng quan', url: '/admin/dashboard', keywords: 'tong quan dashboard thong ke' },
-    { label: 'Đơn đặt phòng', group: 'Đơn đặt', url: '/admin/bookings', keywords: 'dat phong booking doi soat hoan tien' },
-    { label: 'Đơn Tour & Combo', group: 'Đơn đặt', url: '/admin/trip-orders', keywords: 'tour combo trip order don du lich' },
-    { label: 'Cơ sở lưu trú', group: 'Lưu trú', url: '/admin/accommodations', keywords: 'khach san villa homestay resort co so ar toa do' },
-    { label: 'Duyệt phòng & ảnh', group: 'Lưu trú', url: '/admin/rooms', keywords: 'phong duyet phong room' },
-    { label: 'Tình trạng phòng', group: 'Lưu trú', url: '/admin/availability', keywords: 'tinh trang phong trong lich' },
-    { label: 'Danh sách Tour & Combo', group: 'Tour & Combo', url: '/admin/tours', keywords: 'tour combo lich trinh gia' },
-    { label: 'Doanh thu hệ thống', group: 'Tài chính', url: '/admin/revenue', keywords: 'doanh thu hoa hong commission' },
-    { label: 'Quyết toán đối tác', group: 'Tài chính', url: '/admin/settlements', keywords: 'quyet toan settlement' },
+    { label: 'Tổng quan vận hành', group: 'Tổng quan', url: '/admin/dashboard', keywords: 'tong quan dashboard thong ke' },
+    { label: 'Đặt phòng', group: 'Quản lý đặt phòng', url: '/admin/bookings', keywords: 'dat phong booking doi soat hoan tien' },
+    { label: 'Tình trạng phòng', group: 'Quản lý đặt phòng', url: '/admin/availability', keywords: 'tinh trang phong trong lich check-in' },
+    { label: 'Quản lý Tour', group: 'Quản lý Tour & Combo', url: '/admin/tours', keywords: 'tour combo lich trinh gia' },
+    { label: 'Đơn Tour & Combo', group: 'Quản lý Tour & Combo', url: '/admin/trip-orders', keywords: 'don tour combo trip order du lich' },
+    { label: 'Đánh giá Tour', group: 'Quản lý Tour & Combo', url: '/admin/tour-reviews', keywords: 'danh gia tour review' },
+    { label: 'Cơ sở lưu trú', group: 'Quản lý nội dung', url: '/admin/accommodations', keywords: 'khach san villa homestay resort co so ar toa do' },
+    { label: 'Duyệt phòng', group: 'Quản lý nội dung', url: '/admin/rooms', keywords: 'phong duyet phong room hinh anh' },
+    { label: 'Đánh giá', group: 'Quản lý nội dung', url: '/admin/reviews', keywords: 'danh gia review luu tru' },
+    { label: 'Bài viết du lịch', group: 'Quản lý nội dung', url: '/admin/travel-posts', keywords: 'cam nang bai viet travel post dia diem' },
+    { label: 'Người dùng', group: 'Quản lý nội dung', url: '/admin/users', keywords: 'nguoi dung khach hang doi tac admin tai khoan' },
+    { label: 'Doanh thu', group: 'Tài chính', url: '/admin/revenue', keywords: 'doanh thu hoa hong commission' },
+    { label: 'Quyết toán', group: 'Tài chính', url: '/admin/settlements', keywords: 'quyet toan settlement' },
     { label: 'Yêu cầu rút tiền', group: 'Tài chính', url: '/admin/withdrawals', keywords: 'rut tien vi partner withdrawal' },
-    { label: 'Cẩm nang du lịch', group: 'Nội dung & ưu đãi', url: '/admin/travel-posts', keywords: 'cam nang bai viet travel post' },
-    { label: 'Quản lý Voucher', group: 'Nội dung & ưu đãi', url: '/admin/vouchers', keywords: 'voucher ma giam gia uu dai' },
-    { label: 'Tài khoản khách hàng', group: 'Tài khoản', url: '/admin/users?role=USER', keywords: 'khach hang user nguoi dung' },
-    { label: 'Tài khoản đối tác', group: 'Tài khoản', url: '/admin/users?role=PARTNER', keywords: 'doi tac partner' },
-    { label: 'Quản trị viên', group: 'Tài khoản', url: '/admin/users?role=ADMIN', keywords: 'quan tri vien admin' },
+    { label: 'Voucher', group: 'Tài chính', url: '/admin/vouchers', keywords: 'voucher ma giam gia uu dai' },
     { label: 'Yêu cầu hỗ trợ', group: 'Hỗ trợ', url: '/admin/support', keywords: 'ho tro ticket phan hoi' },
-    { label: 'Kiểm duyệt đánh giá lưu trú', group: 'Hỗ trợ', url: '/admin/reviews', keywords: 'danh gia review luu tru' },
-    { label: 'Kiểm duyệt đánh giá Tour', group: 'Hỗ trợ', url: '/admin/tour-reviews', keywords: 'danh gia tour review' },
-    { label: 'Nhật ký thao tác', group: 'Quản trị', url: '/admin/audit-log', keywords: 'nhat ky audit log lich su' },
+    { label: 'Nhật ký thao tác', group: 'Hệ thống', url: '/admin/audit-log', keywords: 'nhat ky audit log lich su' },
     { label: 'Xem trang người dùng', group: 'Hệ thống', url: '/', keywords: 'trang chu user site public', external: true }
   ];
 
@@ -59,7 +57,7 @@
     }
   }
 
-  /* ── Sidebar Dock Collapse & Sliding Indicator ───────────────────────── */
+  /* ── Sidebar Dock Collapse, Accordion Groups & Collapsed Flyouts ─────── */
   function initSidebar() {
     const root = document.documentElement;
     const sidebar = document.getElementById('tm-sidebar');
@@ -68,21 +66,67 @@
     const dockToggle = document.getElementById('tm-dock-toggle');
     const nav = document.getElementById('tm-nav');
     const indicator = document.getElementById('tm-nav-indicator');
+    const groups = [...(nav?.querySelectorAll('.tm-nav-group') || [])];
+
+    function setGroupOpen(group, open) {
+      group.classList.toggle('is-open', open);
+      const toggle = group.querySelector('.tm-nav-group-toggle');
+      const subwrap = group.querySelector('.tm-nav-subwrap');
+      if (toggle) toggle.setAttribute('aria-expanded', String(open));
+      if (subwrap) subwrap.setAttribute('aria-hidden', String(!open));
+    }
+
+    function closeFlyouts(except = null) {
+      groups.forEach(group => {
+        if (group !== except) group.classList.remove('is-flyout');
+      });
+    }
 
     function positionNavIndicator() {
       if (!nav || !indicator) return;
-      const active = nav.querySelector('.tm-nav-item.is-active');
-      if (!active) {
+      const activeTopLink = nav.querySelector(':scope > a.tm-nav-item.is-active');
+      if (!activeTopLink) {
         indicator.classList.remove('is-ready');
         return;
       }
-      indicator.style.height = `${active.offsetHeight}px`;
-      indicator.style.transform = `translate3d(0, ${active.offsetTop}px, 0)`;
+      indicator.style.height = `${activeTopLink.offsetHeight}px`;
+      indicator.style.transform = `translate3d(0, ${activeTopLink.offsetTop}px, 0)`;
       indicator.classList.add('is-ready');
     }
 
+    groups.forEach(group => {
+      const toggle = group.querySelector('.tm-nav-group-toggle');
+      const subwrap = group.querySelector('.tm-nav-subwrap');
+      if (!toggle) return;
+
+      toggle.addEventListener('click', e => {
+        e.stopPropagation();
+        const isCollapsedDesktop = root.classList.contains('tm-sidebar-collapsed') && window.innerWidth > 960;
+        if (isCollapsedDesktop) {
+          const willFlyout = !group.classList.contains('is-flyout');
+          closeFlyouts(group);
+          if (willFlyout && subwrap) {
+            const rect = toggle.getBoundingClientRect();
+            const topPx = Math.max(16, Math.min(rect.top, window.innerHeight - 280));
+            subwrap.style.setProperty('--tm-flyout-top', `${topPx}px`);
+            group.classList.add('is-flyout');
+          } else {
+            group.classList.remove('is-flyout');
+          }
+          return;
+        }
+
+        const willOpen = !group.classList.contains('is-open');
+        groups.forEach(other => {
+          if (other !== group) setGroupOpen(other, false);
+        });
+        setGroupOpen(group, willOpen);
+      });
+    });
+
     if (dockToggle) {
       dockToggle.addEventListener('click', () => {
+        closeFlyouts();
         const collapsed = root.classList.toggle('tm-sidebar-collapsed');
         dockToggle.setAttribute('aria-expanded', String(!collapsed));
         if (window.TravelMateTheme) {
@@ -104,12 +148,21 @@
       setMobileOpen(!sidebar?.classList.contains('is-mobile-open'));
     });
     backdrop?.addEventListener('click', () => setMobileOpen(false));
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.tm-nav-group')) closeFlyouts();
+    });
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') setMobileOpen(false);
+      if (e.key === 'Escape') {
+        setMobileOpen(false);
+        closeFlyouts();
+      }
     });
 
     positionNavIndicator();
-    window.addEventListener('resize', positionNavIndicator);
+    window.addEventListener('resize', () => {
+      if (window.innerWidth <= 960) closeFlyouts();
+      positionNavIndicator();
+    });
   }
 
   /* ── Submenu Active Pill ─────────────────────────────────────────────── */
@@ -594,12 +647,94 @@
     renderChart();
   }
 
-  /* ── Flash Alert Auto-Toast Bridge ───────────────────────────────────── */
+  /* ── Flash Alert Auto-Toast Bridge & Legacy Page Interactive Helpers ── */
   function initFlashToasts() {
     document.querySelectorAll('[data-tm-flash]').forEach(el => {
       const type = el.dataset.tmFlash === 'error' ? 'error' : 'success';
       const msg = (el.textContent || '').trim();
       if (msg) toast(msg, type);
+    });
+  }
+
+  function initLegacyBridges() {
+    // [data-modal] & .modal-overlay legacy dialog triggers
+    function closeLegacyModal(overlay) {
+      if (!overlay) return;
+      overlay.classList.remove('open', 'active');
+      document.body.style.overflow = '';
+    }
+
+    document.querySelectorAll('[data-modal]').forEach(trigger => {
+      trigger.addEventListener('click', () => {
+        const modal = document.getElementById(trigger.dataset.modal);
+        if (modal) {
+          modal.classList.add('open', 'active');
+          document.body.style.overflow = 'hidden';
+        }
+      });
+    });
+
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      overlay.addEventListener('click', e => {
+        if (e.target === overlay) closeLegacyModal(overlay);
+      });
+    });
+
+    document.querySelectorAll('.modal__close, .modal-close-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        closeLegacyModal(btn.closest('.modal-overlay'));
+      });
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-overlay.open, .modal-overlay.active').forEach(closeLegacyModal);
+      }
+    });
+
+    window.addEventListener('pagehide', () => { document.body.style.overflow = ''; });
+
+    // Generic table search (#table-search)
+    const tableSearch = document.getElementById('table-search');
+    if (tableSearch) {
+      tableSearch.addEventListener('input', () => {
+        const query = tableSearch.value.toLowerCase().trim();
+        const rows = document.querySelectorAll('.data-table tbody tr');
+        rows.forEach(row => {
+          row.style.display = row.textContent.toLowerCase().includes(query) ? '' : 'none';
+        });
+        const visible = [...rows].filter(r => r.style.display !== 'none').length;
+        const countEl = document.querySelector('.table-result-count');
+        if (countEl) countEl.textContent = `${visible} kết quả`;
+      });
+    }
+
+    // Generic filter-tab[data-filter]
+    document.querySelectorAll('.filter-tab[data-filter]').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.filter-tab[data-filter]').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const filter = tab.dataset.filter;
+        document.querySelectorAll('.data-table tbody tr[data-status]').forEach(row => {
+          row.style.display = (filter === 'all' || row.dataset.status === filter) ? '' : 'none';
+        });
+      });
+    });
+
+    // Row actions dropdowns
+    document.querySelectorAll('.row-actions-btn').forEach(btn => {
+      const dropdown = btn.nextElementSibling;
+      if (!dropdown) return;
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        document.querySelectorAll('.row-actions-dropdown.open').forEach(d => {
+          if (d !== dropdown) d.classList.remove('open');
+        });
+        dropdown.classList.toggle('open');
+      });
+    });
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.row-actions-dropdown.open').forEach(d => d.classList.remove('open'));
     });
   }
 
@@ -610,6 +745,7 @@
     initModalsAndDrawers();
     initDashboardCharts();
     initFlashToasts();
+    initLegacyBridges();
   });
 
   window.showToast = (message, type = 'success') => toast(message, type);

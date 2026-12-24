@@ -124,6 +124,11 @@ public class TourService {
         Tour tour = tourRepository.findById(tourId)
                 .filter(Tour::isActive)
                 .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy tour du lịch."));
+        LocalDateTime now = LocalDateTime.now(TourDeparture.VIETNAM_ZONE);
+        List<TourDeparture> allDeps = departureRepository.findByTour_IdOrderByDepartureDateAsc(tour.getId());
+        if (!isCustomerVisibleTour(tour, allDeps, now)) {
+            throw new EntityNotFoundException("Tour du lịch hiện đang tạm ngừng hoặc không còn lịch khởi hành khả dụng.");
+        }
         return toDetailDto(tour, true);
     }
 
@@ -136,14 +141,18 @@ public class TourService {
                 .filter(Tour::isActive)
                 .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy tour du lịch."));
         LocalDateTime now = LocalDateTime.now(TourDeparture.VIETNAM_ZONE);
+        List<TourDeparture> allDeps = departureRepository.findByTour_IdOrderByDepartureDateAsc(tour.getId());
+        if (!isCustomerVisibleTour(tour, allDeps, now)) {
+            return List.of();
+        }
         LocalDate today = now.toLocalDate();
         LocalDate effectiveFrom = (fromDate != null && !fromDate.isBefore(today))
                 ? fromDate : today;
         int requiredGuests = guests != null && guests > 0 ? guests : 1;
 
-        return departureRepository.findByTour_IdOrderByDepartureDateAsc(tour.getId()).stream()
+        return allDeps.stream()
                 .filter(d -> d.getDepartureDate() != null && !d.getDepartureDate().isBefore(effectiveFrom))
-                .filter(d -> isCustomerVisibleDeparture(tour, d, requiredGuests, availableOnly, now))
+                .filter(d -> isCustomerVisibleDeparture(tour, d, requiredGuests, true, now))
                 .map(d -> TourDepartureDto.from(d, now))
                 .toList();
     }
@@ -483,13 +492,13 @@ public class TourService {
             return false;
         }
         String code = tour.getTourCode() != null ? tour.getTourCode().trim().toUpperCase(Locale.ROOT) : "";
-        if (code.matches("^TOUR-(SLOT|EXP|ADMCAN|LC-)\\d+.*")) {
+        if (code.matches("^TOUR-(SLOT|EXP|ADMCAN|LC-|CP-)\\d+.*")) {
             return false;
         }
         if (departures == null || departures.isEmpty()) {
             return false;
         }
-        return departures.stream().anyMatch(d -> isCustomerVisibleDeparture(tour, d, 1, false, now));
+        return departures.stream().anyMatch(d -> isCustomerVisibleDeparture(tour, d, 1, true, now));
     }
 
     private boolean isCustomerVisibleDeparture(Tour tour,
@@ -519,7 +528,7 @@ public class TourService {
         List<TourItineraryDay> days = itineraryDayRepository.findByTour_IdOrderByDayNumberAsc(tour.getId());
         List<TourDeparture> allDeps = departureRepository.findByTour_IdOrderByDepartureDateAsc(tour.getId());
         List<TourDeparture> visibleDeps = customerBookableOnly
-                ? allDeps.stream().filter(d -> isCustomerVisibleDeparture(tour, d, 1, false, now)).toList()
+                ? allDeps.stream().filter(d -> isCustomerVisibleDeparture(tour, d, 1, true, now)).toList()
                 : allDeps;
 
         LocalDate previewDepDate = visibleDeps.stream()
@@ -646,28 +655,19 @@ public class TourService {
                 : (tour.getChildPricingType() != null ? tour.getChildPricingType() : ChildPricingType.FIXED_AMOUNT);
         tour.setChildPricingType(childType);
         tour.setChildPricePercentage(request.childPricePercentage());
-        tour.setInfantPricePercentage(request.infantPricePercentage());
-        if (request.infantMaxAge() != null) {
-            tour.setInfantMaxAge(request.infantMaxAge());
-        } else if (tour.getInfantMaxAge() == null) {
-            tour.setInfantMaxAge(2);
-        }
-        if (request.childMinAge() != null) {
-            tour.setChildMinAge(request.childMinAge());
-        } else if (tour.getChildMinAge() == null) {
-            tour.setChildMinAge(tour.getInfantMaxAge());
-        }
+        // Gộp nhóm trẻ em & em bé thành 1 nhóm duy nhất (dưới tuổi người lớn, mặc định < 16 tuổi)
+        tour.setInfantPricePercentage(null);
+        tour.setInfantMaxAge(0);
+        tour.setChildMinAge(0);
         if (request.adultMinAge() != null) {
             tour.setAdultMinAge(request.adultMinAge());
-        } else if (tour.getAdultMinAge() == null) {
-            tour.setAdultMinAge(12);
-        }
-        if (request.infantConsumesSlot() != null) {
-            tour.setInfantConsumesSlot(request.infantConsumesSlot());
+        } else if (tour.getAdultMinAge() == null || tour.getAdultMinAge() <= 0) {
+            tour.setAdultMinAge(16);
         }
         if (request.childConsumesSlot() != null) {
             tour.setChildConsumesSlot(request.childConsumesSlot());
         }
+        tour.setInfantConsumesSlot(Boolean.TRUE.equals(tour.getChildConsumesSlot()));
 
         BigDecimal resolvedChildPrice;
         if (childType == ChildPricingType.FREE) {
@@ -686,25 +686,12 @@ public class TourService {
             throw new IllegalArgumentException("Thiếu giá trẻ em mặc định.");
         }
         tour.setBaseChildPrice(resolvedChildPrice);
-
-        if (request.baseInfantPrice() != null) {
-            tour.setBaseInfantPrice(request.baseInfantPrice());
-        } else if (request.infantPricePercentage() != null && request.baseAdultPrice() != null) {
-            tour.setBaseInfantPrice(request.baseAdultPrice()
-                    .multiply(request.infantPricePercentage())
-                    .divide(BigDecimal.valueOf(100), 0, java.math.RoundingMode.HALF_UP));
-        } else if (isCreate && tour.getBaseInfantPrice() == null) {
-            tour.setBaseInfantPrice(BigDecimal.ZERO);
-        }
+        tour.setBaseInfantPrice(BigDecimal.ZERO);
 
         boolean explicitPolicySent = request.childPolicyConfigured() != null
-                || request.baseInfantPrice() != null
                 || request.childPricingType() != null
                 || request.childPricePercentage() != null
-                || request.infantMaxAge() != null
-                || request.childMinAge() != null
                 || request.adultMinAge() != null
-                || request.infantConsumesSlot() != null
                 || request.childConsumesSlot() != null;
         if (request.childPolicyConfigured() != null) {
             tour.setChildPolicyConfigured(request.childPolicyConfigured());
@@ -741,7 +728,6 @@ public class TourService {
         for (TourDeparture dep : deps) {
             BigDecimal nextAdult = dep.resolveEffectiveAdultPrice(tour);
             BigDecimal nextChild = dep.resolveEffectiveChildPrice(tour);
-            BigDecimal nextInfant = dep.resolveEffectiveInfantPrice(tour);
             if (dep.getAdultPriceOverride() == null && !Objects.equals(dep.getAdultPrice(), nextAdult)) {
                 dep.setAdultPrice(nextAdult);
                 changed = true;
@@ -750,8 +736,10 @@ public class TourService {
                 dep.setChildPrice(nextChild);
                 changed = true;
             }
-            if (dep.getInfantPriceOverride() == null && !Objects.equals(dep.getInfantPrice(), nextInfant)) {
-                dep.setInfantPrice(nextInfant);
+            if (dep.getInfantPriceOverride() != null || dep.getInfantPrice() == null
+                    || dep.getInfantPrice().compareTo(BigDecimal.ZERO) != 0) {
+                dep.setInfantPriceOverride(null);
+                dep.setInfantPrice(BigDecimal.ZERO);
                 changed = true;
             }
         }
@@ -832,7 +820,7 @@ public class TourService {
             dep.setChildPricePercentageOverride(null);
             dep.setAdultPrice(tour != null && tour.getBaseAdultPrice() != null ? tour.getBaseAdultPrice() : BigDecimal.ZERO);
             dep.setChildPrice(dep.resolveEffectiveChildPrice(tour));
-            dep.setInfantPrice(dep.resolveEffectiveInfantPrice(tour));
+            dep.setInfantPrice(BigDecimal.ZERO);
         } else {
             BigDecimal tourBaseAdult = tour != null ? tour.getBaseAdultPrice() : null;
             BigDecimal effectiveAdultOverride = request.adultPriceOverride();
@@ -850,15 +838,7 @@ public class TourService {
                 effectiveChildOverride = request.childPrice();
             }
             dep.setChildPriceOverride(effectiveChildOverride);
-
-            BigDecimal tourBaseInfant = tour != null && tour.getBaseInfantPrice() != null
-                    ? tour.getBaseInfantPrice() : BigDecimal.ZERO;
-            BigDecimal effectiveInfantOverride = request.infantPriceOverride();
-            if (effectiveInfantOverride == null && request.infantPrice() != null
-                    && request.infantPrice().compareTo(tourBaseInfant) != 0) {
-                effectiveInfantOverride = request.infantPrice();
-            }
-            dep.setInfantPriceOverride(effectiveInfantOverride);
+            dep.setInfantPriceOverride(null);
             dep.setChildPricePercentageOverride(request.childPricePercentageOverride());
 
             BigDecimal effAdult = request.adultPriceOverride() != null
@@ -878,11 +858,7 @@ public class TourService {
                 effChild = dep.resolveEffectiveChildPrice(tour);
             }
             dep.setChildPrice(effChild != null ? effChild : BigDecimal.ZERO);
-
-            BigDecimal effInfant = request.infantPriceOverride() != null
-                    ? request.infantPriceOverride()
-                    : (request.infantPrice() != null ? request.infantPrice() : dep.resolveEffectiveInfantPrice(tour));
-            dep.setInfantPrice(effInfant != null ? effInfant : BigDecimal.ZERO);
+            dep.setInfantPrice(BigDecimal.ZERO);
         }
         PricingPolicyValidator.validateDepartureOverrides(dep);
     }

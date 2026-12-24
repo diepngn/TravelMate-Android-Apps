@@ -16,6 +16,7 @@ import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -53,7 +54,13 @@ class AdminTourWebControllerTest {
         mockMvc.perform(get("/admin/tours/{id}", sample.getId()).with(user(new CustomUserDetails(admin))))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Chặng lưu trú")))
-                .andExpect(content().string(containsString("Lịch khởi hành")));
+                .andExpect(content().string(containsString("Lịch khởi hành")))
+                .andExpect(content().string(containsString("departure-create-grid")))
+                .andExpect(content().string(containsString("link-add-grid")))
+                .andExpect(content().string(containsString("form-actions-cell")))
+                .andExpect(content().string(not(containsString("name=\"baseInfantPrice\""))))
+                .andExpect(content().string(not(containsString("name=\"infantPrice\""))))
+                .andExpect(content().string(not(containsString("name=\"infantMaxAge\""))));
 
         mockMvc.perform(get("/admin/trip-orders").with(user(new CustomUserDetails(admin))))
                 .andExpect(status().isOk())
@@ -102,6 +109,10 @@ class AdminTourWebControllerTest {
 
         Tour created = tourRepository.findByTourCodeIgnoreCase("TOUR-WEB-TEST").orElseThrow();
         assertThat(created.getName()).isEqualTo("Tour Tạo Từ Web Admin");
+        assertThat(created.getAdultMinAge()).isEqualTo(16);
+        assertThat(created.getInfantMaxAge()).isZero();
+        assertThat(created.getChildMinAge()).isZero();
+        assertThat(created.getBaseInfantPrice()).isZero();
 
         mockMvc.perform(post("/admin/tours/{id}/delete", created.getId())
                         .with(user(new CustomUserDetails(admin))))

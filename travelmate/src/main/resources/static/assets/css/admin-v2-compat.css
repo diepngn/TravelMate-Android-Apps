@@ -1,0 +1,1048 @@
+/* ==========================================================================
+   TravelMate Admin V2.0 — Subpage Compatibility & Visual Unification Layer
+   Maps legacy page markup inside .tm-content to V2 tokens, soft cards,
+   clean tables, buttons, badges, inputs, modals, and Dark/Light themes.
+   ========================================================================== */
+
+:root {
+  --color-primary:       var(--tm-primary);
+  --color-primary-dark:  var(--tm-primary-hover);
+  --color-primary-light: var(--tm-primary);
+  --color-primary-bg:    var(--tm-primary-soft);
+
+  --color-accent:        #F5A623;
+  --color-accent-dark:   var(--tm-warning);
+  --color-accent-light:  #F7BA51;
+
+  --color-success:       var(--tm-success);
+  --color-warning:       var(--tm-warning);
+  --color-danger:        var(--tm-danger);
+  --color-info:          var(--tm-info);
+
+  --color-bg:            var(--tm-surface-alt);
+  --color-surface:       var(--tm-surface);
+  --color-border:        var(--tm-line);
+  --color-border-light:  var(--tm-line);
+  --color-text:          var(--tm-text);
+  --color-text-muted:    var(--tm-muted);
+  --color-text-light:    var(--tm-subtle);
+
+  --font-family:         var(--tm-font);
+  --font-size-xs:        12px;
+  --font-size-sm:        13px;
+  --font-size-base:      14px;
+  --font-size-md:        16px;
+  --font-size-lg:        18px;
+  --font-size-xl:        22px;
+  --font-size-2xl:       26px;
+
+  --font-weight-normal:  400;
+  --font-weight-medium:  500;
+  --font-weight-semibold:600;
+  --font-weight-bold:    700;
+
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-8:  32px;
+
+  --radius-sm:   8px;
+  --radius-md:   10px;
+  --radius-lg:   14px;
+  --radius-xl:   16px;
+  --radius-full: 9999px;
+
+  --shadow-sm:   var(--tm-card-shadow);
+  --shadow-md:   var(--tm-soft-shadow);
+  --shadow-lg:   var(--tm-overlay-shadow);
+
+  --transition-fast:   150ms ease;
+  --transition-normal: 220ms ease;
+  --transition-slow:   350ms ease;
+
+  --z-dropdown: 50;
+  --z-sticky:   30;
+  --z-modal:    70;
+  --z-toast:    80;
+}
+
+:root[data-theme="dark"] {
+  --adrev-surface:      var(--tm-surface);
+  --adrev-bg:           var(--tm-surface-alt);
+  --adrev-border:       var(--tm-line);
+  --adrev-text:         var(--tm-text);
+  --adrev-text-muted:   var(--tm-muted);
+  --adrev-text-light:   var(--tm-subtle);
+  --adrev-primary:      var(--tm-primary);
+  --adrev-primary-bg:   var(--tm-primary-soft);
+  --adrev-primary-dark: var(--tm-info);
+  --adrev-success-bg:   var(--tm-success-bg);
+  --adrev-amber-bg:     var(--tm-warning-bg);
+  --adrev-rose-bg:      var(--tm-danger-bg);
+}
+
+/* Ensure crisp resets inside .tm-content without legacy zoom hacks */
+.tm-content ul,
+.tm-content ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tm-content .page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tm-sp-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--tm-sp-5);
+}
+
+.tm-content .page-header__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  color: var(--tm-text);
+}
+
+.tm-content .page-header__subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--tm-muted);
+}
+
+/* ── Legacy Card & Section Surfaces → Admin V2 Cards ─────────────────── */
+.tm-content .admin-section,
+.tm-content .card,
+.tm-content .info-card,
+.tm-content .filter-card,
+.tm-content .chart-card,
+.tm-content .review-copy-block,
+.tm-content .review-meta-card,
+.tm-content .tp-col {
+  background: var(--tm-surface) !important;
+  border: 1px solid var(--tm-line) !important;
+  border-radius: var(--tm-radius-lg) !important;
+  box-shadow: var(--tm-card-shadow) !important;
+  color: var(--tm-text);
+}
+
+.tm-content .admin-section,
+.tm-content .card,
+.tm-content .info-card,
+.tm-content .filter-card,
+.tm-content .chart-card {
+  padding: var(--tm-sp-5);
+  margin-bottom: var(--tm-sp-5);
+}
+
+.tm-content .card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tm-sp-3);
+  padding-bottom: var(--tm-sp-3);
+  margin-bottom: var(--tm-sp-4);
+  border-bottom: 1px solid var(--tm-line);
+}
+
+.tm-content .card__header-title,
+.tm-content .section-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--tm-text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tm-content .card__body {
+  padding: 0;
+}
+
+.tm-content .info-card__title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--tm-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tm-content .info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--tm-line);
+  font-size: 13.5px;
+  gap: 12px;
+}
+
+.tm-content .info-row:last-child {
+  border-bottom: 0;
+}
+
+.tm-content .info-row__label {
+  color: var(--tm-muted);
+  flex-shrink: 0;
+}
+
+.tm-content .info-row__value {
+  color: var(--tm-text);
+  font-weight: 600;
+  text-align: right;
+  word-break: break-word;
+}
+
+/* ── Stat / KPI Cards → Unified Soft UI KPI Cards ────────────────────── */
+.tm-content .stats-grid,
+.tm-content .review-stats-grid,
+.tm-content .rev-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: var(--tm-sp-4);
+  margin-bottom: var(--tm-sp-5);
+}
+
+.tm-content .stat-card,
+.tm-content .stats-card,
+.tm-content .bk-stat,
+.tm-content .sum-card,
+.tm-content .acc-stat,
+.tm-content .vkpi-card,
+.tm-content .withdraw-kpi,
+.tm-content .user-kpi-card,
+.tm-content .rev-kpi-card,
+.tm-content .tm-kpi {
+  background: var(--tm-soft-face) !important;
+  border: 1px solid var(--tm-line) !important;
+  border-radius: var(--tm-radius-lg) !important;
+  box-shadow: var(--tm-soft-shadow) !important;
+  color: var(--tm-text) !important;
+  padding: 16px 18px !important;
+}
+
+.tm-content .stat-card__value,
+.tm-content .stats-card__value,
+.tm-content .bk-stat__val,
+.tm-content .sum-card__val,
+.tm-content .acc-stat__val,
+.tm-content .vkpi-card__value,
+.tm-content .withdraw-kpi__value,
+.tm-content .user-kpi-card__value,
+.tm-content .rev-kpi-card__value,
+.tm-content .tm-kpi__val {
+  color: var(--tm-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.tm-content .stat-card__label,
+.tm-content .stats-card__label,
+.tm-content .bk-stat__lbl,
+.tm-content .sum-card__lbl,
+.tm-content .acc-stat__lbl,
+.tm-content .vkpi-card__label,
+.tm-content .withdraw-kpi__label,
+.tm-content .user-kpi-card__label,
+.tm-content .rev-kpi-card__label,
+.tm-content .tm-kpi__label {
+  color: var(--tm-muted) !important;
+}
+
+/* ── Filter Bars & Tabs ──────────────────────────────────────────────── */
+.tm-content .filter-bar,
+.tm-content .table-toolbar {
+  background: var(--tm-surface) !important;
+  border: 1px solid var(--tm-line) !important;
+  border-radius: var(--tm-radius-lg) !important;
+  box-shadow: var(--tm-card-shadow);
+  padding: 12px 16px !important;
+  margin-bottom: var(--tm-sp-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tm-content .table-toolbar__search {
+  flex: 1 1 260px;
+  max-width: 380px;
+}
+
+.tm-content .table-toolbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tm-content .input-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  min-height: 38px;
+  border-radius: var(--tm-radius-sm);
+  border: 1px solid var(--tm-line);
+  background: var(--tm-surface-alt);
+}
+
+.tm-content .input-group:focus-within {
+  border-color: var(--tm-primary);
+  box-shadow: 0 0 0 3px var(--tm-focus-ring);
+}
+
+.tm-content .input-group .form-control {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 6px 0 !important;
+  min-height: 36px;
+}
+
+.tm-content .input-group__icon {
+  color: var(--tm-muted);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.tm-content .filter-tab,
+.tm-content .ftab,
+.tm-content .tab-btn,
+.tm-content .admin-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 13px;
+  border-radius: var(--tm-radius-pill);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tm-muted);
+  background: var(--tm-surface-alt);
+  border: 1px solid var(--tm-line);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color var(--tm-t-hover) ease, color var(--tm-t-hover) ease, border-color var(--tm-t-hover) ease;
+}
+
+.tm-content .filter-tab:hover,
+.tm-content .ftab:hover,
+.tm-content .tab-btn:hover,
+.tm-content .admin-tab:hover {
+  color: var(--tm-primary);
+  border-color: var(--tm-primary);
+  background: var(--tm-primary-soft);
+}
+
+.tm-content .filter-tab.active,
+.tm-content .ftab.active,
+.tm-content .tab-btn.active,
+.tm-content .admin-tab.active {
+  background: var(--tm-primary) !important;
+  border-color: var(--tm-primary) !important;
+  color: var(--tm-primary-ink) !important;
+  box-shadow: 0 4px 12px -4px rgba(22, 115, 197, 0.45);
+}
+
+/* ── Tables (Clean V2 Design) ────────────────────────────────────────── */
+.tm-content .table-wrap,
+.tm-content .tm-table-wrap,
+.tm-content .user-table-wrap,
+.tm-content .admin-bookings-table-wrap,
+.tm-content .admin-reviews-table-wrap {
+  background: var(--tm-surface) !important;
+  border: 1px solid var(--tm-line) !important;
+  border-radius: var(--tm-radius-lg) !important;
+  box-shadow: var(--tm-card-shadow);
+  overflow-x: auto;
+}
+
+.tm-content .data-table,
+.tm-content .admin-table,
+.tm-content .user-table,
+.tm-content .breakdown-table,
+.tm-content .tm-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--tm-text);
+  font-size: 13.5px;
+}
+
+.tm-content .data-table th,
+.tm-content .admin-table th,
+.tm-content .user-table th,
+.tm-content .breakdown-table th,
+.tm-content .tm-table th {
+  height: 46px;
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--tm-muted) !important;
+  background: var(--tm-surface-alt) !important;
+  border-bottom: 1px solid var(--tm-line) !important;
+  white-space: nowrap;
+}
+
+.tm-content .data-table td,
+.tm-content .admin-table td,
+.tm-content .user-table td,
+.tm-content .breakdown-table td,
+.tm-content .tm-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--tm-line) !important;
+  color: var(--tm-text);
+  vertical-align: middle;
+}
+
+.tm-content .data-table tbody tr:last-child td,
+.tm-content .admin-table tbody tr:last-child td,
+.tm-content .user-table tbody tr:last-child td,
+.tm-content .breakdown-table tbody tr:last-child td,
+.tm-content .tm-table tbody tr:last-child td {
+  border-bottom: 0 !important;
+}
+
+.tm-content .data-table tbody tr:hover td,
+.tm-content .admin-table tbody tr:hover td,
+.tm-content .user-table tbody tr:hover td,
+.tm-content .breakdown-table tbody tr:hover td,
+.tm-content .tm-table tbody tr:hover td {
+  background: var(--tm-hover) !important;
+}
+
+/* ── Buttons (.btn → .tm-btn unified polish) ─────────────────────────── */
+.tm-content .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 7px 14px;
+  border-radius: var(--tm-radius-sm);
+  border: 1px solid var(--tm-line);
+  background: var(--tm-soft-face);
+  color: var(--tm-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: var(--tm-btn-shadow);
+  transition: transform var(--tm-t-hover) var(--tm-ease),
+              box-shadow var(--tm-t-hover) ease,
+              border-color var(--tm-t-hover) ease,
+              color var(--tm-t-hover) ease,
+              background-color var(--tm-t-hover) ease;
+}
+
+.tm-content .btn:hover:not(:disabled) {
+  box-shadow: var(--tm-btn-hover);
+  border-color: var(--tm-line-strong);
+}
+
+.tm-content .btn--sm {
+  min-height: 34px;
+  padding: 5px 11px;
+  font-size: 12.5px;
+}
+
+.tm-content .btn--lg {
+  min-height: 44px;
+  padding: 10px 20px;
+  font-size: 14px;
+}
+
+.tm-content .btn--primary {
+  background: linear-gradient(148deg, var(--tm-primary), var(--tm-primary-hover));
+  border-color: var(--tm-primary);
+  color: var(--tm-primary-ink);
+  box-shadow: 0 5px 14px -5px rgba(22, 115, 197, 0.5);
+}
+
+.tm-content .btn--primary:hover:not(:disabled) {
+  border-color: var(--tm-primary-hover);
+  color: var(--tm-primary-ink);
+}
+
+.tm-content .btn--outline {
+  background: var(--tm-surface);
+  border-color: var(--tm-primary);
+  color: var(--tm-primary);
+}
+
+.tm-content .btn--outline:hover:not(:disabled) {
+  background: var(--tm-primary-soft);
+}
+
+.tm-content .btn--danger {
+  background: var(--tm-danger-bg);
+  border-color: var(--tm-danger-border);
+  color: var(--tm-danger);
+}
+
+.tm-content .btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--tm-muted);
+}
+
+.tm-content .btn--ghost:hover:not(:disabled) {
+  background: var(--tm-hover);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--tm-text);
+}
+
+.tm-content .btn--full {
+  width: 100%;
+}
+
+/* ── Forms & Inputs Inside .tm-content ───────────────────────────────── */
+.tm-content .form-group {
+  margin-bottom: var(--tm-sp-4);
+}
+
+.tm-content .form-grid .form-group {
+  margin-bottom: 0;
+}
+
+.tm-content .form-label,
+.tm-content .form-group label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--tm-text);
+  margin-bottom: 6px;
+}
+
+.tm-content .form-control,
+.tm-content .form-group input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.tm-content .form-group select,
+.tm-content .form-group textarea,
+.tm-content .filter-group input,
+.tm-content .filter-group select {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: var(--tm-radius-sm);
+  border: 1px solid var(--tm-line);
+  background: var(--tm-surface-alt);
+  color: var(--tm-text);
+  font-size: 13.5px;
+  transition: border-color var(--tm-t-hover), box-shadow var(--tm-t-hover);
+}
+
+.tm-content .form-control:focus,
+.tm-content .form-group input:focus,
+.tm-content .form-group select:focus,
+.tm-content .form-group textarea:focus {
+  outline: none;
+  border-color: var(--tm-primary);
+  box-shadow: 0 0 0 3px var(--tm-focus-ring);
+}
+
+/* ── Badges & Alerts ─────────────────────────────────────────────────── */
+.tm-content .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 3px 10px;
+  border-radius: var(--tm-radius-pill);
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.tm-content .badge--primary { background: var(--tm-info-bg); color: var(--tm-info); border-color: var(--tm-info-border); }
+.tm-content .badge--success { background: var(--tm-success-bg); color: var(--tm-success); border-color: var(--tm-success-border); }
+.tm-content .badge--warning,
+.tm-content .badge--accent  { background: var(--tm-warning-bg); color: var(--tm-warning); border-color: var(--tm-warning-border); }
+.tm-content .badge--danger  { background: var(--tm-danger-bg); color: var(--tm-danger); border-color: var(--tm-danger-border); }
+.tm-content .badge--muted   { background: var(--tm-surface-alt); color: var(--tm-muted); border-color: var(--tm-line); }
+
+.tm-content .alert,
+.tm-content .alert-success,
+.tm-content .alert-error,
+.tm-content .alert-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--tm-radius-md);
+  font-size: 13.5px;
+  margin-bottom: var(--tm-sp-4);
+  border: 1px solid var(--tm-line);
+}
+
+.tm-content .alert-success,
+.tm-content .alert--success {
+  background: var(--tm-success-bg);
+  border-color: var(--tm-success-border);
+  color: var(--tm-success);
+}
+
+.tm-content .alert-error,
+.tm-content .alert--danger {
+  background: var(--tm-danger-bg);
+  border-color: var(--tm-danger-border);
+  color: var(--tm-danger);
+}
+
+.tm-content .alert-warning,
+.tm-content .alert--warning {
+  background: var(--tm-warning-bg);
+  border-color: var(--tm-warning-border);
+  color: var(--tm-warning);
+}
+
+.tm-content .info-box,
+.tm-content .withdraw-info,
+.tm-content .flow-info {
+  background: var(--tm-info-bg) !important;
+  border: 1px solid var(--tm-info-border) !important;
+  color: var(--tm-text) !important;
+  border-radius: var(--tm-radius-md) !important;
+  padding: 14px 16px !important;
+  margin-bottom: var(--tm-sp-4);
+}
+
+/* ── Legacy Modals (.modal-overlay + .modal / .modal-box) ────────────── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: var(--tm-scrim);
+  backdrop-filter: blur(3px);
+}
+
+.modal-overlay.open,
+.modal-overlay.active {
+  display: flex;
+}
+
+.modal-overlay .modal,
+.modal-overlay .modal-box {
+  background: var(--tm-surface) !important;
+  color: var(--tm-text) !important;
+  border: 1px solid var(--tm-line) !important;
+  border-radius: var(--tm-radius-lg) !important;
+  box-shadow: var(--tm-overlay-shadow) !important;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-overlay .modal__header,
+.modal-overlay .modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--tm-line) !important;
+  background: var(--tm-soft-face);
+}
+
+.modal-overlay .modal__title,
+.modal-overlay .modal-header h3,
+.modal-overlay .modal-header h4 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 650;
+  color: var(--tm-text) !important;
+}
+
+.modal-overlay .modal__body,
+.modal-overlay .modal-body {
+  padding: 20px;
+  color: var(--tm-text);
+}
+
+.modal-overlay .modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--tm-line);
+  background: var(--tm-surface-alt);
+}
+
+.modal-overlay .modal__close,
+.modal-overlay .modal-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--tm-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.modal-overlay .modal__close:hover,
+.modal-overlay .modal-close-btn:hover {
+  background: var(--tm-hover);
+  color: var(--tm-text);
+}
+
+/* ── Dark Mode Fixes for Hardcoded Light-Only Page Classes ───────────── */
+:root[data-theme="dark"] .tm-content [style*="background:#fff"],
+:root[data-theme="dark"] .tm-content [style*="background: #fff"],
+:root[data-theme="dark"] .tm-content [style*="background:#ffffff"],
+:root[data-theme="dark"] .tm-content [style*="background: #ffffff"],
+:root[data-theme="dark"] .tm-content [style*="background:#f8fafc"],
+:root[data-theme="dark"] .tm-content [style*="background: #f8fafc"],
+:root[data-theme="dark"] .tm-content [style*="background:#f1f5f9"],
+:root[data-theme="dark"] .tm-content [style*="background: #f1f5f9"] {
+  background: var(--tm-surface-alt) !important;
+  color: var(--tm-text) !important;
+}
+
+:root[data-theme="dark"] .tm-content .tp-card,
+:root[data-theme="dark"] .tm-content .room-detail-admin-fact,
+:root[data-theme="dark"] .tm-content .room-image-preview {
+  background: var(--tm-surface-alt) !important;
+  border-color: var(--tm-line) !important;
+  color: var(--tm-text) !important;
+}
+
+:root[data-theme="dark"] .tm-content .avail-header-text h1,
+:root[data-theme="dark"] .tm-content .filter-card h2,
+:root[data-theme="dark"] .tm-content .acc-name,
+:root[data-theme="dark"] .tm-content .acc-partner-name,
+:root[data-theme="dark"] .tm-content .room-detail-admin-fact strong,
+:root[data-theme="dark"] .tm-content .room-detail-admin-section h4,
+:root[data-theme="dark"] .tm-content .review-comment {
+  color: var(--tm-text) !important;
+}
+
+:root[data-theme="dark"] .tm-content .owner-chip,
+:root[data-theme="dark"] .tm-content .legend,
+:root[data-theme="dark"] .tm-content .review-meta-card {
+  background: var(--tm-surface-alt) !important;
+  border-color: var(--tm-line) !important;
+  color: var(--tm-muted) !important;
+}
+
+/* ── Settlements, Withdrawals & Audit Log V2 + Dark Mode Sync ─────────── */
+.tm-content .set-kpi-card {
+  background: var(--tm-soft-face) !important;
+  border: 1px solid var(--tm-line) !important;
+  border-radius: var(--tm-radius-lg) !important;
+  box-shadow: var(--tm-soft-shadow) !important;
+  color: var(--tm-text) !important;
+}
+
+.tm-content .set-kpi-card__label {
+  color: var(--tm-muted) !important;
+}
+
+.tm-content .set-kpi-card__value,
+.tm-content .withdraw-kpi__val {
+  color: var(--tm-text) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.tm-content .table-card,
+.tm-content .set-table-wrap,
+.tm-content .withdraw-table-wrap {
+  background: var(--tm-surface) !important;
+  border: 1px solid var(--tm-line) !important;
+  border-radius: var(--tm-radius-lg) !important;
+  box-shadow: var(--tm-card-shadow);
+}
+
+.tm-content .set-table th,
+.tm-content .log-table thead th,
+.tm-content .withdraw-table th {
+  background: var(--tm-surface-alt) !important;
+  color: var(--tm-muted) !important;
+  border-bottom: 1px solid var(--tm-line) !important;
+  box-shadow: inset 0 -1px 0 var(--tm-line) !important;
+}
+
+.tm-content .set-table td,
+.tm-content .log-table td,
+.tm-content .withdraw-table td {
+  color: var(--tm-text) !important;
+  border-bottom-color: var(--tm-line) !important;
+}
+
+.tm-content .set-table tr:hover td,
+.tm-content .log-table tbody tr:hover,
+.tm-content .withdraw-table tr:hover td {
+  background: var(--tm-hover) !important;
+}
+
+:root[data-theme="dark"] .tm-content .col-set-partner strong,
+:root[data-theme="dark"] .tm-content .col-time,
+:root[data-theme="dark"] .tm-content .col-admin,
+:root[data-theme="dark"] .tm-content .col-desc {
+  color: var(--tm-text) !important;
+}
+
+:root[data-theme="dark"] .tm-content .col-note,
+:root[data-theme="dark"] .tm-content .withdraw-kpi__sub,
+:root[data-theme="dark"] .tm-content .withdraw-kpi__lbl {
+  color: var(--tm-muted) !important;
+}
+
+:root[data-theme="dark"] .tm-content .withdraw-info,
+:root[data-theme="dark"] .tm-content .flow-info {
+  background: rgba(56, 189, 248, 0.12) !important;
+  border-color: rgba(56, 189, 248, 0.28) !important;
+  color: var(--tm-text) !important;
+}
+
+/* ── QA Fixes: Compact Responsive Tables, Bookings Dark Mode & Badges ──── */
+.tm-content .user-table,
+.tm-content .log-table,
+.tm-content .data-table,
+.tm-content .admin-table,
+.tm-content .vtable {
+  min-width: 0 !important;
+  width: 100%;
+}
+
+.tm-content .user-table th,
+.tm-content .log-table th,
+.tm-content .data-table th,
+.tm-content .vtable th {
+  padding: 9px 8px;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.tm-content .user-table td,
+.tm-content .log-table td,
+.tm-content .data-table td,
+.tm-content .vtable td {
+  padding: 8px 8px;
+  font-size: 12.5px;
+}
+
+.tm-content .room-commission-cell {
+  min-width: 84px !important;
+}
+
+.tm-content .room-commission-chip {
+  min-width: 78px !important;
+  padding: 5px 8px;
+}
+
+.tm-content .log-table .act-badge {
+  white-space: normal;
+  line-height: 1.25;
+  word-break: break-word;
+  max-width: 175px;
+}
+
+.tm-content .admin-bookings-table .action-btn {
+  white-space: normal;
+  line-height: 1.25;
+  max-width: 100%;
+  text-align: center;
+}
+
+.tm-content .admin-bookings-table-wrap,
+.tm-content .admin-bookings-table {
+  background: var(--tm-surface) !important;
+  border-color: var(--tm-line) !important;
+  color: var(--tm-text);
+}
+
+.tm-content .admin-bookings-table th,
+.tm-content .admin-bookings-table th.col-code,
+.tm-content .admin-bookings-table th.col-actions {
+  background-color: var(--tm-surface-alt) !important;
+  color: var(--tm-muted) !important;
+  border-bottom-color: var(--tm-line) !important;
+  border-right-color: var(--tm-line) !important;
+  border-left-color: var(--tm-line) !important;
+}
+
+.tm-content .admin-bookings-table td,
+.tm-content .admin-bookings-table td.col-code,
+.tm-content .admin-bookings-table td.col-actions {
+  background-color: var(--tm-surface) !important;
+  color: var(--tm-text) !important;
+  border-bottom-color: var(--tm-line) !important;
+  border-right-color: var(--tm-line) !important;
+  border-left-color: var(--tm-line) !important;
+}
+
+.tm-content .admin-bookings-table tr:hover td,
+.tm-content .admin-bookings-table tr:hover td.col-code,
+.tm-content .admin-bookings-table tr:hover td.col-actions {
+  background-color: var(--tm-hover) !important;
+}
+
+:root[data-theme="dark"] .tm-content .admin-bookings-table td [style*="color:#111827"],
+:root[data-theme="dark"] .tm-content .admin-bookings-table td [style*="color: #111827"],
+:root[data-theme="dark"] .tm-content .admin-bookings-table td [style*="color:#0f172a"],
+:root[data-theme="dark"] .tm-content .admin-bookings-table td [style*="color: #0f172a"] {
+  color: var(--tm-text) !important;
+}
+
+:root[data-theme="dark"] .tm-content .admin-bookings-table td [style*="color:#6b7280"],
+:root[data-theme="dark"] .tm-content .admin-bookings-table td [style*="color: #6b7280"],
+:root[data-theme="dark"] .tm-content .admin-bookings-table td [style*="color:#9ca3af"],
+:root[data-theme="dark"] .tm-content .admin-bookings-table td [style*="color: #9ca3af"] {
+  color: var(--tm-muted) !important;
+}
+
+:root[data-theme="dark"] .tm-content .formula-box {
+  background: var(--tm-surface) !important;
+  border-color: var(--tm-line) !important;
+  color: var(--tm-text) !important;
+}
+
+:root[data-theme="dark"] .tm-content .formula-box span,
+:root[data-theme="dark"] .tm-content .flow-info em[style*="color:#6b7280"] {
+  color: var(--tm-muted) !important;
+}
+
+:root[data-theme="dark"] .tm-content .flow-info em[style*="color:#1d4ed8"] {
+  color: var(--tm-primary) !important;
+}
+
+:root[data-theme="dark"] .tm-content .search-box,
+:root[data-theme="dark"] .tm-content .result-count {
+  background: var(--tm-surface-alt) !important;
+  border-color: var(--tm-line) !important;
+  color: var(--tm-text) !important;
+}
+
+:root[data-theme="dark"] .tm-content .search-box input {
+  color: var(--tm-text) !important;
+}
+
+:root[data-theme="dark"] .tm-content .act-approve,
+:root[data-theme="dark"] .tm-content .act-complete {
+  background: rgba(21, 128, 61, 0.22) !important;
+  color: #86efac !important;
+}
+
+:root[data-theme="dark"] .tm-content .act-reject {
+  background: rgba(185, 28, 28, 0.24) !important;
+  color: #fca5a5 !important;
+}
+
+:root[data-theme="dark"] .tm-content .act-lock {
+  background: rgba(180, 83, 9, 0.24) !important;
+  color: #fde68a !important;
+}
+
+:root[data-theme="dark"] .tm-content .act-unlock {
+  background: rgba(29, 78, 216, 0.24) !important;
+  color: #93c5fd !important;
+}
+
+:root[data-theme="dark"] .tm-content .act-checkin {
+  background: rgba(109, 40, 217, 0.24) !important;
+  color: #c4b5fd !important;
+}
+
+:root[data-theme="dark"] .tm-content .act-noshow {
+  background: rgba(190, 24, 93, 0.24) !important;
+  color: #f9a8d4 !important;
+}
+
+:root[data-theme="dark"] .tm-content .act-hide,
+:root[data-theme="dark"] .tm-content .act-default,
+:root[data-theme="dark"] .tm-content .type-default {
+  background: var(--tm-surface-alt) !important;
+  color: var(--tm-muted) !important;
+}
+
+:root[data-theme="dark"] .tm-content .type-booking {
+  background: rgba(29, 78, 216, 0.22) !important;
+  color: #93c5fd !important;
+}
+
+:root[data-theme="dark"] .tm-content .type-accommodation {
+  background: rgba(21, 128, 61, 0.22) !important;
+  color: #86efac !important;
+}
+
+:root[data-theme="dark"] .tm-content .type-room {
+  background: rgba(126, 34, 206, 0.22) !important;
+  color: #d8b4fe !important;
+}
+
+:root[data-theme="dark"] .tm-content .type-user {
+  background: rgba(194, 65, 12, 0.22) !important;
+  color: #fdba74 !important;
+}
+
+:root[data-theme="dark"] .tm-content .type-review {
+  background: rgba(161, 98, 7, 0.22) !important;
+  color: #fde047 !important;
+}
+
+:root[data-theme="dark"] .tm-content .bank-info-box {
+  background: rgba(56, 189, 248, 0.12) !important;
+  border-color: rgba(56, 189, 248, 0.25) !important;
+  color: #7dd3fc !important;
+}
+
+:root[data-theme="dark"] .tm-content .filter-bar .form-control,
+:root[data-theme="dark"] .tm-content .log-table .col-id {
+  background: var(--tm-surface-alt) !important;
+  border-color: var(--tm-line) !important;
+  color: var(--tm-text) !important;
+}
+
+:root[data-theme="dark"] #modal-mark-paid > div,
+:root[data-theme="dark"] #modal-bank-detail > div,
+:root[data-theme="dark"] #modal-reject > div,
+:root[data-theme="dark"] #modal-approve > div,
+:root[data-theme="dark"] #respond-modal > div {
+  background: var(--tm-surface) !important;
+  color: var(--tm-text) !important;
+  border: 1px solid var(--tm-line);
+}
+
+:root[data-theme="dark"] #modal-mark-paid > div > div:first-child,
+:root[data-theme="dark"] #modal-bank-detail > div > div:first-child,
+:root[data-theme="dark"] #modal-reject > div > div:first-child,
+:root[data-theme="dark"] #modal-approve > div > div:first-child,
+:root[data-theme="dark"] #respond-modal [style*="border-top"] {
+  background: var(--tm-surface-alt) !important;
+  border-color: var(--tm-line) !important;
+}
+
+:root[data-theme="dark"] #modal-mark-paid label,
+:root[data-theme="dark"] #modal-mark-paid h3,
+:root[data-theme="dark"] #modal-bank-detail h3,
+:root[data-theme="dark"] #modal-bank-detail div[id^="bank-modal-"],
+:root[data-theme="dark"] #respond-modal h3,
+:root[data-theme="dark"] #respond-modal div {
+  color: var(--tm-text) !important;
+}
+
+:root[data-theme="dark"] #modal-mark-paid input,
+:root[data-theme="dark"] #modal-mark-paid textarea {
+  background: var(--tm-surface-alt) !important;
+  border-color: var(--tm-line) !important;
+  color: var(--tm-text) !important;
+}

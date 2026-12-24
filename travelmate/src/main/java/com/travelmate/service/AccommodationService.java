@@ -44,6 +44,13 @@ import java.util.Set;
 @Service
 public class AccommodationService {
 
+    private static final List<BookingStatus> ACTIVE_OCCUPY_STATUSES = List.of(
+            BookingStatus.PENDING_PAYMENT,
+            BookingStatus.PENDING_ADMIN_APPROVAL,
+            BookingStatus.CONFIRMED,
+            BookingStatus.CHECKED_IN
+    );
+
     private static final Set<String> IMPORTANT_AMENITIES_REQUIRING_REVIEW = Set.of(
             "WiFi miễn phí",
             "Máy lạnh",
@@ -189,14 +196,15 @@ public class AccommodationService {
     }
 
     /**
-     * Lấy danh sách phòng còn trống của 1 khách sạn.
+     * Lấy danh sách phòng đang mở bán và có tồn kho vật lý dương của 1 cơ sở lưu trú.
+     * Tính theo tổng phòng thực tế (availableQuantity + activeBookings) vì đơn rải rác
+     * ở nhiều ngày khác nhau có thể làm availableQuantity trên bản ghi Room âm.
      */
     public List<Room> getAvailableRooms(Accommodation accommodation) {
-        // Chỉ trả phòng APPROVED còn slot — user không thấy phòng chờ duyệt
-        return roomRepository.findByAccommodationAndAvailableQuantityGreaterThanAndApprovalStatus(
-                accommodation, 0, ApprovalStatus.APPROVED)
+        java.util.Map<Long, Integer> activeByRoom = resolveActiveBookingQtyByRoom();
+        return getAllApprovedRooms(accommodation)
                 .stream()
-                .filter(AccommodationService::isRoomOpenForOnlineBooking)
+                .filter(room -> resolveTotalPhysicalQuantity(room, activeByRoom) > 0)
                 .toList();
     }
 
@@ -849,7 +857,7 @@ public class AccommodationService {
         if (maxFreeChildren != null) room.setMaxFreeChildren(maxFreeChildren);
         if (freeChildMaxAge != null) room.setFreeChildMaxAge(freeChildMaxAge);
         if (adultAgeThreshold != null) room.setAdultAgeThreshold(adultAgeThreshold);
-        else if (room.getAdultAgeThreshold() == null) room.setAdultAgeThreshold(12);
+        else if (room.getAdultAgeThreshold() == null) room.setAdultAgeThreshold(16);
 
         if (childPolicyMode != null && !childPolicyMode.isBlank()) {
             try {
@@ -908,12 +916,72 @@ public class AccommodationService {
         if (acc == null) {
             return false;
         }
+        return canAccommodationServeGuests(acc, adults, children, roomQuantity, resolveActiveBookingQtyByRoom());
+    }
+
+    public List<Accommodation> filterAccommodationsServingGuests(
+            List<Accommodation> candidates,
+            int adults,
+            int children,
+            int roomQuantity) {
+        if (candidates == null || candidates.isEmpty()) {
+            return List.of();
+        }
+        java.util.Map<Long, Integer> activeByRoom = resolveActiveBookingQtyByRoom();
+        return candidates.stream()
+                .filter(acc -> canAccommodationServeGuests(acc, adults, children, roomQuantity, activeByRoom))
+                .toList();
+    }
+
+    private boolean canAccommodationServeGuests(Accommodation acc,
+                                                int adults,
+                                                int children,
+                                                int roomQuantity,
+                                                java.util.Map<Long, Integer> activeByRoom) {
+        if (acc == null) {
+            return false;
+        }
         int safeRooms = Math.max(1, roomQuantity);
-        int totalGuests = Math.max(1, adults) + Math.max(0, children);
+        int safeAdults = Math.max(1, adults);
+        int safeChildren = Math.max(0, children);
+        int totalGuests = safeAdults + safeChildren;
         return getAllApprovedRooms(acc).stream().anyMatch(room -> {
+            if (safeChildren > 0 && room.getChildPolicyMode() == ChildPricingType.NOT_ALLOWED) {
+                return false;
+            }
             int maxCap = room.resolveMaxOccupancy() * safeRooms;
             int maxAd = room.resolveMaxAdults() * safeRooms;
-            return totalGuests <= maxCap && adults <= maxAd && room.getAvailableQuantity() >= safeRooms;
+            int maxCh = room.resolveMaxChildren() * safeRooms;
+            int physicalTotalRooms = resolveTotalPhysicalQuantity(room, activeByRoom);
+            return totalGuests <= maxCap
+                    && safeAdults <= maxAd
+                    && safeChildren <= maxCh
+                    && physicalTotalRooms >= safeRooms;
         });
+    }
+
+    private java.util.Map<Long, Integer> resolveActiveBookingQtyByRoom() {
+        if (bookingRepository == null) {
+            return java.util.Map.of();
+        }
+        java.util.Map<Long, Integer> activeMap = new java.util.HashMap<>();
+        for (Object[] row : bookingRepository.sumActiveBookingsByRoom(ACTIVE_OCCUPY_STATUSES)) {
+            if (row != null && row.length >= 2 && row[0] instanceof Number rid) {
+                int qty = row[1] instanceof Number q ? q.intValue() : 0;
+                activeMap.put(rid.longValue(), qty);
+            }
+        }
+        return activeMap;
+    }
+
+    private int resolveTotalPhysicalQuantity(Room room, java.util.Map<Long, Integer> activeByRoom) {
+        if (room == null) {
+            return 0;
+        }
+        int rawAvailable = room.getAvailableQuantity() != null ? room.getAvailableQuantity() : 0;
+        int activeQty = (room.getId() != null && activeByRoom != null)
+                ? activeByRoom.getOrDefault(room.getId(), 0)
+                : 0;
+        return Math.max(0, rawAvailable + activeQty);
     }
 }

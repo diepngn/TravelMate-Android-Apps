@@ -326,7 +326,7 @@ public class DataInitializer {
             int maxChildren = Math.min(3, Math.max(1, cap));
             int maxFreeChildren = cap >= 4 ? 2 : 1;
             int freeMaxAge = type == PropertyType.RESORT ? 6 : 6;
-            int adultThreshold = 12;
+            int adultThreshold = 16;
 
             BigDecimal childSurcharge;
             BigDecimal extraAdultFee;
@@ -1142,11 +1142,11 @@ public class DataInitializer {
     }
 
     /**
-     * Reviews used to be submitted on a 5-star scale. Convert those old rows once
-     * so historical 5-star reviews become 10-point reviews in the current UI.
+     * Chuan hoa toan bo danh gia va diem trung binh noi luu tru ve thang thong nhat 1-5 sao.
+     * Chay idempotent mot lan tren he thong cu de quy doi du lieu 10 diem truoc day ve 1-5 sao.
      */
     private void normalizeLegacyReviewRatings(JdbcTemplate jdbcTemplate) {
-        final String migrationKey = "review-rating-stars-to-score-v1";
+        final String migrationKey = "review-rating-score-to-stars-v2";
         try {
             jdbcTemplate.execute(
                     "CREATE TABLE IF NOT EXISTS data_migration_flags (" +
@@ -1161,27 +1161,44 @@ public class DataInitializer {
                 return;
             }
 
-            Integer legacyCount = jdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM reviews WHERE rating BETWEEN 1 AND 5",
+            int updatedReviews = 0;
+            Integer legacyReviewCount = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM reviews WHERE rating > 5",
                     Integer.class);
-            if (legacyCount != null && legacyCount > 0) {
-                int updated = jdbcTemplate.update(
-                        "UPDATE reviews SET rating = LEAST(rating * 2, 10) WHERE rating BETWEEN 1 AND 5");
-                jdbcTemplate.update(
-                        "UPDATE accommodations a " +
-                        "JOIN (" +
-                        "SELECT accommodation_id, COUNT(*) AS visible_review_count, ROUND(AVG(rating), 1) AS average_rating " +
-                        "FROM reviews WHERE is_hidden = 0 GROUP BY accommodation_id" +
-                        ") s ON s.accommodation_id = a.id " +
-                        "SET a.rating = s.average_rating, a.review_count = s.visible_review_count");
-                log.info("[DataInitializer] Converted {} legacy 5-star reviews to 10-point ratings.", updated);
+            if (legacyReviewCount != null && legacyReviewCount > 0) {
+                updatedReviews = jdbcTemplate.update(
+                        "UPDATE reviews SET rating = LEAST(5, GREATEST(1, ROUND(rating / 2.0))) WHERE rating > 5");
+            }
+
+            int updatedSeedRatings = 0;
+            Integer legacyAccCount = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM accommodations WHERE rating > 5.0",
+                    Integer.class);
+            if (legacyAccCount != null && legacyAccCount > 0) {
+                updatedSeedRatings = jdbcTemplate.update(
+                        "UPDATE accommodations SET rating = ROUND(rating / 2.0, 1) WHERE rating > 5.0");
+            }
+
+            jdbcTemplate.update(
+                    "UPDATE accommodations a " +
+                    "JOIN (" +
+                    "SELECT r.accommodation_id, " +
+                    "SUM(CASE WHEN COALESCE(r.is_hidden, 0) = 0 THEN 1 ELSE 0 END) AS visible_review_count, " +
+                    "ROUND(COALESCE(AVG(CASE WHEN COALESCE(r.is_hidden, 0) = 0 THEN r.rating END), 0.0), 1) AS average_rating " +
+                    "FROM reviews r GROUP BY r.accommodation_id" +
+                    ") s ON s.accommodation_id = a.id " +
+                    "SET a.rating = s.average_rating, a.review_count = s.visible_review_count");
+
+            if (updatedReviews > 0 || updatedSeedRatings > 0) {
+                log.info("[DataInitializer] Normalized {} reviews and {} accommodation ratings to 1-5 star scale.",
+                        updatedReviews, updatedSeedRatings);
             }
 
             jdbcTemplate.update(
                     "INSERT INTO data_migration_flags (migration_key, applied_at) VALUES (?, NOW(6))",
                     migrationKey);
         } catch (Exception e) {
-            log.debug("[DataInitializer] Skip legacy review rating normalization: {}", e.getMessage());
+            log.debug("[DataInitializer] Skip review rating normalization: {}", e.getMessage());
         }
     }
 
@@ -1190,7 +1207,7 @@ public class DataInitializer {
         h1.setName("LATA Hotel & Apartments"); h1.setAddress("15 Phan Bội Châu, P1");
         h1.setCity("Đà Lạt"); h1.setPropertyType(PropertyType.HOTEL);
         h1.setApprovalStatus(ApprovalStatus.APPROVED); h1.setOwner(owner);
-        h1.setThumbnailUrl("/assets/images/accommodations/lata/cover/room-hero.jpg"); h1.setRating(8.6);
+        h1.setThumbnailUrl("/assets/images/accommodations/lata/cover/room-hero.jpg"); h1.setRating(4.3);
         h1.setReviewCount(771); h1.setStarRating(4);
         h1.setDescription("Khách sạn hiện đại trung tâm Đà Lạt, cách chợ đêm 500m.");
         h1.setRooms(List.of(
@@ -1205,7 +1222,7 @@ public class DataInitializer {
         h2.setName("Tulip Hotel 2 Dalat"); h2.setAddress("56 Bùi Thị Xuân, P2");
         h2.setCity("Đà Lạt"); h2.setPropertyType(PropertyType.HOTEL);
         h2.setApprovalStatus(ApprovalStatus.APPROVED); h2.setOwner(owner);
-        h2.setThumbnailUrl("/assets/images/accommodations/catalog/hotel-exterior.jpg"); h2.setRating(8.2);
+        h2.setThumbnailUrl("/assets/images/accommodations/catalog/hotel-exterior.jpg"); h2.setRating(4.1);
         h2.setReviewCount(456); h2.setStarRating(3);
         h2.setDescription("Khách sạn 3 sao phong cách Châu Âu, gần hồ Xuân Hương.");
         h2.setRooms(List.of(
@@ -1220,7 +1237,7 @@ public class DataInitializer {
         h3.setName("TravelMate Grand Hotel"); h3.setAddress("88 Nguyễn Chí Thanh, P6");
         h3.setCity("Đà Lạt"); h3.setPropertyType(PropertyType.HOTEL);
         h3.setApprovalStatus(ApprovalStatus.APPROVED); h3.setOwner(owner);
-        h3.setThumbnailUrl("/assets/images/accommodations/catalog/hotel-exterior.jpg"); h3.setRating(9.2);
+        h3.setThumbnailUrl("/assets/images/accommodations/catalog/hotel-exterior.jpg"); h3.setRating(4.6);
         h3.setReviewCount(1205); h3.setStarRating(5);
         h3.setDescription("Khách sạn 5 sao sang trọng trên đồi thông, spa cao cấp.");
         h3.setRooms(List.of(
@@ -1238,7 +1255,7 @@ public class DataInitializer {
         v1.setName("Ba Na Hills Forest Villa"); v1.setAddress("Núi Chúa, Hòa Ninh");
         v1.setCity("Đà Nẵng"); v1.setPropertyType(PropertyType.VILLA);
         v1.setApprovalStatus(ApprovalStatus.APPROVED); v1.setOwner(owner);
-        v1.setThumbnailUrl("/assets/images/accommodations/catalog/villa-exterior.jpg"); v1.setRating(9.0);
+        v1.setThumbnailUrl("/assets/images/accommodations/catalog/villa-exterior.jpg"); v1.setRating(4.5);
         v1.setReviewCount(320); v1.setStarRating(5);
         v1.setDescription("Villa rừng thông tuyệt đẹp tại Bà Nà Hills, view núi hùng vĩ.");
         v1.setRooms(List.of(
@@ -1254,7 +1271,7 @@ public class DataInitializer {
         hs1.setName("Hoa Lu Riverside Homestay"); hs1.setAddress("Thôn Hoa Lư, xã Ninh Hải");
         hs1.setCity("Ninh Bình"); hs1.setPropertyType(PropertyType.HOMESTAY);
         hs1.setApprovalStatus(ApprovalStatus.APPROVED); hs1.setOwner(owner);
-        hs1.setThumbnailUrl("/assets/images/accommodations/catalog/homestay-exterior.jpg"); hs1.setRating(8.8);
+        hs1.setThumbnailUrl("/assets/images/accommodations/catalog/homestay-exterior.jpg"); hs1.setRating(4.4);
         hs1.setReviewCount(215); hs1.setStarRating(3);
         hs1.setDescription("Homestay ven sông Hoàng Long, không khí trong lành, ăn sáng miễn phí.");
         hs1.setRooms(List.of(
@@ -1270,7 +1287,7 @@ public class DataInitializer {
         r1.setName("Furama Resort Đà Nẵng"); r1.setAddress("68 Hồ Xuân Hương, Mỹ An");
         r1.setCity("Đà Nẵng"); r1.setPropertyType(PropertyType.RESORT);
         r1.setApprovalStatus(ApprovalStatus.APPROVED); r1.setOwner(owner);
-        r1.setThumbnailUrl("/assets/images/accommodations/catalog/resort-exterior.jpg"); r1.setRating(9.1);
+        r1.setThumbnailUrl("/assets/images/accommodations/catalog/resort-exterior.jpg"); r1.setRating(4.6);
         r1.setReviewCount(890); r1.setStarRating(5);
         r1.setDescription("Resort 5 sao bên bờ biển Mỹ Khê, hồ bơi vô cực, spa đẳng cấp.");
         r1.setRooms(List.of(
@@ -1292,7 +1309,7 @@ public class DataInitializer {
                 "32-34 Trần Phú, Lộc Thọ", "Nha Trang",
                 "Khách sạn 5 sao quốc tế tọa lạc ngay trung tâm bãi biển Trần Phú, view biển toàn cảnh.",
                 "/assets/images/accommodations/catalog/hotel-exterior.jpg",
-                PropertyType.HOTEL, 5, 9.0, 1456,
+                PropertyType.HOTEL, 5, 4.5, 1456,
                 List.of(
                         new RoomSpec("ICN-STD", "Superior City View", "1 giường King", 2, "1850000", 10,
                                 "Phòng 32m² hướng thành phố, tiện nghi chuẩn 5 sao.", "/assets/images/accommodations/amenities/hotel/bedroom.jpg", RoomCategory.STANDARD),
@@ -1305,7 +1322,7 @@ public class DataInitializer {
                 "36 Bạch Đằng, Hải Châu", "Đà Nẵng",
                 "Khách sạn 4 sao hiện đại tọa lạc bên sông Hàn, cách bãi biển Mỹ Khê 5 phút.",
                 "/assets/images/accommodations/catalog/hotel-exterior.jpg",
-                PropertyType.HOTEL, 4, 8.7, 2103,
+                PropertyType.HOTEL, 4, 4.4, 2103,
                 List.of(
                         new RoomSpec("NVD-STD", "Standard River View", "1 giường Queen", 2, "1100000", 12,
                                 "Phòng 28m² hướng sông Hàn, view cầu Rồng lung linh về đêm.", "/assets/images/accommodations/amenities/hotel/bedroom.jpg", RoomCategory.STANDARD),
@@ -1318,7 +1335,7 @@ public class DataInitializer {
                 "15 Ngô Quyền, Tràng Tiền, Hoàn Kiếm", "Hà Nội",
                 "Khách sạn lịch sử 5 sao nằm tại trung tâm quận Hoàn Kiếm, kiến trúc Pháp cổ điển.",
                 "/assets/images/accommodations/catalog/hotel-exterior.jpg",
-                PropertyType.HOTEL, 5, 9.4, 3201,
+                PropertyType.HOTEL, 5, 4.7, 3201,
                 List.of(
                         new RoomSpec("SLM-PRE", "Premium Room", "1 giường King", 2, "4500000", 8,
                                 "Phòng 32m² khu Historical Wing, nội thất gỗ cổ điển.", "/assets/images/accommodations/amenities/hotel/bedroom.jpg", RoomCategory.DELUXE),
@@ -1331,7 +1348,7 @@ public class DataInitializer {
                 "12 Hoàng Hoa Thám, Phường 10", "Đà Lạt",
                 "Villa riêng giữa đồi thông Đà Lạt, có bếp, sân BBQ và phòng khách rộng cho nhóm gia đình.",
                 "/assets/images/accommodations/catalog/villa-exterior.jpg",
-                PropertyType.VILLA, 4, 8.9, 216,
+                PropertyType.VILLA, 4, 4.5, 216,
                 List.of(
                         new RoomSpec("PHV-DLX", "Deluxe Pine Villa", "2 giường Queen", 4, "2400000", 3,
                                 "Căn villa 2 phòng ngủ nhìn ra đồi thông, phù hợp gia đình nhỏ.", "/assets/images/accommodations/amenities/villa/bedroom.jpg", RoomCategory.DELUXE),
@@ -1344,7 +1361,7 @@ public class DataInitializer {
                 "Bãi Trường, Dương Tơ", "Phú Quốc",
                 "Villa biển phía tây Phú Quốc, thích hợp nhóm bạn và gia đình muốn nghỉ dưỡng riêng tư.",
                 "/assets/images/accommodations/catalog/villa-exterior.jpg",
-                PropertyType.VILLA, 5, 9.1, 334,
+                PropertyType.VILLA, 5, 4.6, 334,
                 List.of(
                         new RoomSpec("SBV-SEA", "Sea Breeze Villa", "2 giường King", 4, "4200000", 3,
                                 "Villa hai phòng ngủ gần biển, có ban công ngắm hoàng hôn.", "/assets/images/accommodations/amenities/villa/bedroom.jpg", RoomCategory.VIP),
@@ -1357,7 +1374,7 @@ public class DataInitializer {
                 "Đội 3, Văn Lâm, Ninh Hải", "Ninh Bình",
                 "Homestay gần bến Tam Cốc, view núi đá vôi, có xe đạp miễn phí và bữa sáng địa phương.",
                 "/assets/images/accommodations/catalog/homestay-exterior.jpg",
-                PropertyType.HOMESTAY, 3, 8.8, 189,
+                PropertyType.HOMESTAY, 3, 4.4, 189,
                 List.of(
                         new RoomSpec("TCG-STD", "Phòng Vườn Tiêu Chuẩn", "1 giường Queen", 2, "420000", 5,
                                 "Phòng riêng nhìn ra vườn, phù hợp khách đi cặp đôi.", "/assets/images/accommodations/amenities/homestay/bedroom.jpg", RoomCategory.STANDARD),
@@ -1370,7 +1387,7 @@ public class DataInitializer {
                 "Lao Chải, Sa Pa", "Sa Pa",
                 "Homestay bản làng nhìn ra thung lũng Mường Hoa, phù hợp du khách thích trekking và trải nghiệm địa phương.",
                 "/assets/images/accommodations/catalog/homestay-exterior.jpg",
-                PropertyType.HOMESTAY, 3, 8.7, 241,
+                PropertyType.HOMESTAY, 3, 4.4, 241,
                 List.of(
                         new RoomSpec("SVH-STD", "Phòng Gỗ View Núi", "1 giường đôi", 2, "380000", 6,
                                 "Phòng gỗ đơn giản, có cửa sổ nhìn ruộng bậc thang.", "/assets/images/accommodations/amenities/homestay/bedroom.jpg", RoomCategory.STANDARD),
@@ -1383,7 +1400,7 @@ public class DataInitializer {
                 "Bãi Trường, Dương Tơ", "Phú Quốc",
                 "Resort ven biển phía tây đảo Phú Quốc, có hồ bơi ngoài trời và nhà hàng hải sản.",
                 "/assets/images/accommodations/catalog/resort-exterior.jpg",
-                PropertyType.RESORT, 5, 9.2, 876,
+                PropertyType.RESORT, 5, 4.6, 876,
                 List.of(
                         new RoomSpec("SPQ-DLX", "Deluxe Garden Room", "1 giường King", 2, "2100000", 8,
                                 "Phòng 38m² hướng vườn nhiệt đới, bao gồm bữa sáng buffet.", "/assets/images/accommodations/catalog/resort-room.jpg", RoomCategory.DELUXE),
@@ -1396,7 +1413,7 @@ public class DataInitializer {
                 "Bãi Cháy, Hạ Long", "Quảng Ninh",
                 "Resort nghỉ dưỡng bên vịnh Hạ Long, phù hợp khách tìm Quảng Ninh hoặc Hạ Long.",
                 "/assets/images/accommodations/catalog/resort-exterior.jpg",
-                PropertyType.RESORT, 5, 9.0, 512,
+                PropertyType.RESORT, 5, 4.5, 512,
                 List.of(
                         new RoomSpec("LBR-DLX", "Deluxe Bay View", "1 giường King", 2, "2600000", 7,
                                 "Phòng hướng vịnh, ban công riêng và bữa sáng buffet.", "/assets/images/accommodations/catalog/resort-room.jpg", RoomCategory.DELUXE),

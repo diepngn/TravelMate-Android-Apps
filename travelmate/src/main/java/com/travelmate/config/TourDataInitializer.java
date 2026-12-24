@@ -140,6 +140,7 @@ public class TourDataInitializer {
         seedStaySegmentsAndAccommodationLinks();
         cleanupDuplicateTourStayLinksSafely();
         seedDefaultTourChildPoliciesIfUnconfigured();
+        migrateLegacyTourInfantAndAdultAge16();
         seedTourVouchersIfMissing();
 
         if (createdCount > 0) {
@@ -150,16 +151,52 @@ public class TourDataInitializer {
     private void seedDefaultTourChildPoliciesIfUnconfigured() {
         applyTourChildPolicyIfUnconfigured("TOUR-DL-1D-01",
                 BigDecimal.ZERO, com.travelmate.entity.enums.ChildPricingType.FIXED_AMOUNT,
-                null, null, 5, 5, 12, false, true);
+                null, null, 0, 0, 16, false, true);
         applyTourChildPolicyIfUnconfigured("TOUR-DL-3N2D",
                 BigDecimal.ZERO, com.travelmate.entity.enums.ChildPricingType.FIXED_AMOUNT,
-                null, null, 2, 2, 12, false, true);
+                null, null, 0, 0, 16, false, true);
         applyTourChildPolicyIfUnconfigured("TOUR-DLNT-4N3D",
                 BigDecimal.ZERO, com.travelmate.entity.enums.ChildPricingType.FIXED_AMOUNT,
-                null, null, 2, 2, 12, false, true);
+                null, null, 0, 0, 16, false, true);
         applyTourChildPolicyIfUnconfigured("TOUR-PQ-3N2D-COMBO",
-                new BigDecimal("200000"), com.travelmate.entity.enums.ChildPricingType.PERCENTAGE,
-                new BigDecimal("70.00"), null, 2, 2, 12, false, true);
+                BigDecimal.ZERO, com.travelmate.entity.enums.ChildPricingType.PERCENTAGE,
+                new BigDecimal("70.00"), null, 0, 0, 16, false, true);
+    }
+
+    private void migrateLegacyTourInfantAndAdultAge16() {
+        List<Tour> tours = tourRepository.findAll();
+        for (Tour tour : tours) {
+            boolean hasLegacyInfant = (tour.getInfantMaxAge() != null && tour.getInfantMaxAge() > 0)
+                    || (tour.getChildMinAge() != null && tour.getChildMinAge() > 0)
+                    || (tour.getBaseInfantPrice() != null && tour.getBaseInfantPrice().compareTo(BigDecimal.ZERO) > 0)
+                    || tour.getInfantPricePercentage() != null;
+            boolean hasLegacyAdult12 = tour.getAdultMinAge() == null || tour.getAdultMinAge() == 12 || tour.getAdultMinAge() == 0;
+            if (!hasLegacyInfant && !hasLegacyAdult12) {
+                continue;
+            }
+            tour.setBaseInfantPrice(BigDecimal.ZERO);
+            tour.setInfantPricePercentage(null);
+            tour.setInfantMaxAge(0);
+            tour.setChildMinAge(0);
+            if (hasLegacyAdult12) {
+                tour.setAdultMinAge(16);
+            }
+            tour.setInfantConsumesSlot(Boolean.TRUE.equals(tour.getChildConsumesSlot()));
+            tourRepository.save(tour);
+
+            List<TourDeparture> deps = departureRepository.findByTour_IdOrderByDepartureDateAsc(tour.getId());
+            boolean depDirty = false;
+            for (TourDeparture dep : deps) {
+                if (dep.getInfantPriceOverride() != null || (dep.getInfantPrice() != null && dep.getInfantPrice().compareTo(BigDecimal.ZERO) != 0)) {
+                    dep.setInfantPriceOverride(null);
+                    dep.setInfantPrice(BigDecimal.ZERO);
+                    depDirty = true;
+                }
+            }
+            if (depDirty) {
+                departureRepository.saveAll(deps);
+            }
+        }
     }
 
     private void applyTourChildPolicyIfUnconfigured(String tourCode,
@@ -347,6 +384,318 @@ public class TourDataInitializer {
         assignSampleMetadata("TOUR-PQ-3N2D-COMBO", "RESORT_COMBO",
                 phuQuoc != null ? List.of(phuQuoc) : List.of(),
                 "09:00", "Sân bay Quốc tế Phú Quốc (PQC)", 7);
+
+        seedExtendedLuxuryToursIfMissing();
+        syncCuratedTourPresentation();
+    }
+
+    private void syncCuratedTourPresentation() {
+        updateTourPresentation("TOUR-DL-1D-01",
+                "Đà Lạt 1 Ngày: Săn Mây Đồi Chè Cầu Đất & Thác Datanla",
+                "/assets/images/travel-posts/da-lat-8-things.jpg",
+                "/assets/images/travel-posts/da-lat-8-things.jpg|/assets/images/accommodations/homestay/moc-nhien-garden-homestay-da-lat/cover.jpg");
+        updateTourPresentation("TOUR-DL-3N2D",
+                "Nghỉ Dưỡng Cao Nguyên Đà Lạt 3 Ngày 2 Đêm: Rừng Thông & Hồ Tuyền Lâm",
+                "/assets/images/travel-posts/da-lat-guide.jpg",
+                "/assets/images/travel-posts/da-lat-guide.jpg|/assets/images/accommodations/villa/pine-hill-villa-da-lat/cover.jpg|/assets/images/homestay-o-da-lat.jpg");
+        updateTourPresentation("TOUR-DLNT-4N3D",
+                "Liên Tuyến Hoa & Biển: Đà Lạt – Vịnh Nha Trang 4 Ngày 3 Đêm",
+                "/assets/images/MienTrung/NhaTrang.jpg",
+                "/assets/images/MienTrung/NhaTrang.jpg|/assets/images/travel-posts/nha-trang-island-hopping.jpg|/assets/images/accommodations/amenities/resort/private-beach.jpg");
+        updateTourPresentation("TOUR-PQ-3N2D-COMBO",
+                "Kỳ Nghỉ Đảo Ngọc Phú Quốc 3 Ngày 2 Đêm: Cano 4 Đảo & Bãi Kem",
+                "/assets/images/travel-posts/phu-quoc-guide.jpg",
+                "/assets/images/travel-posts/phu-quoc-guide.jpg|/assets/images/travel-posts/phu-quoc-3-days.jpg|/assets/images/accommodations/villa/sunset-beach-villa-phu-quoc/cover.jpg");
+        updateTourPresentation("TOUR-HL-2N1D",
+                "Vịnh Di Sản Hạ Long 2 Ngày 1 Đêm: Du Thuyền Vịnh Lan Hạ & Bãi Cháy",
+                "/assets/images/travel-posts/ha-long-guide.jpg",
+                "/assets/images/travel-posts/ha-long-guide.jpg|/assets/images/MienBac/QN.jpg|/assets/images/accommodations/amenities/resort/infinity-pool.jpg");
+        updateTourPresentation("TOUR-SP-3N2D",
+                "Chạm Mây Tây Bắc Sa Pa 3 Ngày 2 Đêm: Đỉnh Fansipan & Thung Lũng Mường Hoa",
+                "/assets/images/travel-posts/fansipan-sapa.jpg",
+                "/assets/images/travel-posts/fansipan-sapa.jpg|/assets/images/MienBac/Sapa.jpg|/assets/images/accommodations/homestay/sapa-valley-homestay/cover.jpg");
+        updateTourPresentation("TOUR-DNH-3N2D",
+                "Hành Trình Di Sản Miền Trung: Đà Nẵng – Bà Nà Hills – Hội An 3 Ngày 2 Đêm",
+                "/assets/images/travel-posts/hoi-an-ancient-town.jpg",
+                "/assets/images/travel-posts/hoi-an-ancient-town.jpg|/assets/images/travel-posts/da-nang-guide.jpg|/assets/images/MienTrung/DN.jpg");
+        updateTourPresentation("TOUR-NB-2N1D",
+                "Di Sản Tràng An – Tam Cốc Ninh Bình 2 Ngày 1 Đêm: Du Ngoạn Sông Xanh",
+                "/assets/images/travel-posts/ninh-binh-guide.jpg",
+                "/assets/images/travel-posts/ninh-binh-guide.jpg|/assets/images/MienBac/NB.jpg|/assets/images/accommodations/homestay/tam-coc-garden-homestay/cover.jpg");
+    }
+
+    private void updateTourPresentation(String tourCode, String name, String thumb, String gallery) {
+        tourRepository.findByTourCodeIgnoreCase(tourCode).ifPresent(t -> {
+            boolean dirty = false;
+            if (name != null && !name.equals(t.getName())) {
+                t.setName(name);
+                dirty = true;
+            }
+            if (thumb != null && !thumb.equals(t.getThumbnailUrl())) {
+                t.setThumbnailUrl(thumb);
+                dirty = true;
+            }
+            if (gallery != null && !gallery.equals(t.getGalleryUrls())) {
+                t.setGalleryUrls(gallery);
+                dirty = true;
+            }
+            if (dirty) {
+                tourRepository.save(t);
+            }
+        });
+    }
+
+    private void seedExtendedLuxuryToursIfMissing() {
+        TravelDestination haLong = findDestinationBySlug("quang-ninh");
+        TravelDestination sapa = findDestinationBySlug("sa-pa");
+        TravelDestination daNang = findDestinationBySlug("da-nang");
+        TravelDestination hoiAn = findDestinationBySlug("hoi-an");
+        TravelDestination ninhBinh = findDestinationBySlug("ninh-binh");
+
+        if (!tourRepository.existsByTourCodeIgnoreCase("TOUR-HL-2N1D")) {
+            Tour t = new Tour();
+            t.setTourCode("TOUR-HL-2N1D");
+            t.setName("Vịnh Di Sản Hạ Long 2 Ngày 1 Đêm: Du Thuyền Vịnh Lan Hạ & Bãi Cháy");
+            t.setSlug("vinh-di-san-ha-long-2n1d");
+            t.setTourType(TourType.COMBO_TOUR_STAY);
+            t.setDepartureLocation("Hà Nội");
+            t.setDestinationSummary("Quảng Ninh");
+            t.setPrimaryDestination(haLong);
+            t.setDestinationsText("Hạ Long - Quảng Ninh");
+            t.setShortDescription("Trải nghiệm du thuyền vịnh Hạ Long – Lan Hạ kết hợp nghỉ dưỡng khách sạn/resort hướng vịnh sang trọng.");
+            t.setDescription("Tham quan hang Sửng Sốt, đảo Ti Tốp, chèo kayak trên vịnh Lan Hạ và nghỉ dưỡng cao cấp bên bờ vịnh.");
+            t.setThumbnailUrl("/assets/images/travel-posts/ha-long-guide.jpg");
+            t.setGalleryUrls("/assets/images/travel-posts/ha-long-guide.jpg|/assets/images/MienBac/QN.jpg|/assets/images/accommodations/amenities/resort/infinity-pool.jpg");
+            t.setDurationLabel("2 ngày 1 đêm");
+            t.setDays(2);
+            t.setNights(1);
+            t.setRequiresAccommodation(true);
+            t.setHighlights("Du thuyền Vịnh Hạ Long, hang Sửng Sốt, kayak vịnh Lan Hạ, phố biển Bãi Cháy");
+            t.setTransportMode("Limousine Hà Nội – Hạ Long & du thuyền tham quan vịnh");
+            t.setOrganizerName("TravelMate Heritage Cruises");
+            t.setIncludedServices("Xe đưa đón khứ hồi Hà Nội – Hạ Long, vé vịnh, bữa trưa hải sản trên tàu, HDV.");
+            t.setExcludedServices("Chi phí phòng lưu trú lựa chọn theo combo.");
+            t.setBaseAdultPrice(new BigDecimal("1950000"));
+            t.setBaseChildPrice(new BigDecimal("1350000"));
+            t.setDefaultMaxGuests(20);
+            t.setCancellationPolicy("Miễn phí hủy trước 72 giờ; hủy muộn hơn áp dụng phí 30%.");
+            t.setFreeCancelHoursBefore(72);
+            t.setRating(new BigDecimal("4.9"));
+            t.setReviewCount(19);
+            t.setStatus(TourStatus.ACTIVE);
+            t.setFeatured(true);
+            Tour saved = tourRepository.save(t);
+            itineraryDayRepository.saveAll(List.of(
+                    day(saved, 1, "Ngày 1: Hà Nội – Vịnh Hạ Long – Hang Sửng Sốt – Bãi Cháy",
+                            "Quảng Ninh", "Cảng Tuần Châu, Hang Sửng Sốt, Đảo Ti Tốp", "Trưa, Tối", "Quảng Ninh",
+                            "Khởi hành từ Hà Nội, lên du thuyền tham quan vịnh di sản, chiều nhận phòng bên bờ vịnh."),
+                    day(saved, 2, "Ngày 2: Chèo Kayak – Bảo tàng Quảng Ninh – Hà Nội",
+                            "Quảng Ninh", "Vịnh Lan Hạ, Chợ hải sản Hạ Long", "Sáng, Trưa", null,
+                            "Thư giãn tại khách sạn, dạo biển Bãi Cháy trước khi xe đón về lại Hà Nội.")
+            ));
+            LocalDate today = LocalDate.now();
+            departureRepository.saveAll(List.of(
+                    dep(saved, "DEP-HL2N1D-" + compactDate(today.plusDays(4)), today.plusDays(4), 2,
+                            "07:30", "Nhà hát Lớn Hà Nội", "1950000", "1350000", 20, 0),
+                    dep(saved, "DEP-HL2N1D-" + compactDate(today.plusDays(11)), today.plusDays(11), 2,
+                            "07:30", "Nhà hát Lớn Hà Nội", "2100000", "1450000", 20, 0)
+            ));
+            TourStaySegment seg = staySegmentRepository.save(
+                    segment(saved, 1, "Chặng 1: Nghỉ dưỡng 1 đêm tại Hạ Long", "Quảng Ninh", haLong, 0, 1, true,
+                            "Nhận phòng ngày 1, trả phòng trưa ngày 2"));
+            linkIfApproved(saved, seg, "Legacy Bay Resort Hạ Long", TourAccommodationRole.LUXURY, "8", 1, true, "Resort sát vịnh Hạ Long, ưu đãi combo 8%");
+            linkIfApproved(saved, seg, "Hạ Long Marina Hotel", TourAccommodationRole.STANDARD, "5", 2, false, "Trung tâm Bãi Cháy, tiện tham quan");
+        }
+        assignSampleMetadata("TOUR-HL-2N1D", "RESORT_COMBO",
+                haLong != null ? List.of(haLong) : List.of(),
+                "07:30", "Nhà hát Lớn Hà Nội", 5);
+
+        if (!tourRepository.existsByTourCodeIgnoreCase("TOUR-SP-3N2D")) {
+            Tour t = new Tour();
+            t.setTourCode("TOUR-SP-3N2D");
+            t.setName("Chạm Mây Tây Bắc Sa Pa 3 Ngày 2 Đêm: Đỉnh Fansipan & Thung Lũng Mường Hoa");
+            t.setSlug("cham-may-tay-bac-sa-pa-3n2d");
+            t.setTourType(TourType.COMBO_TOUR_STAY);
+            t.setDepartureLocation("Hà Nội");
+            t.setDestinationSummary("Sa Pa");
+            t.setPrimaryDestination(sapa);
+            t.setDestinationsText("Sa Pa - Lào Cai");
+            t.setShortDescription("Chinh phục Nóc nhà Đông Dương Fansipan, khám phá bản Cát Cát và nghỉ dưỡng giữa thung lũng mây.");
+            t.setDescription("Hành trình 3 ngày 2 đêm từ Hà Nội đi Sa Pa bằng xe cabin đôi cao cấp, kết hợp phòng khách sạn hoặc homestay săn mây.");
+            t.setThumbnailUrl("/assets/images/travel-posts/fansipan-sapa.jpg");
+            t.setGalleryUrls("/assets/images/travel-posts/fansipan-sapa.jpg|/assets/images/MienBac/Sapa.jpg|/assets/images/accommodations/homestay/sapa-valley-homestay/cover.jpg");
+            t.setDurationLabel("3 ngày 2 đêm");
+            t.setDays(3);
+            t.setNights(2);
+            t.setRequiresAccommodation(true);
+            t.setHighlights("Đỉnh Fansipan 3.143m, bản Cát Cát, Thung lũng Mường Hoa, Cầu Kính Rồng Mây");
+            t.setTransportMode("Xe cabin cao cấp Hà Nội – Sa Pa & xe điện tham quan");
+            t.setOrganizerName("TravelMate Highland Explorer");
+            t.setIncludedServices("Xe cabin khứ hồi, vé cáp treo khứ hồi Fansipan, vé tham quan bản Cát Cát, HDV.");
+            t.setExcludedServices("Chi phí lưu trú chọn theo chặng combo.");
+            t.setBaseAdultPrice(new BigDecimal("2650000"));
+            t.setBaseChildPrice(new BigDecimal("1850000"));
+            t.setDefaultMaxGuests(18);
+            t.setCancellationPolicy("Miễn phí hủy trước 72 giờ.");
+            t.setFreeCancelHoursBefore(72);
+            t.setRating(new BigDecimal("4.8"));
+            t.setReviewCount(14);
+            t.setStatus(TourStatus.ACTIVE);
+            t.setFeatured(true);
+            Tour saved = tourRepository.save(t);
+            itineraryDayRepository.saveAll(List.of(
+                    day(saved, 1, "Ngày 1: Hà Nội – Sa Pa – Bản Cát Cát",
+                            "Sa Pa", "Bản Cát Cát, Nhà thờ Đá Sa Pa", "Trưa, Tối", "Sa Pa",
+                            "Lên đường đến thị trấn sương mù, thăm bản văn hóa người H'Mông và thưởng thức lẩu cá hồi."),
+                    day(saved, 2, "Ngày 2: Chinh phục Đỉnh Fansipan – Moana View",
+                            "Sa Pa", "Cáp treo Fansipan, Chùa Bích Vân, Moana", "Sáng, Trưa, Tối", "Sa Pa",
+                            "Săn mây trên Nóc nhà Đông Dương, ngắm ruộng bậc thang Mường Hoa từ trên cao."),
+                    day(saved, 3, "Ngày 3: Chợ Đêm Sa Pa – Hà Nội",
+                            "Sa Pa", "Cầu Kính Rồng Mây, Đèo Ô Quy Hồ", "Sáng, Trưa", null,
+                            "Ngắm đèo Ô Quy Hồ hùng vĩ trước khi lên xe về Hà Nội.")
+            ));
+            LocalDate today = LocalDate.now();
+            departureRepository.saveAll(List.of(
+                    dep(saved, "DEP-SP3N2D-" + compactDate(today.plusDays(6)), today.plusDays(6), 3,
+                            "06:30", "162 Trần Quang Khải, Hoàn Kiếm, Hà Nội", "2650000", "1850000", 18, 0),
+                    dep(saved, "DEP-SP3N2D-" + compactDate(today.plusDays(13)), today.plusDays(13), 3,
+                            "06:30", "162 Trần Quang Khải, Hoàn Kiếm, Hà Nội", "2850000", "1990000", 18, 0)
+            ));
+            TourStaySegment seg = staySegmentRepository.save(
+                    segment(saved, 1, "Chặng 1: Lưu trú 2 đêm tại Sa Pa", "Sa Pa", sapa, 0, 2, true,
+                            "Nhận phòng ngày 1, trả phòng trưa ngày 3"));
+            linkIfApproved(saved, seg, "Sapa Cloud Valley Hotel", TourAccommodationRole.DELUXE, "5", 1, true, "Tầm nhìn thung lũng săn mây");
+            linkIfApproved(saved, seg, "Sapa Valley Homestay", TourAccommodationRole.STANDARD, "0", 2, false, "Homestay ấm cúng gần trung tâm");
+        }
+        assignSampleMetadata("TOUR-SP-3N2D", "NATURE_CULTURE",
+                sapa != null ? List.of(sapa) : List.of(),
+                "06:30", "162 Trần Quang Khải, Hoàn Kiếm, Hà Nội", 6);
+
+        if (!tourRepository.existsByTourCodeIgnoreCase("TOUR-DNH-3N2D")) {
+            Tour t = new Tour();
+            t.setTourCode("TOUR-DNH-3N2D");
+            t.setName("Hành Trình Di Sản Miền Trung: Đà Nẵng – Bà Nà Hills – Hội An 3 Ngày 2 Đêm");
+            t.setSlug("hanh-trinh-di-san-mien-trung-3n2d");
+            t.setTourType(TourType.MULTI_DAY_STAY);
+            t.setDepartureLocation("TP. Hồ Chí Minh");
+            t.setDestinationSummary("Đà Nẵng – Hội An");
+            t.setPrimaryDestination(hoiAn != null ? hoiAn : daNang);
+            t.setDestinationsText("Đà Nẵng – Phố cổ Hội An");
+            t.setShortDescription("Check-in Cầu Vàng Bà Nà Hills, tắm biển Mỹ Khê và dạo phố cổ Hội An lung linh đèn lồng.");
+            t.setDescription("Hành trình 3 ngày 2 đêm nối liền hai điểm đến nổi tiếng miền Trung với 1 đêm resort biển Đà Nẵng và 1 đêm phố cổ Hội An.");
+            t.setThumbnailUrl("/assets/images/travel-posts/hoi-an-ancient-town.jpg");
+            t.setGalleryUrls("/assets/images/travel-posts/hoi-an-ancient-town.jpg|/assets/images/travel-posts/da-nang-guide.jpg|/assets/images/MienTrung/DN.jpg");
+            t.setDurationLabel("3 ngày 2 đêm");
+            t.setDays(3);
+            t.setNights(2);
+            t.setRequiresAccommodation(true);
+            t.setHighlights("Cầu Vàng Bà Nà Hills, Biển Mỹ Khê, Ngũ Hành Sơn, Phố cổ Hội An về đêm");
+            t.setTransportMode("Xe du lịch đời mới đón tiễn sân bay Đà Nẵng");
+            t.setOrganizerName("TravelMate Heritage Central");
+            t.setIncludedServices("Xe du lịch suốt tuyến, vé cáp treo Bà Nà Hills, vé tham quan Hội An, HDV bản địa.");
+            t.setExcludedServices("Vé máy bay và tiền phòng lựa chọn theo từng chặng.");
+            t.setBaseAdultPrice(new BigDecimal("2890000"));
+            t.setBaseChildPrice(new BigDecimal("1990000"));
+            t.setDefaultMaxGuests(22);
+            t.setCancellationPolicy("Miễn phí hủy trước 72 giờ.");
+            t.setFreeCancelHoursBefore(72);
+            t.setRating(new BigDecimal("4.9"));
+            t.setReviewCount(24);
+            t.setStatus(TourStatus.ACTIVE);
+            t.setFeatured(false);
+            Tour saved = tourRepository.save(t);
+            itineraryDayRepository.saveAll(List.of(
+                    day(saved, 1, "Ngày 1: Đà Nẵng – Bán đảo Sơn Trà – Biển Mỹ Khê",
+                            "Đà Nẵng", "Chùa Linh Ứng, Cầu Rồng, Biển Mỹ Khê", "Trưa, Tối", "Đà Nẵng",
+                            "Đón tại sân bay Đà Nẵng, dạo bán đảo Sơn Trà, nhận phòng resort sát biển Mỹ Khê."),
+                    day(saved, 2, "Ngày 2: Bà Nà Hills Cầu Vàng – Phố Cổ Hội An",
+                            "Hội An", "Cầu Vàng, Làng Pháp, Chùa Cầu Hội An", "Sáng, Trưa, Tối", "Hội An",
+                            "Tham quan Bà Nà Hills buổi sáng, chiều di chuyển vào Hội An thả đèn hoa đăng sông Hoài."),
+                    day(saved, 3, "Ngày 3: Rừng Dừa Bảy Mẫu – Tiễn Sân Bay",
+                            "Đà Nẵng", "Rừng dừa Cẩm Thanh, Ngũ Hành Sơn", "Sáng, Trưa", null,
+                            "Trải nghiệm thúng chai Rừng dừa Bảy Mẫu và mua sắm đặc sản trước khi ra sân bay.")
+            ));
+            LocalDate today = LocalDate.now();
+            departureRepository.saveAll(List.of(
+                    dep(saved, "DEP-DNH3N2D-" + compactDate(today.plusDays(5)), today.plusDays(5), 3,
+                            "08:00", "Sân bay Quốc tế Đà Nẵng (DAD)", "2890000", "1990000", 22, 0),
+                    dep(saved, "DEP-DNH3N2D-" + compactDate(today.plusDays(12)), today.plusDays(12), 3,
+                            "08:00", "Sân bay Quốc tế Đà Nẵng (DAD)", "3090000", "2150000", 22, 0)
+            ));
+            TourStaySegment seg1 = staySegmentRepository.save(
+                    segment(saved, 1, "Chặng 1: Lưu trú 1 đêm tại Đà Nẵng", "Đà Nẵng", daNang, 0, 1, true,
+                            "Nhận phòng ngày 1, trả phòng sáng ngày 2"));
+            linkIfApproved(saved, seg1, "Furama Resort Đà Nẵng", TourAccommodationRole.LUXURY, "5", 1, true, "Resort biển Mỹ Khê 5 sao");
+            linkIfApproved(saved, seg1, "Novotel Đà Nẵng Premier", TourAccommodationRole.STANDARD, "0", 2, false, "View sông Hàn trung tâm");
+            TourStaySegment seg2 = staySegmentRepository.save(
+                    segment(saved, 2, "Chặng 2: Lưu trú 1 đêm tại Hội An", "Hội An", hoiAn, 1, 1, true,
+                            "Nhận phòng ngày 2, trả phòng trưa ngày 3"));
+            linkIfApproved(saved, seg2, "La Siesta Hội An Resort & Spa", TourAccommodationRole.DELUXE, "5", 1, true, "Resort boutique gần phố cổ");
+            linkIfApproved(saved, seg2, "Hoa Lư Riverside Homestay", TourAccommodationRole.STANDARD, "0", 2, false, "Homestay yên tĩnh ven sông");
+        }
+        List<TravelDestination> dnhStops = new ArrayList<>();
+        if (daNang != null) dnhStops.add(daNang);
+        if (hoiAn != null) dnhStops.add(hoiAn);
+        assignSampleMetadata("TOUR-DNH-3N2D", "MULTI_STOP_JOURNEY", dnhStops,
+                "08:00", "Sân bay Quốc tế Đà Nẵng (DAD)", 6);
+
+        if (!tourRepository.existsByTourCodeIgnoreCase("TOUR-NB-2N1D")) {
+            Tour t = new Tour();
+            t.setTourCode("TOUR-NB-2N1D");
+            t.setName("Di Sản Tràng An – Tam Cốc Ninh Bình 2 Ngày 1 Đêm: Du Ngoạn Sông Xanh");
+            t.setSlug("di-san-trang-an-tam-coc-ninh-binh-2n1d");
+            t.setTourType(TourType.COMBO_TOUR_STAY);
+            t.setDepartureLocation("Hà Nội");
+            t.setDestinationSummary("Ninh Bình");
+            t.setPrimaryDestination(ninhBinh);
+            t.setDestinationsText("Tràng An – Tam Cốc – Hang Múa");
+            t.setShortDescription("Ngồi thuyền nan xuôi dòng Ngô Đồng qua Tam Cốc, chinh phục Hang Múa và nghỉ dưỡng giữa thung lũng núi đá vôi.");
+            t.setDescription("Chuyến đi thư giãn cuối tuần từ Hà Nội đến vùng đất Cố đô Hoa Lư, hòa mình vào thiên nhiên Tràng An và Tam Cốc.");
+            t.setThumbnailUrl("/assets/images/travel-posts/ninh-binh-guide.jpg");
+            t.setGalleryUrls("/assets/images/travel-posts/ninh-binh-guide.jpg|/assets/images/MienBac/NB.jpg|/assets/images/accommodations/homestay/tam-coc-garden-homestay/cover.jpg");
+            t.setDurationLabel("2 ngày 1 đêm");
+            t.setDays(2);
+            t.setNights(1);
+            t.setRequiresAccommodation(true);
+            t.setHighlights("Danh thắng Tràng An, Đỉnh Hang Múa, Cố đô Hoa Lư, Thuyền nan Tam Cốc");
+            t.setTransportMode("Xe Limousine Hà Nội – Ninh Bình & xe đạp dạo làng quê");
+            t.setOrganizerName("TravelMate Eco Discovery");
+            t.setIncludedServices("Xe khứ hồi, vé thuyền Tràng An, vé Hang Múa, đặc sản cơm cháy dê núi.");
+            t.setExcludedServices("Chi phí lưu trú tùy chọn tại homestay/villa Ninh Bình.");
+            t.setBaseAdultPrice(new BigDecimal("1490000"));
+            t.setBaseChildPrice(new BigDecimal("990000"));
+            t.setDefaultMaxGuests(16);
+            t.setCancellationPolicy("Miễn phí hủy trước 48 giờ.");
+            t.setFreeCancelHoursBefore(48);
+            t.setRating(new BigDecimal("4.8"));
+            t.setReviewCount(16);
+            t.setStatus(TourStatus.ACTIVE);
+            t.setFeatured(false);
+            Tour saved = tourRepository.save(t);
+            itineraryDayRepository.saveAll(List.of(
+                    day(saved, 1, "Ngày 1: Hà Nội – Cố Đô Hoa Lư – Đỉnh Hang Múa",
+                            "Ninh Bình", "Cố đô Hoa Lư, Hang Múa", "Trưa, Tối", "Ninh Bình",
+                            "Tham quan đền Vua Đinh – Vua Lê, leo 486 bậc đá Hang Múa ngắm toàn cảnh Tam Cốc."),
+                    day(saved, 2, "Ngày 2: Quần Thể Danh Thắng Tràng An – Hà Nội",
+                            "Ninh Bình", "Khu du lịch Tràng An, Chùa Bái Đính", "Sáng, Trưa", null,
+                            "Ngồi thuyền khám phá hệ thống hang động Tràng An kỳ vĩ trước khi xe đưa về Hà Nội.")
+            ));
+            LocalDate today = LocalDate.now();
+            departureRepository.saveAll(List.of(
+                    dep(saved, "DEP-NB2N1D-" + compactDate(today.plusDays(4)), today.plusDays(4), 2,
+                            "07:30", "Phố cổ Hà Nội", "1490000", "990000", 16, 0),
+                    dep(saved, "DEP-NB2N1D-" + compactDate(today.plusDays(10)), today.plusDays(10), 2,
+                            "07:30", "Phố cổ Hà Nội", "1590000", "1090000", 16, 0)
+            ));
+            TourStaySegment seg = staySegmentRepository.save(
+                    segment(saved, 1, "Chặng 1: Lưu trú 1 đêm tại Ninh Bình", "Ninh Bình", ninhBinh, 0, 1, true,
+                            "Nhận phòng ngày 1, trả phòng trưa ngày 2"));
+            linkIfApproved(saved, seg, "Tam Cốc Garden Homestay", TourAccommodationRole.DELUXE, "5", 1, true, "Homestay sinh thái giữa cánh đồng Tam Cốc");
+            linkIfApproved(saved, seg, "Tràng An River Villa", TourAccommodationRole.STANDARD, "5", 2, false, "Villa ven sông yên bình gần Tràng An");
+        }
+        assignSampleMetadata("TOUR-NB-2N1D", "NATURE_CULTURE",
+                ninhBinh != null ? List.of(ninhBinh) : List.of(),
+                "07:30", "Phố cổ Hà Nội", 5);
     }
 
     private void assignSampleMetadata(String tourCode,
@@ -632,7 +981,7 @@ public class TourDataInitializer {
         TravelDestination pq = findDestinationBySlug("phu-quoc");
         Tour tour = new Tour();
         tour.setTourCode("TOUR-PQ-3N2D-COMBO");
-        tour.setName("Combo Tour & Resort Phú Quốc 3N2Đ: Cano 4 Đảo & Sunset Town");
+        tour.setName("Kỳ Nghỉ Đảo Ngọc Phú Quốc 3 Ngày 2 Đêm: Cano 4 Đảo & Bãi Kem");
         tour.setSlug("combo-tour-resort-phu-quoc-3n2d");
         tour.setTourType(TourType.COMBO_TOUR_STAY);
         tour.setDepartureLocation("TP. Hồ Chí Minh");
@@ -641,8 +990,8 @@ public class TourDataInitializer {
         tour.setDestinationsText("Phú Quốc");
         tour.setShortDescription("Gói combo trọn vẹn tour đảo ngọc Phú Quốc kết hợp đặt phòng resort/villa trên hệ thống TravelMate chỉ trong 1 lần thanh toán.");
         tour.setDescription("Khách tự do lựa chọn cơ sở lưu trú và hạng phòng phù hợp trong danh sách resort/villa đối tác tại Phú Quốc.");
-        tour.setThumbnailUrl("/assets/images/MienNam/VT.jpg");
-        tour.setGalleryUrls("/assets/images/MienNam/VT.jpg|/assets/images/accommodations/catalog/resort-exterior.jpg");
+        tour.setThumbnailUrl("/assets/images/travel-posts/phu-quoc-guide.jpg");
+        tour.setGalleryUrls("/assets/images/travel-posts/phu-quoc-guide.jpg|/assets/images/travel-posts/phu-quoc-3-days.jpg|/assets/images/accommodations/villa/sunset-beach-villa-phu-quoc/cover.jpg");
         tour.setDurationLabel("3 ngày 2 đêm");
         tour.setDays(3);
         tour.setNights(2);

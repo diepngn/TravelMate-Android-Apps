@@ -269,7 +269,7 @@ class AccommodationPageControllerTravelSuggestionTest {
         accommodation.setPropertyType(propertyType);
         accommodation.setApprovalStatus(ApprovalStatus.APPROVED);
         accommodation.setStarRating(4);
-        accommodation.setRating(8.8);
+        accommodation.setRating(4.4);
         accommodation.setReviewCount(100);
         accommodation.setThumbnailUrl("/assets/images/resort.jpg");
         return accommodation;

@@ -45,8 +45,6 @@ public final class PricingPolicyValidator {
                             "Tuổi của trẻ thứ " + (i + 1) + " phải nằm trong khoảng 0 đến 17 (tính tại ngày sử dụng dịch vụ).");
                 }
             }
-        } else if (requireExplicitAges) {
-            throw new IllegalArgumentException("Vui lòng chọn độ tuổi cho từng trẻ em trước khi tính giá.");
         }
     }
 
@@ -67,7 +65,7 @@ public final class PricingPolicyValidator {
         int includedChildren = room.getIncludedChildren() != null ? room.getIncludedChildren() : 0;
         int maxChildren = room.getMaxChildren() != null ? room.getMaxChildren() : maxOccupancy;
         int maxFreeChildren = room.getMaxFreeChildren() != null ? room.getMaxFreeChildren() : 0;
-        int adultThreshold = room.getAdultAgeThreshold() != null ? room.getAdultAgeThreshold() : 12;
+        int adultThreshold = room.getAdultAgeThreshold() != null ? room.getAdultAgeThreshold() : 16;
 
         if (maxOccupancy < 1 || maxOccupancy < capacity) {
             throw new IllegalArgumentException("Sức chứa tối đa (" + maxOccupancy + ") phải >= sức chứa chuẩn (" + capacity + ").");
@@ -140,31 +138,15 @@ public final class PricingPolicyValidator {
         }
         validateNonNegative(tour.getBaseAdultPrice(), "Giá vé người lớn");
         validateNonNegative(tour.getBaseChildPrice(), "Giá vé trẻ em");
-        validateNonNegative(tour.getBaseInfantPrice(), "Giá vé trẻ nhỏ");
 
-        int infantMax = tour.getInfantMaxAge() != null ? tour.getInfantMaxAge() : 2;
-        int childMin = tour.getChildMinAge() != null ? tour.getChildMinAge() : infantMax;
-        int adultMin = tour.getAdultMinAge() != null ? tour.getAdultMinAge() : 12;
-
-        if (infantMax < 0 || infantMax > 17) {
-            throw new IllegalArgumentException("Ngưỡng tuổi trẻ nhỏ phải từ 0 đến 17.");
-        }
-        if (childMin < infantMax) {
-            throw new IllegalArgumentException("Tuổi bắt đầu nhóm trẻ em (" + childMin + ") phải >= ngưỡng tuổi trẻ nhỏ (" + infantMax + ").");
-        }
-        if (adultMin <= childMin || adultMin > 18) {
-            throw new IllegalArgumentException("Ngưỡng tuổi người lớn (" + adultMin + ") phải lớn hơn tuổi bắt đầu trẻ em (" + childMin + ") và <= 18.");
+        int adultMin = tour.getAdultMinAge() != null && tour.getAdultMinAge() > 0 ? tour.getAdultMinAge() : 16;
+        if (adultMin < 1 || adultMin > 18) {
+            throw new IllegalArgumentException("Ngưỡng tuổi người lớn (" + adultMin + ") phải từ 1 đến 18.");
         }
         if (tour.getChildPricePercentage() != null) {
             validateNonNegative(tour.getChildPricePercentage(), "Tỷ lệ giá vé trẻ em (%)");
             if (tour.getChildPricePercentage().compareTo(HUNDRED) > 0) {
                 throw new IllegalArgumentException("Tỷ lệ giá vé trẻ em không được vượt quá 100%.");
-            }
-        }
-        if (tour.getInfantPricePercentage() != null) {
-            validateNonNegative(tour.getInfantPricePercentage(), "Tỷ lệ giá vé trẻ nhỏ (%)");
-            if (tour.getInfantPricePercentage().compareTo(HUNDRED) > 0) {
-                throw new IllegalArgumentException("Tỷ lệ giá vé trẻ nhỏ không được vượt quá 100%.");
             }
         }
     }
@@ -175,7 +157,6 @@ public final class PricingPolicyValidator {
         }
         validateNonNegative(dep.getAdultPriceOverride(), "Giá người lớn lịch khởi hành");
         validateNonNegative(dep.getChildPriceOverride(), "Giá trẻ em lịch khởi hành");
-        validateNonNegative(dep.getInfantPriceOverride(), "Giá trẻ nhỏ lịch khởi hành");
         if (dep.getChildPricePercentageOverride() != null) {
             validateNonNegative(dep.getChildPricePercentageOverride(), "Tỷ lệ giá trẻ em lịch khởi hành (%)");
             if (dep.getChildPricePercentageOverride().compareTo(HUNDRED) > 0) {

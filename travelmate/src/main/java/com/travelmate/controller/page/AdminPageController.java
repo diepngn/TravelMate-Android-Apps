@@ -1312,8 +1312,8 @@ public class AdminPageController {
                     null, transportMode, "TravelMate Experience", includedServices, excludedServices,
                     baseAdultPrice, baseChildPrice, defaultMaxGuests, cancellationPolicy,
                     freeCancelHoursBefore, status, false, List.of(), initialDeps, categoryId, destinationIds,
-                    baseInfantPrice, parsedChildType, childPricePercentage, infantPricePercentage,
-                    infantMaxAge, childMinAge, adultMinAge, infantConsumesSlot, childConsumesSlot, Boolean.TRUE
+                    BigDecimal.ZERO, parsedChildType, childPricePercentage, null,
+                    0, 0, adultMinAge != null ? adultMinAge : 16, childConsumesSlot, childConsumesSlot, Boolean.TRUE
             );
             TourDtos.TourDetailDto created = tourService.createTour(req);
             logAction(auth, "CREATE_TOUR", "TOUR", created.id(), "Tạo tour " + created.tourCode(), null);
@@ -1402,8 +1402,8 @@ public class AdminPageController {
                     existing.highlights(), transportMode, existing.organizerName(), includedServices, excludedServices,
                     baseAdultPrice, baseChildPrice, defaultMaxGuests, cancellationPolicy,
                     freeCancelHoursBefore, status, featured, List.of(), List.of(), categoryId, destinationIds,
-                    baseInfantPrice, parsedChildType, childPricePercentage, infantPricePercentage,
-                    infantMaxAge, childMinAge, adultMinAge, infantConsumesSlot, childConsumesSlot, Boolean.TRUE
+                    BigDecimal.ZERO, parsedChildType, childPricePercentage, null,
+                    0, 0, adultMinAge != null ? adultMinAge : 16, childConsumesSlot, childConsumesSlot, Boolean.TRUE
             );
             tourService.updateTour(id, req);
             logAction(auth, "UPDATE_TOUR", "TOUR", id, "Cập nhật thông tin tour " + tourCode, null);
@@ -1516,7 +1516,7 @@ public class AdminPageController {
                     null, LocalDate.parse(departureDate), departureTime, meetingPoint,
                     adultPrice, childPrice, maxCapacity, TourDepartureStatus.OPEN, null,
                     meetingLatitude, meetingLongitude, verified,
-                    infantPrice, adultPriceOverride, childPriceOverride, infantPriceOverride,
+                    BigDecimal.ZERO, adultPriceOverride, childPriceOverride, null,
                     childPricePercentageOverride, inheritTourPrices));
             logAction(auth, "CREATE_TOUR_DEPARTURE", "TOUR_DEPARTURE", dep.id(),
                     "Thêm lịch khởi hành " + dep.departureCode(), null);
@@ -1553,7 +1553,7 @@ public class AdminPageController {
                     null, LocalDate.parse(departureDate), departureTime, meetingPoint,
                     adultPrice, childPrice, maxCapacity, status, null,
                     meetingLatitude, meetingLongitude, verified,
-                    infantPrice, adultPriceOverride, childPriceOverride, infantPriceOverride,
+                    BigDecimal.ZERO, adultPriceOverride, childPriceOverride, null,
                     childPricePercentageOverride, inheritTourPrices));
             logAction(auth, "UPDATE_TOUR_DEPARTURE", "TOUR_DEPARTURE", departureId,
                     "Cập nhật lịch khởi hành " + dep.departureCode(), null);

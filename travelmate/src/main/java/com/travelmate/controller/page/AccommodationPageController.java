@@ -147,13 +147,10 @@ public class AccommodationPageController {
                 ? (safeVoucherCode.isBlank() ? "Đà Lạt" : "")
                 : keyword.trim();
 
-        // Tìm kiếm theo loại hình + keyword + lọc theo sức chứa & số khách khi có yêu cầu vượt mức chuẩn (2NL, 0TE, 1P)
+        // Lọc theo sức chứa vật lý thực tế và số người lớn / trẻ em / số phòng
         List<Accommodation> searchedHotels = accommodationService.searchByType(propertyType, effectiveKeyword);
-        List<Accommodation> hotels = (safeChildren > 0 || safeAdults > 2 || safeRooms > 1)
-                ? searchedHotels.stream()
-                    .filter(acc -> accommodationService.canAccommodationServeGuests(acc, safeAdults, safeChildren, safeRooms))
-                    .toList()
-                : searchedHotels;
+        List<Accommodation> hotels = accommodationService.filterAccommodationsServingGuests(
+                searchedHotels, safeAdults, safeChildren, safeRooms);
 
         // ── Tính tình trạng phòng theo ngày cho từng accommodation (hiện badge trên card) ──
         Map<Long, Map<String, Object>> accAvailMap = new HashMap<>();

@@ -24,7 +24,6 @@ export default function HomePage() {
   const [checkOut, setCheckOut] = useState(formatDateInput(1));
   const [adults, setAdults] = useState(2);
   const [children, setChildren] = useState(0);
-  const [childAges, setChildAges] = useState([]);
   const [rooms, setRooms] = useState(1);
   const [guestPopupOpen, setGuestPopupOpen] = useState(false);
   const [activeRegion, setActiveRegion] = useState('north');
@@ -33,11 +32,6 @@ export default function HomePage() {
   const updateChildrenCount = (nextCount) => {
     const count = Math.max(0, Math.min(10, nextCount));
     setChildren(count);
-    setChildAges((prev) => {
-      const next = prev.slice(0, count);
-      while (next.length < count) next.push(6);
-      return next;
-    });
   };
 
   useEffect(() => {
@@ -58,7 +52,6 @@ export default function HomePage() {
         adults: String(adults),
         children: String(children),
       });
-      childAges.slice(0, children).forEach((age) => p.append('childrenAges', String(age)));
       navigate(`/tours?${p.toString()}`);
       return;
     }
@@ -75,7 +68,6 @@ export default function HomePage() {
       children: String(children),
       rooms: String(rooms),
     });
-    childAges.slice(0, children).forEach((age) => params.append('childrenAges', String(age)));
     navigate(`/accommodations?${params.toString()}`);
   };
 
@@ -221,7 +213,7 @@ export default function HomePage() {
                       <div className="guest-row">
                         <div className="guest-info">
                           <p className="g-title">Người lớn</p>
-                          <p className="g-desc">Từ 18 tuổi</p>
+                          <p className="g-desc">Từ 16 tuổi</p>
                         </div>
                         <div className="guest-controls">
                           <button type="button" className="guest-btn" onClick={() => setAdults((v) => Math.max(1, v - 1))}>-</button>
@@ -232,7 +224,7 @@ export default function HomePage() {
                       <div className="guest-row">
                         <div className="guest-info">
                           <p className="g-title">Trẻ em</p>
-                          <p className="g-desc">Từ 0-17 tuổi</p>
+                          <p className="g-desc">Dưới 16 tuổi</p>
                         </div>
                         <div className="guest-controls">
                           <button type="button" className="guest-btn" onClick={() => updateChildrenCount(children - 1)}>-</button>
@@ -240,31 +232,6 @@ export default function HomePage() {
                           <button type="button" className="guest-btn" onClick={() => updateChildrenCount(children + 1)}>+</button>
                         </div>
                       </div>
-                      {children > 0 && (
-                        <div style={{ padding: '8px 0 4px', borderTop: '1px solid #f1f5f9', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                          {Array.from({ length: children }, (_, idx) => (
-                            <label key={idx} style={{ display: 'flex', flexDirection: 'column', gap: 2, fontSize: '0.72rem', fontWeight: 600, color: '#475569' }}>
-                              <span>Trẻ {idx + 1}</span>
-                              <select
-                                value={childAges[idx] ?? 6}
-                                onChange={(e) => {
-                                  const v = Number(e.target.value);
-                                  setChildAges((prev) => {
-                                    const next = [...prev];
-                                    next[idx] = v;
-                                    return next;
-                                  });
-                                }}
-                                style={{ height: 30, borderRadius: 6, border: '1px solid #cbd5e1', padding: '0 6px', fontSize: '0.76rem', color: '#0f172a', background: '#fff' }}
-                              >
-                                {Array.from({ length: 18 }, (_, age) => (
-                                  <option key={age} value={age}>{age === 0 ? '< 1 tuổi' : `${age} tuổi`}</option>
-                                ))}
-                              </select>
-                            </label>
-                          ))}
-                        </div>
-                      )}
                       <div className="guest-row border-top">
                         <div className="guest-info">
                           <p className="g-title">Số phòng</p>

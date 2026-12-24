@@ -67,7 +67,7 @@ public class Accommodation {
     @Column(length = 500)
     private String thumbnailUrl;
 
-    /** Điểm đánh giá trung bình (1.0 – 10.0) */
+    /** Điểm đánh giá trung bình (1.0 – 5.0 sao) */
     @Column
     private Double rating;
 
@@ -75,7 +75,7 @@ public class Accommodation {
     @Column
     private Integer reviewCount = 0;
 
-    /** Trường legacy cho dữ liệu cũ / import seed; UI hiện dùng điểm review 1-10. */
+    /** Hạng sao cơ sở (1-5); điểm review trung bình hiện dùng thang 1-5 sao. */
     @Column
     private Integer starRating;
 

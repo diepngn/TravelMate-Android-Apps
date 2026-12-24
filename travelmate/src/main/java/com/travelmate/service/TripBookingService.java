@@ -1906,8 +1906,7 @@ public class TripBookingService {
         List<TourPassenger> result = new ArrayList<>();
         if (req.passengers() != null && !req.passengers().isEmpty()) {
             LocalDate depDate = tb.getDepartureDate();
-            int infantMax = tour.getInfantMaxAge() != null ? tour.getInfantMaxAge() : 2;
-            int adultMin = tour.getAdultMinAge() != null ? tour.getAdultMinAge() : 12;
+            int adultMin = tour.getAdultMinAge() != null && tour.getAdultMinAge() > 0 ? tour.getAdultMinAge() : 16;
             int childCursor = 0;
             for (PassengerInput input : req.passengers()) {
                 TourPassenger p = new TourPassenger();
@@ -1923,21 +1922,11 @@ public class TripBookingService {
                 }
                 String resolvedType;
                 if (age != null) {
-                    if (age >= adultMin) {
-                        resolvedType = "ADULT";
-                    } else if (Boolean.TRUE.equals(tour.getChildPolicyConfigured()) && age < infantMax) {
-                        resolvedType = "INFANT";
-                    } else {
-                        resolvedType = "CHILD";
-                    }
+                    resolvedType = age >= adultMin ? "ADULT" : "CHILD";
                 } else {
-                    if ("INFANT".equalsIgnoreCase(input.passengerType())) {
-                        resolvedType = "INFANT";
-                    } else if ("CHILD".equalsIgnoreCase(input.passengerType())) {
-                        resolvedType = "CHILD";
-                    } else {
-                        resolvedType = "ADULT";
-                    }
+                    resolvedType = ("CHILD".equalsIgnoreCase(input.passengerType()) || "INFANT".equalsIgnoreCase(input.passengerType()))
+                            ? "CHILD"
+                            : "ADULT";
                 }
                 p.setPassengerType(resolvedType);
                 p.setAgeAtService(age);

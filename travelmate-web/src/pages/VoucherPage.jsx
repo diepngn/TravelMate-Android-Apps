@@ -86,7 +86,7 @@ export default function VoucherPage() {
                       </div>
                     </div>
                     <p style={{ fontSize: '0.84rem', color: '#64748b', margin: '10px 0' }}>{v.description}</p>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: 12 }}>
                       <button type="button" className="voucher-code-chip" onClick={() => copyCode(v.code)}>
                         {copied === v.code ? 'ĐÃ COPY!' : v.code}
                       </button>

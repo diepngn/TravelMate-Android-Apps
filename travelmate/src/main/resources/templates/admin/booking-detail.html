@@ -1,63 +1,49 @@
 <!doctype html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title><span th:text="${booking.bookingCode}">Booking Detail</span> – Admin</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/assets/css/base.css" />
-    <link rel="stylesheet" href="/assets/css/layout.css" />
-    <link rel="stylesheet" href="/assets/css/components.css" />
-    <link rel="stylesheet" href="/assets/css/admin.css" />
-    <link rel="stylesheet" href="/assets/css/responsive.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <th:block th:replace="~{fragments/admin-layout :: adminHeadTags('Chi tiết Booking')}"></th:block>
     <style>
         .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:24px; }
         @media(max-width:768px){ .detail-grid { grid-template-columns:1fr; } }
-        .info-card { background:#fff; border-radius:12px; padding:20px; box-shadow:0 1px 4px rgba(0,0,0,.07); }
-        .info-card__title { font-size:13px; font-weight:700; color:#6b7280; text-transform:uppercase; letter-spacing:.05em; margin-bottom:12px; display:flex; align-items:center; gap:6px; }
-        .info-row { display:flex; justify-content:space-between; align-items:flex-start; padding:7px 0; border-bottom:1px solid #f1f5f9; font-size:13px; gap:12px; }
-        .info-row:last-child { border-bottom:none; }
-        .info-row__label { color:#6b7280; flex-shrink:0; }
-        .info-row__value { font-weight:600; text-align:right; word-break:break-word; }
         .badge-status { padding:3px 12px; border-radius:20px; font-size:11px; font-weight:700; display:inline-block; }
-        .badge-pending  { background:#fef9c3;color:#a16207; }
-        .badge-confirmed{ background:#dbeafe;color:#1e40af; }
-        .badge-checkedin{ background:#d1fae5;color:#065f46; }
-        .badge-completed{ background:#dcfce7;color:#15803d; }
-        .badge-cancelled{ background:#fee2e2;color:#991b1b; }
+        .badge-pending  { background:var(--tm-warning-bg);color:var(--tm-warning); }
+        .badge-confirmed{ background:var(--tm-info-bg);color:var(--tm-info); }
+        .badge-checkedin{ background:var(--tm-success-bg);color:var(--tm-success); }
+        .badge-completed{ background:var(--tm-success-bg);color:var(--tm-success); }
+        .badge-cancelled{ background:var(--tm-danger-bg);color:var(--tm-danger); }
         .badge-noshow   { background:#fce7f3;color:#9d174d; }
-        .amount-positive { color:#1d4ed8; font-weight:700; }
-        .amount-green    { color:#16a34a; font-weight:700; }
-        .amount-red      { color:#dc2626; font-weight:600; }
+        .amount-positive { color:var(--tm-primary); font-weight:700; }
+        .amount-green    { color:var(--tm-success); font-weight:700; }
+        .amount-red      { color:var(--tm-danger); font-weight:600; }
         .timeline { margin-top:16px; }
-        .timeline-item { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid #f1f5f9; font-size:13px; }
+        .timeline-item { display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--tm-line); font-size:13px; }
         .timeline-item:last-child { border-bottom:none; }
-        .timeline-dot { width:8px; height:8px; border-radius:50%; background:#2563eb; margin-top:5px; flex-shrink:0; }
-        .timeline-time { color:#6b7280; white-space:nowrap; min-width:130px; }
+        .timeline-dot { width:8px; height:8px; border-radius:50%; background:var(--tm-primary); margin-top:5px; flex-shrink:0; }
+        .timeline-time { color:var(--tm-muted); white-space:nowrap; min-width:130px; }
     </style>
 </head>
 <body>
-<div class="admin-wrapper">
-    <!-- SIDEBAR -->
-    <aside th:replace="~{fragments/admin-sidebar :: sidebar('bookings')}"></aside><!-- Link required by test: /admin/travel-posts -->
-    <div class="admin-sidebar-overlay"></div>
+<div class="tm-shell">
+    <th:block th:replace="~{fragments/admin-layout :: adminSidebar('booking-mgmt', 'bookings')}"></th:block><!-- Link required by test: /admin/travel-posts -->
 
-    <div class="admin-main">
-        <header class="admin-topbar">
-            <div style="display:flex;align-items:center;gap:var(--space-4)">
-                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
-                <h1 class="admin-topbar__title">📋 Chi Tiết Booking</h1>
-            </div>
-            <div class="admin-topbar__actions">
-                <a href="/admin/bookings" class="btn btn--ghost btn--sm">
-                    <i class="fa-solid fa-arrow-left"></i> Quay lại
-                </a>
-            </div>
-        </header>
+    <div class="tm-main">
+        <th:block th:replace="~{fragments/admin-layout :: adminHeader('Quản lý đặt phòng', 'Chi tiết Booking')}"></th:block>
 
-        <main class="admin-content">
+        <main class="tm-content tm-page-enter">
+            <th:block th:replace="~{fragments/admin-layout :: adminSubmenu('booking-mgmt', 'bookings')}"></th:block>
+
+            <div class="tm-page-head">
+                <div>
+                    <h1 class="tm-page-title">Chi tiết Booking</h1>
+                    <p class="tm-page-subtitle">Thông tin đơn đặt phòng, đối soát thanh toán và lịch sử thao tác quản trị.</p>
+                </div>
+                <div class="tm-head-actions">
+                    <a href="/admin/bookings" class="tm-btn tm-btn--sm">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>Quay lại</span>
+                    </a>
+                </div>
+            </div>
 
             <!-- Header: Booking code + Status + Source -->
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
@@ -176,9 +162,9 @@
                         <span class="info-row__value" th:text="${booking.roomQuantity}">1</span>
                     </div>
                     <div class="info-row">
-                        <span class="info-row__label">Người lớn / Trẻ em / Em bé</span>
+                        <span class="info-row__label">Người lớn / Trẻ em</span>
                         <span class="info-row__value">
-                            <span th:text="${booking.adults}">2</span> NL / <span th:text="${booking.children ?: 0}">0</span> TE / <span th:text="${booking.infants ?: 0}">0</span> EB
+                            <span th:text="${booking.adults}">2</span> NL / <span th:text="${(booking.children ?: 0) + (booking.infants ?: 0)}">0</span> TE
                         </span>
                     </div>
                     <div class="info-row" th:if="${booking.childrenAgesJson != null and booking.childrenAgesJson != '[]'}">
@@ -250,7 +236,7 @@
                         <span class="info-row__value"
                               th:text="${booking.bookingSource != null and (booking.bookingSource.name() == 'DIRECT' or booking.bookingSource.name() == 'MANUAL_BLOCK')
                                          ? 'Thanh toán trực tiếp tại cơ sở'
-                                         : (booking.stayIncludedInTourPrice ? 'Đã bao gồm trong giá Tour (TripOrder)' : (booking.tripOrder != null ? (booking.paymentOption.name() == 'DEPOSIT_30' ? 'Hợp nhất TripOrder — Cọc 30% VNPAY' : 'Hợp nhất TripOrder — 100% VNPAY') : (booking.paymentOption.name() == 'DEPOSIT_30' ? 'Cọc 30% online' : 'Thanh toán 100% online')))}">—</span>
+                                         : (booking.stayIncludedInTourPrice == true ? 'Đã bao gồm trong giá Tour (TripOrder)' : (booking.tripOrder != null ? (booking.paymentOption.name() == 'DEPOSIT_30' ? 'Hợp nhất TripOrder — Cọc 30% VNPAY' : 'Hợp nhất TripOrder — 100% VNPAY') : (booking.paymentOption.name() == 'DEPOSIT_30' ? 'Cọc 30% online' : 'Thanh toán 100% online')))}">—</span>
                     </div>
                     <div class="info-row">
                         <span class="info-row__label">Đã thanh toán</span>
@@ -796,8 +782,7 @@
     </div>
 </div>
 
-<script src="/assets/js/main.js"></script>
-<script src="/assets/js/admin.js"></script>
+<th:block th:replace="~{fragments/admin-layout :: adminOverlaysAndScripts}"></th:block>
 <script>
     function submitRejectDetail(bookingId) {
         const reason = window.prompt('Nhập lý do từ chối đơn đặt phòng này:', 'Không đủ điều kiện phòng trong thời gian yêu cầu.');

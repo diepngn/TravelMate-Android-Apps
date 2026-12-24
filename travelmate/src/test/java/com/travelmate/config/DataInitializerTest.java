@@ -114,8 +114,8 @@ class DataInitializerTest {
     }
 
     @Test
-    @DisplayName("Review cu tu 5 sao duoc doi mot lan sang thang 10 diem")
-    void normalizeLegacyReviewRatings_convertsOldFiveStarRowsOnce() {
+    @DisplayName("Review va rating thang 10 cu duoc quy doi mot lan ve thang 1-5 sao")
+    void normalizeLegacyReviewRatings_convertsLegacyTenPointRowsToFiveStarOnce() {
         JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
         when(jdbcTemplate.queryForObject(anyString(), eq(Integer.class), anyString())).thenReturn(0);
         when(jdbcTemplate.queryForObject(anyString(), eq(Integer.class))).thenReturn(2);
@@ -128,12 +128,13 @@ class DataInitializerTest {
         verify(jdbcTemplate, atLeastOnce()).update(sql.capture());
 
         assertThat(String.join("\n", sql.getAllValues())).contains(
-                "UPDATE reviews SET rating = LEAST(rating * 2, 10) WHERE rating BETWEEN 1 AND 5",
+                "UPDATE reviews SET rating = LEAST(5, GREATEST(1, ROUND(rating / 2.0))) WHERE rating > 5",
+                "UPDATE accommodations SET rating = ROUND(rating / 2.0, 1) WHERE rating > 5.0",
                 "UPDATE accommodations a",
-                "ROUND(AVG(rating), 1)",
-                "WHERE is_hidden = 0");
+                "COALESCE(r.is_hidden, 0) = 0",
+                "ROUND(COALESCE(AVG");
         verify(jdbcTemplate).update(
                 anyString(),
-                eq("review-rating-stars-to-score-v1"));
+                eq("review-rating-score-to-stars-v2"));
     }
 }

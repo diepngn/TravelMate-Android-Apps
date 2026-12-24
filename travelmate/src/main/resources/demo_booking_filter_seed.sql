@@ -157,7 +157,7 @@ VALUES
      'COMPLETED', 'FULL_PAYMENT', 'APPROVED', 'PARTNER_COMPLETED', 'ONLINE', 'NOT_REQUIRED',
      1.00, 0.00, 0.00, -8, -2, NULL,
      'Khach da checkout, booking hoan tat va co danh gia sau luu tru.',
-     9, 'Ky nghi gon gang, dung thong tin hien thi va nhan phong nhanh. Dich vu tai co so rat on dinh.'),
+     5, 'Ky nghi gon gang, dung thong tin hien thi va nhan phong nhanh. Dich vu tai co so rat on dinh.'),
     ('NO-SHOW', '00235', 'user@travelmate.vn', 2, -1, 0, 2, 0,
      'NO_SHOW', 'DEPOSIT_30', 'DEPOSIT_FORFEITED', 'PARTNER_CONFIRMED', 'ONLINE', 'UNPAID',
      0.30, 0.00, 0.00, -3, 0, NULL,

@@ -128,9 +128,7 @@ public class AccommodationApiController {
             int reqAdults = adults != null ? Math.max(1, adults) : 2;
             int reqChildren = children != null ? Math.max(0, children) : 0;
             int reqRooms = rooms != null ? Math.max(1, rooms) : 1;
-            results = results.stream()
-                    .filter(acc -> accommodationService.canAccommodationServeGuests(acc, reqAdults, reqChildren, reqRooms))
-                    .toList();
+            results = accommodationService.filterAccommodationsServingGuests(results, reqAdults, reqChildren, reqRooms);
         }
 
         List<AccommodationSummaryDto> dtos = results.stream()

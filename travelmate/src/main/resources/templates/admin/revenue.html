@@ -1,103 +1,66 @@
 <!doctype html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Quản lý Doanh Thu – Admin TravelMate</title>
+    <th:block th:replace="~{fragments/admin-layout :: adminHeadTags('Quản lý Doanh Thu')}"></th:block>
     <meta name="description" content="Trang quản lý doanh thu admin TravelMate – chiết khấu partner, Dữ liệu hệ thống." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/assets/css/base.css" />
-    <link rel="stylesheet" href="/assets/css/layout.css" />
-    <link rel="stylesheet" href="/assets/css/components.css" />
-    <link rel="stylesheet" href="/assets/css/admin.css" />
-    <link rel="stylesheet" href="/assets/css/responsive.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
     <link rel="stylesheet" href="/assets/css/admin-revenue.css" />
     <style>
-        @media (min-width: 1025px) {
-            .admin-wrapper {
-                zoom: 0.8 !important;
-            }
-        }
         .rev-table th:nth-child(1), .rev-table td:nth-child(1) { width: 30px; max-width: 30px; text-align: center; }
         .rev-table th:nth-child(2), .rev-table td:nth-child(2) { width: 130px; max-width: 130px; }
         .rev-table th:nth-child(3), .rev-table td:nth-child(3) { width: 110px; max-width: 110px; }
         .rev-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
-        .rev-kpi-card { background: var(--color-surface, #fff); border-radius: 12px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,.08); display: flex; gap: 14px; align-items: center; }
+        .rev-kpi-card { display: flex; gap: 14px; align-items: center; }
         .rev-kpi-card__icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
-        .rev-kpi-card--total .rev-kpi-card__icon { background: #e0f2fe; color: #0284c7; }
-        .rev-kpi-card--commission .rev-kpi-card__icon { background: #dcfce7; color: #16a34a; }
-        .rev-kpi-card--payout .rev-kpi-card__icon { background: #fef9c3; color: #ca8a04; }
+        .rev-kpi-card--total .rev-kpi-card__icon { background: var(--tm-info-bg); color: var(--tm-info); }
+        .rev-kpi-card--commission .rev-kpi-card__icon { background: var(--tm-success-bg); color: var(--tm-success); }
+        .rev-kpi-card--payout .rev-kpi-card__icon { background: var(--tm-warning-bg); color: var(--tm-warning); }
         .rev-kpi-card--bookings .rev-kpi-card__icon { background: #ede9fe; color: #7c3aed; }
-        .rev-kpi-card__label { font-size: 12px; color: var(--color-text-muted, #6b7280); margin-bottom: 4px; }
-        .rev-kpi-card__value { font-size: 20px; font-weight: 700; color: var(--color-text, #111827); }
-        .rev-kpi-card__sub { font-size: 11px; color: var(--color-text-muted, #6b7280); margin-top: 2px; }
-        .rev-table-wrap { 
-            overflow-x: auto; 
-            margin-top: 16px; 
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            background: #fff;
-        }
-        .rev-table-wrap::-webkit-scrollbar {
-            height: 6px;
-            width: 6px;
-        }
-        .rev-table-wrap::-webkit-scrollbar-track {
-            background: #f1f5f9;
-            border-radius: 3px;
-        }
-        .rev-table-wrap::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 3px;
-        }
-        .rev-table-wrap::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
+        .rev-kpi-card__label { font-size: 12px; color: var(--tm-muted); margin-bottom: 4px; }
+        .rev-kpi-card__value { font-size: 20px; font-weight: 700; color: var(--tm-text); }
+        .rev-kpi-card__sub { font-size: 11px; color: var(--tm-muted); margin-top: 2px; }
+        .rev-table-wrap { overflow-x: auto; margin-top: 16px; border: 1px solid var(--tm-line); border-radius: 12px; background: var(--tm-surface); }
         .rev-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1280px; }
-        .rev-table th { background: #f8fafc; font-weight: 600; padding: 10px 8px; text-align: left; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
-        .rev-table td { padding: 10px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+        .rev-table th { background: var(--tm-surface-alt); color: var(--tm-muted); font-weight: 600; padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--tm-line); white-space: nowrap; }
+        .rev-table td { padding: 10px 8px; border-bottom: 1px solid var(--tm-line); vertical-align: middle; color: var(--tm-text); }
         .rev-table td strong { white-space: nowrap; display: inline-block; }
         .rev-table tr:last-child td { border-bottom: none; }
-        .rev-table tr:hover td { background: #f8fafc; }
-        .badge-approved { background: #dcfce7; color: #15803d; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
-        .badge-forfeited { background: #fee2e2; color: #dc2626; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
-        .badge-voucher { background: #e0e7ff; color: #4338ca; padding: 2px 6px; border-radius: 10px; font-size: 11px; }
+        .rev-table tr:hover td { background: var(--tm-hover); }
+        .badge-approved { background: var(--tm-success-bg); color: var(--tm-success); padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .badge-forfeited { background: var(--tm-danger-bg); color: var(--tm-danger); padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .badge-voucher { background: var(--tm-info-bg); color: var(--tm-info); padding: 2px 6px; border-radius: 10px; font-size: 11px; }
         .policy-banner { background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); color: #fff; border-radius: 12px; padding: 16px 20px; display: flex; gap: 12px; align-items: flex-start; margin-bottom: 24px; }
         .policy-banner__icon { font-size: 20px; margin-top: 2px; }
         .policy-banner__text { font-size: 13.5px; line-height: 1.6; }
         .discount-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
-        .discount-card { background: var(--color-surface, #fff); border-radius: 10px; padding: 16px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
-        .discount-card__type { font-size: 13px; color: var(--color-text-muted, #6b7280); margin: 6px 0 2px; }
+        .discount-card { background: var(--tm-surface); border: 1px solid var(--tm-line); border-radius: 10px; padding: 16px; text-align: center; box-shadow: var(--tm-card-shadow); }
+        .discount-card__type { font-size: 13px; color: var(--tm-muted); margin: 6px 0 2px; }
         .discount-card__rate { font-size: 26px; font-weight: 800; }
         .discount-card--hotel .discount-card__rate { color: #2563eb; }
         .discount-card--villa .discount-card__rate { color: #7c3aed; }
         .discount-card--homestay .discount-card__rate { color: #059669; }
         .discount-card--resort .discount-card__rate { color: #ea580c; }
-        .section-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
-        .empty-state { text-align: center; padding: 40px 20px; color: var(--color-text-muted, #6b7280); }
+        .empty-state { text-align: center; padding: 40px 20px; color: var(--tm-muted); }
     </style>
 </head>
 <body>
-<div class="admin-wrapper">
-    <!-- SIDEBAR -->
-    <aside th:replace="~{fragments/admin-sidebar :: sidebar('revenue')}"></aside><!-- Link required by test: /admin/travel-posts -->
-    <div class="admin-sidebar-overlay"></div>
+<div class="tm-shell">
+    <th:block th:replace="~{fragments/admin-layout :: adminSidebar('finance', 'revenue')}"></th:block><!-- Link required by test: /admin/travel-posts -->
 
-    <div class="admin-main">
-        <header class="admin-topbar">
-            <div style="display: flex; align-items: center; gap: var(--space-4)">
-                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
-                <h1 class="admin-topbar__title">💰 Quản Lý Doanh Thu</h1>
-                <span style="font-size:12px;color:#6b7280;background:#f3f4f6;padding:3px 10px;border-radius:20px;">📡 Dữ liệu hệ thống</span>
-            </div>
-            <div class="admin-topbar__actions">
-                <a href="/" target="_blank" class="btn btn--ghost btn--sm">🌐 Xem trang user</a>
-            </div>
-        </header>
+    <div class="tm-main">
+        <th:block th:replace="~{fragments/admin-layout :: adminHeader('Tài chính', 'Doanh thu')}"></th:block>
 
-        <main class="admin-content">
+        <main class="tm-content tm-page-enter">
+            <th:block th:replace="~{fragments/admin-layout :: adminSubmenu('finance', 'revenue')}"></th:block>
+
+            <div class="tm-page-head">
+                <div>
+                    <h1 class="tm-page-title">Quản lý doanh thu</h1>
+                    <p class="tm-page-subtitle">Theo dõi dòng tiền trực tuyến, chiết khấu đối tác và doanh thu ròng trên toàn hệ sinh thái.</p>
+                </div>
+                <div class="tm-head-actions">
+                    <a href="/" target="_blank" rel="noopener" class="tm-btn tm-btn--sm">Xem trang người dùng</a>
+                </div>
+            </div>
 
             <!-- Flash messages -->
             <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
@@ -353,8 +316,7 @@
         </main>
     </div>
 </div>
-<script src="/assets/js/main.js"></script>
-<script src="/assets/js/admin.js"></script>
+<th:block th:replace="~{fragments/admin-layout :: adminOverlaysAndScripts}"></th:block>
 <!-- JS mock cũ đã được archive; trang dùng Thymeleaf server-side -->
 </body>
 </html>

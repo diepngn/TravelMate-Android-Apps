@@ -240,6 +240,12 @@ public class TourLinkService {
         Tour tour = tourRepository.findById(tourId)
                 .filter(Tour::isActive)
                 .orElseThrow(() -> new EntityNotFoundException("Không tìm thấy tour du lịch."));
+        LocalDateTime now = LocalDateTime.now(TourDeparture.VIETNAM_ZONE);
+        boolean hasBookableDep = departureRepository.findByTour_IdOrderByDepartureDateAsc(tour.getId()).stream()
+                .anyMatch(d -> d.evaluateAvailability(tour, 1, now).bookable());
+        if (!hasBookableDep) {
+            throw new EntityNotFoundException("Tour du lịch hiện tạm ngừng hoặc không còn lịch khởi hành khả dụng.");
+        }
         return buildStayOptionsResponse(tour, departureId, true);
     }
 
@@ -267,6 +273,10 @@ public class TourLinkService {
         List<RecommendedTourSuggestionDto> results = new ArrayList<>();
 
         for (Tour tour : activeTours) {
+            String code = tour.getTourCode() != null ? tour.getTourCode().trim().toUpperCase(Locale.ROOT) : "";
+            if (code.matches("^TOUR-(SLOT|EXP|ADMCAN|LC-|CP-)\\d+.*")) {
+                continue;
+            }
             TourAccommodationLink directLink = bestDirectLinkByTourId.get(tour.getId());
             boolean sameCity = matchesCity(acc.getCity(), tour.getDestinationSummary())
                     || matchesCity(acc.getCity(), tour.getDestinationsText());
@@ -383,6 +393,10 @@ public class TourLinkService {
 
         List<SuggestedDayTourItemDto> suggested = new ArrayList<>();
         for (Tour tour : activeDayTours) {
+            String code = tour.getTourCode() != null ? tour.getTourCode().trim().toUpperCase(Locale.ROOT) : "";
+            if (code.matches("^TOUR-(SLOT|EXP|ADMCAN|LC-|CP-)\\d+.*")) {
+                continue;
+            }
             boolean matchesLoc = matchesCity(city, tour.getDestinationSummary())
                     || matchesCity(city, tour.getDestinationsText())
                     || matchesCity(city, tour.getDepartureLocation());

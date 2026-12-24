@@ -408,8 +408,9 @@ public class BookingService {
         }
 
         BigDecimal totalBeforeDiscount = priceResult.customerSubtotalBeforeDiscount();
-        BookingVoucherResult vouchers = resolveVouchersForBooking(
-                room, totalBeforeDiscount, request.voucherCode(), request.partnerVoucherCode());
+        BookingVoucherResult vouchers = bookable
+                ? resolveVouchersForBooking(room, totalBeforeDiscount, request.voucherCode(), request.partnerVoucherCode())
+                : new BookingVoucherResult(BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, null, null, null, null);
         BigDecimal totalAmount = totalBeforeDiscount.subtract(vouchers.discountAmount()).max(BigDecimal.ZERO);
 
         PaymentOption option;

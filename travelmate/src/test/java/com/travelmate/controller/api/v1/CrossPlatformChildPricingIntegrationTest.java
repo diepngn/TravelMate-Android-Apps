@@ -436,17 +436,22 @@ class CrossPlatformChildPricingIntegrationTest {
         TourDeparture afterOrderDep = departureRepository.findById(dep.getId()).orElseThrow();
         assertThat(afterOrderDep.getBookedGuests()).isEqualTo(4);
 
-        // Now mark stayIncludedInTourPrice=true on a new quote with infant age 1 (infantConsumesSlot=false!)
+        // Now mark stayIncludedInTourPrice=true on a new quote with 1 child age 1 (merged into unified Child <16 group!) and 1 child age 16 (promoted to Adult >=16!)
         seg.setStayIncludedInTourPrice(true);
         segmentRepository.save(seg);
+
+        tour.setAdultMinAge(16);
+        tour.setInfantMaxAge(0);
+        tour.setChildMinAge(0);
+        tourRepository.save(tour);
 
         String includedQuoteReq = """
                 {
                   "tourId": %d,
                   "departureId": %d,
                   "adults": 2,
-                  "children": 1,
-                  "childrenAges": [1],
+                  "children": 2,
+                  "childrenAges": [1, 16],
                   "paymentOption": "FULL_PAYMENT",
                   "staySelections": [
                     {"segmentId": %d, "accommodationId": %d, "roomId": %d, "roomQuantity": 1, "extraBedCount": 0}
@@ -458,11 +463,13 @@ class CrossPlatformChildPricingIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(includedQuoteReq))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.effectiveAdults").value(2))
-                .andExpect(jsonPath("$.data.effectiveInfants").value(1))
-                .andExpect(jsonPath("$.data.tourSubtotal").value(4000000))
+                .andExpect(jsonPath("$.data.effectiveAdults").value(3))
+                .andExpect(jsonPath("$.data.promotedToAdultCount").value(1))
+                .andExpect(jsonPath("$.data.effectiveChildren").value(1))
+                .andExpect(jsonPath("$.data.effectiveInfants").value(0))
+                .andExpect(jsonPath("$.data.tourSubtotal").value(7400000))
                 .andExpect(jsonPath("$.data.accommodationSubtotal").value(0)) // Included stay NOT double-charged
-                .andExpect(jsonPath("$.data.totalAmount").value(4000000));
+                .andExpect(jsonPath("$.data.totalAmount").value(7400000));
 
         // Cancel first order -> slots restored cleanly
         tripBookingService.cancelTripOrderByAdmin(orderId, "Test restore", true);

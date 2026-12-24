@@ -15,12 +15,6 @@ export default function AccommodationDetailPage() {
   const [adults, setAdults] = useState(Math.max(1, Number(searchParams.get('adults') || 2)));
   const [children, setChildren] = useState(Math.max(0, Number(searchParams.get('children') || 0)));
   const [roomsRequested, setRoomsRequested] = useState(Math.max(1, Number(searchParams.get('rooms') || 1)));
-  const [childAges, setChildAges] = useState(() => {
-    const cnt = Math.max(0, Number(searchParams.get('children') || 0));
-    const parsed = searchParams.getAll('childrenAges').map(Number).filter((n) => Number.isFinite(n) && n >= 0 && n <= 17);
-    while (parsed.length < cnt) parsed.push(6);
-    return parsed.slice(0, cnt);
-  });
   const [detail, setDetail] = useState(null);
   const [recommendedTours, setRecommendedTours] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -94,7 +88,6 @@ export default function AccommodationDetailPage() {
       children: String(children),
       rooms: String(roomsRequested),
     });
-    childAges.slice(0, children).forEach((age) => params.append('childrenAges', String(age)));
     navigate(`/booking?${params.toString()}`);
   };
 
@@ -243,7 +236,7 @@ export default function AccommodationDetailPage() {
                 />
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <label style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Trẻ em</label>
+                <label style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Trẻ em (dưới 16t)</label>
                 <input
                   type="number"
                   min={0}
@@ -252,11 +245,6 @@ export default function AccommodationDetailPage() {
                   onChange={(e) => {
                     const cnt = Math.max(0, Math.min(10, Number(e.target.value)));
                     setChildren(cnt);
-                    setChildAges((prev) => {
-                      const next = prev.slice(0, cnt);
-                      while (next.length < cnt) next.push(6);
-                      return next;
-                    });
                   }}
                   style={{ width: 76, padding: '9px 10px', border: '1.5px solid #cbd5e1', borderRadius: 9, fontSize: '0.875rem', fontWeight: 600 }}
                 />
@@ -278,31 +266,6 @@ export default function AccommodationDetailPage() {
               >
                 <i className="fa-solid fa-magnifying-glass" /> Kiểm tra phòng
               </button>
-              {children > 0 && (
-                <div style={{ flexBasis: '100%', display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 6 }}>
-                  {Array.from({ length: children }, (_, idx) => (
-                    <label key={idx} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', fontWeight: 600, background: '#fff', border: '1px solid #cbd5e1', borderRadius: 8, padding: '4px 10px', color: '#142438' }}>
-                      <span>Trẻ {idx + 1}:</span>
-                      <select
-                        value={childAges[idx] ?? 6}
-                        onChange={(e) => {
-                          const v = Number(e.target.value);
-                          setChildAges((prev) => {
-                            const next = [...prev];
-                            next[idx] = v;
-                            return next;
-                          });
-                        }}
-                        style={{ border: 'none', background: 'transparent', fontWeight: 700, color: '#0f3d75' }}
-                      >
-                        {Array.from({ length: 18 }, (_, age) => (
-                          <option key={age} value={age}>{age === 0 ? '< 1 tuổi' : `${age} tuổi`}</option>
-                        ))}
-                      </select>
-                    </label>
-                  ))}
-                </div>
-              )}
             </form>
           </div>
 
