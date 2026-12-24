@@ -173,7 +173,7 @@
                                 <div class="guest-row">
                                     <div class="guest-info">
                                         <p class="g-title">Người lớn</p>
-                                        <p class="g-desc">Từ 18 tuổi</p>
+                                        <p class="g-desc">Từ 16 tuổi</p>
                                     </div>
                                     <div class="guest-controls">
                                         <button type="button" class="guest-btn decrement"
@@ -187,7 +187,7 @@
                                 <div class="guest-row">
                                     <div class="guest-info">
                                         <p class="g-title">Trẻ em</p>
-                                        <p class="g-desc">Từ 0-17 tuổi</p>
+                                        <p class="g-desc">Dưới 16 tuổi</p>
                                     </div>
                                     <div class="guest-controls">
                                         <button type="button" class="guest-btn decrement"
@@ -207,10 +207,6 @@
                                         <span class="guest-count" id="count-rooms">1</span>
                                         <button type="button" class="guest-btn increment" data-target="rooms">+</button>
                                     </div>
-                                </div>
-                                <div id="homeChildAgesWrap" style="display:none;padding:8px 0;border-top:1px dashed #e2e8f0;">
-                                    <div style="font-size:0.76rem;font-weight:700;color:#0F3D75;margin-bottom:6px;">Độ tuổi từng trẻ em (0–17 tuổi)</div>
-                                    <div id="homeChildAgesGrid" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
                                 </div>
                                 <div id="homeHiddenAgesHost"></div>
                                 <button type="button" class="btn-apply close-popup">Xong</button>
@@ -705,45 +701,8 @@
         const guestDisplay = document.getElementById('guestDisplay');
 
         function syncHomeChildAgeSelects(containerId, hiddenHostId, count, agesArr, isDisabled) {
-            const wrap = document.getElementById('homeChildAgesWrap');
-            const grid = document.getElementById(containerId);
             const host = document.getElementById(hiddenHostId);
-            if (!grid || !host) return;
-            while (agesArr.length < count) agesArr.push(6);
-            if (agesArr.length > count) agesArr.length = count;
-            if (wrap) wrap.style.display = count > 0 ? 'block' : 'none';
-            grid.innerHTML = '';
-            host.innerHTML = '';
-            agesArr.forEach((ageVal, idx) => {
-                const item = document.createElement('div');
-                item.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:74px;';
-                const lbl = document.createElement('label');
-                lbl.style.cssText = 'font-size:0.7rem;color:#64748B;font-weight:600;';
-                lbl.textContent = 'Trẻ ' + (idx + 1);
-                const sel = document.createElement('select');
-                sel.style.cssText = 'padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.76rem;background:#fff;';
-                for (let a = 0; a <= 17; a++) {
-                    const opt = document.createElement('option');
-                    opt.value = String(a);
-                    opt.textContent = a + ' tuổi';
-                    if (a === Number(ageVal)) opt.selected = true;
-                    sel.appendChild(opt);
-                }
-                const hid = document.createElement('input');
-                hid.type = 'hidden';
-                hid.name = 'childrenAges';
-                hid.value = String(ageVal);
-                hid.disabled = Boolean(isDisabled);
-                sel.addEventListener('change', () => {
-                    agesArr[idx] = Number(sel.value);
-                    hid.value = sel.value;
-                });
-                sel.addEventListener('click', (ev) => ev.stopPropagation());
-                item.appendChild(lbl);
-                item.appendChild(sel);
-                grid.appendChild(item);
-                host.appendChild(hid);
-            });
+            if (host) host.innerHTML = '';
         }
 
         function updateGuestDisplay() {

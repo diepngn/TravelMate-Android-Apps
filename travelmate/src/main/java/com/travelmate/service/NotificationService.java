@@ -88,7 +88,7 @@ public class NotificationService {
         n.setType(Notification.Type.SYSTEM);
         n.setTitle(title);
         n.setMessage("Phòng/căn \"" + room.getRoomName() + "\" đang đạt " + formatRating(avgRating)
-                + "/10 trong " + monthLabel + ". Nếu tháng sau vẫn dưới 2/10, hệ thống sẽ tạm ngừng mở bán.");
+                + "/5.0 sao trong " + monthLabel + ". Nếu tháng sau vẫn dưới 2.0/5.0 sao, hệ thống sẽ tạm ngừng mở bán.");
         n.setTargetUrl(targetUrl);
         n.setIsRead(false);
         return notificationRepository.save(n);
@@ -110,7 +110,7 @@ public class NotificationService {
         n.setUser(partner);
         n.setType(Notification.Type.SYSTEM);
         n.setTitle(title);
-        n.setMessage("Phòng/căn \"" + room.getRoomName() + "\" vẫn dưới 2/10 trong " + monthLabel
+        n.setMessage("Phòng/căn \"" + room.getRoomName() + "\" vẫn dưới 2.0/5.0 sao trong " + monthLabel
                 + ". Hệ thống đã tạm ngừng mở bán online để partner và admin kiểm tra lại.");
         n.setTargetUrl(targetUrl);
         n.setIsRead(false);

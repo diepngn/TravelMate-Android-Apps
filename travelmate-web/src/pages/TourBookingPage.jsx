@@ -21,11 +21,6 @@ export default function TourBookingPage() {
   const [adults, setAdults] = useState(Math.max(1, Number(searchParams.get('adults') || 2)));
   const initialChildrenCount = Math.max(0, Number(searchParams.get('children') || 0));
   const [children, setChildren] = useState(initialChildrenCount);
-  const [childAges, setChildAges] = useState(() => {
-    const parsed = searchParams.getAll('childrenAges').map(Number).filter((n) => Number.isFinite(n) && n >= 0 && n <= 17);
-    while (parsed.length < initialChildrenCount) parsed.push(6);
-    return parsed.slice(0, initialChildrenCount);
-  });
   const [stayOptions, setStayOptions] = useState(null);
   const [selectedStays, setSelectedStays] = useState({});
   const [customerName, setCustomerName] = useState(user?.fullName || '');
@@ -42,11 +37,6 @@ export default function TourBookingPage() {
   const handleChildrenChange = (nextVal) => {
     const cnt = Math.max(0, Math.min(20, Number(nextVal || 0)));
     setChildren(cnt);
-    setChildAges((prev) => {
-      const next = prev.slice(0, cnt);
-      while (next.length < cnt) next.push(6);
-      return next;
-    });
   };
 
   useEffect(() => {
@@ -100,12 +90,12 @@ export default function TourBookingPage() {
         departureId,
         adults,
         children,
-        childrenAges: childAges.slice(0, children),
+        childrenAges: [],
         paymentOption,
         linkedExistingBookingId: linkedBookingId,
         staySelections,
         voucherCode: voucherCode || null,
-        requireExplicitAges: children > 0,
+        requireExplicitAges: false,
       }),
     })
       .then((q) => {
@@ -113,7 +103,7 @@ export default function TourBookingPage() {
         setError('');
       })
       .catch((err) => setQuote({ bookable: false, availabilityMessage: err.message }));
-  }, [user, tourId, departureId, adults, children, childAges, paymentOption, linkedBookingId, selectedStays, voucherCode, quoteRefreshTick]);
+  }, [user, tourId, departureId, adults, children, paymentOption, linkedBookingId, selectedStays, voucherCode, quoteRefreshTick]);
 
   useEffect(() => {
     if (!user || !quote) return;
@@ -151,7 +141,7 @@ export default function TourBookingPage() {
           departureId,
           adults,
           children,
-          childrenAges: childAges.slice(0, children),
+          childrenAges: [],
           paymentOption,
           customerName,
           customerPhone,
@@ -162,7 +152,7 @@ export default function TourBookingPage() {
           voucherCode: voucherCode || null,
           expectedTotalAmount: quote?.totalAmount ?? null,
           quoteSignature: quote?.quoteSignature ?? null,
-          requireExplicitAges: children > 0,
+          requireExplicitAges: false,
           idempotencyKey: crypto?.randomUUID ? crypto.randomUUID() : `spa-${Date.now()}`,
         }),
       });
@@ -203,41 +193,16 @@ export default function TourBookingPage() {
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div>
-                  <label>Người lớn</label>
+                  <label>Người lớn (≥16 tuổi)</label>
                   <input type="number" min="1" value={adults} onChange={(e) => setAdults(Math.max(1, Number(e.target.value)))}
                     style={{ width: '100%', height: 42, borderRadius: 10, border: '1px solid #E2E8F0', padding: '0 10px' }} />
                 </div>
                 <div>
-                  <label>Trẻ em (0–17 tuổi)</label>
+                  <label>Trẻ em (dưới 16 tuổi)</label>
                   <input type="number" min="0" max="20" value={children} onChange={(e) => handleChildrenChange(e.target.value)}
                     style={{ width: '100%', height: 42, borderRadius: 10, border: '1px solid #E2E8F0', padding: '0 10px' }} />
                 </div>
               </div>
-              {children > 0 && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 8, marginTop: 12 }}>
-                  {Array.from({ length: children }, (_, idx) => (
-                    <label key={idx} style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: '0.78rem', fontWeight: 600 }}>
-                      <span>Tuổi trẻ {idx + 1}</span>
-                      <select
-                        value={childAges[idx] ?? 6}
-                        onChange={(e) => {
-                          const v = Number(e.target.value);
-                          setChildAges((prev) => {
-                            const next = [...prev];
-                            next[idx] = v;
-                            return next;
-                          });
-                        }}
-                        style={{ height: 38, borderRadius: 8, border: '1px solid #CBD5E1', padding: '0 8px', background: '#fff' }}
-                      >
-                        {Array.from({ length: 18 }, (_, age) => (
-                          <option key={age} value={age}>{age === 0 ? '< 1 tuổi' : `${age} tuổi`}</option>
-                        ))}
-                      </select>
-                    </label>
-                  ))}
-                </div>
-              )}
               {quote?.tourChildPolicy?.policySummary && (
                 <div style={{ marginTop: 12, background: '#EAF4FF', color: '#0F3D75', padding: '9px 12px', borderRadius: 10, fontSize: '0.82rem', fontWeight: 600 }}>
                   {quote.tourChildPolicy.policySummary}
@@ -364,16 +329,10 @@ export default function TourBookingPage() {
                     <span>Vé người lớn ({quote.effectiveAdults})</span>
                     <strong>{fmtVnd(quote.adultSubtotal)}</strong>
                   </div>
-                  {quote.effectiveChildren > 0 && (
+                  {(quote.effectiveChildren + (quote.effectiveInfants || 0)) > 0 && (
                     <div className="price-row-split">
-                      <span>Vé trẻ em ({quote.effectiveChildren})</span>
-                      <strong>{fmtVnd(quote.childSubtotal)}</strong>
-                    </div>
-                  )}
-                  {quote.effectiveInfants > 0 && (
-                    <div className="price-row-split">
-                      <span>Vé trẻ nhỏ ({quote.effectiveInfants})</span>
-                      <strong>{Number(quote.infantSubtotal || 0) === 0 ? 'Miễn phí' : fmtVnd(quote.infantSubtotal)}</strong>
+                      <span>Vé trẻ em ({quote.effectiveChildren + (quote.effectiveInfants || 0)})</span>
+                      <strong>{fmtVnd((Number(quote.childSubtotal || 0) + Number(quote.infantSubtotal || 0)))}</strong>
                     </div>
                   )}
                 </div>

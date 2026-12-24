@@ -124,6 +124,9 @@
 }
 
 .campaign-card-btn {
+    display: block;
+    box-sizing: border-box;
+    text-decoration: none;
     background: #0ea5e9;
     color: #fff;
     border: none;

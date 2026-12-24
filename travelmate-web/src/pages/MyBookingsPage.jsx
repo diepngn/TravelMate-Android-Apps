@@ -191,8 +191,7 @@ export default function MyBookingsPage() {
                       <i className="fa-solid fa-user-group" />
                       <span>
                         {to.adults || 0} người lớn
-                        {to.children > 0 ? `, ${to.children} trẻ em` : ''}
-                        {to.infants > 0 ? `, ${to.infants} trẻ nhỏ` : ''}
+                        {((to.children || 0) + (to.infants || 0)) > 0 ? `, ${(to.children || 0) + (to.infants || 0)} trẻ em` : ''}
                       </span>
                     </div>
                   </div>
@@ -262,8 +261,7 @@ export default function MyBookingsPage() {
                     <i className="fa-solid fa-user-group" />
                     <span>
                       {b.adults} người lớn
-                      {b.children > 0 ? `, ${b.children} trẻ em` : ''}
-                      {b.infants > 0 ? `, ${b.infants} trẻ nhỏ` : ''}
+                      {((b.children || 0) + (b.infants || 0)) > 0 ? `, ${(b.children || 0) + (b.infants || 0)} trẻ em` : ''}
                     </span>
                   </div>
                 </div>

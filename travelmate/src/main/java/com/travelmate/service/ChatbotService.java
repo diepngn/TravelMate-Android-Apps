@@ -1157,7 +1157,7 @@ public class ChatbotService {
             if (a.getCity() != null) sb.append(", ").append(a.getCity());
             if (a.getPropertyType() != null) sb.append(", loại ").append(typeLabel(a.getPropertyType()));
             if (a.getMinPrice() != null) sb.append(", từ ").append(fmtPrice(a.getMinPrice())).append("/đêm");
-            if (a.getRating() != null) sb.append(", điểm ").append(String.format("%.1f", a.getRating()));
+            if (a.getRating() != null) sb.append(", đánh giá ").append(String.format("%.1f/5.0 sao", a.getRating()));
             sb.append(", link /accommodations/").append(a.getId()).append("\n");
         }
     }

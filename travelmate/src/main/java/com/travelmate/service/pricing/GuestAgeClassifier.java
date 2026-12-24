@@ -103,11 +103,9 @@ public class GuestAgeClassifier {
 
         BigDecimal effAdult = departure != null ? departure.resolveEffectiveAdultPrice(tour) : zeroIfNull(tour.getBaseAdultPrice());
         BigDecimal effChild = departure != null ? departure.resolveEffectiveChildPrice(tour) : zeroIfNull(tour.getBaseChildPrice());
-        BigDecimal effInfant = departure != null ? departure.resolveEffectiveInfantPrice(tour) : effChild;
+        BigDecimal effInfant = BigDecimal.ZERO;
 
-        int infantMaxAge = tour.getInfantMaxAge() != null ? tour.getInfantMaxAge() : 2;
-        int adultMinAge = tour.getAdultMinAge() != null ? tour.getAdultMinAge() : 12;
-        boolean infantSlot = Boolean.TRUE.equals(tour.getInfantConsumesSlot());
+        int adultMinAge = tour.getAdultMinAge() != null && tour.getAdultMinAge() > 0 ? tour.getAdultMinAge() : 16;
         boolean childSlot = Boolean.TRUE.equals(tour.getChildConsumesSlot());
         int version = tour.getPolicyVersion() != null ? tour.getPolicyVersion() : 1;
 
@@ -119,15 +117,16 @@ public class GuestAgeClassifier {
 
         if (children > 0) {
             if (childrenAges == null || childrenAges.isEmpty()) {
-                // Tương thích các caller cũ chưa gửi tuổi trẻ em: không tự coi là miễn phí
+                // Tương thích các caller cũ chưa gửi tuổi trẻ em: giữ nguyên nhóm Trẻ em (< adultMinAge)
                 effChildren = children;
                 for (int i = 0; i < children; i++) {
                     boolean free = effChild.compareTo(BigDecimal.ZERO) == 0;
+                    String pType = tour.getChildPricingType() != null ? tour.getChildPricingType().name() : ChildPricingType.FIXED_AMOUNT.name();
                     breakdowns.add(new ChildAgeBreakdownDto(
                             i + 1, -1, "CHILD",
-                            free ? ChildPricingType.FREE.name() : ChildPricingType.FIXED_AMOUNT.name(),
+                            free ? ChildPricingType.FREE.name() : pType,
                             effChild, 1, effChild, free, false,
-                            free ? "Miễn phí vé trẻ em" : "Vé trẻ em tiêu chuẩn"
+                            free ? "Miễn phí vé trẻ em (< " + adultMinAge + " tuổi)" : "Vé trẻ em (< " + adultMinAge + " tuổi)"
                     ));
                 }
             } else {
@@ -139,18 +138,7 @@ public class GuestAgeClassifier {
                         breakdowns.add(new ChildAgeBreakdownDto(
                                 i + 1, age, "ADULT", ChildPricingType.ADULT_RATE.name(),
                                 effAdult, 1, effAdult, false, true,
-                                "Trẻ " + age + " tuổi (>= " + adultMinAge + " tuổi) áp dụng giá vé người lớn"
-                        ));
-                    } else if (Boolean.TRUE.equals(tour.getChildPolicyConfigured()) && age < infantMaxAge) {
-                        effInfants++;
-                        boolean free = effInfant.compareTo(BigDecimal.ZERO) == 0;
-                        breakdowns.add(new ChildAgeBreakdownDto(
-                                i + 1, age, "INFANT",
-                                free ? ChildPricingType.FREE.name() : ChildPricingType.FIXED_AMOUNT.name(),
-                                effInfant, 1, effInfant, free, false,
-                                free
-                                        ? "Trẻ " + age + " tuổi (< " + infantMaxAge + " tuổi): Miễn phí" + (infantSlot ? " (có suất)" : " (không chiếm suất)")
-                                        : "Trẻ " + age + " tuổi (< " + infantMaxAge + " tuổi): Vé trẻ nhỏ"
+                                "Khách " + age + " tuổi (>= " + adultMinAge + " tuổi) áp dụng giá vé người lớn"
                         ));
                     } else {
                         effChildren++;
@@ -161,8 +149,8 @@ public class GuestAgeClassifier {
                                 free ? ChildPricingType.FREE.name() : pType,
                                 effChild, 1, effChild, free, false,
                                 free
-                                        ? "Trẻ " + age + " tuổi: Miễn phí"
-                                        : "Trẻ " + age + " tuổi: Vé trẻ em"
+                                        ? "Trẻ em " + age + " tuổi (< " + adultMinAge + " tuổi): Miễn phí"
+                                        : "Trẻ em " + age + " tuổi (< " + adultMinAge + " tuổi): Vé trẻ em"
                         ));
                     }
                 }
@@ -171,12 +159,10 @@ public class GuestAgeClassifier {
 
         BigDecimal adultSub = effAdult.multiply(BigDecimal.valueOf(effAdults));
         BigDecimal childSub = effChild.multiply(BigDecimal.valueOf(effChildren));
-        BigDecimal infantSub = effInfant.multiply(BigDecimal.valueOf(effInfants));
-        BigDecimal tourSub = adultSub.add(childSub).add(infantSub);
+        BigDecimal infantSub = BigDecimal.ZERO;
+        BigDecimal tourSub = adultSub.add(childSub);
 
-        int slots = effAdults
-                + (childSlot ? effChildren : 0)
-                + (infantSlot ? effInfants : 0);
+        int slots = effAdults + (childSlot ? effChildren : 0);
 
         String summary = PricingDtos.buildTourPolicySummary(tour, effAdult, effChild, effInfant);
 

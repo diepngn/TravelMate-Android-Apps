@@ -204,37 +204,8 @@
 
     function syncChildAgesUI() {
         const box = document.getElementById('tbChildAgesBox');
-        const grid = document.getElementById('tbChildAgesGrid');
-        if (!box || !grid) return;
-        while (state.childrenAges.length < state.children) state.childrenAges.push(7);
-        if (state.childrenAges.length > state.children) state.childrenAges.length = state.children;
-        box.style.display = state.children > 0 ? 'block' : 'none';
-        grid.innerHTML = '';
-        state.childrenAges.forEach((ageVal, idx) => {
-            const wrap = document.createElement('div');
-            wrap.style.cssText = 'display:flex;flex-direction:column;gap:3px;min-width:86px;';
-            const lbl = document.createElement('label');
-            lbl.style.cssText = 'font-size:0.74rem;color:#0F3D75;font-weight:700;';
-            lbl.textContent = 'Trẻ ' + (idx + 1);
-            const sel = document.createElement('select');
-            sel.style.cssText = 'padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.82rem;background:#fff;font-weight:600;';
-            for (let a = 0; a <= 17; a++) {
-                const opt = document.createElement('option');
-                opt.value = String(a);
-                opt.textContent = a + ' tuổi';
-                if (a === Number(ageVal)) opt.selected = true;
-                sel.appendChild(opt);
-            }
-            sel.addEventListener('change', () => {
-                state.childrenAges[idx] = Number(sel.value);
-                state.idempotencyKey = generateUuid();
-                if (state.step === 3) renderPassengerInputs();
-                refreshQuote();
-            });
-            wrap.appendChild(lbl);
-            wrap.appendChild(sel);
-            grid.appendChild(wrap);
-        });
+        if (box) box.style.display = 'none';
+        state.childrenAges = [];
     }
 
     window.adjustBookingGuests = function (type, delta) {
@@ -476,11 +447,10 @@
                 </div>`;
         }
         for (let j = 0; j < state.children; j++) {
-            const age = state.childrenAges[j] !== undefined ? state.childrenAges[j] : 7;
             html += `
                 <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:10px; margin-bottom:8px;">
-                    <input type="text" class="tb-pax-name" data-pax-type="CHILD" data-pax-age="${age}"
-                           placeholder="Họ tên Trẻ ${j + 1} (${age} tuổi)" required
+                    <input type="text" class="tb-pax-name" data-pax-type="CHILD"
+                           placeholder="Họ tên Trẻ em ${j + 1} (dưới 16 tuổi)" required
                            style="height:44px; border:1px solid #E2E8F0; border-radius:10px; padding:0 12px;" />
                     <input type="text" class="tb-pax-phone" placeholder="Ghi chú trẻ em (nếu có)"
                            style="height:44px; border:1px solid #E2E8F0; border-radius:10px; padding:0 12px;" />
@@ -530,7 +500,7 @@
             departureId: state.departureId,
             adults: state.adults,
             children: state.children,
-            childrenAges: state.childrenAges.slice(0, state.children),
+            childrenAges: [],
             paymentOption: state.paymentOption,
             linkedExistingBookingId: state.linkedExistingBookingId,
             staySelections: buildStaySelectionsArray(),
@@ -643,9 +613,8 @@
                 dob = String(birthYear) + monthDay;
                 if (state.quote && state.quote.tourChildPolicy) {
                     const tp = state.quote.tourChildPolicy;
-                    if (ageNum >= (tp.adultMinAge || 12)) pType = 'ADULT';
-                    else if (ageNum < (tp.infantMaxAge || 0)) pType = 'INFANT';
-                    else pType = 'CHILD';
+                    const adultMin = (tp.adultMinAge && tp.adultMinAge > 0) ? tp.adultMinAge : 16;
+                    pType = ageNum >= adultMin ? 'ADULT' : 'CHILD';
                 }
             }
             if (pName) {
@@ -663,7 +632,7 @@
             departureId: state.departureId,
             adults: state.adults,
             children: state.children,
-            childrenAges: state.childrenAges.slice(0, state.children),
+            childrenAges: [],
             paymentOption: state.paymentOption,
             customerName: name,
             customerPhone: phone,

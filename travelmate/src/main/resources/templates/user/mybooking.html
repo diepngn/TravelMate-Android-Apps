@@ -344,7 +344,7 @@
                     </div>
                     <div class="mb-detail-item">
                         <i class="fa-solid fa-user-group"></i>
-                        <span th:text="${b.adults} + ' NL' + (${b.children != null and b.children > 0} ? ', ' + ${b.children} + ' TE' : '') + (${b.infants != null and b.infants > 0} ? ', ' + ${b.infants} + ' EB' : '')">0 khách</span>
+                        <span th:text="${b.adults} + ' NL' + (${((b.children ?: 0) + (b.infants ?: 0)) > 0} ? ', ' + ${(b.children ?: 0) + (b.infants ?: 0)} + ' TE' : '')">0 khách</span>
                     </div>
                     <div class="mb-detail-item">
                         <i class="fa-solid fa-user"></i>
@@ -614,21 +614,16 @@
             <div th:if="${b.bookingStatus.name() == 'COMPLETED' and !reviewedBookingIds.contains(b.id)}"
                  th:id="'review-form-' + ${b.id}"
                  class="mb-review-form" style="grid-column: 1 / -1;">
-                <h4><i class="fa-solid fa-pen-to-square"></i> Đánh giá <span th:text="${b.accommodationNameSnapshot ?: (b.accommodation != null ? b.accommodation.name : 'Nơi lưu trú')}">Khách sạn</span> theo thang 10</h4>
+                <h4><i class="fa-solid fa-pen-to-square"></i> Đánh giá <span th:text="${b.accommodationNameSnapshot ?: (b.accommodation != null ? b.accommodation.name : 'Nơi lưu trú')}">Khách sạn</span></h4>
                 <form th:action="@{/my-bookings/{id}/review(id=${b.id})}" method="post">
-                    <div class="mb-score-rating" role="radiogroup" aria-label="Điểm đánh giá thang 10">
-                        <input type="radio" name="rating" value="1" th:id="'score1-' + ${b.id}" required /><label th:for="'score1-' + ${b.id}" title="1 điểm">1</label>
-                        <input type="radio" name="rating" value="2" th:id="'score2-' + ${b.id}" /><label th:for="'score2-' + ${b.id}" title="2 điểm">2</label>
-                        <input type="radio" name="rating" value="3" th:id="'score3-' + ${b.id}" /><label th:for="'score3-' + ${b.id}" title="3 điểm">3</label>
-                        <input type="radio" name="rating" value="4" th:id="'score4-' + ${b.id}" /><label th:for="'score4-' + ${b.id}" title="4 điểm">4</label>
-                        <input type="radio" name="rating" value="5" th:id="'score5-' + ${b.id}" /><label th:for="'score5-' + ${b.id}" title="5 điểm">5</label>
-                        <input type="radio" name="rating" value="6" th:id="'score6-' + ${b.id}" /><label th:for="'score6-' + ${b.id}" title="6 điểm">6</label>
-                        <input type="radio" name="rating" value="7" th:id="'score7-' + ${b.id}" /><label th:for="'score7-' + ${b.id}" title="7 điểm">7</label>
-                        <input type="radio" name="rating" value="8" th:id="'score8-' + ${b.id}" /><label th:for="'score8-' + ${b.id}" title="8 điểm">8</label>
-                        <input type="radio" name="rating" value="9" th:id="'score9-' + ${b.id}" /><label th:for="'score9-' + ${b.id}" title="9 điểm">9</label>
-                        <input type="radio" name="rating" value="10" th:id="'score10-' + ${b.id}" /><label th:for="'score10-' + ${b.id}" title="10 điểm">10</label>
+                    <div class="mb-score-rating" role="radiogroup" aria-label="Đánh giá từ 1 đến 5 sao">
+                        <input type="radio" name="rating" value="1" th:id="'score1-' + ${b.id}" required /><label th:for="'score1-' + ${b.id}" title="1 sao">1 ★</label>
+                        <input type="radio" name="rating" value="2" th:id="'score2-' + ${b.id}" /><label th:for="'score2-' + ${b.id}" title="2 sao">2 ★</label>
+                        <input type="radio" name="rating" value="3" th:id="'score3-' + ${b.id}" /><label th:for="'score3-' + ${b.id}" title="3 sao">3 ★</label>
+                        <input type="radio" name="rating" value="4" th:id="'score4-' + ${b.id}" /><label th:for="'score4-' + ${b.id}" title="4 sao">4 ★</label>
+                        <input type="radio" name="rating" value="5" th:id="'score5-' + ${b.id}" /><label th:for="'score5-' + ${b.id}" title="5 sao">5 ★</label>
                     </div>
-                    <div class="mb-score-hint">Chọn điểm từ 1 đến 10 cho trải nghiệm lưu trú.</div>
+                    <div class="mb-score-hint">Chọn từ 1 đến 5 sao cho trải nghiệm lưu trú.</div>
                     <textarea name="comment" class="mb-review-textarea" placeholder="Chia sẻ trải nghiệm của bạn tại đây..." required></textarea>
                     <div class="mb-review-actions">
                         <button type="submit" class="mb-review-submit"><i class="fa-solid fa-paper-plane"></i> Gửi đánh giá</button>
@@ -1368,7 +1363,8 @@
             document.getElementById('detail-room').textContent     = qty + ' ' + unitLabel + ' ' + room;
             document.getElementById('detail-checkin').textContent  = checkIn;
             document.getElementById('detail-checkout').textContent = checkOut + ' (trả ' + unitLabel + ' trước 12:00)';
-            document.getElementById('detail-guests').textContent   = adults + ' người lớn' + (parseInt(children) > 0 ? ', ' + children + ' trẻ em' : '') + (parseInt(infants) > 0 ? ', ' + infants + ' em bé' : '') + (extraBeds > 0 ? ', ' + extraBeds + ' giường phụ' : '') + ' — ' + qty + ' ' + unitLabel;
+            const totalChildren = (parseInt(children, 10) || 0) + (parseInt(infants, 10) || 0);
+            document.getElementById('detail-guests').textContent   = adults + ' người lớn' + (totalChildren > 0 ? ', ' + totalChildren + ' trẻ em' : '') + (extraBeds > 0 ? ', ' + extraBeds + ' giường phụ' : '') + ' — ' + qty + ' ' + unitLabel;
             document.getElementById('detail-payopt').textContent   = payOpt === 'FULL_PAYMENT' ? '✅ Thanh toán 100%' : '💰 Cọc trước 30%';
             document.getElementById('detail-total').textContent    = fmtVnd(total)     + ' VND';
             document.getElementById('detail-paid').textContent     = fmtVnd(paid)      + ' VND';

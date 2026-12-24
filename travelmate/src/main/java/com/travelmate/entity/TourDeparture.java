@@ -354,36 +354,6 @@ public class TourDeparture {
     }
 
     public BigDecimal resolveEffectiveInfantPrice(Tour targetTour) {
-        Tour t = targetTour != null ? targetTour : tour;
-        if (infantPriceOverride != null) {
-            return infantPriceOverride.max(BigDecimal.ZERO);
-        }
-        if (t != null && Boolean.TRUE.equals(t.getChildPolicyConfigured())) {
-            if (t.getBaseInfantPrice() != null) {
-                return t.getBaseInfantPrice().max(BigDecimal.ZERO);
-            }
-            if (t.getInfantPricePercentage() != null) {
-                return resolveEffectiveAdultPrice(t)
-                        .multiply(t.getInfantPricePercentage())
-                        .divide(BigDecimal.valueOf(100), 0, java.math.RoundingMode.HALF_UP)
-                        .max(BigDecimal.ZERO);
-            }
-            return BigDecimal.ZERO;
-        }
-        if (infantPrice != null) {
-            return infantPrice.max(BigDecimal.ZERO);
-        }
-        if (t != null) {
-            if (t.getBaseInfantPrice() != null) {
-                return t.getBaseInfantPrice().max(BigDecimal.ZERO);
-            }
-            if (t.getInfantPricePercentage() != null) {
-                return resolveEffectiveAdultPrice(t)
-                        .multiply(t.getInfantPricePercentage())
-                        .divide(BigDecimal.valueOf(100), 0, java.math.RoundingMode.HALF_UP)
-                        .max(BigDecimal.ZERO);
-            }
-        }
-        return resolveEffectiveChildPrice(t);
+        return BigDecimal.ZERO;
     }
 }

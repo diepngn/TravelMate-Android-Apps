@@ -56,7 +56,7 @@ public class ReviewService {
      *   2. User phải là chủ booking
      *   3. BookingStatus phải là COMPLETED
      *   4. Booking chưa được review (1 booking = 1 review)
-     *   5. Rating phải trong khoảng 1-10
+     *   5. Rating phải trong khoảng 1-5 sao
      *   6. Comment không được rỗng
      *
      * Side effect: cập nhật accommodation.rating + reviewCount
@@ -93,9 +93,9 @@ public class ReviewService {
             throw new RuntimeException("Bạn đã đánh giá đơn này rồi!");
         }
 
-        // Rule 5: Rating 1-10
-        if (rating < 1 || rating > 10) {
-            throw new RuntimeException("Điểm đánh giá phải từ 1 đến 10!");
+        // Rule 5: Rating 1-5 sao
+        if (rating < 1 || rating > 5) {
+            throw new RuntimeException("Đánh giá phải từ 1 đến 5 sao!");
         }
 
         // Rule 6: Comment không rỗng
@@ -262,9 +262,9 @@ public class ReviewService {
                     .average()
                     .orElse(0.0);
 
-            double ratingOn10 = Math.round(averageRating * 10.0) / 10.0;
+            double ratingOn5 = Math.round(averageRating * 10.0) / 10.0;
 
-            accommodation.setRating(ratingOn10);
+            accommodation.setRating(ratingOn5);
             accommodation.setReviewCount(reviews.size());
         }
 

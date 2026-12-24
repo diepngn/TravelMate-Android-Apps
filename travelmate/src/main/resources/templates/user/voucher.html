@@ -57,6 +57,19 @@
         }
         .campaign-empty { text-align: center; padding: 60px 20px; color: #94a3b8; }
         .campaign-empty i { font-size: 48px; margin-bottom: 12px; display: block; }
+        .voucher-card-footer {
+            margin-top: auto;
+            padding-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .voucher-code-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
     </style>
 </head>
 <body>
@@ -169,18 +182,20 @@
                             <span>Tối đa: <strong th:text="${#numbers.formatDecimal(v.maxDiscountAmount, 0, 'COMMA', 0, 'POINT')} + 'đ'">—</strong></span>
                         </div>
 
-                        <!-- Mã voucher — click để copy -->
-                        <div style="margin-top:12px;display:flex;align-items:center;gap:10px;">
-                            <span class="voucher-code-chip"
-                                  th:text="${v.code}"
-                                  th:attr="onclick='copyCode(this, \'' + ${v.code} + '\')'">CODE</span>
-                            <span style="font-size:12px;color:#94a3b8;">← Click để sao chép</span>
-                        </div>
+                        <!-- Mã voucher + CTA luôn neo cố định dưới đáy thẻ để các cột thẳng hàng -->
+                        <div class="voucher-card-footer">
+                            <div class="voucher-code-row">
+                                <span class="voucher-code-chip"
+                                      th:text="${v.code}"
+                                      th:attr="onclick='copyCode(this, \'' + ${v.code} + '\')'">CODE</span>
+                                <span style="font-size:12px;color:#94a3b8;">← Click để sao chép</span>
+                            </div>
 
-                        <a th:href="@{/accommodations(type=${v.propertyType != null ? v.propertyType.name() : 'HOTEL'}, voucherCode=${v.code})}"
-                           class="campaign-card-btn" style="margin-top:12px;display:block;text-align:center;text-decoration:none;">
-                            Tìm nơi áp dụng &rarr;
-                        </a>
+                            <a th:href="@{/accommodations(type=${v.propertyType != null ? v.propertyType.name() : 'HOTEL'}, voucherCode=${v.code})}"
+                               class="campaign-card-btn">
+                                Tìm nơi áp dụng &rarr;
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>

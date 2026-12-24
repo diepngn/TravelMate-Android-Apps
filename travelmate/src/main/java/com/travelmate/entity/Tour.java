@@ -120,7 +120,7 @@ public class Tour {
     private BigDecimal baseChildPrice = BigDecimal.ZERO;
 
     @Column(name = "base_infant_price", precision = 15, scale = 0)
-    private BigDecimal baseInfantPrice;
+    private BigDecimal baseInfantPrice = BigDecimal.ZERO;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "child_pricing_type", nullable = false, length = 30)
@@ -133,16 +133,16 @@ public class Tour {
     private BigDecimal infantPricePercentage;
 
     @Column(name = "infant_max_age", nullable = false)
-    private Integer infantMaxAge = 2;
+    private Integer infantMaxAge = 0;
 
     @Column(name = "child_min_age", nullable = false)
-    private Integer childMinAge = 2;
+    private Integer childMinAge = 0;
 
     @Column(name = "adult_min_age", nullable = false)
-    private Integer adultMinAge = 12;
+    private Integer adultMinAge = 16;
 
     @Column(name = "infant_consumes_slot", nullable = false)
-    private Boolean infantConsumesSlot = true;
+    private Boolean infantConsumesSlot = false;
 
     @Column(name = "child_consumes_slot", nullable = false)
     private Boolean childConsumesSlot = true;

@@ -429,7 +429,7 @@ class ChatbotServiceTest {
         accommodation.setPropertyType(type);
         accommodation.setApprovalStatus(ApprovalStatus.APPROVED);
         accommodation.setThumbnailUrl("/assets/images/homestay-sapa.jpg");
-        accommodation.setRating(8.8D);
+        accommodation.setRating(4.4D);
         accommodation.setMinPrice(minPrice);
         return accommodation;
     }

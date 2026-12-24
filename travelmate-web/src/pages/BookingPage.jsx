@@ -19,11 +19,6 @@ export default function BookingPage() {
   const pricePerNight = Number(searchParams.get('pricePerNight') || 0);
 
   const initialChildren = Math.max(0, Number(searchParams.get('children') || 0));
-  const initialChildAges = (() => {
-    const parsed = searchParams.getAll('childrenAges').map(Number).filter((n) => Number.isFinite(n) && n >= 0 && n <= 17);
-    while (parsed.length < initialChildren) parsed.push(6);
-    return parsed.slice(0, initialChildren);
-  })();
 
   const [form, setForm] = useState({
     checkIn: searchParams.get('checkIn') || formatDateInput(1),
@@ -38,7 +33,6 @@ export default function BookingPage() {
     customerEmail: user?.email || '',
     voucherCode: '',
   });
-  const [childrenAges, setChildrenAges] = useState(initialChildAges);
   const [quote, setQuote] = useState(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteRefreshTick, setQuoteRefreshTick] = useState(0);
@@ -69,11 +63,6 @@ export default function BookingPage() {
   const handleChildrenChange = (e) => {
     const cnt = Math.max(0, Math.min(10, Number(e.target.value || 0)));
     setForm((prev) => ({ ...prev, children: cnt }));
-    setChildrenAges((prev) => {
-      const next = prev.slice(0, cnt);
-      while (next.length < cnt) next.push(6);
-      return next;
-    });
   };
 
   useEffect(() => {
@@ -90,12 +79,12 @@ export default function BookingPage() {
           checkOut: form.checkOut,
           adults: Math.max(1, Number(form.adults || 1)),
           children: Math.max(0, Number(form.children || 0)),
-          childrenAges: childrenAges.slice(0, Math.max(0, Number(form.children || 0))),
+          childrenAges: [],
           roomQuantity: Math.max(1, Number(form.roomQuantity || 1)),
           extraBedCount: Math.max(0, Number(form.extraBedCount || 0)),
           paymentOption: form.paymentOption,
           voucherCode: voucherResult?.valid ? form.voucherCode.trim().toUpperCase() : null,
-          requireExplicitAges: Number(form.children || 0) > 0,
+          requireExplicitAges: false,
         }),
       })
         .then((q) => {
@@ -111,7 +100,7 @@ export default function BookingPage() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [roomId, form.checkIn, form.checkOut, form.adults, form.children, form.roomQuantity, form.extraBedCount, form.paymentOption, voucherResult?.valid, form.voucherCode, childrenAges, quoteRefreshTick]);
+  }, [roomId, form.checkIn, form.checkOut, form.adults, form.children, form.roomQuantity, form.extraBedCount, form.paymentOption, voucherResult?.valid, form.voucherCode, quoteRefreshTick]);
 
   const handleCheckVoucher = async () => {
     const code = form.voucherCode.trim().toUpperCase();
@@ -144,13 +133,13 @@ export default function BookingPage() {
           roomId,
           adults: Math.max(1, Number(form.adults)),
           children: Math.max(0, Number(form.children)),
-          childrenAges: childrenAges.slice(0, Math.max(0, Number(form.children))),
+          childrenAges: [],
           roomQuantity: Math.max(1, Number(form.roomQuantity)),
           extraBedCount: Math.max(0, Number(form.extraBedCount || 0)),
           voucherCode: voucherResult?.valid ? form.voucherCode.trim().toUpperCase() : null,
           expectedTotalAmount: quote?.totalAmount ?? null,
           quoteSignature: quote?.quoteSignature ?? null,
-          requireExplicitAges: Number(form.children || 0) > 0,
+          requireExplicitAges: false,
         }),
       });
       if (res.vnpayUrl) {
@@ -211,11 +200,11 @@ export default function BookingPage() {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14, marginBottom: 14 }}>
                 <div>
-                  <label className="pf-label">Người lớn</label>
+                  <label className="pf-label">Người lớn (≥16 tuổi)</label>
                   <input className="pf-input" type="number" min={1} max={20} required value={form.adults} onChange={update('adults')} />
                 </div>
                 <div>
-                  <label className="pf-label">Trẻ em (0–17 tuổi)</label>
+                  <label className="pf-label">Trẻ em (dưới 16 tuổi)</label>
                   <input className="pf-input" type="number" min={0} max={10} required value={form.children} onChange={handleChildrenChange} />
                 </div>
                 <div>
@@ -224,36 +213,11 @@ export default function BookingPage() {
                 </div>
               </div>
 
-              {(Number(form.children) > 0 || quote?.childPolicy?.extraBedAvailable) && (
+              {quote?.childPolicy?.extraBedAvailable && (
                 <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 12, padding: 14, marginBottom: 14 }}>
                   <div style={{ fontWeight: 700, fontSize: '0.88rem', color: '#0F3D75', marginBottom: 10 }}>
-                    Tuổi trẻ em &amp; Giường phụ
+                    Giường phụ
                   </div>
-                  {Number(form.children) > 0 && (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 8, marginBottom: 10 }}>
-                      {Array.from({ length: Number(form.children) }, (_, idx) => (
-                        <div key={idx}>
-                          <label className="pf-label" style={{ fontSize: '0.75rem' }}>Trẻ {idx + 1}</label>
-                          <select
-                            className="pf-input"
-                            value={childrenAges[idx] ?? 6}
-                            onChange={(e) => {
-                              const v = Number(e.target.value);
-                              setChildrenAges((prev) => {
-                                const next = [...prev];
-                                next[idx] = v;
-                                return next;
-                              });
-                            }}
-                          >
-                            {Array.from({ length: 18 }, (_, age) => (
-                              <option key={age} value={age}>{age === 0 ? '< 1 tuổi' : `${age} tuổi`}</option>
-                            ))}
-                          </select>
-                        </div>
-                      ))}
-                    </div>
-                  )}
                   {quote?.childPolicy?.extraBedAvailable && (
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
                       <div style={{ fontSize: '0.82rem', color: '#475569' }}>

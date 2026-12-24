@@ -1624,7 +1624,6 @@
                     </div>
                     <input type="hidden" name="adults" th:value="${adults}" />
                     <input type="hidden" name="children" th:value="${children}" />
-                    <input type="hidden" name="childrenAges" th:each="age : ${childrenAges}" th:value="${age}" />
                     <input type="hidden" name="rooms" th:value="${rooms}" />
                     <input type="hidden" name="voucherCode" th:value="${voucherCode}" />
                     <button type="submit"
@@ -1819,7 +1818,7 @@
                                         <!-- Nút Đặt phòng -->
                                         <a th:if="${!isAdmin}"
                                            th:id="'book-btn-' + ${room.id}"
-                                           th:attr="data-base-url=@{/booking(roomId=${room.id},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},childrenAges=${childrenAges},voucherCode=${voucherCode})}"
+                                           th:attr="data-base-url=@{/booking(roomId=${room.id},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},voucherCode=${voucherCode})}"
                                            href="#"
                                            class="btn-choose"
                                            onclick="bookRoomWithQty(this, event)"
@@ -1924,7 +1923,7 @@
                                     <strong th:text="${#numbers.formatDecimal(room.pricePerNight, 1, 'POINT', 0, 'COMMA')} + ' VND'">0 VND</strong>
                                 </div>
                                 <a th:if="${!isFull and !isAdmin}" class="room-detail-book"
-                                   th:href="@{/booking(roomId=${room.id},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},childrenAges=${childrenAges},rooms=${rooms},voucherCode=${voucherCode})}"
+                                   th:href="@{/booking(roomId=${room.id},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},rooms=${rooms},voucherCode=${voucherCode})}"
                                    th:text="${isVilla ? 'Đặt căn này' : 'Đặt phòng này'}">Đặt phòng này</a>
                                 <span th:if="${!isFull and isAdmin}" class="room-detail-book disabled">
                                     Admin đang xem trước
@@ -2493,13 +2492,13 @@
             <div th:if="${reviewCount != null and reviewCount > 0}"
                  style="display: flex; align-items: center; gap: 15px; margin-bottom: 24px">
                 <div style="font-size: 2.5rem; font-weight: 800; color: #2563eb"
-                     th:text="${hotel.rating != null ? #numbers.formatDecimal(hotel.rating, 1, 1) : '0.0'}">0.0</div>
+                     th:text="${(hotel.rating != null ? #numbers.formatDecimal(hotel.rating, 1, 1) : '0.0') + ' ★'}">0.0 ★</div>
                 <div>
                     <div style="font-weight: 700; font-size: 1.1rem; color: #0f172a"
-                         th:text="${hotel.rating != null and hotel.rating >= 9 ? 'Tuyệt vời' :
-                                   (hotel.rating >= 8 ? 'Rất tốt' :
-                                   (hotel.rating >= 7 ? 'Tốt' :
-                                   (hotel.rating >= 6 ? 'Hài lòng' : 'Trung bình')))}">Tốt</div>
+                         th:text="${hotel.rating != null and hotel.rating >= 4.5 ? 'Tuyệt vời' :
+                                   (hotel.rating >= 4.0 ? 'Rất tốt' :
+                                   (hotel.rating >= 3.5 ? 'Tốt' :
+                                   (hotel.rating >= 3.0 ? 'Hài lòng' : 'Trung bình')))}">Tốt</div>
                     <div style="font-size: 0.85rem; color: #64748b"
                          th:text="${'Dựa trên ' + reviewCount + ' đánh giá'}">Dựa trên 0 đánh giá</div>
                 </div>
@@ -2521,8 +2520,8 @@
                     <div style="display: flex; justify-content: space-between; margin-bottom: 8px">
                         <div style="font-weight: 700; color: #0f172a" th:text="${review.user.name}">User</div>
                         <div style="background:#fff7ed;border:1px solid #fed7aa;color:#c2410c;font-size:0.82rem;font-weight:800;border-radius:999px;padding:4px 10px;white-space:nowrap;"
-                             th:text="${review.rating} + ' điểm'">
-                            10 điểm
+                             th:text="${review.rating} + ' ★'">
+                            5 ★
                         </div>
                     </div>
                     <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 8px">

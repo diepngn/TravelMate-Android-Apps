@@ -108,7 +108,7 @@
                         </div>
                         <div class="tour-kv-item">
                             <div class="tour-kv-item__label">Số lượng khách</div>
-                            <div class="tour-kv-item__value" th:text="${tb.adults() + ' người lớn' + (tb.children() > 0 ? ', ' + tb.children() + ' trẻ em' : '') + (tb.infants() != null and tb.infants() > 0 ? ', ' + tb.infants() + ' em bé' : '')}">2 người lớn</div>
+                            <div class="tour-kv-item__value" th:text="${tb.adults() + ' người lớn' + ((tb.children() + (tb.infants() != null ? tb.infants() : 0)) > 0 ? ', ' + (tb.children() + (tb.infants() != null ? tb.infants() : 0)) + ' trẻ em' : '')}">2 người lớn</div>
                         </div>
                     </div>
                     <div th:if="${tb.pricingPolicySummary() != null}"

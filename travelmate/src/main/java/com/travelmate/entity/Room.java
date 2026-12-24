@@ -156,7 +156,7 @@ public class Room {
     private Integer freeChildMaxAge;
 
     @Column(name = "adult_age_threshold", nullable = false)
-    private Integer adultAgeThreshold = 12;
+    private Integer adultAgeThreshold = 16;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "child_policy_mode", length = 30)
@@ -236,7 +236,7 @@ public class Room {
     }
 
     public int resolveAdultAgeThreshold() {
-        return adultAgeThreshold != null && adultAgeThreshold >= 1 ? adultAgeThreshold : 12;
+        return adultAgeThreshold != null && adultAgeThreshold >= 1 ? adultAgeThreshold : 16;
     }
 
     public int resolveMaxFreeChildren() {

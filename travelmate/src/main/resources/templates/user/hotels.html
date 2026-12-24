@@ -1103,7 +1103,7 @@
                             <div class="msb-guest-row">
                                 <div>
                                     <div class="msb-guest-title">Người lớn</div>
-                                    <div class="msb-guest-desc">Từ 18 tuổi</div>
+                                    <div class="msb-guest-desc">Từ 16 tuổi</div>
                                 </div>
                                 <div class="msb-stepper">
                                     <button type="button" data-msb-step="adults" data-delta="-1">-</button>
@@ -1114,7 +1114,7 @@
                             <div class="msb-guest-row">
                                 <div>
                                     <div class="msb-guest-title">Trẻ em</div>
-                                    <div class="msb-guest-desc">Từ 0-17 tuổi</div>
+                                    <div class="msb-guest-desc">Dưới 16 tuổi</div>
                                 </div>
                                 <div class="msb-stepper">
                                     <button type="button" data-msb-step="children" data-delta="-1">-</button>
@@ -1133,13 +1133,7 @@
                                     <button type="button" data-msb-step="rooms" data-delta="1">+</button>
                                 </div>
                             </div>
-                            <div id="msbChildAgesWrap" style="display:none;padding:8px 0;border-top:1px dashed #e2e8f0;">
-                                <div style="font-size:0.78rem;font-weight:700;color:#0F3D75;margin-bottom:6px;">Tuổi từng trẻ em (0–17 tuổi)</div>
-                                <div id="msbChildAgesGrid" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
-                            </div>
-                            <div id="msbHiddenAgesHost">
-                                <input type="hidden" name="childrenAges" th:each="age : ${childrenAges}" th:value="${age}" />
-                            </div>
+                            <div id="msbHiddenAgesHost"></div>
                             <div class="msb-popup-actions">
                                 <button type="button" class="msb-popup-btn primary" data-msb-close>Xong</button>
                             </div>
@@ -1268,9 +1262,9 @@
                         </button>
                         <div id="promo-body">
                             <div class="filter-list">
-                                <label class="filter-item"><input type="radio" name="rating-filter" class="rating-rb" value="9" /> <label>Xuất sắc 9+</label></label>
-                                <label class="filter-item"><input type="radio" name="rating-filter" class="rating-rb" value="8" /> <label>Rất tốt 8+</label></label>
-                                <label class="filter-item"><input type="radio" name="rating-filter" class="rating-rb" value="7" /> <label>Tốt 7+</label></label>
+                                <label class="filter-item"><input type="radio" name="rating-filter" class="rating-rb" value="4.5" /> <label>Xuất sắc 4.5+ ★</label></label>
+                                <label class="filter-item"><input type="radio" name="rating-filter" class="rating-rb" value="4.0" /> <label>Rất tốt 4.0+ ★</label></label>
+                                <label class="filter-item"><input type="radio" name="rating-filter" class="rating-rb" value="3.5" /> <label>Tốt 3.5+ ★</label></label>
                                 <label class="filter-item"><input type="radio" name="rating-filter" class="rating-rb" value="0" checked /> <label>Tất cả</label></label>
                             </div>
                         </div>
@@ -1414,10 +1408,10 @@
                             </div>
                             <div class="hcl-price-box">
                                 <div class="hcl-rating-box">
-                                    <div class="rating-score" th:text="${hotel.rating != null ? hotel.rating : '—'}">8.6</div>
+                                    <div class="rating-score" th:text="${hotel.rating != null ? #numbers.formatDecimal(hotel.rating, 1, 1) + '★' : '—'}">4.3★</div>
                                     <div class="rating-label"
-                                         th:text="${hotel.rating != null and hotel.rating >= 9.0 ? 'Xuất sắc' : (hotel.rating != null and hotel.rating >= 8.0 ? 'Rất tốt' : 'Tốt')}"
-                                         th:style="${hotel.rating != null and hotel.rating >= 9.0 ? 'color:#059669' : ''}">Rất tốt</div>
+                                         th:text="${hotel.rating != null and hotel.rating >= 4.5 ? 'Xuất sắc' : (hotel.rating != null and hotel.rating >= 4.0 ? 'Rất tốt' : 'Tốt')}"
+                                         th:style="${hotel.rating != null and hotel.rating >= 4.5 ? 'color:#059669' : ''}">Rất tốt</div>
                                     <div class="rating-count" th:text="${hotel.reviewCount != null ? hotel.reviewCount + ' đánh giá' : ''}">0 đánh giá</div>
                                 </div>
                                 <div>
@@ -1624,44 +1618,8 @@
             };
 
             const syncMsbChildAges = () => {
-                const wrap = document.getElementById('msbChildAgesWrap');
-                const grid = document.getElementById('msbChildAgesGrid');
                 const host = document.getElementById('msbHiddenAgesHost');
-                if (!grid || !host) return;
-                while (state.childAges.length < state.children) state.childAges.push(6);
-                if (state.childAges.length > state.children) state.childAges.length = state.children;
-                if (wrap) wrap.style.display = state.children > 0 ? 'block' : 'none';
-                grid.innerHTML = '';
-                host.innerHTML = '';
-                state.childAges.forEach((ageVal, idx) => {
-                    const box = document.createElement('div');
-                    box.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:74px;';
-                    const lbl = document.createElement('label');
-                    lbl.style.cssText = 'font-size:0.7rem;color:#64748B;font-weight:600;';
-                    lbl.textContent = 'Trẻ ' + (idx + 1);
-                    const sel = document.createElement('select');
-                    sel.style.cssText = 'padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.76rem;background:#fff;';
-                    for (let a = 0; a <= 17; a++) {
-                        const opt = document.createElement('option');
-                        opt.value = String(a);
-                        opt.textContent = a + ' tuổi';
-                        if (a === Number(ageVal)) opt.selected = true;
-                        sel.appendChild(opt);
-                    }
-                    const hid = document.createElement('input');
-                    hid.type = 'hidden';
-                    hid.name = 'childrenAges';
-                    hid.value = String(ageVal);
-                    sel.addEventListener('click', (e) => e.stopPropagation());
-                    sel.addEventListener('change', () => {
-                        state.childAges[idx] = Number(sel.value);
-                        hid.value = sel.value;
-                    });
-                    box.appendChild(lbl);
-                    box.appendChild(sel);
-                    grid.appendChild(box);
-                    host.appendChild(hid);
-                });
+                if (host) host.innerHTML = '';
             };
 
             const updateGuest = () => {

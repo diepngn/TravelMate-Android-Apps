@@ -96,7 +96,7 @@
                                 <div>
                                     <div style="font-weight:700; font-size:0.92rem;">Người lớn</div>
                                     <div style="font-size:0.78rem; color:#64748B;"
-                                         th:text="${'Từ ' + (tour.childPolicy != null ? tour.childPolicy.adultMinAge : 12) + ' tuổi trở lên'}">Từ 12 tuổi trở lên</div>
+                                         th:text="${'Từ ' + (tour.childPolicy != null and tour.childPolicy.adultMinAge > 0 ? tour.childPolicy.adultMinAge : 16) + ' tuổi trở lên'}">Từ 16 tuổi trở lên</div>
                                 </div>
                                 <div style="display:flex; align-items:center; gap:10px;">
                                     <button type="button" class="tm-btn tm-btn--outline tm-btn--sm" onclick="adjustBookingGuests('adults', -1)">-</button>
@@ -107,8 +107,9 @@
 
                             <div style="border:1px solid #E2E8F0; border-radius:12px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center;">
                                 <div>
-                                    <div style="font-weight:700; font-size:0.92rem;">Trẻ em &amp; Em bé</div>
-                                    <div style="font-size:0.78rem; color:#64748B;">Dưới 18 tuổi (nhập tuổi từng trẻ)</div>
+                                    <div style="font-weight:700; font-size:0.92rem;">Trẻ em</div>
+                                    <div style="font-size:0.78rem; color:#64748B;"
+                                         th:text="${'Dưới ' + (tour.childPolicy != null and tour.childPolicy.adultMinAge > 0 ? tour.childPolicy.adultMinAge : 16) + ' tuổi'}">Dưới 16 tuổi</div>
                                 </div>
                                 <div style="display:flex; align-items:center; gap:10px;">
                                     <button type="button" class="tm-btn tm-btn--outline tm-btn--sm" onclick="adjustBookingGuests('children', -1)">-</button>
@@ -116,13 +117,6 @@
                                     <button type="button" class="tm-btn tm-btn--outline tm-btn--sm" onclick="adjustBookingGuests('children', 1)">+</button>
                                 </div>
                             </div>
-                        </div>
-
-                        <div id="tbChildAgesBox" style="display:none;margin-top:12px;padding:12px 14px;background:#EAF4FF;border:1px solid #BFDBFE;border-radius:12px;">
-                            <div style="font-size:0.8rem;font-weight:700;color:#0F3D75;margin-bottom:8px;">
-                                Độ tuổi từng trẻ em khi tham gia (áp dụng độc lập cho vé Tour và từng chặng phòng)
-                            </div>
-                            <div id="tbChildAgesGrid" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
                         </div>
 
                         <div style="display:flex; justify-content:flex-end; margin-top:20px;">
