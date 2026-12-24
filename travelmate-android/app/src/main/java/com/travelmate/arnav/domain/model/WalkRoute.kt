@@ -54,7 +54,11 @@ enum class NavManeuver {
             val normalized = rawCode?.trim()?.uppercase() ?: return UNKNOWN
             return entries.firstOrNull { it.name == normalized } ?: when (normalized) {
                 "KEEP_STRAIGHT", "CONTINUE" -> STRAIGHT
-                "ENTER_ROUNDABOUT", "EXIT_ROUNDABOUT" -> ROUNDABOUT
+                "TURN_SLIGHT_LEFT" -> SLIGHT_LEFT
+                "TURN_SLIGHT_RIGHT" -> SLIGHT_RIGHT
+                "TURN_SHARP_LEFT" -> SHARP_LEFT
+                "TURN_SHARP_RIGHT" -> SHARP_RIGHT
+                "ENTER_ROUNDABOUT", "EXIT_ROUNDABOUT", "ROUNDABOUT_ENTER", "ROUNDABOUT_EXIT" -> ROUNDABOUT
                 else -> UNKNOWN
             }
         }

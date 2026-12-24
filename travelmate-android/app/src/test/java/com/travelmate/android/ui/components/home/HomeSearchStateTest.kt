@@ -31,8 +31,8 @@ class HomeSearchStateTest {
 
     @Test
     fun `guest age labels and clamping match TravelMate Web policy`() {
-        assertEquals("Từ 18 tuổi", HomeGuestPolicy.ADULT_AGE_DESC)
-        assertEquals("Từ 0-17 tuổi", HomeGuestPolicy.CHILD_AGE_DESC)
+        assertEquals("Từ 16 tuổi", HomeGuestPolicy.ADULT_AGE_DESC)
+        assertEquals("Dưới 16 tuổi (0–15 tuổi)", HomeGuestPolicy.CHILD_AGE_DESC)
         assertEquals(1, HomeGuestPolicy.clampAdults(0))
         assertEquals(20, HomeGuestPolicy.clampAdults(30))
         assertEquals(0, HomeGuestPolicy.clampChildren(-1))

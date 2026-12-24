@@ -190,6 +190,67 @@ data class AmenityDto(val id: Long, val name: String, val icon: String?, val cat
 
 data class RoomImageDto(val id: Long, val imageUrl: String, val caption: String?, val primary: Boolean)
 
+data class RoomChildAgeRuleDto(
+    val id: Long? = null,
+    val minAgeInclusive: Int = 0,
+    val maxAgeExclusive: Int = 6,
+    val pricingType: String = "FREE",
+    val feeValue: Double = 0.0,
+    val chargeUnit: String = "PER_NIGHT",
+    val beddingCondition: String = "SHARED_BED",
+    val countsTowardFreeQuota: Boolean = false
+)
+
+data class RoomChildPolicyDto(
+    val roomId: Long? = null,
+    val includedAdults: Int = 2,
+    val includedChildren: Int = 0,
+    val maxAdults: Int = 2,
+    val maxChildren: Int = 0,
+    val maxOccupancy: Int = 2,
+    val extraAdultFee: Double = 0.0,
+    val maxFreeChildren: Int = 0,
+    val freeChildMaxAge: Int = 6,
+    val adultAgeThreshold: Int = 16,
+    val childPolicyMode: String = "ADULT_RATE",
+    val childFeeValue: Double = 0.0,
+    val extraBedAvailable: Boolean = false,
+    val extraBedFee: Double = 0.0,
+    val childPolicyConfigured: Boolean = false,
+    val policySummary: String? = null,
+    val policyNeedsSetup: Boolean = true,
+    val ageRules: List<RoomChildAgeRuleDto> = emptyList()
+)
+
+data class TourChildPolicyDto(
+    val tourId: Long? = null,
+    val infantMaxAge: Int = 0,
+    val childMinAge: Int = 0,
+    val adultMinAge: Int = 16,
+    val infantConsumesSlot: Boolean = false,
+    val childConsumesSlot: Boolean = true,
+    val childPricingType: String = "FIXED_AMOUNT",
+    val baseChildPrice: Double = 0.0,
+    val baseInfantPrice: Double = 0.0,
+    val childPricePercentage: Double? = null,
+    val infantPricePercentage: Double? = null,
+    val childPolicyConfigured: Boolean = true,
+    val policySummary: String? = null
+)
+
+data class ChildAgeBreakdownDto(
+    val age: Int? = null,
+    val category: String? = null,
+    val fee: Double = 0.0,
+    val note: String? = null
+)
+
+data class PriceLineItemDto(
+    val code: String? = null,
+    val label: String,
+    val amount: Double = 0.0
+)
+
 data class RoomDto(
     val id: Long,
     val roomCode: String?,
@@ -204,7 +265,8 @@ data class RoomDto(
     val description: String?,
     val roomCategory: String?,
     val amenities: List<AmenityDto> = emptyList(),
-    val images: List<RoomImageDto> = emptyList()
+    val images: List<RoomImageDto> = emptyList(),
+    val childPolicy: RoomChildPolicyDto? = null
 )
 
 data class ReviewDto(
@@ -315,6 +377,60 @@ data class StackedVoucherCheckResult(
     val errorMsg: String? = null
 )
 
+data class BookingQuoteRequest(
+    val roomId: Long,
+    val checkIn: String,
+    val checkOut: String,
+    val adults: Int = 2,
+    val children: Int = 0,
+    val childrenAges: List<Int> = emptyList(),
+    val roomQuantity: Int = 1,
+    val extraBedCount: Int = 0,
+    val paymentOption: String = "DEPOSIT_30",
+    val voucherCode: String? = null,
+    val partnerVoucherCode: String? = null,
+    val requireExplicitAges: Boolean? = null
+)
+
+data class BookingQuoteResponse(
+    val roomId: Long,
+    val accommodationId: Long? = null,
+    val nights: Int = 1,
+    val roomQuantity: Int = 1,
+    val adults: Int = 2,
+    val children: Int = 0,
+    val childrenAges: List<Int> = emptyList(),
+    val effectiveAdults: Int = 2,
+    val freeChildrenCount: Int = 0,
+    val chargedChildrenCount: Int = 0,
+    val promotedFromChildrenCount: Int = 0,
+    val extraAdultCount: Int = 0,
+    val extraBedCount: Int = 0,
+    val unitPricePerNight: Double = 0.0,
+    val roomBaseSubtotal: Double = 0.0,
+    val extraAdultFeeSubtotal: Double = 0.0,
+    val childSurchargeSubtotal: Double = 0.0,
+    val extraBedFeeSubtotal: Double = 0.0,
+    val totalBeforeDiscount: Double = 0.0,
+    val discountAmount: Double = 0.0,
+    val totalAmount: Double = 0.0,
+    val paymentOption: String = "DEPOSIT_30",
+    val depositAmount: Double = 0.0,
+    val paidAmount: Double = 0.0,
+    val remainingAmount: Double = 0.0,
+    val depositAllowed: Boolean = true,
+    val depositRejectedReason: String? = null,
+    val bookable: Boolean = true,
+    val rejectionReason: String? = null,
+    val policyNeedsSetup: Boolean = false,
+    val pricingPolicySummary: String? = null,
+    val childPolicy: RoomChildPolicyDto? = null,
+    val childBreakdowns: List<ChildAgeBreakdownDto> = emptyList(),
+    val lineItems: List<PriceLineItemDto> = emptyList(),
+    val policyVersion: Int? = null,
+    val quoteSignature: String? = null
+)
+
 data class CreateBookingRequest(
     val roomId: Long,
     val checkIn: String,
@@ -327,7 +443,12 @@ data class CreateBookingRequest(
     val customerPhone: String,
     val customerEmail: String,
     val voucherCode: String? = null,
-    val partnerVoucherCode: String? = null
+    val partnerVoucherCode: String? = null,
+    val childrenAges: List<Int> = emptyList(),
+    val extraBedCount: Int = 0,
+    val expectedTotalAmount: Double? = null,
+    val quoteSignature: String? = null,
+    val requireExplicitAges: Boolean? = null
 )
 
 data class CreateReviewRequest(val rating: Int, val comment: String)
@@ -424,7 +545,17 @@ data class BookingSummary(
     val canCancel: Boolean = false,
     val canReview: Boolean = false,
     val vnpTxnRef: String? = null,
-    val latestPayment: PaymentSummaryDto? = null
+    val latestPayment: PaymentSummaryDto? = null,
+    val infants: Int? = 0,
+    val childrenAges: List<Int> = emptyList(),
+    val accommodationNameSnapshot: String? = null,
+    val roomNameSnapshot: String? = null,
+    val requestedExtraBeds: Int? = 0,
+    val pricingPolicySummarySnapshot: String? = null,
+    val roomBaseSubtotalSnapshot: Double? = null,
+    val extraAdultFeeSnapshot: Double? = null,
+    val childSurchargeSnapshot: Double? = null,
+    val extraBedFeeSnapshot: Double? = null
 ) {
     fun resolveAccommodationNavigationLatitude(): Double? =
         pickPreferredCoord(
@@ -602,7 +733,8 @@ data class TourDepartureDto(
     val bookable: Boolean = true,
     val availabilityCode: String? = null,
     val availabilityMessage: String? = null,
-    val bookingDeadline: String? = null
+    val bookingDeadline: String? = null,
+    val infantPrice: Double? = null
 ) {
     fun hasVerifiedMeetingCoordinates(): Boolean =
         meetingCoordinateVerified && pickPreferredCoord(meetingLatitude, meetingLongitude, null, null) != null
@@ -641,7 +773,9 @@ data class TourSummaryDto(
     val featured: Boolean = false,
     val categoryId: Long? = null,
     val categoryCode: String? = null,
-    val categoryName: String? = null
+    val categoryName: String? = null,
+    val baseInfantPrice: Double? = null,
+    val childPolicy: TourChildPolicyDto? = null
 )
 
 data class TourStaySegmentDto(
@@ -704,7 +838,9 @@ data class TourDetailDto(
     val categoryId: Long? = null,
     val categoryCode: String? = null,
     val categoryName: String? = null,
-    val destinations: List<TourDestinationStopDto> = emptyList()
+    val destinations: List<TourDestinationStopDto> = emptyList(),
+    val baseInfantPrice: Double? = null,
+    val childPolicy: TourChildPolicyDto? = null
 )
 
 data class LinkedRoomOptionDto(
@@ -722,14 +858,15 @@ data class LinkedRoomOptionDto(
     val availableForBooking: Boolean? = null,
     @SerializedName(value = "imageUrl", alternate = ["thumbnailUrl"])
     val imageUrl: String? = null,
-    val defaultForTour: Boolean = false
+    val defaultForTour: Boolean = false,
+    val childPolicy: RoomChildPolicyDto? = null
 ) {
     fun hasCompletePricingAndInventory(): Boolean =
         pricePerNight != null && pricePerNight > 0.0 &&
             effectiveNightlyPrice != null && effectiveNightlyPrice >= 0.0 &&
             availableQuantity != null && availableQuantity >= 0
 
-    fun resolvedCapacity(): Int = (capacity ?: 0).coerceAtLeast(1)
+    fun resolvedCapacity(): Int = (childPolicy?.maxOccupancy ?: capacity ?: 0).coerceAtLeast(1)
 
     fun resolvedAvailableQuantity(): Int = (availableQuantity ?: 0).coerceAtLeast(0)
 
@@ -859,7 +996,8 @@ data class StaySelectionRequest(
     val segmentId: Long? = null,
     val accommodationId: Long,
     val roomId: Long,
-    val roomQuantity: Int = 1
+    val roomQuantity: Int = 1,
+    val extraBedCount: Int = 0
 )
 
 data class PassengerInput(
@@ -869,7 +1007,8 @@ data class PassengerInput(
     val dateOfBirth: String? = null,
     val identityNumber: String? = null,
     val phone: String? = null,
-    val note: String? = null
+    val note: String? = null,
+    val ageAtService: Int? = null
 )
 
 data class TripOrderQuoteRequest(
@@ -880,7 +1019,9 @@ data class TripOrderQuoteRequest(
     val paymentOption: String = "FULL_PAYMENT",
     val linkedExistingBookingId: Long? = null,
     val staySelections: List<StaySelectionRequest> = emptyList(),
-    val voucherCode: String? = null
+    val voucherCode: String? = null,
+    val childrenAges: List<Int> = emptyList(),
+    val requireExplicitAges: Boolean? = null
 )
 
 data class TripOrderCreateRequest(
@@ -900,7 +1041,11 @@ data class TripOrderCreateRequest(
     val idempotencyKey: String? = null,
     val expectedRemainingSlots: Int? = null,
     val expectedAdultPrice: Double? = null,
-    val expectedChildPrice: Double? = null
+    val expectedChildPrice: Double? = null,
+    val childrenAges: List<Int> = emptyList(),
+    val expectedTotalAmount: Double? = null,
+    val quoteSignature: String? = null,
+    val requireExplicitAges: Boolean? = null
 )
 
 data class SegmentStayQuoteDto(
@@ -922,7 +1067,13 @@ data class SegmentStayQuoteDto(
     val staySubtotal: Double = 0.0,
     val availableRoomsInRange: Int = 0,
     val capacitySufficient: Boolean = true,
-    val stayIncludedInTourPrice: Boolean = false
+    val stayIncludedInTourPrice: Boolean = false,
+    val extraAdultFeeSubtotal: Double = 0.0,
+    val childSurchargeSubtotal: Double = 0.0,
+    val extraBedCount: Int = 0,
+    val extraBedFeeSubtotal: Double = 0.0,
+    val childPolicySummary: String? = null,
+    val childBreakdowns: List<ChildAgeBreakdownDto> = emptyList()
 )
 
 data class TripOrderQuoteResponse(
@@ -951,7 +1102,19 @@ data class TripOrderQuoteResponse(
     val remainingAmount: Double = 0.0,
     val staySegments: List<SegmentStayQuoteDto> = emptyList(),
     val bookable: Boolean = true,
-    val availabilityMessage: String? = null
+    val availabilityMessage: String? = null,
+    val effectiveAdults: Int = adults,
+    val effectiveChildren: Int = children,
+    val effectiveInfants: Int = 0,
+    val promotedToAdultCount: Int = 0,
+    val unitInfantPrice: Double = 0.0,
+    val adultSubtotal: Double = 0.0,
+    val childSubtotal: Double = 0.0,
+    val infantSubtotal: Double = 0.0,
+    val tourChildPolicy: TourChildPolicyDto? = null,
+    val tourChildBreakdowns: List<ChildAgeBreakdownDto> = emptyList(),
+    val lineItems: List<PriceLineItemDto> = emptyList(),
+    val quoteSignature: String? = null
 )
 
 data class TourPassengerDto(
@@ -962,7 +1125,8 @@ data class TourPassengerDto(
     val dateOfBirth: String? = null,
     val identityNumber: String? = null,
     val phone: String? = null,
-    val note: String? = null
+    val note: String? = null,
+    val ageAtService: Int? = null
 )
 
 data class RebookDraftDto(
@@ -972,7 +1136,9 @@ data class RebookDraftDto(
     val adults: Int = 1,
     val children: Int = 0,
     val rooms: Int = 1,
-    val notice: String? = null
+    val notice: String? = null,
+    val childrenAges: List<Int> = emptyList(),
+    val extraBedCount: Int = 0
 )
 
 data class SegmentStayBookingDto(
@@ -1008,7 +1174,12 @@ data class SegmentStayBookingDto(
     val nights: Int = 1,
     val adults: Int? = null,
     val children: Int? = null,
-    val remainingPaymentStatus: String? = null
+    val remainingPaymentStatus: String? = null,
+    val extraBedCountSnapshot: Int? = 0,
+    val extraAdultFeeSnapshot: Double? = null,
+    val childSurchargeSnapshot: Double? = null,
+    val extraBedFeeSnapshot: Double? = null,
+    val pricingPolicySummary: String? = null
 ) {
     fun resolveNavigationLatitude(): Double? =
         pickPreferredCoord(
@@ -1066,7 +1237,15 @@ data class TourBookingSummaryDto(
     val meetingCoordinateVerified: Boolean = false,
     val cancellationPolicy: String? = null,
     val freeCancelHoursBefore: Int? = 72,
-    val itinerarySnapshot: List<TourItineraryDayDto> = emptyList()
+    val itinerarySnapshot: List<TourItineraryDayDto> = emptyList(),
+    val infants: Int = 0,
+    val childrenAges: List<Int> = emptyList(),
+    val unitInfantPrice: Double = 0.0,
+    val adultSubtotal: Double = 0.0,
+    val childSubtotal: Double = 0.0,
+    val infantSubtotal: Double = 0.0,
+    val slotsConsumed: Int? = null,
+    val pricingPolicySummary: String? = null
 ) {
     fun hasVerifiedMeetingCoordinates(): Boolean =
         meetingCoordinateVerified && pickPreferredCoord(meetingLatitude, meetingLongitude, null, null) != null
@@ -1103,7 +1282,11 @@ data class TripOrderSummaryDto(
     val canReview: Boolean = false,
     val primaryTourImageUrl: String? = null,
     val primaryTourDurationLabel: String? = null,
-    val primaryTourDestination: String? = null
+    val primaryTourDestination: String? = null,
+    val adults: Int? = null,
+    val children: Int? = null,
+    val infants: Int? = null,
+    val childrenAges: List<Int> = emptyList()
 )
 
 data class TripOrderDetailDto(

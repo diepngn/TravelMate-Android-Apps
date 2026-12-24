@@ -87,13 +87,13 @@ fun formatVnd(amount: Double?): String {
 }
 
 /**
- * Quy đổi điểm đánh giá thang 10 từ hệ thống sang thang chuẩn 5.0 (làm tròn 1 chữ số thập phân).
- * Ví dụ: 10 -> "5.0", 9.3 -> "4.7", 8 -> "4.0", 7.5 -> "3.8".
+ * Định dạng điểm đánh giá thang 1.0–5.0 sao (làm tròn 1 chữ số thập phân).
+ * Ví dụ: 5.0 -> "5.0", 4.7 -> "4.7", 4.0 -> "4.0", 3.8 -> "3.8".
  */
-fun formatRating5(rawScoreOn10: Number?): String {
-    val raw = (rawScoreOn10?.toDouble() ?: 0.0).coerceIn(0.0, 10.0)
+fun formatRating5(rating: Number?): String {
+    val raw = (rating?.toDouble() ?: 0.0).coerceIn(0.0, 5.0)
     return BigDecimal.valueOf(raw)
-        .divide(BigDecimal.valueOf(2), 1, RoundingMode.HALF_UP)
+        .setScale(1, RoundingMode.HALF_UP)
         .toPlainString()
 }
 

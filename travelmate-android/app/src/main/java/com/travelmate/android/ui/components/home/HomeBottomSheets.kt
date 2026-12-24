@@ -421,18 +421,24 @@ fun GuestRoomBottomSheet(
     initialAdults: Int,
     initialChildren: Int,
     onDismiss: () -> Unit,
-    onApply: (rooms: Int, adults: Int, children: Int) -> Unit
+    onApply: (rooms: Int, adults: Int, children: Int) -> Unit,
+    initialChildAges: List<Int> = emptyList(),
+    onApplyWithAges: ((rooms: Int, adults: Int, children: Int, childAges: List<Int>) -> Unit)? = null
 ) {
     if (!visible) return
 
     var draftRooms by remember { mutableIntStateOf(HomeGuestPolicy.clampRooms(initialRooms)) }
     var draftAdults by remember { mutableIntStateOf(HomeGuestPolicy.clampAdults(initialAdults)) }
     var draftChildren by remember { mutableIntStateOf(HomeGuestPolicy.clampChildren(initialChildren)) }
+    var draftChildAges by remember {
+        mutableStateOf(HomeGuestPolicy.normalizedChildAges(initialChildren, initialChildAges))
+    }
 
-    LaunchedEffect(visible, initialRooms, initialAdults, initialChildren) {
+    LaunchedEffect(visible, initialRooms, initialAdults, initialChildren, initialChildAges) {
         draftRooms = HomeGuestPolicy.clampRooms(initialRooms)
         draftAdults = HomeGuestPolicy.clampAdults(initialAdults)
         draftChildren = HomeGuestPolicy.clampChildren(initialChildren)
+        draftChildAges = HomeGuestPolicy.normalizedChildAges(initialChildren, initialChildAges)
     }
 
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -512,8 +518,14 @@ fun GuestRoomBottomSheet(
                         value = draftChildren,
                         min = HomeGuestPolicy.MIN_CHILDREN,
                         max = HomeGuestPolicy.MAX_CHILDREN,
-                        onDecrement = { draftChildren = HomeGuestPolicy.clampChildren(draftChildren - 1) },
-                        onIncrement = { draftChildren = HomeGuestPolicy.clampChildren(draftChildren + 1) }
+                        onDecrement = {
+                            draftChildren = HomeGuestPolicy.clampChildren(draftChildren - 1)
+                            draftChildAges = emptyList()
+                        },
+                        onIncrement = {
+                            draftChildren = HomeGuestPolicy.clampChildren(draftChildren + 1)
+                            draftChildAges = emptyList()
+                        }
                     )
                 }
             }
@@ -521,7 +533,10 @@ fun GuestRoomBottomSheet(
             Spacer(Modifier.height(18.dp))
 
             Button(
-                onClick = { onApply(draftRooms, draftAdults, draftChildren) },
+                onClick = {
+                    onApplyWithAges?.invoke(draftRooms, draftAdults, draftChildren, emptyList())
+                        ?: onApply(draftRooms, draftAdults, draftChildren)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),

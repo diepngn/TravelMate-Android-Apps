@@ -604,7 +604,11 @@ internal fun TripOrderDetailContent(
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Icon(Icons.Outlined.Group, contentDescription = null, tint = TmHeroBlue, modifier = Modifier.size(17.dp))
-                                    val guestsText = if (tb.children > 0) "${tb.adults} người lớn, ${tb.children} trẻ em" else "${tb.adults} người lớn"
+                                    val totalCh = tb.children + tb.infants
+                                    val guestsText = buildList {
+                                        add("${tb.adults} người lớn")
+                                        if (totalCh > 0) add("$totalCh trẻ em")
+                                    }.joinToString(", ")
                                     Text(guestsText, fontSize = 13.sp, color = TmTextPrimary, fontWeight = FontWeight.Medium)
                                 }
                                 if (!tb.departureTime.isNullOrBlank()) {
@@ -831,6 +835,21 @@ internal fun TripOrderDetailContent(
                     onToggle = { expandFinance = !expandFinance }
                 ) {
                     OrderLabelValueRow("Chi phí Tour", OrderManagementPolicy.formatVndCompact(order.tourSubtotal))
+                    primaryTb?.pricingPolicySummary?.takeIf { it.isNotBlank() }?.let { summary ->
+                        OrderLabelValueRow("Quy tắc giá Tour", summary, valueColor = TmNavy)
+                    }
+                    if ((primaryTb?.adultSubtotal ?: 0.0) > 0.0) {
+                        OrderLabelValueRow("Vé người lớn (${primaryTb?.adults ?: 0})", OrderManagementPolicy.formatVndCompact(primaryTb!!.adultSubtotal))
+                    }
+                    val mergedChildren = (primaryTb?.children ?: 0) + (primaryTb?.infants ?: 0)
+                    val mergedChildSubtotal = (primaryTb?.childSubtotal ?: 0.0) + (primaryTb?.infantSubtotal ?: 0.0)
+                    if (mergedChildren > 0) {
+                        OrderLabelValueRow(
+                            "Vé trẻ em ($mergedChildren)",
+                            if (mergedChildSubtotal <= 0.0) "Miễn phí" else OrderManagementPolicy.formatVndCompact(mergedChildSubtotal),
+                            valueColor = if (mergedChildSubtotal <= 0.0) TmSuccess else TmTextPrimary
+                        )
+                    }
                     OrderLabelValueRow("Chi phí lưu trú thêm", OrderManagementPolicy.formatVndCompact(order.accommodationSubtotal))
                     if (order.discountAmount > 0.0) {
                         OrderLabelValueRow(

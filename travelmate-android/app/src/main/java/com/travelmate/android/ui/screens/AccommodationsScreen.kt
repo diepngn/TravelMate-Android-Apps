@@ -66,7 +66,10 @@ fun AccommodationsScreen(
     sessionManager: SessionManager,
     initialType: String = "ALL",
     initialKeyword: String = "",
-    onOpenDetail: (Long) -> Unit
+    onOpenDetail: (Long) -> Unit,
+    initialAdults: Int = 2,
+    initialChildren: Int = 0,
+    initialRooms: Int = 1
 ) {
     var selectedType by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialType) }
     var keyword by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialKeyword) }
@@ -82,7 +85,10 @@ fun AccommodationsScreen(
             try {
                 val res = api.searchAccommodations(
                     type = if (type == "ALL") null else type,
-                    keyword = kw.trim()
+                    keyword = kw.trim(),
+                    adults = initialAdults,
+                    children = initialChildren,
+                    rooms = initialRooms
                 )
                 if (res.success) {
                     items = res.data ?: emptyList()

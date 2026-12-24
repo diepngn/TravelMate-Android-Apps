@@ -21,13 +21,13 @@ enum class HomeServiceCategory(
 /**
  * Quy tắc độ tuổi và giới hạn số lượng đồng bộ trực tiếp với Web TravelMate
  * (`templates/user/index.html` và `travelmate-web/src/pages/HomePage.jsx`):
- * - Người lớn: Từ 18 tuổi (mặc định 2, min 1, max 20)
- * - Trẻ em: Từ 0-17 tuổi (mặc định 0, min 0, max 10)
+ * - Người lớn: Từ 16 tuổi trở lên (mặc định 2, min 1, max 20)
+ * - Trẻ em: Dưới 16 tuổi (0-15 tuổi, gộp trẻ em & em bé là 1; mặc định 0, min 0, max 10)
  * - Số phòng: mặc định 1 (min 1, max 10)
  */
 object HomeGuestPolicy {
-    const val ADULT_AGE_DESC = "Từ 18 tuổi"
-    const val CHILD_AGE_DESC = "Từ 0-17 tuổi"
+    const val ADULT_AGE_DESC = "Từ 16 tuổi"
+    const val CHILD_AGE_DESC = "Dưới 16 tuổi"
     const val MIN_ADULTS = 1
     const val MAX_ADULTS = 20
     const val DEFAULT_ADULTS = 2
@@ -48,6 +48,14 @@ object HomeGuestPolicy {
 
     fun summaryGuestLine(adults: Int, children: Int): String =
         "${clampAdults(adults)} người lớn, ${clampChildren(children)} trẻ em"
+
+    fun normalizedChildAges(children: Int, currentAges: List<Int>): List<Int> {
+        val safeCount = clampChildren(children)
+        if (safeCount == 0) return emptyList()
+        return List(safeCount) { idx ->
+            (currentAges.getOrNull(idx) ?: 6).coerceIn(0, 15)
+        }
+    }
 }
 
 data class HomeSearchCriteria(
@@ -57,7 +65,8 @@ data class HomeSearchCriteria(
     val checkOut: LocalDate = LocalDate.now().plusDays(1),
     val rooms: Int = HomeGuestPolicy.DEFAULT_ROOMS,
     val adults: Int = HomeGuestPolicy.DEFAULT_ADULTS,
-    val children: Int = HomeGuestPolicy.DEFAULT_CHILDREN
+    val children: Int = HomeGuestPolicy.DEFAULT_CHILDREN,
+    val childAges: List<Int> = emptyList()
 ) {
     val nights: Long
         get() = ChronoUnit.DAYS.between(checkIn, checkOut).coerceAtLeast(1L)

@@ -120,7 +120,7 @@ data class RoomChildPolicyDto(
     val extraAdultFee: Double = 0.0,
     val maxFreeChildren: Int = 0,
     val freeChildMaxAge: Int = 6,
-    val adultAgeThreshold: Int = 12,
+    val adultAgeThreshold: Int = 16,
     val childPolicyMode: String = "ADULT_RATE",
     val childFeeValue: Double = 0.0,
     val extraBedAvailable: Boolean = false,

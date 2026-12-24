@@ -876,7 +876,7 @@ private fun RoomFormDialog(
     var maxOccupancy by remember { mutableStateOf((p?.maxOccupancy ?: ((initial?.capacity ?: 2) + 1)).toString()) }
     var maxFreeChildren by remember { mutableStateOf((p?.maxFreeChildren ?: 1).toString()) }
     var freeChildMaxAge by remember { mutableStateOf((p?.freeChildMaxAge ?: 6).toString()) }
-    var adultAgeThreshold by remember { mutableStateOf((p?.adultAgeThreshold ?: 12).toString()) }
+    var adultAgeThreshold by remember { mutableStateOf((p?.adultAgeThreshold ?: 16).toString()) }
     var childPolicyMode by remember { mutableStateOf(p?.childPolicyMode ?: "FIXED_AMOUNT") }
     var childFeeValue by remember { mutableStateOf(((p?.childFeeValue ?: 150000.0).toLong()).toString()) }
     var extraAdultFee by remember { mutableStateOf(((p?.extraAdultFee ?: 0.0).toLong()).toString()) }
@@ -1281,7 +1281,7 @@ private fun RoomFormDialog(
                     val maxCh = maxChildren.toIntOrNull() ?: 0
                     val maxOcc = maxOccupancy.toIntOrNull() ?: (maxAd + maxCh)
                     val freeMax = freeChildMaxAge.toIntOrNull() ?: 6
-                    val adMin = (adultAgeThreshold.toIntOrNull() ?: 12).coerceAtLeast(freeMax)
+                    val adMin = (adultAgeThreshold.toIntOrNull() ?: 16).coerceAtLeast(freeMax)
                     val maxFree = maxFreeChildren.toIntOrNull() ?: 0
                     val chVal = childFeeValue.toDoubleOrNull() ?: 0.0
                     val exAdFee = extraAdultFee.toDoubleOrNull() ?: 0.0

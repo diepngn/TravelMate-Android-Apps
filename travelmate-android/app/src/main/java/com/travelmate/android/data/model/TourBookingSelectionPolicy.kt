@@ -48,7 +48,7 @@ object TourBookingSelectionPolicy {
         val price = room.pricePerNight
         val effective = room.effectiveNightlyPrice
         val availNullable = room.availableQuantity
-        val capNullable = room.capacity
+        val capNullable = room.childPolicy?.maxOccupancy?.takeIf { it > 0 } ?: room.capacity
         if (price == null || price <= 0.0 ||
             effective == null || effective < 0.0 ||
             availNullable == null || availNullable < 0 ||
@@ -160,10 +160,14 @@ object TourBookingSelectionPolicy {
                 val eval = matchedRoom?.let { evaluateRoom(it, totalGuests, included) }
                 if (matchedAcc != null && matchedRoom != null && eval != null && eval.canSelect) {
                     val clampedQty = existing.roomQuantity.coerceIn(eval.minRoomsNeeded, eval.availableRooms)
+                    val extraBeds = if (matchedRoom.childPolicy?.extraBedAvailable == true) {
+                        existing.extraBedCount.coerceIn(0, 5)
+                    } else 0
                     nextSelections[segId] = SegmentSelectionState(
                         accommodationId = matchedAcc.accommodationId,
                         roomId = matchedRoom.roomId,
-                        roomQuantity = clampedQty
+                        roomQuantity = clampedQty,
+                        extraBedCount = extraBeds
                     )
                     return@forEach
                 }
@@ -218,7 +222,8 @@ object TourBookingSelectionPolicy {
                 segmentId = seg.id,
                 accommodationId = acc.accommodationId,
                 roomId = room.roomId,
-                roomQuantity = sel.roomQuantity.coerceIn(eval.minRoomsNeeded, eval.availableRooms)
+                roomQuantity = sel.roomQuantity.coerceIn(eval.minRoomsNeeded, eval.availableRooms),
+                extraBedCount = sel.extraBedCount.coerceIn(0, 5)
             )
         }
     }
@@ -230,12 +235,14 @@ object TourBookingSelectionPolicy {
         children: Int,
         paymentOption: String,
         voucherCode: String,
-        stayRequests: List<StaySelectionRequest>
+        stayRequests: List<StaySelectionRequest>,
+        childrenAges: List<Int> = emptyList()
     ): String {
         val stayPart = stayRequests.sortedBy { it.segmentId ?: 0L }.joinToString("|") {
-            "${it.segmentId}:${it.accommodationId}:${it.roomId}:${it.roomQuantity}"
+            "${it.segmentId}:${it.accommodationId}:${it.roomId}:${it.roomQuantity}:${it.extraBedCount}"
         }
-        return "$tourId|$departureId|$adults|$children|$paymentOption|${voucherCode.trim().uppercase()}|$stayPart"
+        val agesPart = childrenAges.take(children.coerceAtLeast(0)).joinToString(",")
+        return "$tourId|$departureId|$adults|$children|$agesPart|$paymentOption|${voucherCode.trim().uppercase()}|$stayPart"
     }
 
     fun canSubmitTripOrder(

@@ -327,7 +327,24 @@ fun AccommodationDetailScreen(
                                 )
                             }
                         }
-                        Text("Tối đa ${room.capacity ?: 2} khách • ${room.bedType ?: ""}", color = TmMuted, fontSize = 12.sp)
+                        Text("Tối đa ${room.capacity ?: 2} khách · ${room.bedType ?: ""}", color = TmMuted, fontSize = 12.sp)
+
+                        room.childPolicy?.policySummary?.takeIf { it.isNotBlank() }?.let { summary ->
+                            Spacer(Modifier.height(6.dp))
+                            Surface(
+                                color = if (room.childPolicy.policyNeedsSetup) Color(0xFFFFFBEB) else Color(0xFFEAF4FF),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = summary,
+                                    color = if (room.childPolicy.policyNeedsSetup) Color(0xFFB45309) else Color(0xFF0F3D75),
+                                    fontSize = 11.5.sp,
+                                    lineHeight = 16.sp,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
 
                         if (room.amenities.isNotEmpty()) {
                             Spacer(Modifier.height(6.dp))

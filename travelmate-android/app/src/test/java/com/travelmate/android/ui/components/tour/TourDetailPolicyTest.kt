@@ -10,6 +10,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+import java.time.LocalDate
+
 class TourDetailPolicyTest {
 
     @Test
@@ -125,10 +127,11 @@ class TourDetailPolicyTest {
 
     @Test
     fun `departure switch updates displayed price and rejects unbookable departures`() {
+        val today = LocalDate.now()
         val dep1 = TourDepartureDto(
             id = 7L,
             departureCode = "DEP-1",
-            departureDate = "2026-12-14",
+            departureDate = today.plusDays(10).toString(),
             adultPrice = 3290000.0,
             remainingSlots = 20,
             status = "OPEN",
@@ -138,7 +141,7 @@ class TourDetailPolicyTest {
         val dep2 = TourDepartureDto(
             id = 8L,
             departureCode = "DEP-2",
-            departureDate = "2026-12-22",
+            departureDate = today.plusDays(18).toString(),
             adultPrice = 3550000.0,
             remainingSlots = 20,
             status = "OPEN",
@@ -148,7 +151,7 @@ class TourDetailPolicyTest {
         val soldOut = TourDepartureDto(
             id = 9L,
             departureCode = "DEP-3",
-            departureDate = "2026-12-28",
+            departureDate = today.plusDays(24).toString(),
             adultPrice = 2990000.0,
             remainingSlots = 0,
             status = "OPEN",

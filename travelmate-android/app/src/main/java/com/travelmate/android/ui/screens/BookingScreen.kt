@@ -23,11 +23,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.Hotel
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAddAlt1
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -50,6 +52,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -65,11 +68,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.travelmate.android.data.local.SessionManager
+import com.travelmate.android.data.model.BookingQuoteRequest
+import com.travelmate.android.data.model.BookingQuoteResponse
 import com.travelmate.android.data.model.BookingVoucherOptionsResponse
 import com.travelmate.android.data.model.CreateBookingRequest
 import com.travelmate.android.data.model.StackedVoucherCheckResult
 import com.travelmate.android.data.remote.ApiClient
 import com.travelmate.android.data.remote.TravelMateApi
+import com.travelmate.android.ui.components.home.HomeGuestPolicy
 import com.travelmate.android.ui.components.BookingCalendarDialog
 import com.travelmate.android.ui.components.CalendarGridIcon
 import com.travelmate.android.ui.components.VoucherTicketBadge
@@ -109,7 +115,11 @@ fun BookingScreen(
     onBack: () -> Unit,
     onOpenProfile: () -> Unit = {},
     onBooked: () -> Unit,
-    onLaunchVnpay: ((paymentUrl: String, txnRef: String, bookingId: Long) -> Unit)? = null
+    onLaunchVnpay: ((paymentUrl: String, txnRef: String, bookingId: Long) -> Unit)? = null,
+    initialAdults: Int = 2,
+    initialChildren: Int = 0,
+    initialRooms: Int = 1,
+    initialChildAges: List<Int> = emptyList()
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -141,6 +151,17 @@ fun BookingScreen(
     var checkOutDate by remember { mutableStateOf(initialParsedCheckOut) }
     var calendarTarget by remember { mutableStateOf<CalendarTarget?>(null) }
 
+    var adults by remember { mutableIntStateOf(initialAdults.coerceIn(1, 20)) }
+    var children by remember { mutableIntStateOf(initialChildren.coerceIn(0, 10)) }
+    var childAges by remember {
+        mutableStateOf(HomeGuestPolicy.normalizedChildAges(initialChildren.coerceIn(0, 10), initialChildAges))
+    }
+    var roomQuantity by remember { mutableIntStateOf(initialRooms.coerceIn(1, 20)) }
+    var extraBedCount by remember { mutableIntStateOf(0) }
+    var liveQuote by remember { mutableStateOf<BookingQuoteResponse?>(null) }
+    var quoteLoading by remember { mutableStateOf(false) }
+    var quoteRefreshTick by remember { mutableIntStateOf(0) }
+
     // Đặt hộ (nhập tên + SĐT người nhận phòng)
     var isBookingForOther by remember { mutableStateOf(false) }
     var proxyGuestName by remember { mutableStateOf("") }
@@ -157,12 +178,56 @@ fun BookingScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
 
-    val nights = maxOf(1L, ChronoUnit.DAYS.between(checkInDate, checkOutDate))
-    val baseTotal = (pricePerNight * nights).toLong()
+    val nights = liveQuote?.nights?.toLong() ?: maxOf(1L, ChronoUnit.DAYS.between(checkInDate, checkOutDate))
+    val baseTotal = liveQuote?.totalBeforeDiscount?.toLong() ?: (pricePerNight * nights * roomQuantity).toLong()
 
     val resolvedPropertyType = voucherOptions?.propertyType ?: accommodationPropertyType
     val resolvedAccommodationName = voucherOptions?.accommodationName?.takeIf { it.isNotBlank() }
         ?: accommodationName
+
+    LaunchedEffect(
+        roomId,
+        checkInDate,
+        checkOutDate,
+        adults,
+        children,
+        childAges,
+        roomQuantity,
+        extraBedCount,
+        paymentOption,
+        selectedPartnerVoucherCode,
+        selectedSystemVoucherCode,
+        quoteRefreshTick
+    ) {
+        quoteLoading = true
+        runCatching {
+            api.quoteBooking(
+                BookingQuoteRequest(
+                    roomId = roomId,
+                    checkIn = checkInDate.toString(),
+                    checkOut = checkOutDate.toString(),
+                    adults = adults,
+                    children = children,
+                    childrenAges = emptyList(),
+                    roomQuantity = roomQuantity,
+                    extraBedCount = extraBedCount,
+                    paymentOption = paymentOption,
+                    voucherCode = selectedSystemVoucherCode,
+                    partnerVoucherCode = selectedPartnerVoucherCode,
+                    requireExplicitAges = false
+                )
+            )
+        }.onSuccess { res ->
+            if (res.success && res.data != null) {
+                liveQuote = res.data
+                if (!res.data.depositAllowed && paymentOption == "DEPOSIT_30") {
+                    paymentOption = "FULL_PAYMENT"
+                }
+            }
+        }.also {
+            quoteLoading = false
+        }
+    }
 
     // Tải lại danh sách voucher phù hợp khi đổi roomId hoặc số đêm / tổng đơn
     LaunchedEffect(roomId, baseTotal) {
@@ -222,23 +287,26 @@ fun BookingScreen(
         stackedCheck?.valid == true -> stackedCheck?.systemDiscount ?: 0L
         else -> selectedSystemOption?.estimatedDiscount ?: 0L
     }
-    val totalDiscount = partnerDiscount + systemDiscount
-    val finalTotal = if (stackedCheck?.valid == true && (selectedPartnerVoucherCode != null || selectedSystemVoucherCode != null)) {
-        stackedCheck?.newTotal ?: maxOf(0L, baseTotal - totalDiscount)
-    } else {
-        maxOf(0L, baseTotal - totalDiscount)
-    }
-    val depositAllowed = stackedCheck?.depositAllowed ?: (selectedPartnerOption?.depositAllowed ?: true)
-    val depositBlockMessage = stackedCheck?.depositBlockMessage
+    val totalDiscount = liveQuote?.discountAmount?.toLong() ?: (partnerDiscount + systemDiscount)
+    val finalTotal = liveQuote?.totalAmount?.toLong()
+        ?: if (stackedCheck?.valid == true && (selectedPartnerVoucherCode != null || selectedSystemVoucherCode != null)) {
+            stackedCheck?.newTotal ?: maxOf(0L, baseTotal - totalDiscount)
+        } else {
+            maxOf(0L, baseTotal - totalDiscount)
+        }
+    val depositAllowed = (liveQuote?.depositAllowed ?: true) &&
+        (stackedCheck?.depositAllowed ?: (selectedPartnerOption?.depositAllowed ?: true))
+    val depositBlockMessage = liveQuote?.depositRejectedReason?.takeIf { !liveQuote!!.depositAllowed }
+        ?: stackedCheck?.depositBlockMessage
         ?: if (selectedPartnerOption?.depositAllowed == false) selectedPartnerOption.depositBlockMessage else null
 
-    val depositAmount = if (stackedCheck?.valid == true) {
+    val depositAmount = liveQuote?.depositAmount?.toLong() ?: if (stackedCheck?.valid == true) {
         stackedCheck?.newDeposit ?: minOf(finalTotal, (baseTotal * 0.3).toLong())
     } else {
         minOf(finalTotal, (baseTotal * 0.3).toLong())
     }
-    val payNow = if (paymentOption == "DEPOSIT_30") depositAmount else finalTotal
-    val remainingOnsite = maxOf(0L, finalTotal - payNow)
+    val payNow = liveQuote?.paidAmount?.toLong() ?: if (paymentOption == "DEPOSIT_30") depositAmount else finalTotal
+    val remainingOnsite = liveQuote?.remainingAmount?.toLong() ?: maxOf(0L, finalTotal - payNow)
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
@@ -369,6 +437,101 @@ fun BookingScreen(
                             modifier = Modifier.weight(1f),
                             onClick = { calendarTarget = CalendarTarget.CHECK_OUT }
                         )
+                    }
+                }
+            }
+
+            // 3B. Khách, độ tuổi trẻ em & giường phụ
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Khách lưu trú & Phòng", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TmSlate)
+                    BookingStepperRow(
+                        title = "Người lớn",
+                        subtitle = HomeGuestPolicy.ADULT_AGE_DESC,
+                        value = adults,
+                        min = 1,
+                        max = 20,
+                        onDec = { if (adults > 1) adults-- },
+                        onInc = { if (adults < 20) adults++ }
+                    )
+                    HorizontalDivider(color = Color(0xFFF1F5F9))
+                    BookingStepperRow(
+                        title = "Trẻ em",
+                        subtitle = HomeGuestPolicy.CHILD_AGE_DESC,
+                        value = children,
+                        min = 0,
+                        max = 10,
+                        onDec = {
+                            if (children > 0) {
+                                children--
+                                childAges = emptyList()
+                            }
+                        },
+                        onInc = {
+                            if (children < 10) {
+                                children++
+                                childAges = emptyList()
+                            }
+                        }
+                    )
+                    HorizontalDivider(color = Color(0xFFF1F5F9))
+                    BookingStepperRow(
+                        title = "Số phòng",
+                        subtitle = null,
+                        value = roomQuantity,
+                        min = 1,
+                        max = 20,
+                        onDec = { if (roomQuantity > 1) roomQuantity-- },
+                        onInc = { if (roomQuantity < 20) roomQuantity++ }
+                    )
+                    if (liveQuote?.childPolicy?.extraBedAvailable == true) {
+                        HorizontalDivider(color = Color(0xFFF1F5F9))
+                        BookingStepperRow(
+                            title = "Giường phụ",
+                            subtitle = "${formatVnd(liveQuote!!.childPolicy!!.extraBedFee)} / giường / đêm",
+                            value = extraBedCount,
+                            min = 0,
+                            max = 5,
+                            onDec = { if (extraBedCount > 0) extraBedCount-- },
+                            onInc = { if (extraBedCount < 5) extraBedCount++ }
+                        )
+                    }
+                    liveQuote?.pricingPolicySummary?.takeIf { it.isNotBlank() }?.let { summary ->
+                        Surface(
+                            color = Color(0xFFEAF4FF),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                summary,
+                                fontSize = 12.sp,
+                                color = Color(0xFF0F3D75),
+                                lineHeight = 17.sp,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
+                    }
+                    if (liveQuote?.bookable == false && !liveQuote?.rejectionReason.isNullOrBlank()) {
+                        Surface(
+                            color = Color(0xFFFEF2F2),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                liveQuote!!.rejectionReason!!,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -563,8 +726,30 @@ fun BookingScreen(
                     HorizontalDivider(color = Color(0xFFF1F5F9))
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Tiền phòng:", color = TmMuted, fontSize = 13.sp)
-                        Text(formatVnd(baseTotal.toDouble()), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text("Tiền phòng (${nights}đ × $roomQuantity p):", color = TmMuted, fontSize = 13.sp)
+                        Text(
+                            formatVnd(liveQuote?.roomBaseSubtotal ?: (pricePerNight * nights * roomQuantity)),
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        )
+                    }
+                    if ((liveQuote?.extraAdultFeeSubtotal ?: 0.0) > 0.0) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Phụ thu thêm người lớn (${liveQuote?.extraAdultCount ?: 0}):", color = Color(0xFF0F3D75), fontSize = 13.sp)
+                            Text("+${formatVnd(liveQuote!!.extraAdultFeeSubtotal)}", fontWeight = FontWeight.SemiBold, color = Color(0xFF0F3D75), fontSize = 13.sp)
+                        }
+                    }
+                    if ((liveQuote?.childSurchargeSubtotal ?: 0.0) > 0.0) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Phụ thu trẻ em (${liveQuote?.chargedChildrenCount ?: 0}):", color = Color(0xFF0F3D75), fontSize = 13.sp)
+                            Text("+${formatVnd(liveQuote!!.childSurchargeSubtotal)}", fontWeight = FontWeight.SemiBold, color = Color(0xFF0F3D75), fontSize = 13.sp)
+                        }
+                    }
+                    if ((liveQuote?.extraBedFeeSubtotal ?: 0.0) > 0.0) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Phụ thu giường phụ (${liveQuote?.extraBedCount ?: 0}):", color = Color(0xFF0F3D75), fontSize = 13.sp)
+                            Text("+${formatVnd(liveQuote!!.extraBedFeeSubtotal)}", fontWeight = FontWeight.SemiBold, color = Color(0xFF0F3D75), fontSize = 13.sp)
+                        }
                     }
                     if (partnerDiscount > 0) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -655,15 +840,20 @@ fun BookingScreen(
                                     roomId = roomId,
                                     checkIn = checkInDate.toString(),
                                     checkOut = checkOutDate.toString(),
-                                    adults = 2,
-                                    children = 0,
-                                    roomQuantity = 1,
+                                    adults = adults,
+                                    children = children,
+                                    roomQuantity = roomQuantity,
                                     paymentOption = paymentOption,
                                     customerName = finalCustomerName,
                                     customerPhone = finalCustomerPhone,
                                     customerEmail = finalCustomerEmail,
                                     voucherCode = selectedSystemVoucherCode,
-                                    partnerVoucherCode = selectedPartnerVoucherCode
+                                    partnerVoucherCode = selectedPartnerVoucherCode,
+                                    childrenAges = emptyList(),
+                                    extraBedCount = extraBedCount,
+                                    expectedTotalAmount = liveQuote?.totalAmount,
+                                    quoteSignature = liveQuote?.quoteSignature,
+                                    requireExplicitAges = false
                                 )
                             )
                             if (res.success && res.data != null) {
@@ -679,15 +869,17 @@ fun BookingScreen(
                                 }
                             } else {
                                 error = res.message ?: "Đặt phòng thất bại"
+                                quoteRefreshTick++
                             }
                         } catch (e: Exception) {
                             error = ApiClient.extractErrorMessage(e, "Lỗi kết nối máy chủ")
+                            quoteRefreshTick++
                         } finally {
                             loading = false
                         }
                     }
                 },
-                enabled = !loading,
+                enabled = !loading && !quoteLoading && (liveQuote?.bookable != false),
                 colors = ButtonDefaults.buttonColors(containerColor = TmBlue),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
@@ -924,6 +1116,56 @@ private fun VoucherSelectorRowCard(
                     tint = TmMuted,
                     modifier = Modifier.size(20.dp)
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BookingStepperRow(
+    title: String,
+    subtitle: String?,
+    value: Int,
+    min: Int,
+    max: Int,
+    onDec: () -> Unit,
+    onInc: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TmSlate)
+            if (!subtitle.isNullOrBlank()) {
+                Text(subtitle, fontSize = 11.5.sp, color = TmMuted)
+            }
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            IconButton(
+                onClick = onDec,
+                enabled = value > min,
+                modifier = Modifier.size(34.dp)
+            ) {
+                Icon(Icons.Default.Remove, contentDescription = "Giảm", modifier = Modifier.size(18.dp))
+            }
+            Text(
+                "$value",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = TmSlate,
+                modifier = Modifier.width(24.dp)
+            )
+            IconButton(
+                onClick = onInc,
+                enabled = value < max,
+                modifier = Modifier.size(34.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Tăng", modifier = Modifier.size(18.dp))
             }
         }
     }

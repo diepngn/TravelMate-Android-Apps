@@ -435,6 +435,7 @@ fun HomeScreen(
         initialRooms = searchCriteria.rooms,
         initialAdults = searchCriteria.adults,
         initialChildren = searchCriteria.children,
+        initialChildAges = searchCriteria.childAges,
         onDismiss = { showGuestSheet = false },
         onApply = { newRooms, newAdults, newChildren ->
             updateCriteria(
@@ -442,6 +443,17 @@ fun HomeScreen(
                     rooms = newRooms,
                     adults = newAdults,
                     children = newChildren
+                )
+            )
+            showGuestSheet = false
+        },
+        onApplyWithAges = { newRooms, newAdults, newChildren, newAges ->
+            updateCriteria(
+                searchCriteria.copy(
+                    rooms = newRooms,
+                    adults = newAdults,
+                    children = newChildren,
+                    childAges = newAges
                 )
             )
             showGuestSheet = false

@@ -38,10 +38,10 @@ import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.math.RoundingMode
 
-private fun formatPartnerStar5(rawScoreOn10: Number?): String {
-    val raw = (rawScoreOn10?.toDouble() ?: 0.0).coerceIn(0.0, 10.0)
+private fun formatPartnerStar5(rating: Number?): String {
+    val raw = (rating?.toDouble() ?: 0.0).coerceIn(0.0, 5.0)
     return BigDecimal.valueOf(raw)
-        .divide(BigDecimal.valueOf(2), 1, RoundingMode.HALF_UP)
+        .setScale(1, RoundingMode.HALF_UP)
         .toPlainString()
 }
 
@@ -826,8 +826,8 @@ private fun PartnerReviewsDialog(api: PartnerApi, onDismiss: () -> Unit) {
                 // Average rating visual
                 val avg = res?.avgRating ?: 0.0
                 val ratingColor = when {
-                    avg >= 8.0 -> TmGreen
-                    avg >= 5.0 -> TmOrange
+                    avg >= 4.0 -> TmGreen
+                    avg >= 3.0 -> TmOrange
                     else -> TmRed
                 }
                 Surface(
@@ -915,8 +915,8 @@ private fun PartnerReviewsDialog(api: PartnerApi, onDismiss: () -> Unit) {
 
                                         // Star rating with colored text
                                         val ratingColor = when {
-                                            item.rating >= 8 -> TmGreen
-                                            item.rating >= 5 -> TmOrange
+                                            item.rating >= 4 -> TmGreen
+                                            item.rating >= 3 -> TmOrange
                                             else -> TmRed
                                         }
                                         Surface(

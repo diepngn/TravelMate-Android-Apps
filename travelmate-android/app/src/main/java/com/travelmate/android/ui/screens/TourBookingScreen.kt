@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import com.travelmate.android.data.model.*
 import com.travelmate.android.data.remote.TravelMateApi
 import com.travelmate.android.ui.components.formatVnd
+import com.travelmate.android.ui.components.home.HomeGuestPolicy
 import com.travelmate.android.ui.theme.*
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -28,7 +29,8 @@ import java.util.UUID
 data class SegmentSelectionState(
     val accommodationId: Long? = null,
     val roomId: Long? = null,
-    val roomQuantity: Int = 1
+    val roomQuantity: Int = 1,
+    val extraBedCount: Int = 0
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -37,6 +39,9 @@ fun TourBookingScreen(
     tourId: Long,
     initialDepartureId: Long? = null,
     linkedExistingBookingId: Long? = null,
+    initialAdults: Int = 2,
+    initialChildren: Int = 0,
+    initialChildAges: List<Int> = emptyList(),
     api: TravelMateApi,
     onBack: () -> Unit,
     onOpenVnpay: (String) -> Unit,
@@ -49,8 +54,12 @@ fun TourBookingScreen(
     var tour by remember { mutableStateOf<TourDetailDto?>(null) }
     var stayOptions by remember { mutableStateOf<TourStayOptionsResponse?>(null) }
     var selectedDepartureId by remember { mutableStateOf(initialDepartureId) }
-    var adults by remember { mutableStateOf(2) }
-    var children by remember { mutableStateOf(0) }
+    val safeInitialChildren = initialChildren.coerceAtLeast(0)
+    var adults by remember { mutableStateOf(initialAdults.coerceAtLeast(1)) }
+    var children by remember { mutableStateOf(safeInitialChildren) }
+    var childAges by remember {
+        mutableStateOf(HomeGuestPolicy.normalizedChildAges(safeInitialChildren, initialChildAges))
+    }
     var paymentOption by remember { mutableStateOf("FULL_PAYMENT") }
     var voucherCode by remember { mutableStateOf("") }
     var availableVouchers by remember { mutableStateOf<List<TripOrderVoucherOptionDto>>(emptyList()) }
@@ -141,6 +150,7 @@ fun TourBookingScreen(
             }
 
             val stays = buildStayRequestList(refreshedOptions, segmentSelections)
+            val normalizedAges = emptyList<Int>()
             val reqSignature = TourBookingSelectionPolicy.buildQuoteSignature(
                 tourId = tourId,
                 departureId = depId,
@@ -148,7 +158,8 @@ fun TourBookingScreen(
                 children = children,
                 paymentOption = paymentOption,
                 voucherCode = voucherCode,
-                stayRequests = stays
+                stayRequests = stays,
+                childrenAges = normalizedAges
             )
             val quoteRes = api.quoteTripOrder(
                 TripOrderQuoteRequest(
@@ -159,7 +170,9 @@ fun TourBookingScreen(
                     paymentOption = paymentOption,
                     linkedExistingBookingId = linkedExistingBookingId,
                     staySelections = stays,
-                    voucherCode = voucherCode.trim().ifBlank { null }
+                    voucherCode = voucherCode.trim().ifBlank { null },
+                    childrenAges = normalizedAges,
+                    requireExplicitAges = false
                 )
             )
             if (generation != quoteGeneration) return
@@ -170,7 +183,8 @@ fun TourBookingScreen(
                 children = children,
                 paymentOption = paymentOption,
                 voucherCode = voucherCode,
-                stayRequests = buildStayRequestList(stayOptions, segmentSelections)
+                stayRequests = buildStayRequestList(stayOptions, segmentSelections),
+                childrenAges = emptyList()
             )
             if (reqSignature != latestSignature) return
 
@@ -242,7 +256,7 @@ fun TourBookingScreen(
         }
     }
 
-    LaunchedEffect(selectedDepartureId, adults, children, paymentOption, selectionVersion, voucherCode) {
+    LaunchedEffect(selectedDepartureId, adults, children, childAges, paymentOption, selectionVersion, voucherCode) {
         if (!loading && selectedDepartureId != null) {
             acceptedQuoteSignature = null
             refreshStayOptionsAndQuote(selectedDepartureId)
@@ -312,7 +326,8 @@ fun TourBookingScreen(
                 children = children,
                 paymentOption = paymentOption,
                 voucherCode = voucherCode,
-                stayRequests = currentStayRequests
+                stayRequests = currentStayRequests,
+                childrenAges = emptyList()
             )
             val canConfirm = TourBookingSelectionPolicy.canSubmitTripOrder(
                 tour = tour,
@@ -383,15 +398,15 @@ fun TourBookingScreen(
                                     error = null
                                     try {
                                         val depId = selectedDepartureId ?: return@launch
+                                        val currentQuote = quote
                                         val passengers = buildList {
                                             repeat(adults) { idx ->
                                                 add(PassengerInput(fullName = if (idx == 0) customerName.trim() else "Hành khách người lớn ${idx + 1}", passengerType = "ADULT"))
                                             }
                                             repeat(children) { idx ->
-                                                add(PassengerInput(fullName = "Trẻ em ${idx + 1}", passengerType = "CHILD"))
+                                                add(PassengerInput(fullName = "Trẻ em ${idx + 1}", passengerType = "CHILD", ageAtService = 7))
                                             }
                                         }
-                                        val currentQuote = quote
                                         val res = api.createTripOrder(
                                             TripOrderCreateRequest(
                                                 tourId = tourId,
@@ -410,7 +425,11 @@ fun TourBookingScreen(
                                                 idempotencyKey = idempotencyKey,
                                                 expectedRemainingSlots = currentQuote?.remainingTourSlots,
                                                 expectedAdultPrice = currentQuote?.unitAdultPrice,
-                                                expectedChildPrice = currentQuote?.unitChildPrice
+                                                expectedChildPrice = currentQuote?.unitChildPrice,
+                                                childrenAges = emptyList(),
+                                                expectedTotalAmount = currentQuote?.totalAmount,
+                                                quoteSignature = currentQuote?.quoteSignature,
+                                                requireExplicitAges = false
                                             )
                                         )
                                         if (res.success && res.data != null) {
@@ -543,8 +562,9 @@ fun TourBookingScreen(
                         }
 
                         HorizontalDivider()
+                        val tourAdultMin = currentTourPolicyAdultMin(quote, currentTour)
                         GuestStepperRow(
-                            "Người lớn",
+                            "Người lớn (từ $tourAdultMin tuổi)",
                             adults,
                             decEnabled = adults > 1,
                             onDec = {
@@ -559,20 +579,40 @@ fun TourBookingScreen(
                             }
                         )
                         GuestStepperRow(
-                            "Trẻ em",
+                            "Trẻ em (dưới $tourAdultMin tuổi)",
                             children,
                             decEnabled = children > 0,
                             onDec = {
                                 if (children > 0) {
                                     acceptedQuoteSignature = null
                                     children--
+                                    childAges = emptyList()
                                 }
                             },
                             onInc = {
-                                acceptedQuoteSignature = null
-                                children++
+                                if (children < 20) {
+                                    acceptedQuoteSignature = null
+                                    children++
+                                    childAges = emptyList()
+                                }
                             }
                         )
+                        val policyNote = (quote?.tourChildPolicy?.policySummary ?: currentTour.childPolicy?.policySummary)?.takeIf { it.isNotBlank() }
+                        if (policyNote != null) {
+                            Surface(
+                                color = Color(0xFFEAF4FF),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    policyNote,
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF0F3D75),
+                                    lineHeight = 17.sp,
+                                    modifier = Modifier.padding(10.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -947,7 +987,10 @@ fun TourBookingScreen(
                             if (quoting) {
                                 Text("Đang tính lại báo giá mới...", fontSize = 11.5.sp, color = TmBlue, fontWeight = FontWeight.SemiBold)
                             }
-                            QuoteLine("Vé Tour (${q.adults} NL, ${q.children} TE)", formatVnd(q.tourSubtotal))
+                            QuoteLine(
+                                "Vé Tour (${q.effectiveAdults} NL, ${q.effectiveChildren + q.effectiveInfants} TE)",
+                                formatVnd(q.tourSubtotal)
+                            )
                             q.staySegments.forEach { segQuote ->
                                 val stayValueText = if (segQuote.stayIncludedInTourPrice) {
                                     "0 đ (Gồm trong Tour)"
@@ -1022,4 +1065,11 @@ private fun QuoteLine(label: String, value: String, valueColor: Color = TmSlate,
         Text(label, fontSize = 13.sp, color = TmMuted)
         Text(value, fontSize = if (bold) 15.sp else 13.sp, fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.SemiBold, color = valueColor)
     }
+}
+
+private fun currentTourPolicyAdultMin(quote: TripOrderQuoteResponse?, tour: TourDetailDto?): Int {
+    val qMin = quote?.tourChildPolicy?.adultMinAge ?: 0
+    if (qMin > 0) return qMin
+    val tMin = tour?.childPolicy?.adultMinAge ?: 0
+    return if (tMin > 0) tMin else 16
 }

@@ -290,7 +290,7 @@ fun BookingDetailScreen(
                             actionBusy = true
                             errorMsg = null
                             try {
-                                val res = api.createReview(b.id, CreateReviewRequest(stars * 2, comment))
+                                val res = api.createReview(b.id, CreateReviewRequest(stars, comment))
                                 if (res.success) {
                                     statusNotice = "Cảm ơn bạn đã gửi đánh giá trải nghiệm."
                                     onDone(true, null)
@@ -601,7 +601,7 @@ internal fun BookingDetailContent(
 
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                text = booking.accommodationName ?: "Cơ sở lưu trú",
+                                text = booking.accommodationNameSnapshot ?: booking.accommodationName ?: "Cơ sở lưu trú",
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TmTextPrimary,
@@ -609,7 +609,7 @@ internal fun BookingDetailContent(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = booking.roomName ?: "Phòng tiêu chuẩn",
+                                text = booking.roomNameSnapshot ?: booking.roomName ?: "Phòng tiêu chuẩn",
                                 fontSize = 14.sp,
                                 color = TmMuted,
                                 fontWeight = FontWeight.Medium
@@ -670,16 +670,22 @@ internal fun BookingDetailContent(
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Icon(Icons.Outlined.Person, contentDescription = null, tint = TmHeroBlue, modifier = Modifier.size(17.dp))
-                                val guestText = if ((booking.children ?: 0) > 0) {
-                                    "${booking.adults ?: 2} NL, ${booking.children} TE"
-                                } else {
-                                    "${booking.adults ?: 2} người lớn"
-                                }
+                                val chCount = (booking.children ?: 0) + (booking.infants ?: 0)
+                                val guestText = buildList {
+                                    add("${booking.adults ?: 2} NL")
+                                    if (chCount > 0) add("$chCount TE")
+                                }.joinToString(", ")
                                 Text(guestText, fontSize = 13.sp, color = TmTextPrimary, fontWeight = FontWeight.Medium)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Icon(Icons.Outlined.Bed, contentDescription = null, tint = TmHeroBlue, modifier = Modifier.size(17.dp))
-                                Text("${booking.roomQuantity ?: 1} phòng", fontSize = 13.sp, color = TmTextPrimary, fontWeight = FontWeight.Medium)
+                                val extraBeds = booking.requestedExtraBeds ?: 0
+                                Text(
+                                    if (extraBeds > 0) "${booking.roomQuantity ?: 1} phòng + $extraBeds gp" else "${booking.roomQuantity ?: 1} phòng",
+                                    fontSize = 13.sp,
+                                    color = TmTextPrimary,
+                                    fontWeight = FontWeight.Medium
+                                )
                             }
                         }
 
@@ -754,8 +760,22 @@ internal fun BookingDetailContent(
                     subtitle = paymentStatusLabel,
                     onToggle = { expandPrice = !expandPrice }
                 ) {
-                    if ((booking.totalBeforeDiscount ?: 0.0) > (booking.totalAmount ?: 0.0)) {
+                    if (!booking.pricingPolicySummarySnapshot.isNullOrBlank()) {
+                        OrderLabelValueRow("Chính sách đã chốt", booking.pricingPolicySummarySnapshot, valueColor = TmNavy)
+                    }
+                    if ((booking.roomBaseSubtotalSnapshot ?: 0.0) > 0.0) {
+                        OrderLabelValueRow("Tiền phòng gốc", OrderManagementPolicy.formatVndCompact(booking.roomBaseSubtotalSnapshot))
+                    } else if ((booking.totalBeforeDiscount ?: 0.0) > (booking.totalAmount ?: 0.0)) {
                         OrderLabelValueRow("Giá phòng gốc", OrderManagementPolicy.formatVndCompact(booking.totalBeforeDiscount))
+                    }
+                    if ((booking.extraAdultFeeSnapshot ?: 0.0) > 0.0) {
+                        OrderLabelValueRow("Phụ thu người lớn", "+${OrderManagementPolicy.formatVndCompact(booking.extraAdultFeeSnapshot)}", valueColor = TmNavy)
+                    }
+                    if ((booking.childSurchargeSnapshot ?: 0.0) > 0.0) {
+                        OrderLabelValueRow("Phụ thu trẻ em", "+${OrderManagementPolicy.formatVndCompact(booking.childSurchargeSnapshot)}", valueColor = TmNavy)
+                    }
+                    if ((booking.extraBedFeeSnapshot ?: 0.0) > 0.0) {
+                        OrderLabelValueRow("Phụ thu giường phụ", "+${OrderManagementPolicy.formatVndCompact(booking.extraBedFeeSnapshot)}", valueColor = TmNavy)
                     }
                     if ((booking.discountAmount ?: 0.0) > 0.0) {
                         val codes = listOfNotNull(booking.voucherCode, booking.partnerVoucherCode)

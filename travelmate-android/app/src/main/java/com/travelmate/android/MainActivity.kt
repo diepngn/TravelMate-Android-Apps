@@ -454,7 +454,10 @@ class MainActivity : ComponentActivity() {
                                         sessionManager = sessionManager,
                                         initialType = t,
                                         initialKeyword = kw,
-                                        onOpenDetail = { id -> navController.navigate("detail/$id") }
+                                        onOpenDetail = { id -> navController.navigate("detail/$id") },
+                                        initialAdults = homeSearchCriteria.adults,
+                                        initialChildren = homeSearchCriteria.children,
+                                        initialRooms = homeSearchCriteria.rooms
                                     )
                                 }
 
@@ -559,8 +562,9 @@ class MainActivity : ComponentActivity() {
                                             val qty = (b.roomQuantity ?: 1).coerceAtLeast(1)
                                             val basePrice = (b.totalBeforeDiscount ?: b.totalAmount ?: 0.0) / nights / qty
                                             if (draft.roomId > 0L) {
+                                                val agesQuery = draft.childrenAges.joinToString(",")
                                                 navController.navigate(
-                                                    "booking/${draft.roomId}/${Uri.encode(b.roomName ?: "Phòng tiêu chuẩn")}/${Uri.encode(b.accommodationName ?: "Cơ sở lưu trú")}/${Uri.encode("HOTEL")}/${basePrice.toLong()}/${Uri.encode(draft.checkIn)}/${Uri.encode(draft.checkOut)}"
+                                                    "booking/${draft.roomId}/${Uri.encode(b.roomName ?: "Phòng tiêu chuẩn")}/${Uri.encode(b.accommodationName ?: "Cơ sở lưu trú")}/${Uri.encode("HOTEL")}/${basePrice.toLong()}/${Uri.encode(draft.checkIn)}/${Uri.encode(draft.checkOut)}?adults=${draft.adults}&children=${draft.children}&rooms=${draft.rooms}&childrenAges=${Uri.encode(agesQuery)}"
                                                 )
                                             } else if (b.accommodationId != null) {
                                                 navController.navigate("detail/${b.accommodationId}")
@@ -764,8 +768,9 @@ class MainActivity : ComponentActivity() {
                                             if (sessionManager.getToken() == null) {
                                                 navController.navigate("login") { launchSingleTop = true }
                                             } else {
+                                                val agesQuery = homeSearchCriteria.childAges.joinToString(",")
                                                 navController.navigate(
-                                                    "booking/${room.id}/${Uri.encode(room.roomName)}/${Uri.encode(accName)}/${Uri.encode(propertyType)}/${room.pricePerNight.toLong()}/${Uri.encode(checkIn)}/${Uri.encode(checkOut)}"
+                                                    "booking/${room.id}/${Uri.encode(room.roomName)}/${Uri.encode(accName)}/${Uri.encode(propertyType)}/${room.pricePerNight.toLong()}/${Uri.encode(checkIn)}/${Uri.encode(checkOut)}?adults=${homeSearchCriteria.adults}&children=${homeSearchCriteria.children}&rooms=${homeSearchCriteria.rooms}&childrenAges=${Uri.encode(agesQuery)}"
                                                 )
                                             }
                                         }
@@ -835,6 +840,9 @@ class MainActivity : ComponentActivity() {
                                         tourId = id,
                                         initialDepartureId = depId,
                                         linkedExistingBookingId = linkedId,
+                                        initialAdults = homeSearchCriteria.adults,
+                                        initialChildren = homeSearchCriteria.children,
+                                        initialChildAges = homeSearchCriteria.childAges,
                                         api = api,
                                         onBack = { navController.popBackStack() },
                                         onOpenVnpay = { url ->
@@ -878,7 +886,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 composable(
-                                    route = "booking/{roomId}/{roomName}/{accName}/{propertyType}/{price}/{checkIn}/{checkOut}",
+                                    route = "booking/{roomId}/{roomName}/{accName}/{propertyType}/{price}/{checkIn}/{checkOut}?adults={adults}&children={children}&rooms={rooms}&childrenAges={childrenAges}",
                                     arguments = listOf(
                                         navArgument("roomId") { type = NavType.LongType },
                                         navArgument("roomName") { type = NavType.StringType },
@@ -886,7 +894,11 @@ class MainActivity : ComponentActivity() {
                                         navArgument("propertyType") { type = NavType.StringType },
                                         navArgument("price") { type = NavType.LongType },
                                         navArgument("checkIn") { type = NavType.StringType },
-                                        navArgument("checkOut") { type = NavType.StringType }
+                                        navArgument("checkOut") { type = NavType.StringType },
+                                        navArgument("adults") { type = NavType.IntType; defaultValue = 2 },
+                                        navArgument("children") { type = NavType.IntType; defaultValue = 0 },
+                                        navArgument("rooms") { type = NavType.IntType; defaultValue = 1 },
+                                        navArgument("childrenAges") { type = NavType.StringType; defaultValue = "" }
                                     )
                                 ) { backStackEntry ->
                                     val roomId = backStackEntry.arguments?.getLong("roomId") ?: 0L
@@ -896,6 +908,13 @@ class MainActivity : ComponentActivity() {
                                     val price = (backStackEntry.arguments?.getLong("price") ?: 0L).toDouble()
                                     val checkIn = backStackEntry.arguments?.getString("checkIn") ?: ""
                                     val checkOut = backStackEntry.arguments?.getString("checkOut") ?: ""
+                                    val argAdults = backStackEntry.arguments?.getInt("adults") ?: homeSearchCriteria.adults
+                                    val argChildren = backStackEntry.arguments?.getInt("children") ?: homeSearchCriteria.children
+                                    val argRooms = backStackEntry.arguments?.getInt("rooms") ?: homeSearchCriteria.rooms
+                                    val argAges = backStackEntry.arguments?.getString("childrenAges")
+                                        ?.split(',')
+                                        ?.mapNotNull { it.trim().toIntOrNull() }
+                                        .orEmpty()
                                     BookingScreen(
                                         roomId = roomId,
                                         roomName = roomName,
@@ -904,6 +923,10 @@ class MainActivity : ComponentActivity() {
                                         pricePerNight = price,
                                         initialCheckIn = checkIn,
                                         initialCheckOut = checkOut,
+                                        initialAdults = argAdults,
+                                        initialChildren = argChildren,
+                                        initialRooms = argRooms,
+                                        initialChildAges = argAges,
                                         api = api,
                                         sessionManager = sessionManager,
                                         onBack = { navController.popBackStack() },

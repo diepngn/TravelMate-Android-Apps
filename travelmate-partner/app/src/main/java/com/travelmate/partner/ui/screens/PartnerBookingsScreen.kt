@@ -535,10 +535,10 @@ private fun BookingActionDialog(
                         DetailInfoRow("Nhận phòng", booking.checkIn ?: "—")
                         DetailInfoRow("Trả phòng", booking.checkOut ?: "—")
                         if ((booking.adults ?: 0) > 0 || (booking.children ?: 0) > 0 || (booking.infants ?: 0) > 0) {
+                            val totalCh = (booking.children ?: 0) + (booking.infants ?: 0)
                             val parts = buildList {
                                 add("${booking.adults ?: 0} người lớn")
-                                if ((booking.children ?: 0) > 0) add("${booking.children} trẻ em")
-                                if ((booking.infants ?: 0) > 0) add("${booking.infants} trẻ nhỏ")
+                                if (totalCh > 0) add("$totalCh trẻ em")
                             }
                             DetailInfoRow("Khách", parts.joinToString(", "))
                         }
@@ -1256,13 +1256,9 @@ private fun WalkInOrBlockDialog(
                             OutlinedTextField(
                                 value = childrenText,
                                 onValueChange = { raw ->
-                                    val digits = raw.filter(Char::isDigit)
-                                    childrenText = digits
-                                    val c = (digits.toIntOrNull() ?: 0).coerceIn(0, 10)
-                                    while (childAges.size < c) childAges.add(6)
-                                    while (childAges.size > c) childAges.removeAt(childAges.lastIndex)
+                                    childrenText = raw.filter(Char::isDigit)
                                 },
-                                label = { Text("Trẻ em") },
+                                label = { Text("Trẻ em (<16 tuổi)") },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.weight(1f),
                                 singleLine = true,
@@ -1277,32 +1273,6 @@ private fun WalkInOrBlockDialog(
                                 singleLine = true,
                                 shape = RoundedCornerShape(10.dp)
                             )
-                        }
-                        if (childAges.isNotEmpty()) {
-                            Text("Tuổi từng trẻ (0–17):", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TmSlate)
-                            childAges.forEachIndexed { idx, ageVal ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text("Trẻ ${idx + 1}", fontSize = 12.sp, color = TmSlate)
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        IconButton(onClick = { childAges[idx] = (ageVal - 1).coerceAtLeast(0) }, modifier = Modifier.size(32.dp)) {
-                                            Icon(Icons.Default.Remove, null, modifier = Modifier.size(16.dp))
-                                        }
-                                        Text(
-                                            if (ageVal == 0) "<1T" else "${ageVal}T",
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp,
-                                            modifier = Modifier.padding(horizontal = 6.dp)
-                                        )
-                                        IconButton(onClick = { childAges[idx] = (ageVal + 1).coerceAtMost(17) }, modifier = Modifier.size(32.dp)) {
-                                            Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
-                                        }
-                                    }
-                                }
-                            }
                         }
                         OutlinedTextField(
                             value = customerName,
@@ -1379,7 +1349,7 @@ private fun WalkInOrBlockDialog(
                                         customerPhone = customerPhone.trim(),
                                         customerEmail = null,
                                         note = noteOrReason.trim(),
-                                        childrenAges = childAges.take(ch),
+                                        childrenAges = emptyList(),
                                         extraBedCount = eb
                                     )
                                 )

@@ -198,7 +198,7 @@ fun TourDepartureCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Trẻ em",
+                    text = "Trẻ em (<16 tuổi)",
                     fontSize = 14.sp,
                     color = TmMuted
                 )
@@ -822,6 +822,23 @@ fun TourServicePolicyAccordion(
 
                         val freeCancelHours = tour.freeCancelHoursBefore ?: 0
                         val cancelPolicy = tour.cancellationPolicy?.trim()
+                        val childPolicyText = tour.childPolicy?.policySummary?.trim()
+                        if (!childPolicyText.isNullOrEmpty()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = "Chính sách trẻ em & độ tuổi",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = TmTextPrimary
+                                )
+                                Text(
+                                    text = childPolicyText,
+                                    fontSize = 14.sp,
+                                    color = TmTextPrimary,
+                                    lineHeight = 20.sp
+                                )
+                            }
+                        }
                         if (freeCancelHours > 0 || !cancelPolicy.isNullOrEmpty()) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(

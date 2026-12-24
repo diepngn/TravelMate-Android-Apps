@@ -173,7 +173,7 @@ fun MyBookingsScreen(
                     reviewSubmitting = true
                     reviewError = null
                     try {
-                        val res = api.createReview(target.id, CreateReviewRequest(stars * 2, comment))
+                        val res = api.createReview(target.id, CreateReviewRequest(stars, comment))
                         if (res.success) {
                             noticeMsg = "Cảm ơn bạn đã gửi đánh giá trải nghiệm!"
                             reviewTargetBooking = null

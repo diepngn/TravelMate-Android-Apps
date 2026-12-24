@@ -47,7 +47,10 @@ interface TravelMateApi {
     @GET("api/v1/accommodations")
     suspend fun searchAccommodations(
         @Query("type") type: String? = null,
-        @Query("keyword") keyword: String? = null
+        @Query("keyword") keyword: String? = null,
+        @Query("adults") adults: Int? = null,
+        @Query("children") children: Int? = null,
+        @Query("rooms") rooms: Int? = null
     ): ApiResponse<List<AccommodationSummary>>
 
     @GET("api/v1/accommodations/{id}")
@@ -85,6 +88,9 @@ interface TravelMateApi {
 
     @GET("api/v1/bookings/{id}")
     suspend fun getBookingDetail(@Path("id") id: Long): ApiResponse<BookingSummary>
+
+    @POST("api/v1/bookings/quote")
+    suspend fun quoteBooking(@Body request: BookingQuoteRequest): ApiResponse<BookingQuoteResponse>
 
     @POST("api/v1/bookings")
     suspend fun createBooking(@Body request: CreateBookingRequest): ApiResponse<CreateBookingResponse>
