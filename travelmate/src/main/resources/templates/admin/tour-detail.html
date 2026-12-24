@@ -1,48 +1,47 @@
 <!doctype html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title th:text="${tour.tourCode + ' — Cấu hình Tour | Admin TravelMate'}">Chi tiết Tour</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/assets/css/base.css" />
-    <link rel="stylesheet" href="/assets/css/layout.css" />
-    <link rel="stylesheet" href="/assets/css/components.css" />
-    <link rel="stylesheet" href="/assets/css/admin.css" />
-    <link rel="stylesheet" href="/assets/css/responsive.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <th:block th:replace="~{fragments/admin-layout :: adminHeadTags('Chi tiết Tour')}"></th:block>
     <style>
-        .tm-card { background:#fff; border-radius:12px; padding:18px 20px; box-shadow:0 1px 4px rgba(0,0,0,.07); border:1px solid #f1f5f9; margin-bottom:20px; }
-        .tm-card h2 { font-size:15px; font-weight:700; margin:0 0 14px; display:flex; align-items:center; gap:8px; color:#0f172a; }
-        .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; }
-        .form-group label { display:block; font-size:12px; font-weight:600; color:#374151; margin-bottom:4px; }
-        .form-group input, .form-group select, .form-group textarea { width:100%; padding:8px 10px; border:1px solid #d1d5db; border-radius:8px; font-size:13px; background:#fff; }
-        .tm-table { width:100%; border-collapse:collapse; font-size:13px; margin-bottom:12px; }
-        .tm-table th { background:#f8fafc; padding:8px 10px; text-align:left; border-bottom:1px solid #e2e8f0; }
-        .tm-table td { padding:8px 10px; border-bottom:1px solid #f1f5f9; vertical-align:middle; }
+        .tm-card h2 { font-size:15px; font-weight:700; margin:0 0 14px; display:flex; align-items:center; gap:8px; color:var(--tm-text); }
+        .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:12px; align-items:end; }
+        .form-grid .form-group { margin-bottom:0; }
+        .form-grid .form-group input:not([type="checkbox"]), .form-grid .form-group select:not([multiple]) { height:38px; }
+        .form-grid .form-group input[type="checkbox"] { width:16px; height:16px; padding:0; margin:0; flex-shrink:0; accent-color:var(--tm-primary); }
+        .form-check-inline { display:flex !important; align-items:center; gap:6px; height:38px; margin:0 !important; font-size:12px; font-weight:600; color:var(--tm-text); white-space:nowrap; cursor:pointer; }
+        .form-actions-cell { display:flex; align-items:center; height:38px; }
+        .form-actions-cell .btn { height:38px; display:inline-flex; align-items:center; justify-content:center; white-space:nowrap; padding:0 16px; }
+        @media (min-width:1080px) {
+            .departure-create-grid { grid-template-columns:repeat(5, minmax(0, 1fr)); }
+            .link-add-grid { grid-template-columns:1.15fr 1.65fr 0.95fr 0.7fr 1.15fr auto; }
+        }
+        .tm-table { margin-bottom:12px; }
+        .tm-table th { padding:8px 10px; }
+        .tm-table td { padding:8px 10px; }
     </style>
 </head>
 <body>
-<div class="admin-wrapper">
-    <aside th:replace="~{fragments/admin-sidebar :: sidebar('tours')}"></aside><!-- Link required by test: /admin/travel-posts -->
-    <div class="admin-sidebar-overlay"></div>
+<div class="tm-shell">
+    <th:block th:replace="~{fragments/admin-layout :: adminSidebar('tour-mgmt', 'tours')}"></th:block><!-- Link required by test: /admin/travel-posts -->
 
-    <div class="admin-main">
-        <header class="admin-topbar">
-            <div style="display:flex;align-items:center;gap:var(--space-4)">
-                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
-                <h1 class="admin-topbar__title" th:text="${tour.tourCode + ' — ' + tour.name}">Chi tiết Tour</h1>
-            </div>
-            <div class="admin-topbar__actions">
-                <a href="/admin/tours" class="btn btn--ghost btn--sm">← Danh sách Tour</a>
-                <a th:href="@{/tours/{id}(id=${tour.id})}" target="_blank" class="btn btn--outline btn--sm">🌐 Xem trên Web</a>
-            </div>
-        </header>
+    <div class="tm-main">
+        <th:block th:replace="~{fragments/admin-layout :: adminHeader('Quản lý Tour & Combo', 'Chi tiết Tour')}"></th:block>
 
-        <main class="admin-content">
-            <div th:if="${successMessage}" style="margin-bottom:16px;padding:12px 16px;background:#ecfdf5;border-radius:8px;font-size:13px;color:#065f46;border:1px solid #a7f3d0;" th:text="${successMessage}"></div>
-            <div th:if="${errorMessage}" style="margin-bottom:16px;padding:12px 16px;background:#fef2f2;border-radius:8px;font-size:13px;color:#991b1b;border:1px solid #fecaca;" th:text="${errorMessage}"></div>
+        <main class="tm-content tm-page-enter">
+            <th:block th:replace="~{fragments/admin-layout :: adminSubmenu('tour-mgmt', 'tours')}"></th:block>
+
+            <div class="tm-page-head">
+                <div>
+                    <h1 class="tm-page-title" th:text="${tour.tourCode + ' — ' + tour.name}">Chi tiết Tour</h1>
+                    <p class="tm-page-subtitle">Cấu hình thông tin chung, lịch khởi hành, lịch trình theo ngày và cơ sở lưu trú liên kết.</p>
+                </div>
+                <div class="tm-head-actions">
+                    <a href="/admin/tours" class="tm-btn tm-btn--sm">Danh sách Tour</a>
+                    <a th:href="@{/tours/{id}(id=${tour.id})}" target="_blank" rel="noopener" class="tm-btn tm-btn--primary tm-btn--sm">Xem trên Web</a>
+                </div>
+            </div>
+            <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+            <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
 
             <!-- 1. Thông tin cơ bản & điểm đến & chính sách -->
             <div class="tm-card">
@@ -93,19 +92,9 @@
                                 <option value="PERCENTAGE" th:selected="${tour.childPolicy != null and tour.childPolicy.childPricingType == 'PERCENTAGE'}">Phần trăm (% NL)</option>
                             </select>
                         </div>
-                        <div class="form-group"><label>Giá trẻ em (đ) *</label><input type="number" name="baseChildPrice" th:value="${tour.baseChildPrice}" min="0" required /></div>
+                        <div class="form-group"><label>Giá trẻ em (dưới tuổi NL) (đ) *</label><input type="number" name="baseChildPrice" th:value="${tour.baseChildPrice}" min="0" required /></div>
                         <div class="form-group"><label>% Vé trẻ em</label><input type="number" name="childPricePercentage" th:value="${tour.childPolicy != null ? tour.childPolicy.childPricePercentage : ''}" min="0" max="100" step="0.5" placeholder="VD: 70" /></div>
-                        <div class="form-group"><label>Giá em bé (đ, 0 = free)</label><input type="number" name="baseInfantPrice" th:value="${tour.baseInfantPrice != null ? tour.baseInfantPrice : 0}" min="0" /></div>
-                        <div class="form-group"><label>% Vé em bé</label><input type="number" name="infantPricePercentage" th:value="${tour.childPolicy != null ? tour.childPolicy.infantPricePercentage : ''}" min="0" max="100" step="0.5" placeholder="Tùy chọn" /></div>
-                        <div class="form-group"><label>Tuổi tối đa em bé (&lt;)</label><input type="number" name="infantMaxAge" th:value="${tour.childPolicy != null ? tour.childPolicy.infantMaxAge : 2}" min="0" max="10" /></div>
-                        <div class="form-group"><label>Tuổi đầu trẻ em (≥)</label><input type="number" name="childMinAge" th:value="${tour.childPolicy != null ? tour.childPolicy.childMinAge : 2}" min="0" max="15" /></div>
-                        <div class="form-group"><label>Tuổi người lớn (≥)</label><input type="number" name="adultMinAge" th:value="${tour.childPolicy != null ? tour.childPolicy.adultMinAge : 12}" min="6" max="18" /></div>
-                        <div class="form-group"><label>Em bé chiếm suất</label>
-                            <select name="infantConsumesSlot">
-                                <option value="true" th:selected="${tour.childPolicy == null or tour.childPolicy.infantConsumesSlot}">Có chiếm suất</option>
-                                <option value="false" th:selected="${tour.childPolicy != null and !tour.childPolicy.infantConsumesSlot}">Không chiếm suất</option>
-                            </select>
-                        </div>
+                        <div class="form-group"><label>Tuổi người lớn (≥)</label><input type="number" name="adultMinAge" th:value="${tour.childPolicy != null and tour.childPolicy.adultMinAge != null and tour.childPolicy.adultMinAge gt 0 ? tour.childPolicy.adultMinAge : 16}" min="1" max="18" title="Trẻ em dưới tuổi này (0–15t) áp dụng giá trẻ em; từ tuổi này trở lên áp dụng giá người lớn" /></div>
                         <div class="form-group"><label>Trẻ em chiếm suất</label>
                             <select name="childConsumesSlot">
                                 <option value="true" th:selected="${tour.childPolicy == null or tour.childPolicy.childConsumesSlot}">Có chiếm suất</option>
@@ -169,9 +158,8 @@
                                         <div style="display:flex;flex-direction:column;gap:3px;">
                                             <input type="number" name="adultPrice" th:value="${dep.adultPrice}" title="Giá người lớn" style="width:95px;padding:4px;font-size:12px;" oninput="var cb=this.closest('td').querySelector('[name=inheritTourPrices]');if(cb)cb.checked=false;" />
                                             <input type="number" name="childPrice" th:value="${dep.childPrice}" title="Giá trẻ em" style="width:95px;padding:4px;font-size:12px;" oninput="var cb=this.closest('td').querySelector('[name=inheritTourPrices]');if(cb)cb.checked=false;" />
-                                            <input type="number" name="infantPrice" th:value="${dep.infantPrice != null ? dep.infantPrice : 0}" min="0" title="Giá em bé" style="width:95px;padding:4px;font-size:12px;" placeholder="Em bé (đ)" oninput="var cb=this.closest('td').querySelector('[name=inheritTourPrices]');if(cb)cb.checked=false;" />
                                             <label style="font-size:11px;display:flex;align-items:center;gap:4px;color:#0f3d75;font-weight:600;">
-                                                <input type="checkbox" name="inheritTourPrices" value="true" th:checked="${dep.adultPriceOverride == null and dep.childPriceOverride == null and dep.infantPriceOverride == null}" />
+                                                <input type="checkbox" name="inheritTourPrices" value="true" th:checked="${dep.adultPriceOverride == null and dep.childPriceOverride == null}" />
                                                 Kế thừa Tour
                                             </label>
                                         </div>
@@ -207,7 +195,7 @@
                         </tbody>
                     </table>
                 </div>
-                <form th:action="@{/admin/tours/{tid}/departures/create(tid=${tour.id})}" method="post" class="form-grid" style="background:#f8fafc;padding:12px;border-radius:10px;">
+                <form th:action="@{/admin/tours/{tid}/departures/create(tid=${tour.id})}" method="post" class="form-grid departure-create-grid" style="background:#f8fafc;padding:12px;border-radius:10px;">
                     <div class="form-group"><label>Ngày đi mới *</label><input type="date" name="departureDate" required /></div>
                     <div class="form-group"><label>Giờ đi</label><input type="text" name="departureTime" value="06:30" /></div>
                     <div class="form-group"><label>Điểm tập trung *</label><input type="text" name="meetingPoint" required placeholder="Điểm đón/tập trung" /></div>
@@ -215,10 +203,9 @@
                     <div class="form-group"><label>Lng AR</label><input type="number" step="any" name="meetingLongitude" placeholder="106.70..." /></div>
                     <div class="form-group"><label>Giá NL *</label><input type="number" name="adultPrice" th:value="${tour.baseAdultPrice}" required /></div>
                     <div class="form-group"><label>Giá TE *</label><input type="number" name="childPrice" th:value="${tour.baseChildPrice}" required /></div>
-                    <div class="form-group"><label>Giá em bé (đ)</label><input type="number" name="infantPrice" th:value="${tour.baseInfantPrice != null ? tour.baseInfantPrice : 0}" min="0" /></div>
-                    <div class="form-group"><label style="display:flex;align-items:center;gap:6px;margin-top:20px;font-size:12px;"><input type="checkbox" name="inheritTourPrices" value="true" checked /> Kế thừa giá Tour gốc</label></div>
                     <div class="form-group"><label>Số chỗ *</label><input type="number" name="maxCapacity" th:value="${tour.defaultMaxGuests}" min="1" required /></div>
-                    <div style="display:flex;align-items:flex-end;"><button type="submit" class="btn btn--primary btn--sm">+ Thêm lịch</button></div>
+                    <div class="form-group"><label class="form-check-inline"><input type="checkbox" name="inheritTourPrices" value="true" checked /> Kế thừa giá Tour gốc</label></div>
+                    <div class="form-actions-cell"><button type="submit" class="btn btn--primary btn--sm">+ Thêm lịch</button></div>
                 </form>
             </div>
 
@@ -310,7 +297,7 @@
                     </tbody>
                 </table>
 
-                <form th:action="@{/admin/tours/{tid}/links/add(tid=${tour.id})}" method="post" class="form-grid" style="background:#f8fafc;padding:12px;border-radius:10px;">
+                <form th:action="@{/admin/tours/{tid}/links/add(tid=${tour.id})}" method="post" class="form-grid link-add-grid" style="background:#f8fafc;padding:12px;border-radius:10px;">
                     <div class="form-group">
                         <label>Thuộc chặng</label>
                         <select name="segmentId" th:required="${not #lists.isEmpty(stayOverview.segments)}">
@@ -336,14 +323,13 @@
                     </div>
                     <div class="form-group"><label>% Giảm giá Combo</label><input type="number" name="comboDiscountPercent" value="5" min="0" max="50" step="0.5" /></div>
                     <div class="form-group"><label>Ghi chú ưu đãi</label><input type="text" name="specialNote" placeholder="VD: Gần điểm tập trung" /></div>
-                    <div style="display:flex;align-items:flex-end;"><button type="submit" class="btn btn--primary btn--sm">+ Liên kết cơ sở</button></div>
+                    <div class="form-actions-cell"><button type="submit" class="btn btn--primary btn--sm">+ Liên kết cơ sở</button></div>
                 </form>
             </div>
         </main>
     </div>
 </div>
-<script src="/assets/js/main.js"></script>
-<script src="/assets/js/admin.js"></script>
+<th:block th:replace="~{fragments/admin-layout :: adminOverlaysAndScripts}"></th:block>
 <script>
 function addItineraryRow() {
     var box = document.getElementById('itineraryRows');

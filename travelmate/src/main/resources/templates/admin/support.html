@@ -2,125 +2,32 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Trung Tâm Hỗ Trợ – Admin TravelMate</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&subset=vietnamese&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/assets/css/base.css" />
-    <link rel="stylesheet" href="/assets/css/layout.css" />
-    <link rel="stylesheet" href="/assets/css/components.css" />
-    <link rel="stylesheet" href="/assets/css/admin.css" />
-    <link rel="stylesheet" href="/assets/css/booking.css" />
-    <link rel="stylesheet" href="/assets/css/responsive.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <th:block th:replace="~{fragments/admin-layout :: adminHeadTags('Trung tâm hỗ trợ')}"></th:block>
     <style>
-        .admin-content { padding: 20px 24px; overflow-x: hidden; }
         .priority-dot { width:8px;height:8px;border-radius:50%;flex-shrink:0;display:inline-block; }
-        .badge-open     { background:#fef3c7;color:#b45309;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600; white-space: nowrap; }
-        .badge-responded{ background:#d1fae5;color:#065f46;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600; white-space: nowrap; }
-        .badge-closed   { background:#f3f4f6;color:#6b7280;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600; white-space: nowrap; }
-        
-        .stats-grid { 
-            display: grid; 
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); 
-            gap: 12px; 
-            margin-bottom: 16px; 
-        }
-        .stats-card {
-            background: #fff;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 10px 16px;
-            box-shadow: 0 1px 3px rgba(0,0,0,.05);
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        .stats-card__icon {
-            font-size: 22px;
-            width: 36px;
-            height: 36px;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #f1f5f9;
-        }
-        .stats-card__icon--blue  { background: #eff6ff; }
-        .stats-card__icon--amber { background: #fffbeb; }
-        .stats-card__icon--green { background: #f0fdf4; }
-        .stats-card__icon--gray  { background: #f8fafc; }
-        .stats-card__value { 
-            font-size: 18px; 
-            font-weight: 800; 
-            color: #0f172a; 
-            line-height: 1.2;
-        }
-        .stats-card__label { 
-            font-size: 11px; 
-            color: #64748b; 
-            font-weight: 700; 
-            text-transform: uppercase; 
-            letter-spacing: 0.3px;
-            margin-top: 1px;
-        }
-
-        .table-wrap { 
-            width: 100%; 
-            max-width: 100%; 
-            max-height: calc(100vh - 240px); 
-            min-height: 500px;
-            overflow: auto; 
-            margin-top: 12px; 
-        }
-        /* Thanh cuộn mỏng cao cấp */
-        .table-wrap::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        .table-wrap::-webkit-scrollbar-track {
-            background: #f1f5f9;
-            border-radius: 3px;
-        }
-        .table-wrap::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 3px;
-        }
-        .table-wrap::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-
-        .table.data-table { 
-            width: 100%; 
-            border-collapse: collapse; 
-            font-size: 14.5px; 
-            min-width: 1200px; 
-            table-layout: fixed; 
-        }
-        .table.data-table th { 
-            position: sticky;
-            top: 0;
-            z-index: 10;
-            background: #f8fafc !important; 
-            font-weight: 700; 
-            padding: 10px 14px; 
-            border-bottom: 1px solid #e2e8f0; 
-            white-space: nowrap; 
-            box-shadow: inset 0 -1px 0 #e2e8f0;
-        }
-
-        .modal-overlay  { display:none;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;background:rgba(0,0,0,.45);padding:16px; }
+        .badge-open     { background:var(--tm-warning-bg);color:var(--tm-warning);padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600; white-space: nowrap; }
+        .badge-responded{ background:var(--tm-success-bg);color:var(--tm-success);padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600; white-space: nowrap; }
+        .badge-closed   { background:var(--tm-surface-alt);color:var(--tm-muted);padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600; white-space: nowrap; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+        .stats-card { display: flex; align-items: center; gap: 12px; }
+        .stats-card__icon { font-size: 20px; width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: var(--tm-surface-alt); flex-shrink: 0; }
+        .stats-card__icon--blue  { background: var(--tm-info-bg); }
+        .stats-card__icon--amber { background: var(--tm-warning-bg); }
+        .stats-card__icon--green { background: var(--tm-success-bg); }
+        .stats-card__icon--gray  { background: var(--tm-surface-alt); }
+        .stats-card__value { font-size: 18px; font-weight: 800; line-height: 1.2; }
+        .stats-card__label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; margin-top: 1px; }
+        .table-wrap { width: 100%; max-width: 100%; max-height: calc(100vh - 240px); min-height: 500px; overflow: auto; margin-top: 12px; }
+        .table.data-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 0; }
+        .table.data-table th { position: sticky; top: 0; z-index: 10; }
+        .modal-overlay  { display:none;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;background:var(--tm-scrim);padding:16px; }
         .modal-overlay.active { display:flex; }
-        /* Tab nav */
-        .tab-btn { display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:8px;font-size:13px;font-weight:600;color:#6b7280;background:#f3f4f6;text-decoration:none;transition:all .15s; }
-        .tab-btn:hover { background:#e5e7eb; }
-        .tab-btn.active { background:#2563eb;color:#fff; }
-        .tab-btn--amber.active { background:#d97706;color:#fff; }
-        .tab-btn--green.active { background:#16a34a;color:#fff; }
-        .tab-btn--gray.active  { background:#6b7280;color:#fff; }
+        .tab-btn { display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;transition:all .15s; }
+        .tab-btn--amber.active { background:#d97706 !important; border-color:#d97706 !important; color:#fff; }
+        .tab-btn--green.active { background:#16a34a !important; border-color:#16a34a !important; color:#fff; }
+        .tab-btn--gray.active  { background:#6b7280 !important; border-color:#6b7280 !important; color:#fff; }
         .tab-count { background:rgba(0,0,0,.12);border-radius:999px;padding:1px 7px;font-size:11px; }
-        .modal-box      { background:#fff;border-radius:16px;width:min(680px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25); }
+        .modal-box      { width:min(680px,100%);max-height:92vh;display:flex;flex-direction:column; }
     </style>
 </head>
 
@@ -129,33 +36,28 @@
     <form id="csrf-ref-form" th:action="@{/admin/support}" method="post" style="display:none;">
         <input type="hidden" id="csrf-token-ref" />
     </form>
-    <div class="admin-wrapper">
-        <aside th:replace="~{fragments/admin-sidebar :: sidebar('support')}"></aside><!-- Link required by test: /admin/travel-posts -->
-        <div class="admin-sidebar-overlay"></div>
+    <div class="tm-shell">
+        <th:block th:replace="~{fragments/admin-layout :: adminSidebar('support', 'support')}"></th:block><!-- Link required by test: /admin/travel-posts -->
 
-        <div class="admin-main">
-            <header class="admin-topbar">
-                <div style="display:flex;align-items:center;gap:var(--space-4)">
-                    <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
-                    <h1 class="admin-topbar__title">🆘 Trung Tâm Hỗ Trợ</h1>
-                </div>
-                <div class="admin-topbar__actions">
-                    <a href="/" target="_blank" class="btn btn--ghost btn--sm">🌐 Xem trang user</a>
-                </div>
-            </header>
+        <div class="tm-main">
+            <th:block th:replace="~{fragments/admin-layout :: adminHeader('Hỗ trợ', 'Yêu cầu hỗ trợ')}"></th:block>
 
-            <main class="admin-content">
+            <main class="tm-content tm-page-enter">
+                <th:block th:replace="~{fragments/admin-layout :: adminSubmenu('support', 'support')}"></th:block>
+
+                <div class="tm-page-head">
+                    <div>
+                        <h1 class="tm-page-title">Quản lý yêu cầu hỗ trợ</h1>
+                        <p class="tm-page-subtitle">Quản lý và phản hồi yêu cầu hỗ trợ từ Đối tác, Khách hàng và Khách truy cập.</p>
+                    </div>
+                    <div class="tm-head-actions">
+                        <a href="/" target="_blank" rel="noopener" class="tm-btn tm-btn--sm">Xem trang người dùng</a>
+                    </div>
+                </div>
 
                 <!-- Flash messages -->
                 <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
                 <div th:if="${errorMessage}"   class="alert alert-error"   th:text="${errorMessage}"></div>
-
-                <div class="page-header">
-                    <div>
-                        <h2 class="page-header__title">Quản lý yêu cầu hỗ trợ</h2>
-                        <p class="page-header__subtitle">Quản lý yêu cầu hỗ trợ từ Partner, User và Guest.</p>
-                    </div>
-                </div>
 
                 <!-- Stats -->
                 <div class="stats-grid" style="margin-bottom:var(--space-5);">
@@ -355,8 +257,7 @@
 
     <!-- Ticket data for modal is read directly from DOM rows -->
 
-    <script src="/assets/js/main.js"></script>
-    <script src="/assets/js/admin.js"></script>
+    <th:block th:replace="~{fragments/admin-layout :: adminOverlaysAndScripts}"></th:block>
     <script>
         // Table filter
         function filterRows() {

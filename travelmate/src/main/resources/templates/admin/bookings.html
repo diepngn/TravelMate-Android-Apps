@@ -2,79 +2,58 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Quản lý đặt phòng – Admin TravelMate</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&subset=vietnamese&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/assets/css/base.css" />
-    <link rel="stylesheet" href="/assets/css/layout.css" />
-    <link rel="stylesheet" href="/assets/css/components.css" />
-    <link rel="stylesheet" href="/assets/css/admin.css" />
-    <link rel="stylesheet" href="/assets/css/responsive.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <th:block th:replace="~{fragments/admin-layout :: adminHeadTags('Quản lý đặt phòng')}"></th:block>
     <style>
-        .filter-bar { display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:12px 16px;background:#f8fafc;border-radius:12px;border:1px solid #f1f5f9;margin-bottom:16px; }
-        .filter-tab { display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:20px;font-size:12.5px;font-weight:600;color:#64748b;background:#fff;border:1px solid #e2e8f0;cursor:pointer;transition:all .2s; }
-        .filter-tab:hover { background:#eff6ff;border-color:#bfdbfe;color:#2563eb; }
-        .filter-tab.active { background:#2563eb;color:#fff;border-color:#2563eb;box-shadow:0 2px 8px rgba(37,99,235,.25); }
-        .filter-sep { width:1px;height:24px;background:#e2e8f0;margin:0 4px; }
+        .filter-sep { width:1px;height:24px;background:var(--tm-line);margin:0 4px; }
         .booking-search-wrap { margin-left:auto;display:flex;align-items:center;gap:10px;min-width:300px; }
         .booking-search-input { width:300px;max-width:100%;height:38px;font-size:13px; }
-        .pending-expiry-note { margin-top:5px;font-size:10.5px;line-height:1.45;color:#92400e;white-space:normal; }
-        .pending-expiry-note strong { color:#7c2d12; }
-        .pending-expiry-note--expired { color:#991b1b;background:#fee2e2;border-radius:8px;padding:4px 6px; }
+        .pending-expiry-note { margin-top:5px;font-size:10.5px;line-height:1.45;color:var(--tm-warning);white-space:normal; }
+        .pending-expiry-note strong { color:var(--tm-warning); }
+        .pending-expiry-note--expired { color:var(--tm-danger);background:var(--tm-danger-bg);border-radius:8px;padding:4px 6px; }
         .badge-status { display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:20px;font-size:10px;font-weight:700;white-space:normal;line-height:1.35;text-align:left;max-width:100%; }
-        .badge-pending   { background:#fef3c7;color:#92400e; }
-        .badge-confirmed { background:#dbeafe;color:#1e40af; }
-        .badge-checkedin { background:#d1fae5;color:#065f46; }
+        .badge-pending   { background:var(--tm-warning-bg);color:var(--tm-warning); }
+        .badge-confirmed { background:var(--tm-info-bg);color:var(--tm-info); }
+        .badge-checkedin { background:var(--tm-success-bg);color:var(--tm-success); }
         .badge-completed { background:#ede9fe;color:#5b21b6; }
-        .badge-noshow    { background:#fee2e2;color:#991b1b; }
-        .badge-cancelled { background:#f1f5f9;color:#64748b; }
-        .badge-partner-pending   { background:#fef3c7;color:#92400e;font-size:10px; }
-        .badge-partner-confirmed { background:#dcfce7;color:#166534;font-size:10px; }
+        .badge-noshow    { background:var(--tm-danger-bg);color:var(--tm-danger); }
+        .badge-cancelled { background:var(--tm-surface-alt);color:var(--tm-muted); }
+        .badge-partner-pending   { background:var(--tm-warning-bg);color:var(--tm-warning);font-size:10px; }
+        .badge-partner-confirmed { background:var(--tm-success-bg);color:var(--tm-success);font-size:10px; }
         .badge-partner-completed { background:#ede9fe;color:#5b21b6;font-size:10px; }
-        .badge-partner-cancelled { background:#fee2e2;color:#991b1b;font-size:10px; }
-        .badge-pay-pending  { background:#fef3c7;color:#92400e;font-size:10px; }
-        .badge-pay-approved { background:#dcfce7;color:#166534;font-size:10px; }
-        .badge-pay-rejected { background:#fee2e2;color:#991b1b;font-size:10px; }
+        .badge-partner-cancelled { background:var(--tm-danger-bg);color:var(--tm-danger);font-size:10px; }
+        .badge-pay-pending  { background:var(--tm-warning-bg);color:var(--tm-warning);font-size:10px; }
+        .badge-pay-approved { background:var(--tm-success-bg);color:var(--tm-success);font-size:10px; }
+        .badge-pay-rejected { background:var(--tm-danger-bg);color:var(--tm-danger);font-size:10px; }
         .badge-pay-refund   { background:#ede9fe;color:#5b21b6;font-size:10px; }
-        .badge-src-online { background:#eff6ff;color:#1d4ed8;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:700; }
-        .badge-src-direct { background:#fef3c7;color:#b45309;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:700; }
-        .badge-src-block  { background:#fee2e2;color:#991b1b;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:700; }
+        .badge-src-online { background:var(--tm-info-bg);color:var(--tm-info);font-size:10px;padding:2px 7px;border-radius:10px;font-weight:700; }
+        .badge-src-direct { background:var(--tm-warning-bg);color:var(--tm-warning);font-size:10px;padding:2px 7px;border-radius:10px;font-weight:700; }
+        .badge-src-block  { background:var(--tm-danger-bg);color:var(--tm-danger);font-size:10px;padding:2px 7px;border-radius:10px;font-weight:700; }
         .action-btn { border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .15s;display:inline-flex;align-items:center;gap:4px; }
         .action-btn:hover { transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.15); }
         .btn-approve  { background:linear-gradient(135deg,#16a34a,#15803d);color:#fff; }
         .btn-reject   { background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff; }
         .btn-cancel   { background:linear-gradient(135deg,#f87171,#ef4444);color:#fff; }
-        .booking-code { font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#2563eb;font-weight:700;background:#eff6ff;padding:2px 4px;border-radius:4px;white-space:nowrap;letter-spacing:-0.2px;display:inline-block; }
+        .booking-code { font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--tm-primary);font-weight:700;background:var(--tm-primary-soft);padding:2px 4px;border-radius:4px;white-space:nowrap;letter-spacing:-0.2px;display:inline-block; }
         .bk-stats { display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px;margin-bottom:20px; }
-        .bk-stat { background:#fff;border-radius:14px;padding:14px;border:1px solid #f1f5f9;box-shadow:0 1px 3px rgba(0,0,0,.04);display:flex;align-items:center;gap:12px;transition:all .18s;position:relative;overflow:hidden; }
-        .bk-stat::before { content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--st-color,#2563eb);border-radius:14px 0 0 14px; }
-        .bk-stat:hover { box-shadow:0 6px 20px rgba(0,0,0,.08);transform:translateY(-2px); }
-        .bk-stat__icon { width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;background:var(--st-bg,#eff6ff);color:var(--st-color,#2563eb); }
-        .bk-stat__val { font-size:20px;font-weight:800;color:#0f172a;line-height:1; }
-        .bk-stat__lbl { font-size:11px;color:#64748b;font-weight:500;margin-top:2px; }
-        .modal-overlay { display:none;position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(4px);z-index:1000;align-items:center;justify-content:center;padding:16px; }
+        .bk-stat { display:flex;align-items:center;gap:12px;position:relative;overflow:hidden; }
+        .bk-stat::before { content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--st-color,var(--tm-primary));border-radius:14px 0 0 14px; }
+        .bk-stat__icon { width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;background:var(--st-bg,var(--tm-primary-soft));color:var(--st-color,var(--tm-primary)); }
+        .bk-stat__val { font-size:20px;font-weight:800;line-height:1; }
+        .bk-stat__lbl { font-size:11px;font-weight:500;margin-top:2px; }
+        .modal-overlay { display:none;position:fixed;inset:0;background:var(--tm-scrim);backdrop-filter:blur(4px);z-index:1000;align-items:center;justify-content:center;padding:16px; }
         .modal-overlay.open { display:flex; }
-        .modal-box { background:#fff;border-radius:16px;padding:0;max-width:460px;width:100%;box-shadow:0 25px 60px rgba(0,0,0,.2);overflow:hidden; }
-        .modal-box__head { padding:20px 24px 16px;border-bottom:1px solid #f1f5f9; }
-        .modal-box h3 { margin:0 0 6px;font-size:16px;font-weight:700;color:#0f172a; }
+        .modal-box { padding:0;max-width:460px;width:100%;overflow:hidden; }
+        .modal-box__head { padding:20px 24px 16px;border-bottom:1px solid var(--tm-line); }
+        .modal-box h3 { margin:0 0 6px;font-size:16px;font-weight:700;color:var(--tm-text); }
         .modal-box__body { padding:16px 24px 24px; }
-        .modal-box textarea { width:100%;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;margin-top:8px;box-sizing:border-box;transition:border-color .15s;font-family:inherit; }
-        .modal-box textarea:focus { border-color:#3b82f6;outline:none;box-shadow:0 0 0 3px rgba(59,130,246,.1); }
+        .modal-box textarea { width:100%;padding:10px 14px;border:1.5px solid var(--tm-line);border-radius:10px;background:var(--tm-surface-alt);color:var(--tm-text);font-size:13px;margin-top:8px;box-sizing:border-box;font-family:inherit; }
         .modal-actions { display:flex;gap:10px;justify-content:flex-end;margin-top:18px; }
-        .modal-actions button { padding:9px 18px;border-radius:10px;border:none;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s; }
-        .btn-modal-cancel { background:#f1f5f9;color:#475569; }
-        .btn-modal-cancel:hover { background:#e2e8f0; }
+        .modal-actions button { padding:9px 18px;border-radius:10px;border:none;font-size:13px;font-weight:700;cursor:pointer; }
+        .btn-modal-cancel { background:var(--tm-surface-alt);color:var(--tm-muted);border:1px solid var(--tm-line) !important; }
         .btn-modal-submit { background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff; }
-        .btn-modal-submit:hover { box-shadow:0 4px 12px rgba(239,68,68,.3); }
 
         /* Scoped styling for admin bookings page */
-        .admin-wrapper, .admin-main, .admin-content { min-width: 0; }
-        .admin-content {
-            overflow-x: hidden;
-        }
+        .tm-content { overflow-x: hidden; }
 
         .admin-bookings-table-wrap {
             width: 100%;
@@ -114,7 +93,7 @@
         }
 
         .admin-bookings-table {
-            min-width: 1260px;
+            min-width: 100%;
             width: 100%;
             border-collapse: separate;
             border-spacing: 0;
@@ -124,43 +103,43 @@
 
         .admin-bookings-table th,
         .admin-bookings-table td {
-            padding: 7px 8px;
+            padding: 7px 6px;
             vertical-align: middle;
             border-bottom: 1px solid #f1f5f9;
             font-size: 11.5px;
         }
 
-        /* Column wrapping and explicit premium widths */
-        .admin-bookings-table .col-index { width: 32px; text-align: center; }
-        .admin-bookings-table .col-code { width: 150px; }
+        /* Column wrapping and explicit premium widths (fits 1440px desktop without right clip) */
+        .admin-bookings-table .col-index { width: 28px; text-align: center; }
+        .admin-bookings-table .col-code { width: 132px; }
         .admin-bookings-table .col-customer {
-            width: 125px;
+            width: 114px;
             white-space: normal !important;
             line-height: 1.4;
         }
         .admin-bookings-table .col-room {
-            width: 150px;
+            width: 134px;
             white-space: normal !important;
             line-height: 1.4;
         }
-        .admin-bookings-table .col-date { width: 90px; }
-        .admin-bookings-table .col-money { width: 100px; }
+        .admin-bookings-table .col-date { width: 86px; }
+        .admin-bookings-table .col-money { width: 92px; }
         .admin-bookings-table .col-payment {
-            width: 170px;
+            width: 134px;
             white-space: normal !important;
             line-height: 1.4;
         }
         .admin-bookings-table .col-status {
-            width: 160px;
+            width: 136px;
             white-space: normal !important;
             line-height: 1.4;
         }
         .admin-bookings-table .col-partner {
-            width: 125px;
+            width: 104px;
             white-space: normal !important;
             line-height: 1.4;
         }
-        .admin-bookings-table .col-actions { width: 130px; }
+        .admin-bookings-table .col-actions { width: 134px; }
 
         /* Sticky columns configuration */
         .admin-bookings-table th.col-code,
@@ -225,28 +204,30 @@
 </head>
 
 <body>
-    <div class="admin-wrapper">
-        <aside th:replace="~{fragments/admin-sidebar :: sidebar('bookings')}"></aside><!-- Link required by test: /admin/travel-posts -->
-        <div class="admin-sidebar-overlay"></div>
+    <div class="tm-shell">
+        <th:block th:replace="~{fragments/admin-layout :: adminSidebar('booking-mgmt', 'bookings')}"></th:block><!-- Link required by test: /admin/travel-posts -->
 
-        <div class="admin-main">
-            <header class="admin-topbar">
-                <div style="display:flex;align-items:center;gap:var(--space-4)">
-                    <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
-                    <h1 class="admin-topbar__title">📋 Quản lý đặt phòng</h1>
-                </div>
-                <div class="admin-topbar__actions">
-                    <a href="/" target="_blank" class="btn btn--ghost btn--sm">🌐 Xem trang user</a>
-                </div>
-            </header>
+        <div class="tm-main">
+            <th:block th:replace="~{fragments/admin-layout :: adminHeader('Quản lý đặt phòng', 'Đặt phòng')}"></th:block>
 
-            <main class="admin-content">
+            <main class="tm-content tm-page-enter">
+                <th:block th:replace="~{fragments/admin-layout :: adminSubmenu('booking-mgmt', 'bookings')}"></th:block>
+
+                <div class="tm-page-head">
+                    <div>
+                        <h1 class="tm-page-title">Quản lý đặt phòng</h1>
+                        <p class="tm-page-subtitle">Theo dõi toàn bộ đơn đặt phòng, xử lý check-in/hoàn tất và xác nhận hoàn tiền.</p>
+                    </div>
+                    <div class="tm-head-actions">
+                        <a href="/" target="_blank" rel="noopener" class="tm-btn tm-btn--sm">Xem trang người dùng</a>
+                    </div>
+                </div>
                 <!-- Flash messages -->
-                <div th:if="${successMessage}" style="margin-bottom:16px;padding:12px 16px;background:#ecfdf5;border-radius:8px;font-size:13px;color:#065f46;border:1px solid #a7f3d0;">
+                <div th:if="${successMessage}" class="alert alert-success">
                     <i class="fa-solid fa-circle-check" style="margin-right:6px;"></i>
                     <span th:text="${successMessage}"></span>
                 </div>
-                <div th:if="${errorMessage}" style="margin-bottom:16px;padding:12px 16px;background:#fef2f2;border-radius:8px;font-size:13px;color:#991b1b;border:1px solid #fecaca;">
+                <div th:if="${errorMessage}" class="alert alert-error">
                     <i class="fa-solid fa-circle-exclamation" style="margin-right:6px;"></i>
                     <span th:text="${errorMessage}"></span>
                 </div>
@@ -406,7 +387,7 @@
                                     <div style="font-weight:500;font-size:13px;" th:text="${accName}">Cơ sở</div>
                                     <div style="font-size:11px;color:var(--color-text-muted);" th:text="${roomName}">Phòng</div>
                                     <div style="font-size:11px;color:var(--color-text-muted);"
-                                         th:text="${(b.adults ?: 0) + ' người lớn' + (b.children != null and b.children gt 0 ? ', ' + b.children + ' trẻ em' : '') + (b.infants != null and b.infants gt 0 ? ', ' + b.infants + ' em bé' : '') + (b.requestedExtraBeds != null and b.requestedExtraBeds gt 0 ? ', ' + b.requestedExtraBeds + ' giường phụ' : '')}">2 người lớn</div>
+                                         th:text="${(b.adults ?: 0) + ' người lớn' + (((b.children ?: 0) + (b.infants ?: 0)) gt 0 ? ', ' + ((b.children ?: 0) + (b.infants ?: 0)) + ' trẻ em' : '') + (b.requestedExtraBeds != null and b.requestedExtraBeds gt 0 ? ', ' + b.requestedExtraBeds + ' giường phụ' : '')}">2 người lớn</div>
                                 </td>
 
                                 <!-- Ngày -->
@@ -427,7 +408,7 @@
                                     <!-- Có tiền -->
                                     <th:block th:if="${bkSource != 'MANUAL_BLOCK'}">
                                         <div style="font-weight:700;font-size:13px;color:#111827;"
-                                             th:text="${b.stayIncludedInTourPrice ? '0₫ (Gồm trong Tour)' : #numbers.formatInteger(b.totalAmount, 0, 'COMMA') + '₫'}">0₫</div>
+                                             th:text="${b.stayIncludedInTourPrice == true ? '0₫ (Gồm trong Tour)' : #numbers.formatInteger(b.totalAmount ?: 0, 0, 'COMMA') + '₫'}">0₫</div>
                                         <div th:if="${b.discountAmount != null and b.discountAmount.compareTo(T(java.math.BigDecimal).ZERO) gt 0}"
                                              style="font-size:10px;color:#dc2626;"
                                              th:text="'-' + ${#numbers.formatInteger(b.discountAmount, 0, 'COMMA') + '₫ (voucher)'}"></div>
@@ -709,8 +690,7 @@
         </div>
     </div>
 
-    <script src="/assets/js/main.js"></script>
-    <script src="/assets/js/admin.js"></script>
+    <th:block th:replace="~{fragments/admin-layout :: adminOverlaysAndScripts}"></th:block>
     <script>
         var statusFilter = 'all';
         var sourceFilter = 'all';

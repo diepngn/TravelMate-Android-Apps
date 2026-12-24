@@ -4,16 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Yêu cầu rút tiền – Admin TravelMate</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/assets/css/base.css" />
-    <link rel="stylesheet" href="/assets/css/layout.css" />
-    <link rel="stylesheet" href="/assets/css/components.css" />
-    <link rel="stylesheet" href="/assets/css/admin.css" />
-    <link rel="stylesheet" href="/assets/css/responsive.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <th:block th:replace="~{fragments/admin-layout :: adminHeadTags('Yêu cầu rút tiền')}"></th:block>
     <style>
-        .admin-content { padding: 20px 24px; overflow-x: hidden; }
         .withdraw-kpi-grid { 
             display: grid; 
             grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); 
@@ -176,27 +168,29 @@
     </style>
 </head>
 <body>
-<div class="admin-wrapper">
-    <aside th:replace="~{fragments/admin-sidebar :: sidebar('withdrawals')}"></aside><!-- Link required by test: /admin/travel-posts -->
-    <div class="admin-sidebar-overlay"></div>
+<div class="tm-shell">
+    <aside th:replace="~{fragments/admin-layout :: adminSidebar('finance', 'withdrawals')}"></aside><!-- Link required by test: /admin/travel-posts -->
 
-    <div class="admin-main">
-        <header class="admin-topbar">
-            <div style="display:flex;align-items:center;gap:var(--space-4)">
-                <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
-                <h1 class="admin-topbar__title"><i class="fa-solid fa-money-bill-transfer"></i> Yêu cầu rút tiền Partner</h1>
-            </div>
-            <div class="admin-topbar__actions">
-                <a href="/admin/withdrawals/export-excel" class="btn btn--primary btn--sm">
-                    <i class="fa-solid fa-file-excel"></i> Xuất Excel
-                </a>
-                <a href="/admin/settlements" class="btn btn--ghost btn--sm">
-                    <i class="fa-solid fa-file-invoice-dollar"></i> Quyết toán
-                </a>
-            </div>
-        </header>
+    <div class="tm-main">
+        <header th:replace="~{fragments/admin-layout :: adminHeader('Tài chính', 'Yêu cầu rút tiền')}"></header>
 
-        <main class="admin-content">
+        <main class="tm-content tm-page-enter">
+            <div th:replace="~{fragments/admin-layout :: adminSubmenu('finance', 'withdrawals')}"></div>
+
+            <div class="tm-page-head">
+                <div class="tm-head-intro">
+                    <h1>Yêu cầu rút tiền đối tác</h1>
+                    <p>Phê duyệt, đối chiếu ngân hàng và theo dõi lịch sử chi trả cho đối tác</p>
+                </div>
+                <div class="tm-head-actions">
+                    <a href="/admin/settlements" class="tm-btn tm-btn-ghost">
+                        <i class="fa-solid fa-file-invoice-dollar"></i> Quyết toán
+                    </a>
+                    <a href="/admin/withdrawals/export-excel" class="tm-btn tm-btn-primary">
+                        <i class="fa-solid fa-file-excel"></i> Xuất Excel
+                    </a>
+                </div>
+            </div>
             <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
             <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
 
@@ -325,8 +319,7 @@
         </main>
     </div>
 </div>
-<script src="/assets/js/main.js"></script>
-<script src="/assets/js/admin.js"></script>
+<th:block th:replace="~{fragments/admin-layout :: adminOverlaysAndScripts}"></th:block>
 
 <!-- ─── Modal: Chi tiết tài khoản ngân hàng ─── -->
 <div id="modal-bank-detail" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);z-index:1010;align-items:center;justify-content:center;padding:16px;">

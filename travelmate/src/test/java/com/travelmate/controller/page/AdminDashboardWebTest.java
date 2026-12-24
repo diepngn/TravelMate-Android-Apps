@@ -44,16 +44,23 @@ class AdminDashboardWebTest {
 
         mockMvc.perform(get("/admin/dashboard").with(user(new CustomUserDetails(admin))))
                 .andExpect(status().isOk())
-                // 8 main navigation items
+                // Tổng quan + 5 expandable parent navigation groups
                 .andExpect(content().string(containsString("Tổng quan")))
-                .andExpect(content().string(containsString("Đơn đặt")))
-                .andExpect(content().string(containsString("Lưu trú")))
-                .andExpect(content().string(containsString("Tour &amp; Combo")))
+                .andExpect(content().string(containsString("Quản lý đặt phòng")))
+                .andExpect(content().string(containsString("Quản lý Tour &amp; Combo")))
+                .andExpect(content().string(containsString("Quản lý nội dung")))
                 .andExpect(content().string(containsString("Tài chính")))
-                .andExpect(content().string(containsString("Nội dung &amp; ưu đãi")))
-                .andExpect(content().string(containsString("Tài khoản")))
                 .andExpect(content().string(containsString("Hỗ trợ")))
-                // Audit log & View user site moved to header/account menu
+                // Key child navigation routes under parent groups
+                .andExpect(content().string(containsString("/admin/bookings")))
+                .andExpect(content().string(containsString("/admin/tours")))
+                .andExpect(content().string(containsString("/admin/travel-posts")))
+                .andExpect(content().string(containsString("/admin/revenue")))
+                .andExpect(content().string(containsString("/admin/settlements")))
+                .andExpect(content().string(containsString("/admin/withdrawals")))
+                .andExpect(content().string(containsString("/admin/vouchers")))
+                .andExpect(content().string(containsString("/admin/support")))
+                // Audit log & View user site in header/account menu
                 .andExpect(content().string(containsString("/admin/audit-log")))
                 .andExpect(content().string(containsString("Xem trang người dùng")))
                 // 4 main KPI cards

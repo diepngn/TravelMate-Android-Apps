@@ -2,205 +2,97 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Quản lý phòng – Admin TravelMate</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&subset=vietnamese&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/assets/css/base.css" />
-    <link rel="stylesheet" href="/assets/css/layout.css" />
-    <link rel="stylesheet" href="/assets/css/components.css" />
-    <link rel="stylesheet" href="/assets/css/admin.css" />
-    <link rel="stylesheet" href="/assets/css/responsive.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-    <!-- Chống lại overflow:hidden từ modal trang trước -->
-    <style>body { overflow: auto !important; }</style>
+    <th:block th:replace="~{fragments/admin-layout :: adminHeadTags('Duyệt phòng')}"></th:block>
     <style>
         .rstatus { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:20px; font-size:0.72rem; font-weight:700; white-space:nowrap; }
-        .rstatus--pending  { background:#fef3c7; color:#b45309; }
-        .rstatus--approved { background:#d1fae5; color:#065f46; }
-        .rstatus--rejected { background:#fee2e2; color:#991b1b; }
-        .room-img { width:48px; height:36px; border-radius:6px; object-fit:cover; background:#f1f5f9; display:block; }
-        .room-img-placeholder { width:48px; height:36px; border-radius:6px; background:#e2e8f0; display:flex; align-items:center; justify-content:center; font-size:18px; }
+        .rstatus--pending  { background:var(--tm-warning-bg); color:var(--tm-warning); }
+        .rstatus--approved { background:var(--tm-success-bg); color:var(--tm-success); }
+        .rstatus--rejected { background:var(--tm-danger-bg); color:var(--tm-danger); }
+        .room-img { width:48px; height:36px; border-radius:6px; object-fit:cover; background:var(--tm-surface-alt); display:block; }
+        .room-img-placeholder { width:48px; height:36px; border-radius:6px; background:var(--tm-well); display:flex; align-items:center; justify-content:center; font-size:18px; }
         .room-thumb-button { padding:0;border:0;background:transparent;border-radius:8px;cursor:pointer;display:inline-flex;position:relative;outline:none; }
         .room-thumb-button::after { content:"";position:absolute;inset:0;border-radius:8px;border:2px solid transparent;transition:border-color .15s, box-shadow .15s; }
-        .room-thumb-button:hover::after, .room-thumb-button:focus-visible::after { border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.12); }
-        .room-code-link { font-family:monospace;font-size:12px;color:#075985;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:5px;padding:4px 0; }
-        .room-code-link:hover { color:#2563eb;text-decoration:underline;text-underline-offset:3px; }
-        .room-code-link i { font-size:10px;color:#94a3b8; }
-        .filter-tab { display:inline-flex;align-items:center;gap:5px;padding:6px 14px;border-radius:8px;font-size:13px;font-weight:600;color:#6b7280;background:#f3f4f6;border:none;cursor:pointer;transition:all .15s; }
-        .filter-tab:hover { background:#e5e7eb; }
-        .filter-tab.active { background:#2563eb;color:#fff; }
+        .room-thumb-button:hover::after, .room-thumb-button:focus-visible::after { border-color:var(--tm-primary);box-shadow:0 0 0 3px var(--tm-focus-ring); }
+        .room-code-link { font-family:monospace;font-size:12px;color:var(--tm-primary);font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:5px;padding:4px 0; }
+        .room-code-link:hover { text-decoration:underline;text-underline-offset:3px; }
+        .room-code-link i { font-size:10px;color:var(--tm-muted); }
         .room-actions { display:flex;flex-direction:column;gap:6px;align-items:flex-start; }
         .room-approval-actions { display:flex;gap:6px;flex-wrap:wrap;align-items:center; }
         .room-secondary-actions { display:flex;gap:6px;align-items:center; }
-        .room-action-icon { width:30px;height:30px;border-radius:9px;border:1px solid #dbeafe;background:#eff6ff;color:#2563eb;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;transition:transform .15s, box-shadow .15s, background .15s, border-color .15s; }
-        .room-action-icon:hover, .room-action-icon:focus-visible { transform:translateY(-1px);box-shadow:0 8px 18px rgba(15,23,42,.12);outline:none; }
-        .room-action-icon--detail { background:#eff6ff;border-color:#bfdbfe;color:#2563eb; }
-        .room-action-icon--images { background:#ecfdf5;border-color:#99f6e4;color:#0f766e; }
+        .room-action-icon { width:30px;height:30px;border-radius:9px;border:1px solid var(--tm-info-border);background:var(--tm-info-bg);color:var(--tm-primary);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;transition:transform .15s; }
+        .room-action-icon--images { background:var(--tm-success-bg);border-color:var(--tm-success-border);color:var(--tm-success); }
         .room-action-icon i { font-size:13px; }
-        .room-commission-cell { min-width:116px; }
-        .room-commission-chip {
-            display:inline-flex;
-            flex-direction:column;
-            align-items:center;
-            justify-content:center;
-            gap:2px;
-            min-width:96px;
-            padding:6px 10px;
-            border-radius:12px;
-            background:#fff7ed;
-            border:1px solid #fed7aa;
-            color:#b45309;
-            line-height:1.1;
-            white-space:nowrap;
-            box-shadow:inset 3px 0 0 #f59e0b;
-        }
-        .room-commission-chip__rate {
-            display:inline-flex;
-            align-items:center;
-            gap:4px;
-            font-size:12px;
-            font-weight:800;
-            color:#9a3412;
-        }
-        .room-commission-chip__label {
-            font-size:10px;
-            font-weight:700;
-            color:#92400e;
-            letter-spacing:.01em;
-        }
-        .room-commission-default {
-            display:inline-flex;
-            align-items:center;
-            gap:4px;
-            color:#64748b;
-            font-size:11px;
-            font-weight:600;
-            white-space:nowrap;
-        }
-        .modal-overlay { display:none;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:16px; }
+        .room-commission-cell { min-width:74px; }
+        .room-commission-chip { display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:70px;padding:5px 7px;border-radius:12px;background:var(--tm-warning-bg);border:1px solid var(--tm-warning-border);color:var(--tm-warning);line-height:1.1;white-space:nowrap; }
+        .room-commission-chip__rate { display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800; }
+        .room-commission-chip__label { font-size:9.5px;font-weight:700; }
+        .room-commission-default { display:inline-flex;align-items:center;gap:4px;color:var(--tm-muted);font-size:11px;font-weight:600;white-space:normal;line-height:1.25; }
+        .tm-content .data-table th,
+        .tm-content .data-table td { padding:7px 5px; font-size:12px; }
+        .tm-content .data-table td[style*="min-width:160px"] { min-width:105px !important; max-width:155px !important; }
+        .tm-content .room-actions span[style*="white-space:nowrap"] { white-space:normal !important; line-height:1.25; }
+        .modal-overlay { display:none;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;background:var(--tm-scrim);padding:16px; }
         .modal-overlay.active { display:flex; }
-        .modal-box { background:#fff;border-radius:16px;width:min(500px,100%);box-shadow:0 20px 60px rgba(0,0,0,.25); }
+        .modal-box { width:min(500px,100%); }
         .modal-box--wide { width:min(860px,100%); max-height:90vh; overflow:auto; }
-        .modal-header { padding:20px 24px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center; }
-        .modal-body { padding:20px 24px; }
-        .room-image-preview-note { display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;font-size:12px;color:#64748b; }
-        .room-image-preview-note strong { color:#0f172a;font-size:13px; }
+        .room-image-preview-note { display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;font-size:12px;color:var(--tm-muted); }
+        .room-image-preview-note strong { color:var(--tm-text);font-size:13px; }
         .room-image-preview-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px; }
-        .room-image-preview { border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;background:#f8fafc; }
+        .room-image-preview { border:1px solid var(--tm-line);border-radius:10px;overflow:hidden;background:var(--tm-surface-alt); }
         .room-image-preview img { width:100%;height:105px;object-fit:cover;display:block; }
-        .room-image-preview span { display:block;padding:6px 8px;font-size:11px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+        .room-image-preview span { display:block;padding:6px 8px;font-size:11px;color:var(--tm-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
         .room-image-row { display:grid;grid-template-columns:56px minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:center;margin-bottom:8px; }
         .room-image-row input[type="url"], .room-image-row input[type="text"] { width:100%; }
-        .room-image-form-note { font-size:12px;color:#0f766e;background:#ecfdf5;border:1px solid #99f6e4;border-radius:10px;padding:9px 11px;margin:12px 0; }
+        .room-image-form-note { font-size:12px;color:var(--tm-success);background:var(--tm-success-bg);border:1px solid var(--tm-success-border);border-radius:10px;padding:9px 11px;margin:12px 0; }
         .room-detail-admin-grid { display:grid;grid-template-columns:minmax(240px,.95fr) minmax(0,1.3fr);gap:18px;align-items:start; }
-        .room-detail-admin-hero { border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;background:#f8fafc; }
-        .room-detail-admin-hero img { width:100%;height:220px;object-fit:cover;display:block;background:#e2e8f0; }
-        .room-detail-admin-hero__empty { height:220px;display:flex;align-items:center;justify-content:center;color:#64748b;font-weight:700;background:#f1f5f9; }
+        .room-detail-admin-hero { border:1px solid var(--tm-line);border-radius:14px;overflow:hidden;background:var(--tm-surface-alt); }
+        .room-detail-admin-hero img { width:100%;height:220px;object-fit:cover;display:block; }
+        .room-detail-admin-hero__empty { height:220px;display:flex;align-items:center;justify-content:center;color:var(--tm-muted);font-weight:700;background:var(--tm-well); }
         .room-detail-admin-thumbs { display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px; }
-        .room-detail-admin-thumb { border:2px solid transparent;border-radius:10px;padding:0;background:#fff;cursor:pointer;overflow:hidden; }
-        .room-detail-admin-thumb.active, .room-detail-admin-thumb:hover { border-color:#2563eb; }
-        .room-detail-admin-thumb img { width:100%;height:64px;object-fit:cover;display:block;background:#f8fafc; }
+        .room-detail-admin-thumb { border:2px solid transparent;border-radius:10px;padding:0;background:var(--tm-surface);cursor:pointer;overflow:hidden; }
+        .room-detail-admin-thumb.active, .room-detail-admin-thumb:hover { border-color:var(--tm-primary); }
+        .room-detail-admin-thumb img { width:100%;height:64px;object-fit:cover;display:block; }
         .room-detail-admin-facts { display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:12px; }
-        .room-detail-admin-fact { border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;padding:10px 12px; }
-        .room-detail-admin-fact span { display:block;font-size:11px;color:#64748b;margin-bottom:4px; }
-        .room-detail-admin-fact strong { display:block;font-size:13px;color:#0f172a;line-height:1.35; }
-        .room-detail-admin-section { margin-top:14px;padding-top:14px;border-top:1px solid #e2e8f0; }
-        .room-detail-admin-section h4 { margin:0 0 8px;font-size:13px;color:#0f172a;display:flex;align-items:center;gap:6px; }
+        .room-detail-admin-fact { border:1px solid var(--tm-line);border-radius:10px;background:var(--tm-surface-alt);padding:10px 12px; }
+        .room-detail-admin-fact span { display:block;font-size:11px;color:var(--tm-muted);margin-bottom:4px; }
+        .room-detail-admin-fact strong { display:block;font-size:13px;color:var(--tm-text);line-height:1.35; }
+        .room-detail-admin-section { margin-top:14px;padding-top:14px;border-top:1px solid var(--tm-line); }
+        .room-detail-admin-section h4 { margin:0 0 8px;font-size:13px;color:var(--tm-text);display:flex;align-items:center;gap:6px; }
         .room-detail-admin-amenities { display:flex;flex-wrap:wrap;gap:6px; }
-        .room-detail-admin-chip { display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;font-size:11px;font-weight:700;white-space:nowrap; }
-        .room-detail-admin-actions { display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:18px;padding-top:14px;border-top:1px solid #e2e8f0; }
+        .room-detail-admin-chip { display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:var(--tm-info-bg);color:var(--tm-info);border:1px solid var(--tm-info-border);font-size:11px;font-weight:700;white-space:nowrap; }
+        .room-detail-admin-actions { display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:18px;padding-top:14px;border-top:1px solid var(--tm-line); }
         @media (max-width:760px) {
-            .room-detail-admin-grid { grid-template-columns:1fr; }
-            .room-image-preview-grid { grid-template-columns:1fr; }
-            .room-image-row { grid-template-columns:1fr; }
-            .room-detail-admin-actions { justify-content:stretch; }
+            .room-detail-admin-grid, .room-image-preview-grid, .room-image-row { grid-template-columns:1fr; }
             .room-detail-admin-actions > * { width:100%; }
         }
     </style>
 </head>
 
 <body>
-    <div class="admin-wrapper">
-        <!-- Sidebar -->
-        <aside class="admin-sidebar">
-            <div class="admin-sidebar__header">
-                <a href="/admin/dashboard" class="sidebar-logo">
-                    <div class="s-logo-icon"><i class="fa-solid fa-shield-halved"></i></div>
-                    <div>
-                        <span class="s-logo-text" style="display:block;">TRAVEL<span>MATE</span></span>
-                        <span class="admin-sidebar__badge">ADMIN PANEL</span>
-                    </div>
-                </a>
-            </div>
-            <nav class="admin-sidebar__nav">
-                <div class="admin-sidebar__section-title">Tổng quan</div>
-                <a href="/admin/dashboard" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">📊</span> Dashboard</a>
-                <div class="admin-sidebar__section-title">Quản lý đặt phòng</div>
-                <a href="/admin/bookings" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">📋</span> Đặt phòng</a>
-                <a href="/admin/availability" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">🗓️</span> Tình trạng phòng</a>
-                <div class="admin-sidebar__section-title">Quản lý nội dung</div>
-                <a href="/admin/accommodations" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">🏨</span> Cơ sở lưu trú</a>
-                <a href="/admin/rooms" class="admin-sidebar__link active">
-                    <span class="admin-sidebar__link-icon">🛏</span> Duyệt phòng
-                    <span th:if="${pendingCount > 0}" th:text="${pendingCount}"
-                          style="margin-left:auto;background:#ef4444;color:#fff;border-radius:10px;font-size:11px;padding:1px 7px;font-weight:700;"></span>
-                </a>
-                <a href="/admin/reviews" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">⭐</span> Đánh giá</a>
-                <a href="/admin/travel-posts" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">🗺️</span> Bài viết du lịch</a>
-                <a href="/admin/users" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">👥</span> Người dùng</a>
-                <div class="admin-sidebar__section-title">Tài chính</div>
-                <a href="/admin/revenue" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">💰</span> Doanh thu</a>
-                <a href="/admin/settlements" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">🏦</span> Quyết toán</a>
-                <a href="/admin/vouchers" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">🎟</span> Voucher</a>
-                <div class="admin-sidebar__section-title">Hỗ trợ</div>
-                <a href="/admin/support" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">🆘</span> Yêu cầu hỗ trợ</a>
-                <div class="admin-sidebar__section-title">Hệ thống</div>
-                <a href="/admin/audit-log" class="admin-sidebar__link"><span class="admin-sidebar__link-icon">📜</span> Nhật ký thao tác</a>
-                <a href="/" class="admin-sidebar__link" target="_blank"><span class="admin-sidebar__link-icon">🌐</span> Xem trang User</a>
-            </nav>
-            <div class="admin-sidebar__footer">
-                <div class="admin-sidebar__user">
-                    <div class="admin-sidebar__user-avatar">AD</div>
-                    <div class="admin-sidebar__user-info">
-                        <div class="admin-sidebar__user-name">Admin TravelMate</div>
-                        <div class="admin-sidebar__user-role">Quản trị viên</div>
-                    </div>
-                </div>
-                <form th:action="@{/auth/logout}" method="post" style="margin-top:8px;">
-                    <button type="submit" class="btn btn--ghost btn--sm" style="width:100%;">🚪 Đăng xuất</button>
-                </form>
-            </div>
-        </aside>
-        <div class="admin-sidebar-overlay"></div>
+    <div class="tm-shell">
+        <th:block th:replace="~{fragments/admin-layout :: adminSidebar('content-mgmt', 'rooms')}"></th:block><!-- Link required by test: /admin/travel-posts -->
 
-        <div class="admin-main">
-            <!-- Topbar -->
-            <header class="admin-topbar">
-                <div style="display: flex; align-items: center; gap: var(--space-4)">
-                    <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
-                    <h1 class="admin-topbar__title">🛏 Duyệt phòng</h1>
-                </div>
-                <div class="admin-topbar__actions">
-                    <a href="/" target="_blank" class="btn btn--ghost btn--sm">🌐 Xem trang user</a>
-                </div>
-            </header>
+        <div class="tm-main">
+            <th:block th:replace="~{fragments/admin-layout :: adminHeader('Quản lý nội dung', 'Duyệt phòng')}"></th:block>
 
-            <main class="admin-content">
-                <!-- Page header -->
-                <div class="page-header">
+            <main class="tm-content tm-page-enter">
+                <th:block th:replace="~{fragments/admin-layout :: adminSubmenu('content-mgmt', 'rooms')}"></th:block>
+
+                <div class="tm-page-head">
                     <div>
-                        <h2 class="page-header__title">🛏 Quản lý duyệt phòng</h2>
-                        <p class="page-header__subtitle">Luồng duyệt phòng: Partner tạo phòng → Chờ duyệt (PENDING) → TravelMate xét duyệt → Đã duyệt (APPROVED) → Hiển thị cho khách.</p>
+                        <h1 class="tm-page-title">Quản lý duyệt phòng</h1>
+                        <p class="tm-page-subtitle">Luồng duyệt phòng: Partner tạo phòng → Chờ duyệt (PENDING) → TravelMate xét duyệt → Đã duyệt (APPROVED) → Hiển thị cho khách.</p>
+                    </div>
+                    <div class="tm-head-actions">
+                        <a href="/" target="_blank" rel="noopener" class="tm-btn tm-btn--sm">Xem trang người dùng</a>
                     </div>
                 </div>
 
                 <!-- Flash messages -->
-                <div th:if="${successMessage}" style="margin-bottom: var(--space-4); padding: 12px 16px; background: #ecfdf5; border-radius: 8px; font-size: 13px; color: #065f46; border: 1px solid #a7f3d0;">
+                <div th:if="${successMessage}" class="alert alert-success">
                     <span th:text="${successMessage}"></span>
                 </div>
-                <div th:if="${errorMessage}" style="margin-bottom: var(--space-4); padding: 12px 16px; background: #fef2f2; border-radius: 8px; font-size: 13px; color: #991b1b; border: 1px solid #fecaca;">
+                <div th:if="${errorMessage}" class="alert alert-error">
                     <span th:text="${errorMessage}"></span>
                 </div>
 
@@ -734,8 +626,7 @@
         </div>
     </div>
 
-    <script src="/assets/js/main.js"></script>
-    <script src="/assets/js/admin.js"></script>
+    <th:block th:replace="~{fragments/admin-layout :: adminOverlaysAndScripts}"></th:block>
     <script>
         var roomStatusFilter = 'all';
 

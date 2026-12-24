@@ -91,7 +91,7 @@
   /* Layout Dimensions */
   --tm-header-h:       68px;
   --tm-dock-w:         76px;
-  --tm-sidebar-w:      236px;
+  --tm-sidebar-w:      270px;
 
   /* Motion Timing */
   --tm-ease:           cubic-bezier(0.2, 0.8, 0.2, 1);

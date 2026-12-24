@@ -1601,7 +1601,7 @@ public class PartnerPageController {
             String childPolicyMode,
             BigDecimal childFeeValue) {
         int freeAge = freeChildMaxAge != null && freeChildMaxAge > 0 ? freeChildMaxAge : 0;
-        int adultAge = adultAgeThreshold != null && adultAgeThreshold >= 2 ? adultAgeThreshold : 12;
+        int adultAge = adultAgeThreshold != null && adultAgeThreshold >= 2 ? adultAgeThreshold : 16;
         String mode = childPolicyMode != null && !childPolicyMode.isBlank()
                 ? childPolicyMode.trim().toUpperCase() : "FIXED_AMOUNT";
         BigDecimal fee = childFeeValue != null ? childFeeValue : BigDecimal.ZERO;

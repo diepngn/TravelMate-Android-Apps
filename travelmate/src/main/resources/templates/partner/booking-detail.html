@@ -50,7 +50,7 @@
                         <tr><td style="padding:8px 0;color:#6b7280;">Số điện thoại:</td><td style="padding:8px 0;" th:text="${booking.customerPhone}">—</td></tr>
                         <tr><td style="padding:8px 0;color:#6b7280;">Email:</td><td style="padding:8px 0;" th:text="${booking.customerEmail}">—</td></tr>
                         <tr><td style="padding:8px 0;color:#6b7280;">Số người lớn:</td><td style="padding:8px 0;" th:text="${booking.adults} + ' người'">—</td></tr>
-                        <tr><td style="padding:8px 0;color:#6b7280;">Trẻ em / Em bé:</td><td style="padding:8px 0;" th:text="${(booking.children ?: 0) + ' trẻ em' + ((booking.infants != null and booking.infants gt 0) ? ', ' + booking.infants + ' em bé' : '')}">—</td></tr>
+                        <tr><td style="padding:8px 0;color:#6b7280;">Trẻ em:</td><td style="padding:8px 0;" th:text="${((booking.children ?: 0) + (booking.infants ?: 0)) + ' trẻ em'}">—</td></tr>
                         <tr th:if="${booking.childrenAgesJson != null and booking.childrenAgesJson != '[]'}"><td style="padding:8px 0;color:#6b7280;">Tuổi trẻ em:</td><td style="padding:8px 0;" th:text="${booking.childrenAgesJson}">—</td></tr>
                         <tr th:if="${booking.requestedExtraBeds != null and booking.requestedExtraBeds gt 0}"><td style="padding:8px 0;color:#6b7280;">Giường phụ:</td><td style="padding:8px 0;" th:text="${booking.requestedExtraBeds} + ' giường'">—</td></tr>
                     </table>

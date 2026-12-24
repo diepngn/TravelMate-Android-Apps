@@ -1,20 +1,25 @@
 <!doctype html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:fragment="adminHead(pageTitle)">
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#F1F5F9" />
-    <title th:text="${pageTitle + ' – Quản trị TravelMate'}">Quản trị TravelMate</title>
-    <script src="/assets/js/admin-v2-theme.js"></script>
-    <link rel="stylesheet" href="/assets/css/admin-v2-tokens.css" />
-    <link rel="stylesheet" href="/assets/css/admin-v2-layout.css" />
-    <link rel="stylesheet" href="/assets/css/admin-v2-components.css" />
-    <link rel="stylesheet" href="/assets/css/admin-v2-motion.css" />
+    <th:block th:fragment="adminHeadTags(pageTitle)">
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="theme-color" content="#F1F5F9" />
+        <title th:text="${pageTitle + ' – Quản trị TravelMate'}">Quản trị TravelMate</title>
+        <script src="/assets/js/admin-v2-theme.js"></script>
+        <link rel="stylesheet" href="/assets/css/admin-v2-tokens.css" />
+        <link rel="stylesheet" href="/assets/css/admin-v2-layout.css" />
+        <link rel="stylesheet" href="/assets/css/admin-v2-components.css" />
+        <link rel="stylesheet" href="/assets/css/admin-v2-motion.css" />
+        <link rel="stylesheet" href="/assets/css/admin-v2-compat.css" />
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    </th:block>
 </head>
 <body>
 
-<!-- ── Collapsible Sidebar Dock (8 Core Sections) ────────────────────────── -->
-<th:block th:fragment="adminSidebar(activeGroup)">
+<!-- ── Collapsible Accordion Sidebar Dock (Tổng quan + 5 Nhóm Chức Năng) ── -->
+<th:block th:fragment="adminSidebar(activeGroup, activeSub)"
+          th:with="resolvedSub=${activeSub != null ? activeSub : ''}">
     <aside class="tm-sidebar" id="tm-sidebar" aria-label="Điều hướng quản trị">
         <div class="tm-sidebar-head">
             <a href="/admin/dashboard" class="tm-brand" title="TravelMate Admin">
@@ -46,87 +51,240 @@
                 <span class="tm-nav-label">Tổng quan</span>
             </a>
 
-            <!-- 2. Đơn đặt -->
-            <a href="/admin/bookings"
-               class="tm-nav-item"
-               th:classappend="${activeGroup == 'orders'} ? ' is-active' : ''"
-               th:attr="aria-current=${activeGroup == 'orders' ? 'page' : null}"
-               title="Đơn đặt">
-                <span class="tm-nav-icon"><th:block th:replace="~{fragments/admin-icons :: icon('orders', 19)}"></th:block></span>
-                <span class="tm-nav-label">Đơn đặt</span>
-                <span class="tm-nav-badge is-alert"
-                      th:if="${adminNavCounts != null and adminNavCounts['ordersPending'] > 0}"
-                      th:text="${adminNavCounts['ordersPending']}">0</span>
-            </a>
+            <!-- 2. Quản lý đặt phòng -->
+            <div class="tm-nav-group"
+                 data-tm-nav-group="booking-mgmt"
+                 th:classappend="${activeGroup == 'booking-mgmt'} ? ' is-open is-active-group' : ''">
+                <button type="button"
+                        class="tm-nav-item tm-nav-group-toggle"
+                        th:classappend="${activeGroup == 'booking-mgmt'} ? ' is-active' : ''"
+                        th:attr="aria-expanded=${activeGroup == 'booking-mgmt' ? 'true' : 'false'}"
+                        title="Quản lý đặt phòng">
+                    <span class="tm-nav-icon"><th:block th:replace="~{fragments/admin-icons :: icon('orders', 19)}"></th:block></span>
+                    <span class="tm-nav-label">Quản lý đặt phòng</span>
+                    <span class="tm-nav-badge is-alert"
+                          th:if="${adminNavCounts != null and adminNavCounts['ordersPending'] > 0}"
+                          th:text="${adminNavCounts['ordersPending']}">0</span>
+                    <span class="tm-nav-chevron" aria-hidden="true">
+                        <th:block th:replace="~{fragments/admin-icons :: icon('chevron-down', 15)}"></th:block>
+                    </span>
+                </button>
+                <div class="tm-nav-subwrap" th:attr="aria-hidden=${activeGroup == 'booking-mgmt' ? 'false' : 'true'}">
+                    <div class="tm-nav-subinner">
+                        <div class="tm-nav-sublist">
+                            <a href="/admin/bookings"
+                               class="tm-nav-sublink"
+                               th:classappend="${resolvedSub == 'bookings'} ? ' is-active' : ''"
+                               th:attr="aria-current=${resolvedSub == 'bookings' ? 'page' : null}">
+                                <span>Đặt phòng</span>
+                                <span class="tm-nav-subbadge"
+                                      th:if="${adminNavCounts != null and adminNavCounts['ordersPending'] > 0}"
+                                      th:text="${adminNavCounts['ordersPending']}">0</span>
+                            </a>
+                            <a href="/admin/availability"
+                               class="tm-nav-sublink"
+                               th:classappend="${resolvedSub == 'availability'} ? ' is-active' : ''"
+                               th:attr="aria-current=${resolvedSub == 'availability' ? 'page' : null}">
+                                <span>Tình trạng phòng</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-            <!-- 3. Lưu trú -->
-            <a href="/admin/accommodations"
-               class="tm-nav-item"
-               th:classappend="${activeGroup == 'stays'} ? ' is-active' : ''"
-               th:attr="aria-current=${activeGroup == 'stays' ? 'page' : null}"
-               title="Lưu trú">
-                <span class="tm-nav-icon"><th:block th:replace="~{fragments/admin-icons :: icon('stays', 19)}"></th:block></span>
-                <span class="tm-nav-label">Lưu trú</span>
-                <span class="tm-nav-badge is-alert"
-                      th:if="${adminNavCounts != null and adminNavCounts['staysPending'] > 0}"
-                      th:text="${adminNavCounts['staysPending']}">0</span>
-            </a>
+            <!-- 3. Quản lý Tour & Combo -->
+            <div class="tm-nav-group"
+                 data-tm-nav-group="tour-mgmt"
+                 th:classappend="${activeGroup == 'tour-mgmt'} ? ' is-open is-active-group' : ''">
+                <button type="button"
+                        class="tm-nav-item tm-nav-group-toggle"
+                        th:classappend="${activeGroup == 'tour-mgmt'} ? ' is-active' : ''"
+                        th:attr="aria-expanded=${activeGroup == 'tour-mgmt' ? 'true' : 'false'}"
+                        title="Quản lý Tour &amp; Combo">
+                    <span class="tm-nav-icon"><th:block th:replace="~{fragments/admin-icons :: icon('tours', 19)}"></th:block></span>
+                    <span class="tm-nav-label">Quản lý Tour &amp; Combo</span>
+                    <span class="tm-nav-chevron" aria-hidden="true">
+                        <th:block th:replace="~{fragments/admin-icons :: icon('chevron-down', 15)}"></th:block>
+                    </span>
+                </button>
+                <div class="tm-nav-subwrap" th:attr="aria-hidden=${activeGroup == 'tour-mgmt' ? 'false' : 'true'}">
+                    <div class="tm-nav-subinner">
+                        <div class="tm-nav-sublist">
+                            <a href="/admin/tours"
+                               class="tm-nav-sublink"
+                               th:classappend="${resolvedSub == 'tours'} ? ' is-active' : ''"
+                               th:attr="aria-current=${resolvedSub == 'tours' ? 'page' : null}">
+                                <span>Quản lý Tour</span>
+                            </a>
+                            <a href="/admin/trip-orders"
+                               class="tm-nav-sublink"
+                               th:classappend="${resolvedSub == 'trip-orders'} ? ' is-active' : ''"
+                               th:attr="aria-current=${resolvedSub == 'trip-orders' ? 'page' : null}">
+                                <span>Đơn Tour &amp; Combo</span>
+                            </a>
+                            <a href="/admin/tour-reviews"
+                               class="tm-nav-sublink"
+                               th:classappend="${resolvedSub == 'tour-reviews'} ? ' is-active' : ''"
+                               th:attr="aria-current=${resolvedSub == 'tour-reviews' ? 'page' : null}">
+                                <span>Đánh giá Tour</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-            <!-- 4. Tour & Combo -->
-            <a href="/admin/tours"
-               class="tm-nav-item"
-               th:classappend="${activeGroup == 'tours'} ? ' is-active' : ''"
-               th:attr="aria-current=${activeGroup == 'tours' ? 'page' : null}"
-               title="Tour &amp; Combo">
-                <span class="tm-nav-icon"><th:block th:replace="~{fragments/admin-icons :: icon('tours', 19)}"></th:block></span>
-                <span class="tm-nav-label">Tour &amp; Combo</span>
-            </a>
+            <!-- 4. Quản lý nội dung -->
+            <div class="tm-nav-group"
+                 data-tm-nav-group="content-mgmt"
+                 th:classappend="${activeGroup == 'content-mgmt'} ? ' is-open is-active-group' : ''">
+                <button type="button"
+                        class="tm-nav-item tm-nav-group-toggle"
+                        th:classappend="${activeGroup == 'content-mgmt'} ? ' is-active' : ''"
+                        th:attr="aria-expanded=${activeGroup == 'content-mgmt' ? 'true' : 'false'}"
+                        title="Quản lý nội dung">
+                    <span class="tm-nav-icon"><th:block th:replace="~{fragments/admin-icons :: icon('content', 19)}"></th:block></span>
+                    <span class="tm-nav-label">Quản lý nội dung</span>
+                    <span class="tm-nav-badge is-alert"
+                          th:if="${adminNavCounts != null and adminNavCounts['staysPending'] > 0}"
+                          th:text="${adminNavCounts['staysPending']}">0</span>
+                    <span class="tm-nav-chevron" aria-hidden="true">
+                        <th:block th:replace="~{fragments/admin-icons :: icon('chevron-down', 15)}"></th:block>
+                    </span>
+                </button>
+                <div class="tm-nav-subwrap" th:attr="aria-hidden=${activeGroup == 'content-mgmt' ? 'false' : 'true'}">
+                    <div class="tm-nav-subinner">
+                        <div class="tm-nav-sublist">
+                            <a href="/admin/accommodations"
+                               class="tm-nav-sublink"
+                               th:classappend="${resolvedSub == 'accommodations'} ? ' is-active' : ''"
+                               th:attr="aria-current=${resolvedSub == 'accommodations' ? 'page' : null}">
+                                <span>Cơ sở lưu trú</span>
+                                <span class="tm-nav-subbadge"
+                                      th:if="${adminNavCounts != null and adminNavCounts['pendingAccommodations'] > 0}"
+                                      th:text="${adminNavCounts['pendingAccommodations']}">0</span>
+                            </a>
+                            <a href="/admin/rooms"
+                               class="tm-nav-sublink"
+                               th:classappend="${resolvedSub == 'rooms'} ? ' is-active' : ''"
+                               th:attr="aria-current=${resolvedSub == 'rooms' ? 'page' : null}">
+                                <span>Duyệt phòng</span>
+                                <span class="tm-nav-subbadge"
+                                      th:if="${adminNavCounts != null and adminNavCounts['pendingRooms'] > 0}"
+                                      th:text="${adminNavCounts['pendingRooms']}">0</span>
+                            </a>
+                            <a href="/admin/reviews"
+                               class="tm-nav-sublink"
+                               th:classappend="${resolvedSub == 'reviews'} ? ' is-active' : ''"
+                               th:attr="aria-current=${resolvedSub == 'reviews' ? 'page' : null}">
+                                <span>Đánh giá</span>
+                            </a>
+                            <a href="/admin/travel-posts"
+                               class="tm-nav-sublink"
+                               th:classappend="${resolvedSub == 'travel-posts'} ? ' is-active' : ''"
+                               th:attr="aria-current=${resolvedSub == 'travel-posts' ? 'page' : null}">
+                                <span>Bài viết du lịch</span>
+                            </a>
+                            <a href="/admin/users"
+                               class="tm-nav-sublink"
+                               th:classappend="${resolvedSub == 'users'} ? ' is-active' : ''"
+                               th:attr="aria-current=${resolvedSub == 'users' ? 'page' : null}">
+                                <span>Người dùng</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <!-- 5. Tài chính -->
-            <a href="/admin/revenue"
-               class="tm-nav-item"
-               th:classappend="${activeGroup == 'finance'} ? ' is-active' : ''"
-               th:attr="aria-current=${activeGroup == 'finance' ? 'page' : null}"
-               title="Tài chính">
-                <span class="tm-nav-icon"><th:block th:replace="~{fragments/admin-icons :: icon('finance', 19)}"></th:block></span>
-                <span class="tm-nav-label">Tài chính</span>
-                <span class="tm-nav-badge"
-                      th:if="${adminNavCounts != null and adminNavCounts['financePending'] > 0}"
-                      th:text="${adminNavCounts['financePending']}">0</span>
-            </a>
+            <div class="tm-nav-group"
+                 data-tm-nav-group="finance"
+                 th:classappend="${activeGroup == 'finance'} ? ' is-open is-active-group' : ''">
+                <button type="button"
+                        class="tm-nav-item tm-nav-group-toggle"
+                        th:classappend="${activeGroup == 'finance'} ? ' is-active' : ''"
+                        th:attr="aria-expanded=${activeGroup == 'finance' ? 'true' : 'false'}"
+                        title="Tài chính">
+                    <span class="tm-nav-icon"><th:block th:replace="~{fragments/admin-icons :: icon('finance', 19)}"></th:block></span>
+                    <span class="tm-nav-label">Tài chính</span>
+                    <span class="tm-nav-badge"
+                          th:if="${adminNavCounts != null and adminNavCounts['financePending'] > 0}"
+                          th:text="${adminNavCounts['financePending']}">0</span>
+                    <span class="tm-nav-chevron" aria-hidden="true">
+                        <th:block th:replace="~{fragments/admin-icons :: icon('chevron-down', 15)}"></th:block>
+                    </span>
+                </button>
+                <div class="tm-nav-subwrap" th:attr="aria-hidden=${activeGroup == 'finance' ? 'false' : 'true'}">
+                    <div class="tm-nav-subinner">
+                        <div class="tm-nav-sublist">
+                            <a href="/admin/revenue"
+                               class="tm-nav-sublink"
+                               th:classappend="${resolvedSub == 'revenue'} ? ' is-active' : ''"
+                               th:attr="aria-current=${resolvedSub == 'revenue' ? 'page' : null}">
+                                <span>Doanh thu</span>
+                            </a>
+                            <a href="/admin/settlements"
+                               class="tm-nav-sublink"
+                               th:classappend="${resolvedSub == 'settlements'} ? ' is-active' : ''"
+                               th:attr="aria-current=${resolvedSub == 'settlements' ? 'page' : null}">
+                                <span>Quyết toán</span>
+                                <span class="tm-nav-subbadge"
+                                      th:if="${adminNavCounts != null and adminNavCounts['pendingSettlements'] > 0}"
+                                      th:text="${adminNavCounts['pendingSettlements']}">0</span>
+                            </a>
+                            <a href="/admin/withdrawals"
+                               class="tm-nav-sublink"
+                               th:classappend="${resolvedSub == 'withdrawals'} ? ' is-active' : ''"
+                               th:attr="aria-current=${resolvedSub == 'withdrawals' ? 'page' : null}">
+                                <span>Yêu cầu rút tiền</span>
+                                <span class="tm-nav-subbadge"
+                                      th:if="${adminNavCounts != null and adminNavCounts['pendingWithdrawals'] > 0}"
+                                      th:text="${adminNavCounts['pendingWithdrawals']}">0</span>
+                            </a>
+                            <a href="/admin/vouchers"
+                               class="tm-nav-sublink"
+                               th:classappend="${resolvedSub == 'vouchers'} ? ' is-active' : ''"
+                               th:attr="aria-current=${resolvedSub == 'vouchers' ? 'page' : null}">
+                                <span>Voucher</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
-            <!-- 6. Nội dung & ưu đãi -->
-            <a href="/admin/travel-posts"
-               class="tm-nav-item"
-               th:classappend="${activeGroup == 'content'} ? ' is-active' : ''"
-               th:attr="aria-current=${activeGroup == 'content' ? 'page' : null}"
-               title="Nội dung &amp; ưu đãi">
-                <span class="tm-nav-icon"><th:block th:replace="~{fragments/admin-icons :: icon('content', 19)}"></th:block></span>
-                <span class="tm-nav-label">Nội dung &amp; ưu đãi</span>
-            </a>
-
-            <!-- 7. Tài khoản -->
-            <a href="/admin/users"
-               class="tm-nav-item"
-               th:classappend="${activeGroup == 'accounts'} ? ' is-active' : ''"
-               th:attr="aria-current=${activeGroup == 'accounts' ? 'page' : null}"
-               title="Tài khoản">
-                <span class="tm-nav-icon"><th:block th:replace="~{fragments/admin-icons :: icon('accounts', 19)}"></th:block></span>
-                <span class="tm-nav-label">Tài khoản</span>
-            </a>
-
-            <!-- 8. Hỗ trợ -->
-            <a href="/admin/support"
-               class="tm-nav-item"
-               th:classappend="${activeGroup == 'support'} ? ' is-active' : ''"
-               th:attr="aria-current=${activeGroup == 'support' ? 'page' : null}"
-               title="Hỗ trợ">
-                <span class="tm-nav-icon"><th:block th:replace="~{fragments/admin-icons :: icon('support', 19)}"></th:block></span>
-                <span class="tm-nav-label">Hỗ trợ</span>
-                <span class="tm-nav-badge is-alert"
-                      th:if="${adminNavCounts != null and adminNavCounts['openTickets'] > 0}"
-                      th:text="${adminNavCounts['openTickets']}">0</span>
-            </a>
+            <!-- 6. Hỗ trợ -->
+            <div class="tm-nav-group"
+                 data-tm-nav-group="support"
+                 th:classappend="${activeGroup == 'support'} ? ' is-open is-active-group' : ''">
+                <button type="button"
+                        class="tm-nav-item tm-nav-group-toggle"
+                        th:classappend="${activeGroup == 'support'} ? ' is-active' : ''"
+                        th:attr="aria-expanded=${activeGroup == 'support' ? 'true' : 'false'}"
+                        title="Hỗ trợ">
+                    <span class="tm-nav-icon"><th:block th:replace="~{fragments/admin-icons :: icon('support', 19)}"></th:block></span>
+                    <span class="tm-nav-label">Hỗ trợ</span>
+                    <span class="tm-nav-badge is-alert"
+                          th:if="${adminNavCounts != null and adminNavCounts['openTickets'] > 0}"
+                          th:text="${adminNavCounts['openTickets']}">0</span>
+                    <span class="tm-nav-chevron" aria-hidden="true">
+                        <th:block th:replace="~{fragments/admin-icons :: icon('chevron-down', 15)}"></th:block>
+                    </span>
+                </button>
+                <div class="tm-nav-subwrap" th:attr="aria-hidden=${activeGroup == 'support' ? 'false' : 'true'}">
+                    <div class="tm-nav-subinner">
+                        <div class="tm-nav-sublist">
+                            <a href="/admin/support"
+                               class="tm-nav-sublink"
+                               th:classappend="${resolvedSub == 'support'} ? ' is-active' : ''"
+                               th:attr="aria-current=${resolvedSub == 'support' ? 'page' : null}">
+                                <span>Yêu cầu hỗ trợ</span>
+                                <span class="tm-nav-subbadge"
+                                      th:if="${adminNavCounts != null and adminNavCounts['openTickets'] > 0}"
+                                      th:text="${adminNavCounts['openTickets']}">0</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </nav>
 
         <div class="tm-sidebar-foot">
@@ -274,47 +432,39 @@
 
 <!-- ── Submenu Strip ─────────────────────────────────────────────────────── -->
 <th:block th:fragment="adminSubmenu(activeGroup, activeSub)">
-    <nav class="tm-submenu" th:if="${activeGroup != 'overview'}" aria-label="Danh mục con">
+    <nav class="tm-submenu"
+         th:if="${activeGroup != 'overview' and activeGroup != 'system'}"
+         aria-label="Danh mục con">
         <span class="tm-submenu-pill" aria-hidden="true"></span>
 
-        <th:block th:if="${activeGroup == 'orders'}">
+        <th:block th:if="${activeGroup == 'booking-mgmt'}">
             <a href="/admin/bookings" class="tm-submenu-link" th:classappend="${activeSub == 'bookings'} ? ' is-active' : ''">Đặt phòng</a>
-            <a href="/admin/trip-orders" class="tm-submenu-link" th:classappend="${activeSub == 'trip-orders'} ? ' is-active' : ''">Tour &amp; Combo</a>
-        </th:block>
-
-        <th:block th:if="${activeGroup == 'stays'}">
-            <a href="/admin/accommodations" class="tm-submenu-link" th:classappend="${activeSub == 'accommodations'} ? ' is-active' : ''">Cơ sở lưu trú</a>
-            <a href="/admin/rooms" class="tm-submenu-link" th:classappend="${activeSub == 'rooms'} ? ' is-active' : ''">Phòng</a>
             <a href="/admin/availability" class="tm-submenu-link" th:classappend="${activeSub == 'availability'} ? ' is-active' : ''">Tình trạng phòng</a>
         </th:block>
 
-        <th:block th:if="${activeGroup == 'tours'}">
-            <a href="/admin/tours" class="tm-submenu-link" th:classappend="${activeSub == 'tours'} ? ' is-active' : ''">Danh sách Tour</a>
-            <a href="/admin/tours?tab=departures" class="tm-submenu-link" th:classappend="${activeSub == 'departures'} ? ' is-active' : ''">Lịch khởi hành</a>
-            <a href="/admin/tours?tab=categories" class="tm-submenu-link" th:classappend="${activeSub == 'categories'} ? ' is-active' : ''">Danh mục</a>
+        <th:block th:if="${activeGroup == 'tour-mgmt'}">
+            <a href="/admin/tours" class="tm-submenu-link" th:classappend="${activeSub == 'tours'} ? ' is-active' : ''">Quản lý Tour</a>
+            <a href="/admin/trip-orders" class="tm-submenu-link" th:classappend="${activeSub == 'trip-orders'} ? ' is-active' : ''">Đơn Tour &amp; Combo</a>
+            <a href="/admin/tour-reviews" class="tm-submenu-link" th:classappend="${activeSub == 'tour-reviews'} ? ' is-active' : ''">Đánh giá Tour</a>
+        </th:block>
+
+        <th:block th:if="${activeGroup == 'content-mgmt'}">
+            <a href="/admin/accommodations" class="tm-submenu-link" th:classappend="${activeSub == 'accommodations'} ? ' is-active' : ''">Cơ sở lưu trú</a>
+            <a href="/admin/rooms" class="tm-submenu-link" th:classappend="${activeSub == 'rooms'} ? ' is-active' : ''">Duyệt phòng</a>
+            <a href="/admin/reviews" class="tm-submenu-link" th:classappend="${activeSub == 'reviews'} ? ' is-active' : ''">Đánh giá</a>
+            <a href="/admin/travel-posts" class="tm-submenu-link" th:classappend="${activeSub == 'travel-posts'} ? ' is-active' : ''">Bài viết du lịch</a>
+            <a href="/admin/users" class="tm-submenu-link" th:classappend="${activeSub == 'users'} ? ' is-active' : ''">Người dùng</a>
         </th:block>
 
         <th:block th:if="${activeGroup == 'finance'}">
             <a href="/admin/revenue" class="tm-submenu-link" th:classappend="${activeSub == 'revenue'} ? ' is-active' : ''">Doanh thu</a>
             <a href="/admin/settlements" class="tm-submenu-link" th:classappend="${activeSub == 'settlements'} ? ' is-active' : ''">Quyết toán</a>
-            <a href="/admin/withdrawals" class="tm-submenu-link" th:classappend="${activeSub == 'withdrawals'} ? ' is-active' : ''">Rút tiền</a>
-        </th:block>
-
-        <th:block th:if="${activeGroup == 'content'}">
-            <a href="/admin/travel-posts" class="tm-submenu-link" th:classappend="${activeSub == 'travel-posts'} ? ' is-active' : ''">Cẩm nang</a>
+            <a href="/admin/withdrawals" class="tm-submenu-link" th:classappend="${activeSub == 'withdrawals'} ? ' is-active' : ''">Yêu cầu rút tiền</a>
             <a href="/admin/vouchers" class="tm-submenu-link" th:classappend="${activeSub == 'vouchers'} ? ' is-active' : ''">Voucher</a>
-        </th:block>
-
-        <th:block th:if="${activeGroup == 'accounts'}">
-            <a href="/admin/users?role=USER" class="tm-submenu-link" th:classappend="${activeSub == 'USER'} ? ' is-active' : ''">Khách hàng</a>
-            <a href="/admin/users?role=PARTNER" class="tm-submenu-link" th:classappend="${activeSub == 'PARTNER'} ? ' is-active' : ''">Đối tác</a>
-            <a href="/admin/users?role=ADMIN" class="tm-submenu-link" th:classappend="${activeSub == 'ADMIN'} ? ' is-active' : ''">Quản trị viên</a>
         </th:block>
 
         <th:block th:if="${activeGroup == 'support'}">
             <a href="/admin/support" class="tm-submenu-link" th:classappend="${activeSub == 'support'} ? ' is-active' : ''">Yêu cầu hỗ trợ</a>
-            <a href="/admin/reviews" class="tm-submenu-link" th:classappend="${activeSub == 'reviews'} ? ' is-active' : ''">Đánh giá lưu trú</a>
-            <a href="/admin/tour-reviews" class="tm-submenu-link" th:classappend="${activeSub == 'tour-reviews'} ? ' is-active' : ''">Đánh giá Tour</a>
         </th:block>
     </nav>
 </th:block>

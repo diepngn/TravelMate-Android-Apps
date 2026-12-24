@@ -2,105 +2,45 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Duyệt Nơi Lưu Trú – Admin TravelMate</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&subset=vietnamese&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/assets/css/base.css" />
-    <link rel="stylesheet" href="/assets/css/layout.css" />
-    <link rel="stylesheet" href="/assets/css/components.css" />
-    <link rel="stylesheet" href="/assets/css/admin.css" />
-    <link rel="stylesheet" href="/assets/css/responsive.css" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-    <!-- Chống lại overflow:hidden từ modal trang trước -->
-    <style>body { overflow: auto !important; }</style>
+    <th:block th:replace="~{fragments/admin-layout :: adminHeadTags('Duyệt Nơi Lưu Trú')}"></th:block>
     <style>
-        /* ── Page Header Strip ── */
-        .acc-page-header {
-            background: linear-gradient(135deg,#1e40af 0%,#2563eb 50%,#0891b2 100%);
-            border-radius: 16px;
-            padding: 22px 28px;
-            color: #fff;
-            margin-bottom: 22px;
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-        .acc-page-header__icon {
-            width: 52px; height: 52px;
-            background: rgba(255,255,255,.15);
-            border-radius: 14px;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 24px;
-            flex-shrink: 0;
-        }
-        .acc-page-header h2 { margin:0 0 4px;font-size:20px;font-weight:800; color: #ffffff !important; }
-        .acc-page-header p { margin:0;font-size:13px;color: rgba(255, 255, 255, 0.9) !important; }
-
-        /* ── Stats ── */
         .acc-stats { display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px;margin-bottom:20px; }
-        .acc-stat { background:#fff;border-radius:14px;padding:16px;border:1px solid #f1f5f9;box-shadow:0 1px 3px rgba(0,0,0,.04);display:flex;align-items:center;gap:14px;transition:all .18s;position:relative;overflow:hidden; }
-        .acc-stat::before { content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--st-c,#2563eb);border-radius:14px 0 0 14px; }
-        .acc-stat:hover { box-shadow:0 6px 20px rgba(0,0,0,.08);transform:translateY(-2px); }
-        .acc-stat__icon { width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;background:var(--st-bg,#eff6ff);color:var(--st-c,#2563eb); }
-        .acc-stat__val { font-size:22px;font-weight:800;color:#0f172a;line-height:1; }
-        .acc-stat__lbl { font-size:11.5px;color:#64748b;font-weight:500;margin-top:2px; }
-
-        /* ── Filter Bar ── */
-        .filter-bar { display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:12px 16px;background:#f8fafc;border-radius:12px;border:1px solid #f1f5f9;margin-bottom:16px; }
-        .filter-tab { display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:20px;font-size:12.5px;font-weight:600;color:#64748b;background:#fff;border:1px solid #e2e8f0;cursor:pointer;transition:all .2s; }
-        .filter-tab:hover { background:#eff6ff;border-color:#bfdbfe;color:#2563eb; }
-        .filter-tab.active { background:#2563eb;color:#fff;border-color:#2563eb;box-shadow:0 2px 8px rgba(37,99,235,.25); }
-        .filter-sep { width:1px;height:24px;background:#e2e8f0;margin:0 4px; }
-
-        /* ── Table tweaks ── */
-        .acc-name { font-weight:700;color:#0f172a;font-size:13.5px; }
-        .acc-desc { font-size:11.5px;color:#94a3b8;margin-top:2px;line-height:1.4; }
-        .acc-partner-name { font-weight:600;font-size:13px;color:#1e293b; }
-        .acc-partner-email { font-size:11px;color:#94a3b8; }
-
-        /* ── Modal ── */
-        .modal-overlay { display:none;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;background:rgba(15,23,42,.5);backdrop-filter:blur(4px);padding:16px; }
+        .acc-stat { display:flex;align-items:center;gap:14px;position:relative;overflow:hidden; }
+        .acc-stat::before { content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--st-c,var(--tm-primary));border-radius:14px 0 0 14px; }
+        .acc-stat__icon { width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;background:var(--st-bg,var(--tm-primary-soft));color:var(--st-c,var(--tm-primary)); }
+        .acc-stat__val { font-size:22px;font-weight:800;line-height:1; }
+        .acc-stat__lbl { font-size:11.5px;font-weight:500;margin-top:2px; }
+        .filter-sep { width:1px;height:24px;background:var(--tm-line);margin:0 4px; }
+        .acc-name { font-weight:700;color:var(--tm-text);font-size:13.5px; }
+        .acc-desc { font-size:11.5px;color:var(--tm-muted);margin-top:2px;line-height:1.4; }
+        .acc-partner-name { font-weight:600;font-size:13px;color:var(--tm-text); }
+        .acc-partner-email { font-size:11px;color:var(--tm-muted); }
+        .modal-overlay { display:none;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;background:var(--tm-scrim);backdrop-filter:blur(4px);padding:16px; }
         .modal-overlay.active { display:flex; }
-        .modal-box { background:#fff;border-radius:16px;width:min(500px,100%);box-shadow:0 25px 60px rgba(0,0,0,.25);overflow:hidden; }
-        .modal-header { padding:20px 24px 16px;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center; }
-        .modal-header h4 { margin:0;font-size:16px;font-weight:700;color:#0f172a; }
-        .modal-close-btn { width:32px;height:32px;border-radius:8px;background:none;border:none;cursor:pointer;color:#94a3b8;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all .15s; }
-        .modal-close-btn:hover { background:#f1f5f9;color:#475569; }
-        .modal-body { padding:20px 24px 24px; }
-        .modal-body textarea { width:100%;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:10px;font-size:13px;margin-top:8px;box-sizing:border-box;resize:vertical;font-family:inherit;transition:border-color .15s; }
-        .modal-body textarea:focus { border-color:#3b82f6;outline:none;box-shadow:0 0 0 3px rgba(59,130,246,.1); }
+        .modal-box { width:min(500px,100%);overflow:hidden; }
         .modal-actions { display:flex;gap:10px;justify-content:flex-end;margin-top:16px; }
-        .modal-actions .btn-cancel-m { padding:9px 18px;border-radius:10px;border:none;background:#f1f5f9;color:#475569;font-weight:600;cursor:pointer;font-size:13px;transition:background .15s; }
-        .modal-actions .btn-cancel-m:hover { background:#e2e8f0; }
-        .modal-actions .btn-reject-m { padding:9px 18px;border-radius:10px;border:none;background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;font-weight:700;cursor:pointer;font-size:13px;transition:all .15s; }
-        .modal-actions .btn-reject-m:hover { box-shadow:0 4px 12px rgba(239,68,68,.3); }
+        .modal-actions .btn-cancel-m { padding:9px 18px;border-radius:10px;border:1px solid var(--tm-line);background:var(--tm-surface-alt);color:var(--tm-muted);font-weight:600;cursor:pointer;font-size:13px; }
+        .modal-actions .btn-reject-m { padding:9px 18px;border-radius:10px;border:none;background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;font-weight:700;cursor:pointer;font-size:13px; }
     </style>
 </head>
 
 <body>
-    <div class="admin-wrapper">
-        <aside th:replace="~{fragments/admin-sidebar :: sidebar('accommodations')}"></aside><!-- Link required by test: /admin/travel-posts -->
-        <div class="admin-sidebar-overlay"></div>
+    <div class="tm-shell">
+        <th:block th:replace="~{fragments/admin-layout :: adminSidebar('content-mgmt', 'accommodations')}"></th:block><!-- Link required by test: /admin/travel-posts -->
 
-        <div class="admin-main">
-            <header class="admin-topbar">
-                <div style="display: flex; align-items: center; gap: var(--space-4)">
-                    <button class="admin-topbar__hamburger"><span></span><span></span><span></span></button>
-                    <h1 class="admin-topbar__title">🏨 Duyệt Nơi Lưu Trú</h1>
-                </div>
-                <div class="admin-topbar__actions">
-                    <a href="/accommodations" target="_blank" class="btn btn--ghost btn--sm">🌐 Xem trang user</a>
-                </div>
-            </header>
+        <div class="tm-main">
+            <th:block th:replace="~{fragments/admin-layout :: adminHeader('Quản lý nội dung', 'Cơ sở lưu trú')}"></th:block>
 
-            <main class="admin-content">
-                <div class="acc-page-header">
-                    <div class="acc-page-header__icon"><i class="fa-solid fa-hotel"></i></div>
+            <main class="tm-content tm-page-enter">
+                <th:block th:replace="~{fragments/admin-layout :: adminSubmenu('content-mgmt', 'accommodations')}"></th:block>
+
+                <div class="tm-page-head">
                     <div>
-                        <h2>Quản lý &amp; Duyệt Nơi Lưu Trú</h2>
-                        <p>Duyệt hoặc từ chối listing do Partner gửi lên. Chỉ listing <strong>APPROVED</strong> mới hiển thị cho khách hàng.</p>
+                        <h1 class="tm-page-title">Quản lý &amp; Duyệt Nơi Lưu Trú</h1>
+                        <p class="tm-page-subtitle">Duyệt hoặc từ chối listing do Partner gửi lên và cấu hình tọa độ AR Navigation.</p>
+                    </div>
+                    <div class="tm-head-actions">
+                        <a href="/accommodations" target="_blank" rel="noopener" class="tm-btn tm-btn--sm">Xem trang người dùng</a>
                     </div>
                 </div>
 
@@ -219,7 +159,7 @@
                                 </td>
                                 <td>
                                     <div th:if="${acc.reviewCount != null and acc.reviewCount > 0}">
-                                        <strong th:text="${#numbers.formatDecimal(acc.rating != null ? acc.rating : 0, 1, 1)} + '/10'">8.6/10</strong>
+                                        <strong th:text="${#numbers.formatDecimal(acc.rating != null ? acc.rating : 0, 1, 1)} + ' ★ / 5.0'">4.3 ★ / 5.0</strong>
                                         <div style="font-size:11px;color:var(--color-text-muted);" th:text="${acc.reviewCount} + ' đánh giá'">0 đánh giá</div>
                                     </div>
                                     <span th:if="${acc.reviewCount == null or acc.reviewCount == 0}">Chưa có đánh giá</span>
@@ -369,8 +309,7 @@
         </div>
     </div>
 
-    <script src="/assets/js/main.js"></script>
-    <script src="/assets/js/admin.js"></script>
+    <th:block th:replace="~{fragments/admin-layout :: adminOverlaysAndScripts}"></th:block>
     <script>
         var accStatusFilter = 'all', accTypeFilter = 'all';
 
