@@ -1,66 +1,43 @@
-# ── Environment & Secrets ─────────────────────────────────────────────────
+# ── Secrets, Environment & Signing Keys (TUYỆT ĐỐI KHÔNG ĐẨY LÊN GIT) ─────
 .env
 .env.local
 .env.*
 *.env
-travelmate/.env
-travelmate/.env.*
-travelmate/src/main/resources/application-local.properties
+!.env.example
+!**/.env.example
+**/travelmate/.env
+**/travelmate/.env.*
+**/application-local.properties
 local.properties
+**/local.properties
 *.jks
 *.keystore
 *.p12
 
-# ── IDE, Tooling & Temp Artifacts ─────────────────────────────────────────
-.antigravity/
-.claude/
-.github/modernize/
-.vscode/
-.idea/
-*.iml
-.kotlin/
-.DS_Store
-.codex_tmp/
-browser-test-artifacts/
-_render_temp/
-render_tmp/
-render_tmp_codex/
-render_tmp_manual/
-run-logs/
-mysql-run/
-TravelMate_CLEAN_READY_DEMO/
-TravelMate_CLEAN_READY_DEMO.zip
-_archive_frontend_legacy/
-codex_chat_cleanup_backup_*/
-travelmate/_trash_review/
-CHAT_SESSIONS_*.csv
-CHAT_SESSIONS_*.md
-ShowSchema.class
-ShowSchema.java
-travelmate/fix_acc_header.py
+# ── Runtime & Internal Backups (ngoài Git) ────────────────────────────────
+/runtime/
 /backups/
-database/backups/*_20*.sql
-database/backups/*.tmp
+**/uploads/
+**/logs/
+*.log
+*.log.*.gz
+spring-boot.log
 
-# ── Backend Maven & Logs (travelmate/) ────────────────────────────────────
-travelmate/target/
+# ── Backend Maven Build Outputs ───────────────────────────────────────────
 **/target/
 .m2/
 m2repo_test/
-*.log
-spring-boot.log
-travelmate/logs/
 
-# ── Frontend React / Vite (travelmate-web/) ───────────────────────────────
-/package.json
+# ── Frontend Node / Vite Outputs ──────────────────────────────────────────
 node_modules/
 **/node_modules/
-travelmate-web/dist/
-travelmate-web/dist-ssr/
+**/dist/
+**/dist-ssr/
 
-# ── Android / Gradle (travelmate-android/ & travelmate-partner/) ──────────
+# ── Android / Gradle Build Outputs ────────────────────────────────────────
 .gradle/
 **/.gradle/
+build/
 **/build/
 *.apk
 *.aab
@@ -68,3 +45,22 @@ travelmate-web/dist-ssr/
 captures/
 .externalNativeBuild/
 .cxx/
+
+# ── IDE, Tooling & Temp Files ─────────────────────────────────────────────
+.antigravity/
+.claude/
+.github/modernize/
+.vscode/
+.idea/
+**/.idea/
+*.iml
+.kotlin/
+**/.kotlin/
+.DS_Store
+.codex_tmp/
+browser-test-artifacts/
+_render_temp/
+render_tmp*/
+run-logs/
+mysql-run/
+*.tmp

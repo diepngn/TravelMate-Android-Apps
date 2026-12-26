@@ -1,0 +1,29 @@
+# ── Android / Gradle Secrets & Local Config ──────────────────────────────
+local.properties
+**/local.properties
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+
+# ── Build Outputs & Gradle Cache ─────────────────────────────────────────
+.gradle/
+**/.gradle/
+build/
+**/build/
+*.apk
+*.aab
+*.hprof
+captures/
+.externalNativeBuild/
+.cxx/
+
+# ── IDE & OS ─────────────────────────────────────────────────────────────
+.idea/
+**/.idea/
+*.iml
+.kotlin/
+**/.kotlin/
+.vscode/
+.DS_Store

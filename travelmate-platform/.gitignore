@@ -1,0 +1,53 @@
+# ── Environment & Secrets ─────────────────────────────────────────────────
+.env
+.env.local
+.env.*
+*.env
+!.env.example
+!*/.env.example
+travelmate/.env
+travelmate/.env.*
+travelmate/src/main/resources/application-local.properties
+*.jks
+*.keystore
+*.p12
+
+# ── Runtime & Internal Backups (ngoài Git) ────────────────────────────────
+runtime/
+**/runtime/
+backups/
+**/backups/
+uploads/
+travelmate/uploads/
+logs/
+travelmate/logs/
+*.log
+*.log.*.gz
+spring-boot.log
+
+# ── Backend Maven (travelmate/) ───────────────────────────────────────────
+travelmate/target/
+**/target/
+.m2/
+m2repo_test/
+
+# ── Frontend React / Vite (travelmate-web/) ───────────────────────────────
+node_modules/
+**/node_modules/
+travelmate-web/dist/
+travelmate-web/dist-ssr/
+
+# ── IDE & Temporary Artifacts ─────────────────────────────────────────────
+.antigravity/
+.claude/
+.vscode/
+.idea/
+*.iml
+.DS_Store
+.codex_tmp/
+browser-test-artifacts/
+_render_temp/
+render_tmp*/
+run-logs/
+mysql-run/
+*.tmp

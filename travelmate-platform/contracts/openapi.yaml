@@ -1,0 +1,124 @@
+openapi: 3.0.3
+info:
+  title: TravelMate Ecosystem REST API
+  version: 1.0.0
+  description: >
+    Hợp đồng API thống nhất dùng chung cho Customer Web, Customer Android App (com.travelmate.android)
+    và Partner Android App (com.travelmate.partner), kết nối duy nhất tới MySQL 8 (travelmate_db).
+servers:
+  - url: http://localhost:8080
+    description: Local / USB ADB Reverse
+  - url: http://100.64.214.6:8080
+    description: Tailscale Development Mesh
+paths:
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Đăng nhập bằng Email và Mật khẩu
+      responses:
+        '200':
+          description: Trả về JWT token và thông tin UserSummaryDto
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      summary: Đăng ký tài khoản Khách hàng mới
+      responses:
+        '200':
+          description: Trả về JWT token và thông tin UserSummaryDto
+  /api/v1/auth/google/config:
+    get:
+      tags: [Auth]
+      summary: Lấy cấu hình Google OAuth2 (enabled, serverClientId)
+      responses:
+        '200':
+          description: Cấu hình Google Sign-In cho Mobile/Web
+  /api/v1/auth/google:
+    post:
+      tags: [Auth]
+      summary: Xác thực Google ID Token cho Customer App hoặc Partner App
+      responses:
+        '200':
+          description: Trả về JWT token 7 ngày và UserSummaryDto
+        '403':
+          description: Sai cổng ứng dụng (portal) hoặc chưa được cấp quyền PARTNER
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Kiểm tra phiên đăng nhập hiện tại
+      responses:
+        '200':
+          description: Thông tin tài khoản đang đăng nhập
+  /api/v1/home:
+    get:
+      tags: [Catalog]
+      summary: Dữ liệu Trang chủ (Điểm đến, Cơ sở nổi bật, Tour nổi bật, Voucher)
+      responses:
+        '200':
+          description: HomeResponse
+  /api/v1/accommodations:
+    get:
+      tags: [Stays]
+      summary: Tìm kiếm cơ sở lưu trú theo loại hình, từ khóa, số người lớn/trẻ em/phòng
+      responses:
+        '200':
+          description: Danh sách cơ sở lưu trú kèm tồn kho phòng vật lý thực tế
+  /api/v1/tours:
+    get:
+      tags: [Tours]
+      summary: Danh sách Tour & Combo đang mở bán (ACTIVE)
+      responses:
+        '200':
+          description: Danh sách TourSummaryDto
+  /api/v1/trip-orders:
+    get:
+      tags: [TripOrders]
+      summary: Danh sách đơn Tour & Combo của khách hàng
+      responses:
+        '200':
+          description: Danh sách TripOrderSummaryDto
+    post:
+      tags: [TripOrders]
+      summary: Tạo đơn đặt Tour / Combo kết hợp lưu trú (khóa đồng thời qua Java RMI)
+      responses:
+        '200':
+          description: TripOrderDetailDto đã giữ chỗ
+  /api/v1/bookings:
+    get:
+      tags: [Bookings]
+      summary: Danh sách đơn đặt phòng của khách hàng
+      responses:
+        '200':
+          description: Danh sách BookingSummary
+    post:
+      tags: [Bookings]
+      summary: Đặt phòng lưu trú áp dụng chính sách giá trẻ em dưới 16 tuổi
+      responses:
+        '200':
+          description: Đơn đặt phòng mới
+  /api/v1/payments/status/{txnRef}:
+    get:
+      tags: [Payments]
+      summary: Đối soát trạng thái giao dịch VNPAY (DB + QueryDR)
+      parameters:
+        - name: txnRef
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: PaymentVerificationDto
+  /api/v1/navigation/walking-route:
+    post:
+      tags: [AR Navigation]
+      summary: Tính lộ trình đi bộ GeoJSON từ OpenRouteService cho dải AR Route Ribbon
+      responses:
+        '200':
+          description: WalkingRouteResponse
+  /api/v1/partner/dashboard:
+    get:
+      tags: [Partner]
+      summary: Tổng quan KPI, doanh thu, tồn kho phòng và quyết toán của Đối tác
+      responses:
+        '200':
+          description: PartnerDashboardDto
