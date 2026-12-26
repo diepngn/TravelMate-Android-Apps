@@ -4,12 +4,23 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
+import java.nio.file.Path;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DisplayName("FileStorageService — Validate ảnh upload")
+@DisplayName("FileStorageService — Validate ảnh upload & đường dẫn runtime/uploads")
 class FileStorageServiceTest {
 
     private final FileStorageService fileStorageService = new FileStorageService();
+
+    @Test
+    @DisplayName("resolveUploadRoot('auto') tự trỏ ra thư mục runtime/uploads ngoài mã nguồn")
+    void resolveUploadRootTargetsRuntimeUploadsDirectory() {
+        Path resolved = FileStorageService.resolveUploadRoot("auto");
+        assertThat(resolved.getFileName().toString()).isEqualTo("uploads");
+        assertThat(resolved.getParent().getFileName().toString()).isEqualTo("runtime");
+    }
 
     @Test
     @DisplayName("Upload .pdf/.exe → bị chặn trước khi lưu")

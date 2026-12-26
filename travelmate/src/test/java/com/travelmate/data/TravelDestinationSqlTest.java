@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -33,10 +34,12 @@ class TravelDestinationSqlTest {
     @Test
     void sqlCreatesAndInitializesHomepageDestinations() throws IOException {
         String sql = Files.readString(DB_SQL);
+        String lower = sql.toLowerCase(Locale.ROOT);
 
-        assertThat(sql).contains("CREATE TABLE IF NOT EXISTS travel_destinations");
-        assertThat(sql).contains("slug VARCHAR(120) NOT NULL UNIQUE");
-        assertThat(sql).contains("ON DUPLICATE KEY UPDATE");
+        assertThat(lower).contains("create table `travel_destinations`");
+        assertThat(lower).contains("`slug` varchar(120)");
+        assertThat(lower).contains("unique key `slug` (`slug`)");
+        assertThat(lower).contains("insert into `travel_destinations`");
 
         for (String slug : REQUIRED_SLUGS) {
             assertThat(sql)

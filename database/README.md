@@ -1,74 +1,52 @@
-# TravelMate Database Package (MySQL 8 Only)
+# TravelMate MySQL Database (`travelmate_db`)
 
-Toàn bộ tài nguyên cơ sở dữ liệu của hệ thống **TravelMate** được gom tập trung tại thư mục `database/` này.  
-Hệ thống sử dụng **duy nhất 1 hệ quản trị CSDL chính là MySQL 8 (`travelmate_db`)**, dùng chung cho cả:
-- Backend Spring Boot (`travelmate`)
-- Customer Web & Admin Web (`travelmate-web` / Thymeleaf)
-- Customer Android App (`com.travelmate.android`)
-- Partner Android App (`com.travelmate.partner`)
+Hệ thống **TravelMate** chỉ sử dụng **duy nhất MySQL 8** làm cơ sở dữ liệu chính cho toàn bộ hệ sinh thái (`travelmate` Spring Boot, `travelmate-web` React, `travelmate-android` Customer App, `travelmate-partner` Partner App).
 
 ---
 
-## Cấu trúc thư mục
+## Cấu trúc thư mục `database/`
 
 ```text
 database/
 ├── schema/
-│   └── travelmate_db.sql                             # Schema + dữ liệu khởi tạo gốc (Base V01)
-├── migrations/
-│   ├── V02__ar_navigation_coordinates.sql            # Cột tọa độ WGS84 cho AR Navigation
-│   ├── V03__tour_ecosystem_schema_and_snapshots.sql  # Hệ sinh thái Tour, Lịch khởi hành, TripOrder
-│   ├── V04__account_profile_preferences_and_deletion.sql # Hồ sơ, sở thích du lịch, token_version
-│   ├── V05__unique_tour_accommodation_link_and_cleanup.sql # Chống trùng khách sạn theo chặng Tour
-│   └── V06__child_pricing_policy_and_snapshots.sql   # Chính sách giá trẻ em & snapshot đơn hàng
+│   └── travelmate_db.sql                     # 1 FILE SQL ĐẦY ĐỦ DUY NHẤT (35 bảng + full data chuẩn để clone/import)
 ├── seeds/
-│   ├── fix_seed_amenities.sql                        # Bổ sung 32 tiện nghi mẫu cho các phòng
-│   └── demo_booking_filter_seed.sql                  # Bộ dữ liệu booking phục vụ bộ lọc Admin/Partner
+│   ├── fix_seed_amenities.sql                # Script bổ trợ tiện nghi phòng (idempotent)
+│   └── demo_booking_filter_seed.sql          # Script bổ trợ bộ lọc đơn đặt Admin/Partner
+├── legacy/
+│   ├── travelmate_db_v01_legacy.sql          # Bản SQL V01 lịch sử trước khi hợp nhất
+│   └── V02..V06__*.sql                       # Các bản vá lịch sử (đã được gộp đủ vào schema/travelmate_db.sql)
 ├── checks/
-│   ├── travelmate_db_health_checks.sql               # Truy vấn kiểm tra toàn vẹn CSDL sau import
-│   └── demo_booking_filter_checks.sql                # Truy vấn đối chiếu bộ lọc đơn đặt
+│   ├── travelmate_db_health_checks.sql       # Truy vấn kiểm tra sức khỏe CSDL
+│   └── demo_booking_filter_checks.sql        # Truy vấn đối chiếu bộ lọc đơn đặt
 ├── scripts/
-│   ├── backup-mysql.ps1                              # Sao lưu toàn bộ travelmate_db -> 1 file SQL
-│   ├── restore-mysql.ps1                             # Khôi phục toàn bộ travelmate_db từ file backup
-│   └── verify-mysql.ps1                              # Kiểm tra phiên bản MySQL, số bảng & số bản ghi
-├── backups/
-│   └── travelmate_db_backup.sql                      # 1 file backup đầy đủ mới nhất (schema + data)
+│   ├── backup-mysql.ps1                      # Sao lưu nội bộ ra backups/mysql/ hoặc cập nhật schema/travelmate_db.sql
+│   ├── restore-mysql.ps1                     # Khôi phục 1 lệnh từ schema/travelmate_db.sql (hoặc file backup chỉ định)
+│   └── verify-mysql.ps1                      # Kiểm tra phiên bản MySQL, 35 bảng và số dòng dữ liệu
 └── README.md
 ```
 
 ---
 
-## Hướng dẫn sử dụng nhanh (PowerShell)
+## Cách sử dụng
 
-Các script tự động đọc `DB_USERNAME` / `DB_PASSWORD` từ `travelmate/.env.local` (hoặc biến môi trường), không in mật khẩu ra màn hình.
-
-### 1. Tạo / cập nhật 1 file backup chuẩn mới nhất
-```powershell
-.\database\scripts\backup-mysql.ps1 -SanitizeForGit
-```
-- Mặc định ghi ra đúng 1 file chuẩn: `database/backups/travelmate_db_backup.sql` (bao gồm `CREATE DATABASE`, toàn bộ **35 bảng nghiệp vụ** — đã bỏ qua bảng tạm `tour_accommodation_links_backup_20261212`, toàn bộ dữ liệu, routines, triggers, events, chuẩn `utf8mb4`).
-- Tham số `-SanitizeForGit` tự động ẩn địa chỉ Gmail cá nhân khi xuất file đẩy lên GitHub công khai mà không làm mất dữ liệu hay lỗi khóa ngoại.
-- Nếu muốn tạo thêm bản snapshot cục bộ có ngày giờ: `.\database\scripts\backup-mysql.ps1 -Timestamped`.
-
-### 2. Khôi phục nhanh toàn bộ CSDL trên máy mới / máy demo
+### 1. Thành viên mới clone GitHub về khởi tạo CSDL (chỉ 1 file duy nhất)
 ```powershell
 .\database\scripts\restore-mysql.ps1
 ```
-*(Script yêu cầu gõ `YES` để xác nhận trước khi ghi đè; dùng `-Force` chỉ khi chạy tự động).*
+Hoặc mở **MySQL Workbench** → **File → Open SQL Script…** → chọn `database/schema/travelmate_db.sql` → **Execute (⚡)**.
 
-Hoặc import trực tiếp bằng MySQL Workbench:
-1. Mở **MySQL Workbench** → kết nối tới `127.0.0.1:3306` (`root`).
-2. Chọn **File → Open SQL Script...** → chọn `database/backups/travelmate_db_backup.sql`.
-3. Nhấn **Execute (⚡)** để khôi phục trọn bộ `travelmate_db`.
+### 2. Sao lưu nội bộ trên máy cá nhân (lưu ra `C:\TravelMate_DACN\backups\mysql\`, không lên Git)
+```powershell
+.\database\scripts\backup-mysql.ps1
+```
 
-### 3. Kiểm tra nhanh trạng thái MySQL & số bản ghi
+### 3. Cập nhật lại file SQL chuẩn `database/schema/travelmate_db.sql` để push lên GitHub (tự động ẩn Gmail cá nhân & loại bỏ bảng tạm)
+```powershell
+.\database\scripts\backup-mysql.ps1 -UpdateSchema
+```
+
+### 4. Kiểm tra nhanh trạng thái MySQL
 ```powershell
 .\database\scripts\verify-mysql.ps1
 ```
-
----
-
-## Quy ước vận hành
-- **Chỉ dùng MySQL 8**: Không sử dụng H2, SQLite, PostgreSQL hay cơ sở dữ liệu cục bộ thứ hai.
-- **Một nguồn dữ liệu duy nhất**: Mọi thay đổi schema mới được đặt trong `database/migrations/` theo thứ tự `V07__...sql`.
-- **Bảo mật**: File `.env.local` và các bản dump có timestamp (`*_20*.sql`) đều được loại trừ trong `.gitignore`.

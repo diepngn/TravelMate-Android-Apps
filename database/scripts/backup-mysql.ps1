@@ -3,7 +3,7 @@
     [int]$Port = 3306,
     [string]$Database = "travelmate_db",
     [string]$OutputPath = "",
-    [switch]$Timestamped,
+    [switch]$UpdateSchema,
     [switch]$SanitizeForGit
 )
 
@@ -11,19 +11,28 @@ $ErrorActionPreference = "Stop"
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $dbRoot = Split-Path -Parent $scriptDir
-$repoRoot = Split-Path -Parent $dbRoot
-$backupDir = Join-Path $dbRoot "backups"
-New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
+$platformRoot = Split-Path -Parent $dbRoot
+$workspaceRoot = Split-Path -Parent $platformRoot
 
-# Đọc thông tin kết nối MySQL từ travelmate/.env.local hoặc biến môi trường
+# Xác định thư mục backups/mysql ngoài Git (ưu tiên C:\TravelMate_DACN\backups\mysql)
+if ($workspaceRoot -and (
+    (Test-Path (Join-Path $workspaceRoot "README_WORKSPACE.md")) -or
+    (Test-Path (Join-Path $workspaceRoot "workspace-scripts")) -or
+    (Test-Path (Join-Path $workspaceRoot "backups"))
+)) {
+    $localBackupDir = Join-Path $workspaceRoot "backups\mysql"
+} else {
+    $localBackupDir = Join-Path $platformRoot "backups\mysql"
+}
+
 $dbUser = if ($env:DB_USERNAME) { $env:DB_USERNAME } else { "root" }
 $dbPass = if ($env:DB_PASSWORD) { $env:DB_PASSWORD } else { "" }
 
 $envCandidates = @(
-    (Join-Path $repoRoot "travelmate\.env.local"),
-    (Join-Path $repoRoot "travelmate\.env"),
-    (Join-Path $repoRoot ".env.local"),
-    (Join-Path $repoRoot ".env")
+    (Join-Path $platformRoot "travelmate\.env.local"),
+    (Join-Path $platformRoot "travelmate\.env"),
+    (Join-Path $platformRoot ".env.local"),
+    (Join-Path $platformRoot ".env")
 )
 foreach ($envFile in $envCandidates) {
     if (Test-Path $envFile) {
@@ -54,11 +63,15 @@ if (-not $mysqldump -or -not (Test-Path $mysqldump)) {
 }
 
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
-    if ($Timestamped) {
-        $stamp = Get-Date -Format "yyyyMMdd_HHmmss"
-        $OutputPath = Join-Path $backupDir "${Database}_backup_${stamp}.sql"
+    if ($UpdateSchema) {
+        $schemaDir = Join-Path $dbRoot "schema"
+        New-Item -ItemType Directory -Force -Path $schemaDir | Out-Null
+        $OutputPath = Join-Path $schemaDir "${Database}.sql"
+        $SanitizeForGit = $true
     } else {
-        $OutputPath = Join-Path $backupDir "${Database}_backup.sql"
+        New-Item -ItemType Directory -Force -Path $localBackupDir | Out-Null
+        $stamp = Get-Date -Format "yyyyMMdd_HHmmss"
+        $OutputPath = Join-Path $localBackupDir "${Database}_backup_${stamp}.sql"
     }
 }
 
@@ -89,13 +102,12 @@ try {
     }
 
     if (-not (Test-Path $tempOutput) -or (Get-Item $tempOutput).Length -lt 1024) {
-        throw "File backup tạo ra rỗng hoặc không hợp lệ."
+        throw "File SQL tạo ra rỗng hoặc không hợp lệ."
     }
 
     if ($SanitizeForGit) {
         $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
         $sqlText = [System.IO.File]::ReadAllText($tempOutput, $utf8NoBom)
-        # Ẩn địa chỉ Gmail cá nhân / test khi đẩy lên GitHub công khai, giữ nguyên khóa ngoại & đơn hàng
         $sqlText = $sqlText.Replace("diepnguyen5947@gmail.com", "google.demo@travelmate.vn")
         $sqlText = $sqlText.Replace("huong.ngo@gmail.com", "huong.ngo@travelmate.vn")
         $sqlText = [System.Text.RegularExpressions.Regex]::Replace(

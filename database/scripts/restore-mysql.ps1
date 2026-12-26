@@ -2,7 +2,7 @@
     [string]$DbHost = "127.0.0.1",
     [int]$Port = 3306,
     [string]$Database = "travelmate_db",
-    [string]$BackupFile = "",
+    [string]$SqlFile = "",
     [switch]$Force
 )
 
@@ -10,18 +10,18 @@ $ErrorActionPreference = "Stop"
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $dbRoot = Split-Path -Parent $scriptDir
-$repoRoot = Split-Path -Parent $dbRoot
+$platformRoot = Split-Path -Parent $dbRoot
 
-if ([string]::IsNullOrWhiteSpace($BackupFile)) {
-    $BackupFile = Join-Path $dbRoot "backups\${Database}_backup.sql"
+if ([string]::IsNullOrWhiteSpace($SqlFile)) {
+    $SqlFile = Join-Path $dbRoot "schema\${Database}.sql"
 }
-if (-not (Test-Path $BackupFile)) {
-    throw "Không tìm thấy file backup: $BackupFile"
+if (-not (Test-Path $SqlFile)) {
+    throw "Không tìm thấy file SQL: $SqlFile"
 }
 
 if (-not $Force) {
-    Write-Warning "Thao tác này sẽ ghi đè toàn bộ CSDL '$Database' bằng file: $BackupFile"
-    $confirm = Read-Host "Nhập YES để tiếp tục khôi phục"
+    Write-Warning "Thao tác này sẽ khởi tạo / ghi đè toàn bộ CSDL '$Database' bằng file: $SqlFile"
+    $confirm = Read-Host "Nhập YES để tiếp tục"
     if ($confirm -ne "YES") {
         Write-Output "Đã hủy thao tác khôi phục."
         exit 0
@@ -32,10 +32,10 @@ $dbUser = if ($env:DB_USERNAME) { $env:DB_USERNAME } else { "root" }
 $dbPass = if ($env:DB_PASSWORD) { $env:DB_PASSWORD } else { "" }
 
 $envCandidates = @(
-    (Join-Path $repoRoot "travelmate\.env.local"),
-    (Join-Path $repoRoot "travelmate\.env"),
-    (Join-Path $repoRoot ".env.local"),
-    (Join-Path $repoRoot ".env")
+    (Join-Path $platformRoot "travelmate\.env.local"),
+    (Join-Path $platformRoot "travelmate\.env"),
+    (Join-Path $platformRoot ".env.local"),
+    (Join-Path $platformRoot ".env")
 )
 foreach ($envFile in $envCandidates) {
     if (Test-Path $envFile) {
@@ -68,12 +68,12 @@ if (-not $mysql -or -not (Test-Path $mysql)) {
 $prevPwd = $env:MYSQL_PWD
 try {
     $env:MYSQL_PWD = $dbPass
-    $cmdLine = "`"$mysql`" -h $DbHost -P $Port -u $dbUser --default-character-set=utf8mb4 < `"$BackupFile`""
+    $cmdLine = "`"$mysql`" -h $DbHost -P $Port -u $dbUser --default-character-set=utf8mb4 < `"$SqlFile`""
     cmd.exe /c $cmdLine
     if ($LASTEXITCODE -ne 0) {
-        throw "Khôi phục MySQL thất bại với mã lỗi $LASTEXITCODE."
+        throw "Import MySQL thất bại với mã lỗi $LASTEXITCODE."
     }
-    Write-Output "RESTORE_OK: Đã khôi phục $Database từ $BackupFile"
+    Write-Output "RESTORE_OK: Đã nạp $Database từ $SqlFile"
 } finally {
     $env:MYSQL_PWD = $prevPwd
 }

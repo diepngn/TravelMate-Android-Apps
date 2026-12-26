@@ -29,11 +29,37 @@ public class FileStorageService {
             ".webp", "image/webp"
     );
 
-    @Value("${travelmate.upload-dir:uploads}")
-    private String uploadDir = "uploads";
+    @Value("${travelmate.upload-dir:auto}")
+    private String uploadDir = "auto";
+
+    /**
+     * Xác định thư mục lưu trữ ảnh upload phát sinh ngoài mã nguồn Git (ưu tiên <workspace>/runtime/uploads).
+     * Dùng chung cho cả FileStorageService và WebMvcConfigurer (/uploads/**) để không lệch đường dẫn
+     * dù khởi chạy từ travelmate/, travelmate-platform/ hay thư mục gốc workspace.
+     */
+    public static Path resolveUploadRoot(String configuredDir) {
+        if (configuredDir != null && !configuredDir.isBlank() && !"auto".equalsIgnoreCase(configuredDir.trim())) {
+            return Paths.get(configuredDir.trim()).toAbsolutePath().normalize();
+        }
+        Path cwd = Paths.get("").toAbsolutePath().normalize();
+        Path parent = cwd.getParent();
+        Path grandParent = parent != null ? parent.getParent() : null;
+
+        if (grandParent != null && (Files.isDirectory(grandParent.resolve("runtime"))
+                || Files.exists(grandParent.resolve("README_WORKSPACE.md"))
+                || Files.isDirectory(grandParent.resolve("workspace-scripts")))) {
+            return grandParent.resolve("runtime").resolve("uploads").normalize();
+        }
+        if (parent != null && (Files.isDirectory(parent.resolve("runtime"))
+                || Files.exists(parent.resolve("README_WORKSPACE.md"))
+                || Files.isDirectory(parent.resolve("workspace-scripts")))) {
+            return parent.resolve("runtime").resolve("uploads").normalize();
+        }
+        return cwd.resolve("runtime").resolve("uploads").normalize();
+    }
 
     private Path getBaseUploadPath() {
-        return Paths.get(uploadDir).toAbsolutePath().normalize();
+        return resolveUploadRoot(uploadDir);
     }
 
     private Path resolveUploadDir(String subDir) throws IOException {
