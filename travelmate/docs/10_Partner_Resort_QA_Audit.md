@@ -58,4 +58,4 @@ Chạy từ thư mục `travelmate`:
 
 **Kết quả suite toàn dự án chạy lại ngày 2026-06-05:** `279/279` test pass, `0` fail, `0` error, `0` skipped. Đây là con số hiện tại cần dùng trong báo cáo và buổi demo.
 
-Dữ liệu demo Resort đã được đưa vào `src/main/resources/travelmate_db.sql` để có thể import lại trên máy trình bày.
+Dữ liệu demo Resort đã được đưa vào `database/schema/travelmate_db.sql` để có thể import lại trên máy trình bày.

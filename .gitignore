@@ -38,6 +38,9 @@ CHAT_SESSIONS_*.md
 ShowSchema.class
 ShowSchema.java
 travelmate/fix_acc_header.py
+/backups/
+database/backups/*_20*.sql
+database/backups/*.tmp
 
 # ── Backend Maven & Logs (travelmate/) ────────────────────────────────────
 travelmate/target/

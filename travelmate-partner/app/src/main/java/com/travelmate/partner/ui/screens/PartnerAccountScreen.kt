@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -62,6 +63,7 @@ fun PartnerAccountScreen(
     var showSupport by remember { mutableStateOf(false) }
     var showServerDialog by remember { mutableStateOf(false) }
 
+    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     var logoutPressed by remember { mutableStateOf(false) }
     val logoutScale by animateFloatAsState(
@@ -301,6 +303,7 @@ fun PartnerAccountScreen(
                 onClick = {
                     logoutPressed = true
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    PartnerGoogleAuthHelper.signOutSilently(context)
                     sessionManager.clearAuth()
                     onLoggedOut()
                 },

@@ -123,7 +123,7 @@ Ket qua: LATA su dung anh local dung ngữ cảnh hơn, tranh gan anh sai noi du
 
 Danh sach cac khu vuc quan trong:
 
-- `src/main/resources/travelmate_db.sql`
+- `database/schema/travelmate_db.sql`
 - `src/main/java/com/travelmate/config/DataInitializer.java`
 - `src/main/java/com/travelmate/controller/page/AccommodationPageController.java`
 - `src/main/resources/templates/user/hotel-detail.html`
@@ -159,7 +159,7 @@ Han che xac minh moi nhat:
 Neu muon chay lai project sau cac thay doi:
 
 1. Dam bao MySQL dang chay.
-2. Neu tao database moi, import file `src/main/resources/travelmate_db.sql` moi nhat.
+2. Neu tao database moi, import file `database/schema/travelmate_db.sql` moi nhat.
 3. Neu chi thay file anh ma path khong doi, khong can import SQL lai.
 4. Neu can cap nhat seed/room_images cho DB cu, restart Spring Boot de `DataInitializer` normalize du lieu.
 5. Mo trang user va admin:

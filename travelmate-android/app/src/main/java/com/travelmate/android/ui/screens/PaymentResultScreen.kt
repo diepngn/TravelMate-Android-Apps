@@ -1,5 +1,6 @@
 package com.travelmate.android.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -97,6 +98,8 @@ fun PaymentResultScreen(
 ) {
     val scope = rememberCoroutineScope()
     val reducedMotion = rememberReducedMotionEnabled()
+
+    BackHandler(onBack = onBackToOrders)
 
     var verification by remember { mutableStateOf<PaymentVerificationDto?>(null) }
     var checking by remember { mutableStateOf(true) }

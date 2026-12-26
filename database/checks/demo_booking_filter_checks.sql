@@ -2,8 +2,8 @@
 -- TRAVELMATE - KIEM TRA NHANH DU LIEU BOOKING FILTER
 -- =======================================================================
 -- Chay sau:
---   1) src/main/resources/travelmate_db.sql
---   2) src/main/resources/demo_booking_filter_seed.sql
+--   1) database/schema/travelmate_db.sql
+--   2) database/seeds/demo_booking_filter_seed.sql
 -- =======================================================================
 
 USE travelmate_db;

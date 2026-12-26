@@ -55,4 +55,23 @@ class CustomerNavigationPolicyTest {
         assertFalse(CustomerNavigationPolicy.shouldShowBottomBar("forgot-password?email=test%40travelmate.vn"))
         assertFalse(CustomerNavigationPolicy.shouldShowFloatingActions("forgot-password?email=test%40travelmate.vn"))
     }
+
+    @Test
+    fun `transient payment and checkout routes never save tab back stack state`() {
+        assertFalse(CustomerNavigationPolicy.canSaveTabStateFrom(null))
+        assertFalse(CustomerNavigationPolicy.canSaveTabStateFrom(""))
+        assertFalse(CustomerNavigationPolicy.canSaveTabStateFrom("payment-result?txnRef=TMTRP-9B49AB&orderType=TRIP_ORDER"))
+        assertFalse(CustomerNavigationPolicy.canSaveTabStateFrom("tour-booking/12?departureId=5&linkedBookingId=0"))
+        assertFalse(CustomerNavigationPolicy.canSaveTabStateFrom("booking/4/Deluxe/Hotel/HOTEL/1200000/2026-12-28/2026-12-29"))
+        assertFalse(CustomerNavigationPolicy.canSaveTabStateFrom("trip-order/404"))
+        assertFalse(CustomerNavigationPolicy.canSaveTabStateFrom("booking-detail/88"))
+        assertFalse(CustomerNavigationPolicy.canSaveTabStateFrom("login"))
+
+        assertTrue(CustomerNavigationPolicy.canSaveTabStateFrom("home"))
+        assertTrue(CustomerNavigationPolicy.canSaveTabStateFrom("search?type=ALL&keyword="))
+        assertTrue(CustomerNavigationPolicy.canSaveTabStateFrom("tours?keyword=&tourType=ALL"))
+        assertTrue(CustomerNavigationPolicy.canSaveTabStateFrom("tour/12"))
+        assertTrue(CustomerNavigationPolicy.canSaveTabStateFrom("travel"))
+        assertTrue(CustomerNavigationPolicy.canSaveTabStateFrom("my-bookings"))
+    }
 }

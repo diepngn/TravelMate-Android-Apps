@@ -19,7 +19,9 @@ object RouteRibbonGeometry {
     const val DEFAULT_CORNER_RADIUS_METERS = 0.90f
     const val DEFAULT_RESAMPLE_STEP_METERS = 0.45f
     const val DEFAULT_START_CLIP_METERS = 1.15f
-    const val DEFAULT_MAX_RIBBON_LENGTH_METERS = 32.0f
+    const val DEFAULT_MAX_RIBBON_LENGTH_METERS = 47.0f
+    const val DEFAULT_RIGHT_LANE_OFFSET_METERS = 2.10f
+    const val DEFAULT_DESTINATION_TAPER_METERS = 8.0f
 
     data class RibbonMeshData(
         val positions: FloatArray,
@@ -33,6 +35,98 @@ object RouteRibbonGeometry {
         val texCoords: FloatArray,
         val vertexCount: Int
     )
+
+    /**
+     * Dịch chuyển tim tuyến đường sang phía bên phải (theo hướng di chuyển trên mặt phẳng XZ)
+     * để đặt dải dẫn đường đi bộ ở làn sát lề phải thay vì giữa lòng đường, đồng thời tránh
+     * gập góc (bowtie) ở các khúc cua gắt và có thể thu dần về 0m ở đoạn sát cửa điểm đến.
+     */
+    fun offsetCenterlineRightXZ(
+        rawPoints: List<FloatArray>,
+        rightOffsetMeters: Float = DEFAULT_RIGHT_LANE_OFFSET_METERS,
+        taperEndToZero: Boolean = false,
+        taperEndMeters: Float = DEFAULT_DESTINATION_TAPER_METERS
+    ): List<FloatArray> {
+        if (rawPoints.size < 2 || rightOffsetMeters == 0f) {
+            return rawPoints.map { floatArrayOf(it[0], it[1], it[2]) }
+        }
+
+        val cleaned = ArrayList<FloatArray>(rawPoints.size)
+        for (pt in rawPoints) {
+            if (cleaned.isEmpty()) {
+                cleaned += floatArrayOf(pt[0], pt[1], pt[2])
+            } else {
+                val prev = cleaned.last()
+                val d = hypot((pt[0] - prev[0]).toDouble(), (pt[2] - prev[2]).toDouble()).toFloat()
+                if (d >= 0.15f) {
+                    cleaned += floatArrayOf(pt[0], pt[1], pt[2])
+                }
+            }
+        }
+        if (cleaned.size < 2) {
+            return cleaned
+        }
+
+        val segCount = cleaned.size - 1
+        val segRx = FloatArray(segCount)
+        val segRz = FloatArray(segCount)
+        val segLen = FloatArray(segCount)
+        for (i in 0 until segCount) {
+            val dx = cleaned[i + 1][0] - cleaned[i][0]
+            val dz = cleaned[i + 1][2] - cleaned[i][2]
+            val len = hypot(dx.toDouble(), dz.toDouble()).toFloat().coerceAtLeast(1e-4f)
+            val ux = dx / len
+            val uz = dz / len
+            // Vector vuông góc bên phải trong ARCore EUS (+X Đông, +Y Lên, +Z Nam): (-uz, ux)
+            segRx[i] = -uz
+            segRz[i] = ux
+            segLen[i] = len
+        }
+
+        val distFromEnd = FloatArray(cleaned.size)
+        for (i in cleaned.lastIndex - 1 downTo 0) {
+            distFromEnd[i] = distFromEnd[i + 1] + segLen[i]
+        }
+
+        val out = ArrayList<FloatArray>(cleaned.size + 4)
+        for (i in cleaned.indices) {
+            val pt = cleaned[i]
+            val localOffset = if (taperEndToZero && taperEndMeters > 0.1f && distFromEnd[i] < taperEndMeters) {
+                rightOffsetMeters * (distFromEnd[i] / taperEndMeters).coerceIn(0f, 1f)
+            } else {
+                rightOffsetMeters
+            }
+
+            when (i) {
+                0 -> out += floatArrayOf(pt[0] + segRx[0] * localOffset, pt[1], pt[2] + segRz[0] * localOffset)
+                cleaned.lastIndex -> {
+                    val lastSeg = segCount - 1
+                    out += floatArrayOf(pt[0] + segRx[lastSeg] * localOffset, pt[1], pt[2] + segRz[lastSeg] * localOffset)
+                }
+                else -> {
+                    val n1x = segRx[i - 1]
+                    val n1z = segRz[i - 1]
+                    val n2x = segRx[i]
+                    val n2z = segRz[i]
+                    val mx = n1x + n2x
+                    val mz = n1z + n2z
+                    val mLen = hypot(mx.toDouble(), mz.toDouble()).toFloat()
+                    if (mLen < 0.35f) {
+                        // Góc quay gắt (~180 độ): tách bevel mượt thay vì tạo mũi nhọn tự cắt
+                        out += floatArrayOf(pt[0] + n1x * localOffset, pt[1], pt[2] + n1z * localOffset)
+                        out += floatArrayOf(pt[0] + n2x * localOffset, pt[1], pt[2] + n2z * localOffset)
+                    } else {
+                        val uxM = mx / mLen
+                        val uzM = mz / mLen
+                        val cosHalf = (uxM * n1x + uzM * n1z).coerceAtLeast(0.50f)
+                        val miterOffset = localOffset * min(1.45f, 1.0f / cosHalf)
+                        out += floatArrayOf(pt[0] + uxM * miterOffset, pt[1], pt[2] + uzM * miterOffset)
+                    }
+                }
+            }
+        }
+        return out
+    }
 
     /**
      * Làm mượt các điểm gấp khúc (trái/phải) bằng cung cong Bezier và tái lấy mẫu đều theo khoảng cách.

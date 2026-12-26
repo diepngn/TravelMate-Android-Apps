@@ -2,12 +2,15 @@ package com.travelmate.controller.api.v1;
 
 import com.travelmate.dto.api.ApiResponse;
 import com.travelmate.dto.api.AuthDtos.AuthResponse;
+import com.travelmate.dto.api.AuthDtos.GoogleAuthConfigDto;
+import com.travelmate.dto.api.AuthDtos.GoogleLoginRequest;
 import com.travelmate.dto.api.AuthDtos.LoginRequest;
 import com.travelmate.dto.api.AuthDtos.RegisterRequest;
 import com.travelmate.dto.api.AuthDtos.UserSummaryDto;
 import com.travelmate.entity.User;
 import com.travelmate.repository.UserRepository;
 import com.travelmate.security.CustomUserDetails;
+import com.travelmate.security.GoogleMobileAuthService;
 import com.travelmate.security.JwtTokenProvider;
 import com.travelmate.service.UserService;
 import jakarta.validation.Valid;
@@ -30,15 +33,18 @@ public class AuthApiController {
     private final JwtTokenProvider jwtTokenProvider;
     private final UserService userService;
     private final UserRepository userRepository;
+    private final GoogleMobileAuthService googleMobileAuthService;
 
     public AuthApiController(AuthenticationManager authenticationManager,
                              JwtTokenProvider jwtTokenProvider,
                              UserService userService,
-                             UserRepository userRepository) {
+                             UserRepository userRepository,
+                             GoogleMobileAuthService googleMobileAuthService) {
         this.authenticationManager = authenticationManager;
         this.jwtTokenProvider = jwtTokenProvider;
         this.userService = userService;
         this.userRepository = userRepository;
+        this.googleMobileAuthService = googleMobileAuthService;
     }
 
     @PostMapping("/login")
@@ -81,6 +87,17 @@ public class AuthApiController {
         );
         AuthResponse response = new AuthResponse(token, "Bearer", UserSummaryDto.from(user));
         return ResponseEntity.ok(ApiResponse.ok("Đăng ký thành công", response));
+    }
+
+    @GetMapping("/google/config")
+    public ResponseEntity<ApiResponse<GoogleAuthConfigDto>> googleConfig() {
+        return ResponseEntity.ok(ApiResponse.ok(googleMobileAuthService.getPublicConfig()));
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<ApiResponse<AuthResponse>> googleLogin(@Valid @RequestBody GoogleLoginRequest request) {
+        AuthResponse response = googleMobileAuthService.authenticate(request.idToken(), request.portal());
+        return ResponseEntity.ok(ApiResponse.ok("Đăng nhập Google thành công", response));
     }
 
     @GetMapping("/me")

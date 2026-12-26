@@ -108,13 +108,14 @@ class MainActivity : ComponentActivity() {
             data.host.equals("payment-result", ignoreCase = true)
         ) {
             latestPaymentResultUri = data
+            incoming.data = null
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
         capturePaymentIntent(intent)
+        setIntent(Intent(intent).apply { data = null })
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -156,10 +157,46 @@ class MainActivity : ComponentActivity() {
                 ) {
                     val bId = bookingId ?: 0L
                     val tId = tripOrderId ?: 0L
+                    val currentDest = navController.currentDestination
+                    val currentRoutePattern = currentDest?.route.orEmpty()
+                    val shouldReplaceCurrent = currentRoutePattern.startsWith("payment-result") ||
+                        currentRoutePattern.startsWith("tour-booking/") ||
+                        currentRoutePattern.startsWith("booking/")
                     navController.navigate(
                         "payment-result?txnRef=${Uri.encode(txnRef)}&orderType=${Uri.encode(orderType)}&bookingId=$bId&tripOrderId=$tId&status=${Uri.encode(hintStatus)}"
                     ) {
+                        if (shouldReplaceCurrent && currentDest != null) {
+                            popUpTo(currentDest.id) {
+                                inclusive = true
+                                saveState = false
+                            }
+                        }
                         launchSingleTop = true
+                        restoreState = false
+                    }
+                }
+
+                fun resetToCleanHomeAndOrders(targetTab: Int) {
+                    ordersRefreshSignal++
+                    myBookingsTab = targetTab
+                    val poppedToHome = navController.popBackStack("home", inclusive = false, saveState = false)
+                    if (!poppedToHome) {
+                        navController.navigate("home") {
+                            popUpTo(navController.graph.id) {
+                                inclusive = true
+                                saveState = false
+                            }
+                            launchSingleTop = true
+                            restoreState = false
+                        }
+                    }
+                    navController.navigate("my-bookings") {
+                        popUpTo("home") {
+                            inclusive = false
+                            saveState = false
+                        }
+                        launchSingleTop = true
+                        restoreState = false
                     }
                 }
 
@@ -244,6 +281,10 @@ class MainActivity : ComponentActivity() {
                     onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                 }
 
+                val startDestination = remember {
+                    if (sessionManager.hasActiveCustomerSession()) "home" else "login"
+                }
+
                 LaunchedEffect(Unit) {
                     if (sessionManager.getToken() != null) {
                         runCatching { api.getMe() }
@@ -254,12 +295,24 @@ class MainActivity : ComponentActivity() {
                                 } else {
                                     sessionManager.clearAuth()
                                     userRefreshKey++
+                                    if (navController.currentDestination?.route != "login") {
+                                        navController.navigate("login") {
+                                            popUpTo(0) { inclusive = true }
+                                            launchSingleTop = true
+                                        }
+                                    }
                                 }
                             }
                             .onFailure { ex ->
-                                if (ex is retrofit2.HttpException && ex.code() == 401) {
+                                if (ex is retrofit2.HttpException && (ex.code() == 401 || ex.code() == 403)) {
                                     sessionManager.clearAuth()
                                     userRefreshKey++
+                                    if (navController.currentDestination?.route != "login") {
+                                        navController.navigate("login") {
+                                            popUpTo(0) { inclusive = true }
+                                            launchSingleTop = true
+                                        }
+                                    }
                                 }
                             }
                     }
@@ -282,16 +335,53 @@ class MainActivity : ComponentActivity() {
                     val alreadySelected = CustomerNavigationPolicy.isTabSelected(tab.id, currentRoute)
                     if (alreadySelected) {
                         if (currentRoute != tab.baseRoutePattern) {
-                            navController.popBackStack(tab.baseRoutePattern, inclusive = false)
+                            if (!navController.popBackStack(tab.baseRoutePattern, inclusive = false)) {
+                                navController.navigate(tab.defaultRoute) {
+                                    popUpTo("home") { saveState = false }
+                                    launchSingleTop = true
+                                    restoreState = false
+                                }
+                            }
                         }
                         return
                     }
+
+                    val allowSaveState = CustomerNavigationPolicy.canSaveTabStateFrom(currentRoute)
+
+                    if (tab.id == "home") {
+                        val popped = navController.popBackStack("home", inclusive = false, saveState = allowSaveState)
+                        if (!popped) {
+                            navController.navigate("home") {
+                                popUpTo(navController.graph.id) {
+                                    inclusive = true
+                                    saveState = false
+                                }
+                                launchSingleTop = true
+                                restoreState = false
+                            }
+                        }
+                        return
+                    }
+
+                    val hasHomeInStack = runCatching { navController.getBackStackEntry("home") }.isSuccess
+                    if (!hasHomeInStack) {
+                        navController.navigate("home") {
+                            popUpTo(navController.graph.id) {
+                                inclusive = true
+                                saveState = false
+                            }
+                            launchSingleTop = true
+                            restoreState = false
+                        }
+                    }
+
                     navController.navigate(tab.defaultRoute) {
                         popUpTo("home") {
-                            saveState = true
+                            inclusive = false
+                            saveState = allowSaveState
                         }
                         launchSingleTop = true
-                        restoreState = true
+                        restoreState = tab.id != "bookings"
                     }
                 }
 
@@ -344,7 +434,7 @@ class MainActivity : ComponentActivity() {
                         }
                     ) { padding ->
                         Box(modifier = Modifier.padding(padding)) {
-                            NavHost(navController = navController, startDestination = "login") {
+                            NavHost(navController = navController, startDestination = startDestination) {
                                 composable("login") {
                                     LoginScreen(
                                         api = api,
@@ -612,28 +702,19 @@ class MainActivity : ComponentActivity() {
                                             )
                                         },
                                         onOpenOrderDetail = { targetType, targetId ->
-                                            ordersRefreshSignal++
-                                            if (targetType == "TRIP_ORDER") {
-                                                myBookingsTab = 1
-                                                navController.navigate("trip-order/$targetId") {
-                                                    popUpTo("my-bookings")
-                                                    launchSingleTop = true
-                                                }
+                                            val tab = if (targetType == "TRIP_ORDER") 1 else 0
+                                            resetToCleanHomeAndOrders(tab)
+                                            val detailRoute = if (targetType == "TRIP_ORDER") {
+                                                "trip-order/$targetId"
                                             } else {
-                                                myBookingsTab = 0
-                                                navController.navigate("booking-detail/$targetId") {
-                                                    popUpTo("my-bookings")
-                                                    launchSingleTop = true
-                                                }
+                                                "booking-detail/$targetId"
+                                            }
+                                            navController.navigate(detailRoute) {
+                                                launchSingleTop = true
                                             }
                                         },
                                         onBackToOrders = {
-                                            ordersRefreshSignal++
-                                            myBookingsTab = if (orderType == "TRIP_ORDER") 1 else 0
-                                            navController.navigate("my-bookings") {
-                                                popUpTo("home") { saveState = true }
-                                                launchSingleTop = true
-                                            }
+                                            resetToCleanHomeAndOrders(if (orderType == "TRIP_ORDER") 1 else 0)
                                         }
                                     )
                                 }
@@ -932,11 +1013,7 @@ class MainActivity : ComponentActivity() {
                                         onBack = { navController.popBackStack() },
                                         onOpenProfile = { navController.navigate("profile") },
                                         onBooked = {
-                                            myBookingsTab = 0
-                                            ordersRefreshSignal++
-                                            navController.navigate("my-bookings") {
-                                                popUpTo("home")
-                                            }
+                                            resetToCleanHomeAndOrders(0)
                                         },
                                         onLaunchVnpay = { url, txnRef, bId ->
                                             launchVnpayBrowser(url, txnRef, "BOOKING", bId, null)

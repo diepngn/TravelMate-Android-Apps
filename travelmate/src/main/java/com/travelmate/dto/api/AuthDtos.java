@@ -88,4 +88,17 @@ public final class AuthDtos {
             UserSummaryDto user
     ) {
     }
+
+    public record GoogleLoginRequest(
+            @NotBlank(message = "Thiếu mã xác thực Google ID Token")
+            String idToken,
+            String portal
+    ) {
+    }
+
+    public record GoogleAuthConfigDto(
+            boolean enabled,
+            String serverClientId
+    ) {
+    }
 }

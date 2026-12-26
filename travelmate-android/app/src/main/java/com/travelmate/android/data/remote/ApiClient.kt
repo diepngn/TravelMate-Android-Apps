@@ -1,15 +1,22 @@
 package com.travelmate.android.data.remote
 
+import com.travelmate.android.BuildConfig
 import com.travelmate.android.data.local.SessionManager
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import okhttp3.Response
 import okhttp3.logging.HttpLoggingInterceptor
 import org.json.JSONObject
 import retrofit2.HttpException
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 object ApiClient {
+    @Volatile
+    private var preferUsbLoopback: Boolean = false
 
     fun extractErrorMessage(throwable: Throwable, fallback: String = "Không thể kết nối máy chủ TravelMate. Vui lòng thử lại."): String {
         if (throwable is HttpException) {
@@ -55,7 +62,11 @@ object ApiClient {
     fun resolveImageUrl(sessionManager: SessionManager, path: String?): String? {
         if (path.isNullOrBlank()) return null
         if (path.startsWith("http://") || path.startsWith("https://")) return path
-        val base = sessionManager.getServerUrl()
+        val base = if (BuildConfig.DEBUG && preferUsbLoopback) {
+            SessionManager.DEFAULT_USB_URL
+        } else {
+            sessionManager.getServerUrl()
+        }
         val clean = if (path.startsWith("/")) path.substring(1) else path
         return base + clean
     }
@@ -65,7 +76,8 @@ object ApiClient {
             level = HttpLoggingInterceptor.Level.BASIC
         }
 
-        val client = OkHttpClient.Builder()
+        val baseUrl = sessionManager.getServerUrl()
+        val clientBuilder = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .addInterceptor { chain ->
@@ -75,14 +87,74 @@ object ApiClient {
                 }
                 chain.proceed(reqBuilder.build())
             }
+
+        if (BuildConfig.DEBUG) {
+            val parsedBase = baseUrl.toHttpUrlOrNull()
+            val canFallbackToUsb = parsedBase != null &&
+                parsedBase.host != "127.0.0.1" &&
+                parsedBase.host != "localhost" &&
+                parsedBase.host != "10.0.2.2"
+            if (canFallbackToUsb) {
+                clientBuilder.addInterceptor(createDevUsbFallbackInterceptor())
+            }
+        }
+
+        val client = clientBuilder
             .addInterceptor(logging)
             .build()
 
         return Retrofit.Builder()
-            .baseUrl(sessionManager.getServerUrl())
+            .baseUrl(baseUrl)
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(TravelMateApi::class.java)
+    }
+
+    /**
+     * Ở bản debug: giữ nguyên Tailscale/DEV_SERVER_URL làm chính, nhưng nếu Tailscale đang ngủ/offline
+     * trong khi điện thoại đang cắm cáp USB (adb reverse tcp:8080), tự động chuyển qua 127.0.0.1:8080
+     * và ngược lại tự quay về Tailscale ngay khi rút USB.
+     */
+    private fun createDevUsbFallbackInterceptor(): Interceptor = Interceptor { chain ->
+        val original = chain.request()
+        val bodyRepeatable = original.body?.isOneShot() != true
+        if (!bodyRepeatable) {
+            return@Interceptor chain.proceed(original)
+        }
+
+        fun rewriteToUsb(req: okhttp3.Request): okhttp3.Request {
+            val usbUrl = req.url.newBuilder()
+                .scheme("http")
+                .host("127.0.0.1")
+                .port(8080)
+                .build()
+            return req.newBuilder().url(usbUrl).build()
+        }
+
+        if (preferUsbLoopback) {
+            try {
+                return@Interceptor chain
+                    .withConnectTimeout(2, TimeUnit.SECONDS)
+                    .proceed(rewriteToUsb(original))
+            } catch (_: IOException) {
+                preferUsbLoopback = false
+            }
+            return@Interceptor chain.proceed(original)
+        }
+
+        try {
+            chain.withConnectTimeout(5, TimeUnit.SECONDS).proceed(original)
+        } catch (primaryEx: IOException) {
+            try {
+                val fallbackResp: Response = chain
+                    .withConnectTimeout(2, TimeUnit.SECONDS)
+                    .proceed(rewriteToUsb(original))
+                preferUsbLoopback = true
+                fallbackResp
+            } catch (_: IOException) {
+                throw primaryEx
+            }
+        }
     }
 }

@@ -12,12 +12,15 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 
 import java.util.List;
 import java.util.Map;
@@ -55,8 +58,11 @@ class OAuth2LoginSuccessHandlerTest {
         when(passwordEncoder.encode(any())).thenReturn("encoded-random-password");
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpSession session = new MockHttpSession();
+        request.setSession(session);
         MockHttpServletResponse response = new MockHttpServletResponse();
-        handler.onAuthenticationSuccess(new MockHttpServletRequest(), response, oauthAuthentication(
+        handler.onAuthenticationSuccess(request, response, oauthAuthentication(
                 Map.of("email", " Google.User@gmail.com ", "name", "Nguyen Google", "picture", "/avatar.png")));
 
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
@@ -71,6 +77,14 @@ class OAuth2LoginSuccessHandlerTest {
         assertThat(response.getRedirectedUrl()).isEqualTo("/");
         assertThat(SecurityContextHolder.getContext().getAuthentication().getPrincipal())
                 .isInstanceOf(CustomUserDetails.class);
+
+        MockHttpServletRequest followUpRequest = new MockHttpServletRequest();
+        followUpRequest.setSession(session);
+        SecurityContext persisted = new HttpSessionSecurityContextRepository()
+                .loadDeferredContext(followUpRequest)
+                .get();
+        assertThat(persisted.getAuthentication()).isNotNull();
+        assertThat(persisted.getAuthentication().getPrincipal()).isInstanceOf(CustomUserDetails.class);
     }
 
     @Test
@@ -96,18 +110,63 @@ class OAuth2LoginSuccessHandlerTest {
     }
 
     @Test
-    @DisplayName("Email Google trung Partner/Admin bi chan, khong tu leo quyen")
+    @DisplayName("Email Google trung Partner/Admin bi chan, khong tu leo quyen va xoa session cu")
     void googleLoginCannotAuthenticatePartnerOrAdminEmail() throws Exception {
         User partner = user("partner@travelmate.vn", User.Role.PARTNER, "ACTIVE");
         when(userRepository.findByEmail("partner@travelmate.vn")).thenReturn(Optional.of(partner));
 
+        Authentication preSavedOAuth = oauthAuthentication(
+                Map.of("email", "partner@travelmate.vn", "name", "Partner"));
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        MockHttpSession session = new MockHttpSession();
+        request.setSession(session);
+        SecurityContext priorContext = SecurityContextHolder.createEmptyContext();
+        priorContext.setAuthentication(preSavedOAuth);
+        HttpSessionSecurityContextRepository repo = new HttpSessionSecurityContextRepository();
         MockHttpServletResponse response = new MockHttpServletResponse();
-        handler.onAuthenticationSuccess(new MockHttpServletRequest(), response, oauthAuthentication(
-                Map.of("email", "partner@travelmate.vn", "name", "Partner")));
+        repo.saveContext(priorContext, request, response);
+
+        handler.onAuthenticationSuccess(request, response, preSavedOAuth);
 
         verify(userRepository, never()).save(any());
         assertThat(response.getRedirectedUrl()).isEqualTo("/auth/login?oauth2Error=role");
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+
+        MockHttpServletRequest followUpRequest = new MockHttpServletRequest();
+        followUpRequest.setSession(session);
+        assertThat(repo.loadDeferredContext(followUpRequest).get().getAuthentication()).isNull();
+    }
+
+    @Test
+    @DisplayName("Email chua xac minh (email_verified=false) bi tu choi")
+    void unverifiedGoogleEmailIsRejected() throws Exception {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        handler.onAuthenticationSuccess(new MockHttpServletRequest(), response, oauthAuthentication(
+                Map.of("email", "unverified@gmail.com", "email_verified", false, "name", "Unverified")));
+
+        verify(userRepository, never()).findByEmail(any());
+        assertThat(response.getRedirectedUrl()).isEqualTo("/auth/login?oauth2Error=email");
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
+    @DisplayName("Ten qua 100 ky tu duoc cat an toan va URL avatar qua 255 ky tu bi bo qua")
+    void longNameAndOverlongAvatarAreGuarded() throws Exception {
+        when(userRepository.findByEmail("longprofile@gmail.com")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode(any())).thenReturn("encoded-random-password");
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        String longName = "N".repeat(140);
+        String overlongPicture = "https://lh3.googleusercontent.com/" + "a".repeat(260);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        handler.onAuthenticationSuccess(new MockHttpServletRequest(), response, oauthAuthentication(
+                Map.of("email", "longprofile@gmail.com", "name", longName, "picture", overlongPicture)));
+
+        ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(userCaptor.capture());
+        assertThat(userCaptor.getValue().getName()).hasSize(100);
+        assertThat(userCaptor.getValue().getShortName()).hasSize(100);
+        assertThat(userCaptor.getValue().getAvatarUrl()).isNull();
     }
 
     @Test

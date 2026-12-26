@@ -62,7 +62,9 @@ fun LoginForm(
     onTogglePasswordVisibility: () -> Unit,
     onForgotPassword: () -> Unit,
     onSubmit: () -> Unit,
-    onSkip: () -> Unit
+    onSkip: () -> Unit,
+    googleLoading: Boolean = false,
+    onGoogleClick: (() -> Unit)? = null
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -147,6 +149,19 @@ fun LoginForm(
             }
         )
 
+        if (onGoogleClick != null) {
+            AuthOrDivider()
+            GoogleAuthButton(
+                text = "Đăng nhập với Google",
+                loading = googleLoading,
+                enabled = inputsEnabled,
+                onClick = {
+                    keyboardController?.hide()
+                    onGoogleClick()
+                }
+            )
+        }
+
         TextButton(
             onClick = {
                 keyboardController?.hide()
@@ -193,7 +208,9 @@ fun RegisterForm(
     onAgreedTermsChange: (Boolean) -> Unit,
     onOpenTerms: () -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
-    onSubmit: () -> Unit
+    onSubmit: () -> Unit,
+    googleLoading: Boolean = false,
+    onGoogleClick: (() -> Unit)? = null
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -384,6 +401,19 @@ fun RegisterForm(
                 onSubmit()
             }
         )
+
+        if (onGoogleClick != null) {
+            AuthOrDivider()
+            GoogleAuthButton(
+                text = "Tiếp tục với Google",
+                loading = googleLoading,
+                enabled = inputsEnabled,
+                onClick = {
+                    keyboardController?.hide()
+                    onGoogleClick()
+                }
+            )
+        }
     }
 }
 

@@ -8,6 +8,16 @@ data class ApiResponse<T>(
 
 data class LoginRequest(val email: String, val password: String)
 
+data class GoogleLoginRequest(
+    val idToken: String,
+    val portal: String = "PARTNER"
+)
+
+data class GoogleAuthConfigDto(
+    val enabled: Boolean = false,
+    val serverClientId: String? = null
+)
+
 data class ForgotPasswordRequest(val email: String)
 
 data class UserSummary(

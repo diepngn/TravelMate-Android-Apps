@@ -66,6 +66,7 @@ import com.travelmate.android.ui.components.account.AvatarImageHelper
 import com.travelmate.android.ui.components.account.AvatarPickerPreviewDialog
 import com.travelmate.android.ui.components.account.LogoutConfirmationDialog
 import com.travelmate.android.ui.components.account.PreparedAvatarUpload
+import com.travelmate.android.ui.components.auth.GoogleMobileAuthHelper
 import com.travelmate.android.ui.theme.TmBorder
 import com.travelmate.android.ui.theme.TmError
 import com.travelmate.android.ui.theme.TmMuted
@@ -239,6 +240,7 @@ fun ProfileScreen(
         LogoutConfirmationDialog(
             onConfirm = {
                 showLogoutDialog = false
+                GoogleMobileAuthHelper.signOutSilently(context)
                 sessionManager.clearAuth()
                 onLoggedOut()
             },

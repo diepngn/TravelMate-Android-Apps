@@ -22,7 +22,7 @@
 
 ## Dữ liệu nhìn thấy ngay sau khi import SQL
 
-File gốc để mang sang máy khác: `src/main/resources/travelmate_db.sql`.
+File gốc để mang sang máy khác: `database/schema/travelmate_db.sql`.
 
 | Chức năng demo | Mã dữ liệu | Điều cần trình bày |
 | --- | --- | --- |

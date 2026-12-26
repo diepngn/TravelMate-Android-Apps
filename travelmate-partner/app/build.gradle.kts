@@ -48,4 +48,7 @@ dependencies {
 
     // Coil (tải ảnh từ Spring Boot server)
     implementation("io.coil-kt:coil-compose:2.7.0")
+
+    // Google Sign-In
+    implementation("com.google.android.gms:play-services-auth:22.0.0")
 }

@@ -20,13 +20,13 @@
 
 ## 2. Import Database
 
-**File demo chính:** `travelmate/src/main/resources/travelmate_db.sql`
+**File demo chính:** `database/schema/travelmate_db.sql`
 
 > ⚠️ Chỉ dùng file này, **không** dùng file `_archive_*` trong thư mục `archive/`.
 
 ### Cách 1 — MySQL CLI
 ```bash
-mysql -u root -p < travelmate/src/main/resources/travelmate_db.sql
+mysql -u root -p < database/schema/travelmate_db.sql
 ```
 
 ### Cách 2 — DBeaver / MySQL Workbench

@@ -1,4 +1,4 @@
--- TravelMate database health checks after importing src/main/resources/travelmate_db.sql
+-- TravelMate database health checks after importing database/schema/travelmate_db.sql
 
 -- 1. Schema VNPAY and booking expiry fields
 SHOW COLUMNS FROM bookings LIKE 'expire_at';

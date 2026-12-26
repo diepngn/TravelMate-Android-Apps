@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class TravelDestinationSqlTest {
 
-    private static final Path DB_SQL = Path.of("src/main/resources/travelmate_db.sql");
+    private static final Path DB_SQL = Path.of("../database/schema/travelmate_db.sql");
     private static final List<String> REQUIRED_SLUGS = List.of(
             "da-lat",
             "nha-trang",

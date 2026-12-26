@@ -624,7 +624,7 @@ class WalkPathTracker(
         const val DEFAULT_REROUTE_COOLDOWN_MS = 15_000L
         const val DEFAULT_ARRIVAL_RADIUS_METERS = 12.0
         const val ARRIVAL_ZONE_RADIUS_METERS = 15.0
-        const val DEFAULT_FORWARD_LOOKAHEAD_METERS = 45.0
+        const val DEFAULT_FORWARD_LOOKAHEAD_METERS = 65.0
         const val WRONG_WAY_ENTRY_ANGLE_DEG = 125.0
         const val WRONG_WAY_EXIT_ANGLE_DEG = 95.0
         const val WRONG_WAY_CONFIRM_MS = 3_000L

@@ -28,6 +28,12 @@ class SessionManager(context: Context) {
         return runCatching { gson.fromJson(json, UserSummary::class.java) }.getOrNull()
     }
 
+    fun hasActiveCustomerSession(): Boolean {
+        val token = getToken()
+        val user = getUser()
+        return !token.isNullOrBlank() && user != null && user.role.equals("USER", ignoreCase = true)
+    }
+
     /**
      * Trả về Base URL từ cấu hình môi trường phát triển (`local.properties` -> BuildConfig)
      * hoặc URL đã lưu hợp lệ trước đó ở bản debug, tuyệt đối không dùng URL tùy ý ở bản release.

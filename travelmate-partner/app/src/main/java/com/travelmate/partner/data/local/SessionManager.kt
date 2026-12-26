@@ -27,6 +27,12 @@ class SessionManager(context: Context) {
         return runCatching { gson.fromJson(json, UserSummary::class.java) }.getOrNull()
     }
 
+    fun hasActivePartnerSession(): Boolean {
+        val token = getToken()
+        val user = getUser()
+        return !token.isNullOrBlank() && user != null && user.role.equals("PARTNER", ignoreCase = true)
+    }
+
     fun getServerUrl(): String {
         val fallback = if (isEmulator()) DEFAULT_EMULATOR_URL else DEFAULT_USB_URL
         val saved = prefs.getString(KEY_SERVER_URL, fallback) ?: fallback

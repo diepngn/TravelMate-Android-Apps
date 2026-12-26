@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -333,6 +335,7 @@ fun BookingDetailScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun BookingDetailContent(
     booking: BookingSummary,
@@ -494,10 +497,10 @@ internal fun BookingDetailContent(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             OrderStatusBadge(badge)
                             if (booking.expireAt != null && badge.tone == OrderSemanticTone.PENDING) {
@@ -505,7 +508,10 @@ internal fun BookingDetailContent(
                                     text = "Giữ đến ${OrderManagementPolicy.formatDateTimeVn(booking.expireAt)}",
                                     fontSize = 11.5.sp,
                                     color = TmMuted,
-                                    fontWeight = FontWeight.Medium
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.align(Alignment.CenterVertically)
                                 )
                             }
                         }
@@ -909,13 +915,18 @@ internal fun BookingDetailContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
+                    ) {
                         Text("Tổng giá trị đơn", fontSize = 12.5.sp, color = TmMuted)
                         Text(
                             text = OrderManagementPolicy.formatVndCompact(booking.totalAmount),
                             fontSize = 21.sp,
                             fontWeight = FontWeight.Bold,
-                            color = TmPrice
+                            color = TmPrice,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                     if (booking.paymentOption == "DEPOSIT_30" && !booking.stayIncludedInTourPrice) {
@@ -923,7 +934,9 @@ internal fun BookingDetailContent(
                             text = "Cọc 30%: ${OrderManagementPolicy.formatVndCompact(booking.paidAmount)}",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = TmNavy
+                            color = TmNavy,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }

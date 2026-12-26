@@ -8,7 +8,7 @@
 
 ## Chuẩn Bị
 
-1. Import database từ `travelmate/src/main/resources/travelmate_db.sql`.
+1. Import database từ `database/schema/travelmate_db.sql`.
 2. Chạy ứng dụng:
    ```bash
    cd travelmate
@@ -260,7 +260,7 @@ Nhóm test nổi bật:
 
 ### 10.2 Checklist môi trường local
 - App chạy mặc định ở `http://localhost:8080`.
-- DB cần import `travelmate/src/main/resources/travelmate_db.sql`.
+- DB cần import `database/schema/travelmate_db.sql`.
 - VNPAY dùng Sandbox; cần `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, return URL và IPN URL phù hợp.
 - IPN server-to-server cần public URL/tunnel nếu muốn gateway gọi vào máy local; không nói localhost tự nhận IPN thật từ internet.
 - SMTP/Google OAuth/chatbot AI chỉ demo khi đã cấu hình và test chắc; nếu không, dùng form login và flow fallback.

@@ -144,7 +144,7 @@ public class SecurityConfig {
 
                 // REST API v1 (React Web + Android Kotlin App)
                 .requestMatchers(HttpMethod.OPTIONS, "/api/**").permitAll()
-                .requestMatchers("/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/forgot-password").permitAll()
+                .requestMatchers("/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/forgot-password", "/api/v1/auth/google", "/api/v1/auth/google/config").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/home/**", "/api/v1/accommodations/**", "/api/v1/tours/**", "/api/v1/vouchers/**", "/api/v1/travel/**", "/api/v1/news/**", "/api/v1/navigation/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/contact/**", "/api/v1/navigation/walking-route", "/api/v1/bookings/quote", "/api/v1/trip-orders/quote").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/voucher/**").permitAll()

@@ -150,7 +150,7 @@ Kết quả được lấy từ `travelmate/target/surefire-reports/TEST-*.xml`.
 
 | Kịch bản | Trạng thái |
 |---|---|
-| Import `src/main/resources/travelmate_db.sql` vào MySQL 8.0+ | Cần chạy trên máy demo |
+| Import `database/schema/travelmate_db.sql` vào MySQL 8.0+ | Cần chạy trên máy demo |
 | User booking + VNPAY Sandbox success | Cần chạy browser |
 | Payment result hiển thị "Đã thanh toán / Đã giữ phòng/căn" | Cần chạy browser |
 | User bấm đặt lại từ đơn đã hủy/no-show, form booking prefill đúng và hiện ghi chú đơn mới độc lập | PASS browser 2026-06-03, Chrome headless desktop + mobile |

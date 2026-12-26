@@ -205,17 +205,17 @@ class ArRouteAlignmentAndGeometryTest {
         val highPolicy = ConfidenceRibbonPolicy.evaluate(snapHigh, gpsAccuracyMeters = 3.0f, isCameraTracking = true)
         assertTrue(highPolicy.visible)
         assertEquals(ConfidenceTier.HIGH, highPolicy.tier)
-        assertTrue(highPolicy.maxLengthMeters >= 24.0f)
+        assertTrue(highPolicy.maxLengthMeters >= 40.0f)
 
         val snapMedium = snapHigh.copy(horizontalAccuracyMeters = 9.5, yawAccuracyDegrees = 18.0)
         val medPolicy = ConfidenceRibbonPolicy.evaluate(snapMedium, gpsAccuracyMeters = 8.0f, isCameraTracking = true)
         assertEquals(ConfidenceTier.MEDIUM, medPolicy.tier)
-        assertTrue(medPolicy.maxLengthMeters in 10.0f..20.0f)
+        assertTrue(medPolicy.maxLengthMeters in 28.0f..38.0f)
 
         val snapWeak = snapHigh.copy(status = GeospatialLocalizationStatus.UNAVAILABLE_FALLBACK, horizontalAccuracyMeters = null, yawAccuracyDegrees = null)
         val weakPolicy = ConfidenceRibbonPolicy.evaluate(snapWeak, gpsAccuracyMeters = 20.0f, isCameraTracking = true)
         assertEquals(ConfidenceTier.LOW, weakPolicy.tier)
-        assertTrue(weakPolicy.maxLengthMeters in 5.0f..10.0f)
+        assertTrue(weakPolicy.maxLengthMeters in 20.0f..28.0f)
 
         val hiddenPolicy = ConfidenceRibbonPolicy.evaluate(snapHigh, gpsAccuracyMeters = 3.0f, isCameraTracking = false)
         assertFalse(hiddenPolicy.visible)

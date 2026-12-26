@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,6 +65,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -310,6 +313,7 @@ fun BookingScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
                 TopAppBar(
                     title = { Text("Xác nhận đặt phòng", fontWeight = FontWeight.Bold) },
@@ -317,7 +321,10 @@ fun BookingScreen(
                         IconButton(onClick = onBack) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
                         }
-                    }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
+                    windowInsets = WindowInsets(0, 0, 0, 0),
+                    modifier = Modifier.height(56.dp)
                 )
             }
         ) { padding ->
@@ -725,57 +732,76 @@ fun BookingScreen(
 
                     HorizontalDivider(color = Color(0xFFF1F5F9))
 
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Tiền phòng (${nights}đ × $roomQuantity p):", color = TmMuted, fontSize = 13.sp)
-                        Text(
-                            formatVnd(liveQuote?.roomBaseSubtotal ?: (pricePerNight * nights * roomQuantity)),
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
+                    BookingSummaryRow(
+                        label = "Tiền phòng (${nights}đ × $roomQuantity p):",
+                        value = formatVnd(liveQuote?.roomBaseSubtotal ?: (pricePerNight * nights * roomQuantity)),
+                        labelColor = TmMuted
+                    )
+                    if ((liveQuote?.extraAdultFeeSubtotal ?: 0.0) > 0.0) {
+                        BookingSummaryRow(
+                            label = "Phụ thu thêm người lớn (${liveQuote?.extraAdultCount ?: 0}):",
+                            value = "+${formatVnd(liveQuote!!.extraAdultFeeSubtotal)}",
+                            labelColor = Color(0xFF0F3D75),
+                            valueColor = Color(0xFF0F3D75)
                         )
                     }
-                    if ((liveQuote?.extraAdultFeeSubtotal ?: 0.0) > 0.0) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Phụ thu thêm người lớn (${liveQuote?.extraAdultCount ?: 0}):", color = Color(0xFF0F3D75), fontSize = 13.sp)
-                            Text("+${formatVnd(liveQuote!!.extraAdultFeeSubtotal)}", fontWeight = FontWeight.SemiBold, color = Color(0xFF0F3D75), fontSize = 13.sp)
-                        }
-                    }
                     if ((liveQuote?.childSurchargeSubtotal ?: 0.0) > 0.0) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Phụ thu trẻ em (${liveQuote?.chargedChildrenCount ?: 0}):", color = Color(0xFF0F3D75), fontSize = 13.sp)
-                            Text("+${formatVnd(liveQuote!!.childSurchargeSubtotal)}", fontWeight = FontWeight.SemiBold, color = Color(0xFF0F3D75), fontSize = 13.sp)
-                        }
+                        BookingSummaryRow(
+                            label = "Phụ thu trẻ em (${liveQuote?.chargedChildrenCount ?: 0}):",
+                            value = "+${formatVnd(liveQuote!!.childSurchargeSubtotal)}",
+                            labelColor = Color(0xFF0F3D75),
+                            valueColor = Color(0xFF0F3D75)
+                        )
                     }
                     if ((liveQuote?.extraBedFeeSubtotal ?: 0.0) > 0.0) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Phụ thu giường phụ (${liveQuote?.extraBedCount ?: 0}):", color = Color(0xFF0F3D75), fontSize = 13.sp)
-                            Text("+${formatVnd(liveQuote!!.extraBedFeeSubtotal)}", fontWeight = FontWeight.SemiBold, color = Color(0xFF0F3D75), fontSize = 13.sp)
-                        }
+                        BookingSummaryRow(
+                            label = "Phụ thu giường phụ (${liveQuote?.extraBedCount ?: 0}):",
+                            value = "+${formatVnd(liveQuote!!.extraBedFeeSubtotal)}",
+                            labelColor = Color(0xFF0F3D75),
+                            valueColor = Color(0xFF0F3D75)
+                        )
                     }
                     if (partnerDiscount > 0) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("${propertyVoucherLabel(resolvedPropertyType)}:", color = TmMuted, fontSize = 13.sp)
-                            Text("-${formatVnd(partnerDiscount.toDouble())}", color = TmGreen, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        }
+                        BookingSummaryRow(
+                            label = "${propertyVoucherLabel(resolvedPropertyType)}:",
+                            value = "-${formatVnd(partnerDiscount.toDouble())}",
+                            labelColor = TmMuted,
+                            valueColor = TmGreen,
+                            valueWeight = FontWeight.Bold
+                        )
                     }
                     if (systemDiscount > 0) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("TravelMate Voucher:", color = TmMuted, fontSize = 13.sp)
-                            Text("-${formatVnd(systemDiscount.toDouble())}", color = TmGreen, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        }
+                        BookingSummaryRow(
+                            label = "TravelMate Voucher:",
+                            value = "-${formatVnd(systemDiscount.toDouble())}",
+                            labelColor = TmMuted,
+                            valueColor = TmGreen,
+                            valueWeight = FontWeight.Bold
+                        )
                     }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Tổng đơn:", fontWeight = FontWeight.SemiBold)
-                        Text(formatVnd(finalTotal.toDouble()), fontWeight = FontWeight.Bold)
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Thanh toán ngay:", fontWeight = FontWeight.Bold)
-                        Text(formatVnd(payNow.toDouble()), fontWeight = FontWeight.ExtraBold, color = TmOrange, fontSize = 17.sp)
-                    }
+                    BookingSummaryRow(
+                        label = "Tổng đơn:",
+                        value = formatVnd(finalTotal.toDouble()),
+                        labelWeight = FontWeight.SemiBold,
+                        valueWeight = FontWeight.Bold
+                    )
+                    BookingSummaryRow(
+                        label = "Thanh toán ngay:",
+                        value = formatVnd(payNow.toDouble()),
+                        labelWeight = FontWeight.Bold,
+                        valueColor = TmOrange,
+                        valueSize = 17.sp,
+                        valueWeight = FontWeight.ExtraBold
+                    )
                     if (paymentOption == "DEPOSIT_30" && remainingOnsite > 0) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Thanh toán sau:", color = TmMuted, fontSize = 12.sp)
-                            Text(formatVnd(remainingOnsite.toDouble()), color = TmMuted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        }
+                        BookingSummaryRow(
+                            label = "Thanh toán sau:",
+                            value = formatVnd(remainingOnsite.toDouble()),
+                            labelColor = TmMuted,
+                            valueColor = TmMuted,
+                            fontSize = 12.sp,
+                            valueSize = 12.sp
+                        )
                     }
                 }
             }
@@ -1168,5 +1194,44 @@ private fun BookingStepperRow(
                 Icon(Icons.Default.Add, contentDescription = "Tăng", modifier = Modifier.size(18.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun BookingSummaryRow(
+    label: String,
+    value: String,
+    labelColor: Color = TmSlate,
+    valueColor: Color = TmSlate,
+    fontSize: androidx.compose.ui.unit.TextUnit = 13.sp,
+    valueSize: androidx.compose.ui.unit.TextUnit = fontSize,
+    labelWeight: FontWeight = FontWeight.Normal,
+    valueWeight: FontWeight = FontWeight.SemiBold
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            text = label,
+            color = labelColor,
+            fontSize = fontSize,
+            fontWeight = labelWeight,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 12.dp)
+        )
+        Text(
+            text = value,
+            color = valueColor,
+            fontSize = valueSize,
+            fontWeight = valueWeight,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }

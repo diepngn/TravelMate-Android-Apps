@@ -17,10 +17,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("travelmate_db.sql — Dữ liệu khởi tạo User Portal")
 class UserPortalSqlSeedTest {
 
-    private static final Path DB_SQL = Path.of("src/main/resources/travelmate_db.sql");
-    private static final Path DEMO_BOOKING_FILTER_SQL = Path.of("src/main/resources/demo_booking_filter_seed.sql");
-    private static final Path DB_HEALTH_CHECKS = Path.of("docs/sql/travelmate_db_health_checks.sql");
-    private static final Path DEMO_BOOKING_FILTER_CHECKS = Path.of("docs/sql/demo_booking_filter_checks.sql");
+    private static final Path DB_SQL = Path.of("../database/schema/travelmate_db.sql");
+    private static final Path DEMO_BOOKING_FILTER_SQL = Path.of("../database/seeds/demo_booking_filter_seed.sql");
+    private static final Path DB_HEALTH_CHECKS = Path.of("../database/checks/travelmate_db_health_checks.sql");
+    private static final Path DEMO_BOOKING_FILTER_CHECKS = Path.of("../database/checks/demo_booking_filter_checks.sql");
 
     @Test
     @DisplayName("SQL gốc có bảng ảnh phòng và gắn voucher kho Partner")

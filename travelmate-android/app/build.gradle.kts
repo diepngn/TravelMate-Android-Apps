@@ -1,3 +1,4 @@
+import java.io.File
 import java.util.Properties
 
 plugins {
@@ -28,8 +29,21 @@ android {
         buildConfigField("String", "PROD_API_URL", "\"https://api.travelmate.vn/\"")
     }
 
+    val customerDebugKeystore = File(System.getProperty("user.home"), ".android/travelmate-customer-debug.keystore")
+    signingConfigs {
+        getByName("debug") {
+            if (customerDebugKeystore.exists()) {
+                storeFile = customerDebugKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildTypes {
         debug {
+            signingConfig = signingConfigs.getByName("debug")
             buildConfigField("String", "DEV_SERVER_URL", "\"$devServerUrlProp\"")
         }
         release {

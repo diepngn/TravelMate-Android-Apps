@@ -161,7 +161,7 @@ class ArCameraGlRenderer(
                     )
                     if (resolvedRibbon.centerlineWorldPoints.size >= 2 || resolvedRibbon.arrivalZoneCenter != null) {
                         camera.getViewMatrix(viewMatrix, 0)
-                        camera.getProjectionMatrix(projectionMatrix, 0, 0.1f, 80.0f)
+                        camera.getProjectionMatrix(projectionMatrix, 0, 0.1f, 110.0f)
                         routeRibbonRenderer.draw(
                             viewMatrix = viewMatrix,
                             projectionMatrix = projectionMatrix,
@@ -233,20 +233,18 @@ class ArCameraGlRenderer(
     }
 
     private fun estimateStableGroundElevation(session: Session, cameraY: Float): Float {
-        val defaultFloor = cameraY - 1.45f
+        val defaultFloor = cameraY - 1.48f
         var bestFloorY = defaultFloor
-        var minDelta = Float.MAX_VALUE
+        var lowestStreetPlaneY = Float.MAX_VALUE
         runCatching {
             for (plane in session.getAllTrackables(Plane::class.java)) {
                 if (plane.trackingState != TrackingState.TRACKING) continue
                 if (plane.type != Plane.Type.HORIZONTAL_UPWARD_FACING) continue
                 val planeY = plane.centerPose.ty()
-                if (planeY in (cameraY - 2.2f)..(cameraY - 0.55f)) {
-                    val delta = abs(planeY - defaultFloor)
-                    if (delta < minDelta) {
-                        minDelta = delta
-                        bestFloorY = planeY
-                    }
+                // Ưu tiên mặt đường thấp hơn vỉa hè khi người đi bộ đứng trên vỉa hè nhìn ra lòng đường
+                if (planeY in (cameraY - 1.85f)..(cameraY - 1.20f) && planeY < lowestStreetPlaneY) {
+                    lowestStreetPlaneY = planeY
+                    bestFloorY = planeY
                 }
             }
         }

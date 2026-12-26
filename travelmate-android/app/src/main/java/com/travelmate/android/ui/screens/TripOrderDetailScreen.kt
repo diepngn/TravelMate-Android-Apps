@@ -7,6 +7,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,6 +34,7 @@ import androidx.compose.material.icons.outlined.Hotel
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material3.AlertDialog
@@ -66,6 +70,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -309,6 +314,7 @@ fun TripOrderDetailScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TripOrderDetailContent(
     order: TripOrderDetailDto,
@@ -457,28 +463,52 @@ internal fun TripOrderDetailContent(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                OrderStatusBadge(badge)
-                                Surface(color = Color.White, shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, TmBorder)) {
+                            OrderStatusBadge(badge)
+                            Surface(
+                                color = Color.White,
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, TmBorder),
+                                modifier = Modifier.heightIn(min = 28.dp)
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                ) {
                                     Text(
                                         text = OrderManagementPolicy.resolveTripOrderTypeLabel(order.orderType),
-                                        fontSize = 11.5.sp,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = TmNavy,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
-                            if (order.expireAt != null && badge.tone == OrderSemanticTone.PENDING) {
+                        }
+                        if (order.expireAt != null && badge.tone == OrderSemanticTone.PENDING) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Schedule,
+                                    contentDescription = null,
+                                    tint = TmMuted,
+                                    modifier = Modifier.size(14.dp)
+                                )
                                 Text(
                                     text = "Giữ đến ${OrderManagementPolicy.formatDateTimeVn(order.expireAt)}",
-                                    fontSize = 11.5.sp,
-                                    color = TmMuted
+                                    fontSize = 12.sp,
+                                    color = TmMuted,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -747,13 +777,20 @@ internal fun TripOrderDetailContent(
                                                     text = if (seg.stayIncludedInTourPrice) "Gồm trong Tour" else OrderManagementPolicy.formatVndCompact(seg.totalAmount),
                                                     fontSize = 12.5.sp,
                                                     fontWeight = FontWeight.Bold,
-                                                    color = if (seg.stayIncludedInTourPrice) TmSuccess else TmPrice
+                                                    color = if (seg.stayIncludedInTourPrice) TmSuccess else TmPrice,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    modifier = Modifier.padding(end = 8.dp)
                                                 )
                                                 Text(
                                                     text = stayBadge.label,
                                                     fontSize = 11.5.sp,
                                                     color = TmNavy,
-                                                    fontWeight = FontWeight.SemiBold
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    textAlign = TextAlign.End,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f)
                                                 )
                                             }
                                         }
@@ -953,13 +990,15 @@ internal fun TripOrderDetailContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Bottom
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                         Text("Tổng giá trị đơn", fontSize = 12.5.sp, color = TmMuted)
                         Text(
                             text = OrderManagementPolicy.formatVndCompact(order.totalAmount),
                             fontSize = 21.sp,
                             fontWeight = FontWeight.Bold,
-                            color = TmPrice
+                            color = TmPrice,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                     if (order.paymentOption == "DEPOSIT_30") {
@@ -967,7 +1006,9 @@ internal fun TripOrderDetailContent(
                             text = "Cọc 30%: ${OrderManagementPolicy.formatVndCompact(order.paidAmount)}",
                             fontSize = 12.sp,
                             color = TmNavy,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }

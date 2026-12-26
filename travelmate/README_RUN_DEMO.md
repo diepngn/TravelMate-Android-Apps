@@ -11,8 +11,8 @@
 Tao database `travelmate_db`, sau do import:
 
 ```sql
-src/main/resources/travelmate_db.sql
-src/main/resources/fix_seed_amenities.sql
+database/schema/travelmate_db.sql
+database/seeds/fix_seed_amenities.sql
 ```
 
 ## 3. Cau hinh local

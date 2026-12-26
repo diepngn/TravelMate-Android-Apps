@@ -524,7 +524,7 @@ class GeospatialSessionHelper(context: Context) {
 
                     val resolvedY = resolveSurfaceYWithTerrainAnchors(
                         pt = v.point,
-                        baselineSurfaceY = targetGroundY + 0.025f,
+                        baselineSurfaceY = targetGroundY + 0.015f,
                         anchors = trackedAnchors
                     )
                     var wx = wpPose.tx()
@@ -545,9 +545,10 @@ class GeospatialSessionHelper(context: Context) {
 
                 if (rawWorld.size >= 2) {
                     worldByStableIndex = nextStableMap
-                    smoothCurvedWorldRoute = RouteRibbonGeometry.smoothAndResampleCenterline(
-                        rawPoints = rawWorld,
-                        cornerRadiusMeters = RouteRibbonGeometry.DEFAULT_CORNER_RADIUS_METERS
+                    smoothCurvedWorldRoute = buildRightCurbSmoothCenterline(
+                        rawWorld = rawWorld,
+                        arrivalTargetGeo = arrivalTargetGeo,
+                        effectiveVertices = effectiveVertices
                     )
                     cachedTransformMode = transformModeName
                     cachedMaxDisplayRange = displayPolicy.maxLengthMeters
@@ -633,15 +634,16 @@ class GeospatialSessionHelper(context: Context) {
                         wx = prevWorld[0] + (wx - prevWorld[0]) * 0.25f
                         wz = prevWorld[2] + (wz - prevWorld[2]) * 0.25f
                     }
-                    val worldPt = floatArrayOf(wx, targetGroundY + 0.025f, wz)
+                    val worldPt = floatArrayOf(wx, targetGroundY + 0.015f, wz)
                     rawWorld += worldPt
                     nextStableMap[v.stableIndex] = worldPt
                 }
 
                 worldByStableIndex = nextStableMap
-                smoothCurvedWorldRoute = RouteRibbonGeometry.smoothAndResampleCenterline(
-                    rawPoints = rawWorld,
-                    cornerRadiusMeters = RouteRibbonGeometry.DEFAULT_CORNER_RADIUS_METERS
+                smoothCurvedWorldRoute = buildRightCurbSmoothCenterline(
+                    rawWorld = rawWorld,
+                    arrivalTargetGeo = arrivalTargetGeo,
+                    effectiveVertices = effectiveVertices
                 )
                 cachedTransformMode = transformModeName
                 cachedMaxDisplayRange = displayPolicy.maxLengthMeters
@@ -716,6 +718,26 @@ class GeospatialSessionHelper(context: Context) {
             geometrySignature = cachedSignature,
             ribbonWidthMeters = displayPolicy.widthMeters,
             alignmentDiagnostics = diag
+        )
+    }
+
+    private fun buildRightCurbSmoothCenterline(
+        rawWorld: List<FloatArray>,
+        arrivalTargetGeo: GeoPoint?,
+        effectiveVertices: List<ForwardRouteVertex>
+    ): List<FloatArray> {
+        val windowReachesDestination = arrivalTargetGeo != null &&
+            effectiveVertices.lastOrNull()?.point?.let {
+                GeoMath.haversineDistanceMeters(it, arrivalTargetGeo) <= 4.0
+            } == true
+        val offsetRight = RouteRibbonGeometry.offsetCenterlineRightXZ(
+            rawPoints = rawWorld,
+            rightOffsetMeters = RouteRibbonGeometry.DEFAULT_RIGHT_LANE_OFFSET_METERS,
+            taperEndToZero = windowReachesDestination
+        )
+        return RouteRibbonGeometry.smoothAndResampleCenterline(
+            rawPoints = offsetRight,
+            cornerRadiusMeters = RouteRibbonGeometry.DEFAULT_CORNER_RADIUS_METERS
         )
     }
 

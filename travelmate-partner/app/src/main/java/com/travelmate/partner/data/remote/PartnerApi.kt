@@ -10,6 +10,12 @@ interface PartnerApi {
     @POST("api/v1/auth/login")
     suspend fun login(@Body request: LoginRequest): ApiResponse<AuthResponse>
 
+    @GET("api/v1/auth/google/config")
+    suspend fun getGoogleAuthConfig(): ApiResponse<GoogleAuthConfigDto>
+
+    @POST("api/v1/auth/google")
+    suspend fun googleLogin(@Body request: GoogleLoginRequest): ApiResponse<AuthResponse>
+
     @POST("api/v1/auth/forgot-password")
     suspend fun forgotPassword(@Body request: ForgotPasswordRequest): ApiResponse<Map<String, String>>
 

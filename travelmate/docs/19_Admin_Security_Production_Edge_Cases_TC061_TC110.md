@@ -25,7 +25,7 @@ Trong phiên rà soát này đã vá thêm guard nhỏ cho Admin duyệt phòng:
 | TC071-TC080 Settlement/revenue/wallet | Đã có test tính payout, không cộng direct/manual block, chống double credit | `SettlementServiceTest`, `SettlementEligibilityTest`, `RevenueServiceHomestayTest`, `PartnerWalletServiceTest` |
 | TC081-TC085 Withdrawal | Đã có lock, validate bank info, chặn overdraft, PAID/REJECTED idempotent | `PartnerWalletService`, `PartnerWalletAndSettlementIntegrationTest` |
 | TC086-TC090 Route security | Đã có Spring Security role guard và MockMvc test 403/redirect | `SecurityConfig`, `PartnerWalletAndSettlementIntegrationTest` |
-| TC091-TC095 SQL/import/seed | Đã có static test cho SQL seed và tài liệu health check | `UserPortalSqlSeedTest`, `docs/sql/*` |
+| TC091-TC095 SQL/import/seed | Đã có static test cho SQL seed và tài liệu health check | `UserPortalSqlSeedTest`, `database/checks/*` |
 | TC096-TC100 Dịch vụ ngoài | Có fallback cấu hình và test cho OAuth/SMTP; VNPAY có test return/IPN | `GoogleOAuthClientConfigTest`, `PasswordResetServiceTest`, `PaymentControllerTest`, `PaymentServiceTest` |
 | TC101-TC110 Production edge | Một phần đã có guard; phần còn lại là hạn chế cần nêu rõ | `Security-Notes.md`, `18_Project_Analysis_For_Report_And_Defense.md` |
 

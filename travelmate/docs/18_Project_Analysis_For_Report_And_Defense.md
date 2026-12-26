@@ -15,7 +15,7 @@ Ghi chu quan trong:
 3. Chuc nang nguoi dung gom tim kiem noi luu tru, xem chi tiet, dat phong, thanh toan VNPAY, quan ly booking, danh gia, su dung voucher, ho so ca nhan va lien he ho tro.
 4. Chuc nang doi tac gom tao noi luu tru, tao phong, gan tien nghi, quan ly trang thai ban phong, booking, doanh thu, doi soat, vi doi tac, yeu cau rut tien va ho tro.
 5. Chuc nang quan tri gom dashboard, duyet noi luu tru/phong, quan ly booking, user, voucher, bai viet du lich, ho tro, review, doanh thu, settlement, withdrawal va audit log.
-6. Database duoc mo hinh hoa bang JPA Entity va file seed `src/main/resources/travelmate_db.sql`, voi cac bang ve user, accommodation, room, booking, payment, voucher, review, support, notification va settlement.
+6. Database duoc mo hinh hoa bang JPA Entity va file seed `database/schema/travelmate_db.sql`, voi cac bang ve user, accommodation, room, booking, payment, voucher, review, support, notification va settlement.
 7. Kien truc tong the la monolithic server-side rendering: controller tra ve trang Thymeleaf, service xu ly nghiep vu, repository truy cap MySQL.
 8. Project co them mot so REST API nho cho chatbot, notification, travel post va kiem tra voucher.
 9. Cac logic dang chu y gom chong overbooking, tinh tien dat phong, voucher, thanh toan VNPAY, tinh hoa hong, settlement, vi doi tac, danh gia sau booking va chatbot goi y.
@@ -63,7 +63,7 @@ Co the dua vao bao cao nhu sau:
 | Security | Cau hinh dang nhap, phan quyen, OAuth | `security` | Quan ly role va route protection. |
 | Templates | Giao dien HTML server-side | `src/main/resources/templates` | Chia theo `user`, `admin`, `partner`, `auth`, `fragments`. |
 | Static assets | CSS, JS, hinh anh | `src/main/resources/static/assets` | Ho tro giao dien, toast, modal, notification, filter. |
-| Database seed/schema | Khoi tao du lieu demo | `src/main/resources/travelmate_db.sql` | Co account demo, accommodation, room, booking, payment, voucher, review. |
+| Database seed/schema | Khoi tao du lieu demo | `database/schema/travelmate_db.sql` | Co account demo, accommodation, room, booking, payment, voucher, review. |
 | Config | Cau hinh ung dung | `src/main/resources/application.properties` | Chua DB demo, cau hinh VNPAY, SMTP, OAuth, upload, logging. |
 | Tests | Kiem thu don vi/tich hop nhe | `src/test/java` | Co test cho booking, voucher, payment, password reset, settlement, template. |
 | Docs | Tai lieu phan tich/thiet ke | `docs` | Da co SRS, ERD/PUML, API docs; tai lieu nay bo sung phan tich bao ve. |

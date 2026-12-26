@@ -82,4 +82,20 @@ object CustomerNavigationPolicy {
             r == "my-bookings" ||
             r.startsWith("detail/")
     }
+
+    /**
+     * Không lưu trạng thái back-stack của các màn hình thanh toán/checkout/chi tiết đơn tạm thời
+     * khi chuyển tab dưới cùng để tránh khôi phục nhầm màn hình Kết quả thanh toán đè lên Trang chủ.
+     */
+    fun canSaveTabStateFrom(currentRoute: String?): Boolean {
+        val r = currentRoute ?: return false
+        if (r.isBlank()) return false
+        return !r.startsWith("payment-result") &&
+            !r.startsWith("tour-booking/") &&
+            !r.startsWith("booking/") &&
+            !r.startsWith("trip-order/") &&
+            !r.startsWith("booking-detail/") &&
+            r != "login" &&
+            !r.startsWith("forgot-password")
+    }
 }

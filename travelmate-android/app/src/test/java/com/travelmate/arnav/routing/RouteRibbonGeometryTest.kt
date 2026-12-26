@@ -100,4 +100,59 @@ class RouteRibbonGeometryTest {
         assertEquals(2.0f, pad.positions[0], 1e-4f)
         assertEquals(-8.0f, pad.positions[2], 1e-4f)
     }
+
+    @Test
+    fun `offsetCenterlineRightXZ shifts walking lane to right curb without turning bowties and supports 45m ribbon`() {
+        // Đi thẳng hướng Bắc (-Z) -> bên phải là hướng Đông (+X)
+        val straightNorth = listOf(
+            floatArrayOf(0f, -1.48f, 0f),
+            floatArrayOf(0f, -1.48f, -30f),
+            floatArrayOf(0f, -1.48f, -60f)
+        )
+        val shifted = RouteRibbonGeometry.offsetCenterlineRightXZ(straightNorth, rightOffsetMeters = 2.10f)
+        assertEquals(3, shifted.size)
+        for (pt in shifted) {
+            assertEquals(2.10f, pt[0], 0.01f)
+            assertEquals(-1.48f, pt[1], 0.001f)
+        }
+
+        // Mở rộng chiều dài dải dẫn đường thêm +15m (~45m)
+        val resampled = RouteRibbonGeometry.smoothAndResampleCenterline(shifted)
+        val clipped45m = RouteRibbonGeometry.clipAndLimitWorldPath(
+            points = resampled,
+            camX = 2.10f,
+            camZ = 0f,
+            startClipMeters = RouteRibbonGeometry.DEFAULT_START_CLIP_METERS,
+            maxLengthMeters = 45.0f
+        )
+        val visibleLen = abs(clipped45m.last()[2] - clipped45m.first()[2])
+        assertEquals(45.0f, visibleLen, 0.7f)
+
+        // Khúc cua phải 90 độ (Bắc -> Đông): tiến liên tục theo tuyến không gấp ngược (monotonic Z<=0 rồi X>=0)
+        val rightTurn = listOf(
+            floatArrayOf(0f, -1.48f, 0f),
+            floatArrayOf(0f, -1.48f, -20f),
+            floatArrayOf(20f, -1.48f, -20f)
+        )
+        val rightShifted = RouteRibbonGeometry.smoothAndResampleCenterline(
+            RouteRibbonGeometry.offsetCenterlineRightXZ(rightTurn, rightOffsetMeters = 2.10f)
+        )
+        assertTrue(rightShifted.first()[0] > 1.8f)
+        assertTrue(rightShifted.last()[2] > -18.5f && rightShifted.last()[2] < -17.0f)
+        for (i in 1 until rightShifted.size) {
+            val dx = rightShifted[i][0] - rightShifted[i - 1][0]
+            val dz = rightShifted[i][2] - rightShifted[i - 1][2]
+            assertTrue("Phải rẽ mượt không quay ngược lùi (+Z hoặc -X): dx=$dx, dz=$dz", dx >= -0.05f && dz <= 0.05f)
+        }
+
+        // Thu mượt về điểm đích ở 8m cuối khi tới khách sạn
+        val tapered = RouteRibbonGeometry.offsetCenterlineRightXZ(
+            straightNorth,
+            rightOffsetMeters = 2.10f,
+            taperEndToZero = true,
+            taperEndMeters = 8.0f
+        )
+        assertEquals(2.10f, tapered.first()[0], 0.01f)
+        assertEquals(0.0f, tapered.last()[0], 0.01f)
+    }
 }

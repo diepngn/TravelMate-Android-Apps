@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Autorenew
@@ -67,6 +68,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -235,13 +237,18 @@ fun OrderLabelValueRow(
             text = label,
             fontSize = 13.sp,
             color = TmMuted,
-            modifier = Modifier.padding(end = 12.dp)
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .widthIn(max = 165.dp)
+                .padding(end = 12.dp)
         )
         Text(
             text = value,
             fontSize = if (boldValue) 14.sp else 13.sp,
             fontWeight = if (boldValue) FontWeight.Bold else FontWeight.Medium,
             color = valueColor,
+            textAlign = TextAlign.End,
             modifier = Modifier.weight(1f, fill = false),
             maxLines = 3,
             overflow = TextOverflow.Ellipsis

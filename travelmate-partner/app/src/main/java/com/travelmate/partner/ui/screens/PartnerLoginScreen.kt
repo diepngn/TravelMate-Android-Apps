@@ -1,5 +1,7 @@
 package com.travelmate.partner.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -24,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -32,9 +35,14 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.travelmate.partner.data.local.SessionManager
 import com.travelmate.partner.data.model.ForgotPasswordRequest
+import com.travelmate.partner.data.model.GoogleLoginRequest
 import com.travelmate.partner.data.model.LoginRequest
 import com.travelmate.partner.data.remote.ApiClient
 import com.travelmate.partner.data.remote.PartnerApi
+import com.travelmate.partner.ui.components.PartnerAuthDivider
+import com.travelmate.partner.ui.components.PartnerGoogleAuthHelper
+import com.travelmate.partner.ui.components.PartnerGoogleSignInButton
+import com.travelmate.partner.ui.components.PartnerGoogleSignInResult
 import com.travelmate.partner.ui.components.ServerConfigDialog
 import com.travelmate.partner.ui.components.TravelMatePartnerLogo
 import com.travelmate.partner.ui.components.shimmerEffect
@@ -53,10 +61,114 @@ fun PartnerLoginScreen(
     var password by remember { mutableStateOf("partner123") }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
+    var googleLoading by remember { mutableStateOf(false) }
+    var googleServerClientId by remember { mutableStateOf<String?>(null) }
     var showServerDialog by remember { mutableStateOf(false) }
     var showForgotDialog by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+
+    LaunchedEffect(api) {
+        runCatching { api.getGoogleAuthConfig() }.onSuccess { res ->
+            if (res.success && res.data?.enabled == true && !res.data.serverClientId.isNullOrBlank()) {
+                googleServerClientId = res.data.serverClientId
+            }
+        }
+    }
+
+    val googleSignInLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) { activityResult ->
+        when (val extracted = PartnerGoogleAuthHelper.extractResult(context, activityResult.resultCode, activityResult.data)) {
+            PartnerGoogleSignInResult.Cancelled -> {
+                googleLoading = false
+            }
+            is PartnerGoogleSignInResult.Error -> {
+                error = extracted.message
+                googleLoading = false
+            }
+            is PartnerGoogleSignInResult.Success -> {
+                scope.launch {
+                    try {
+                        val res = api.googleLogin(GoogleLoginRequest(extracted.idToken, portal = "PARTNER"))
+                        if (res.success && res.data != null) {
+                            val role = res.data.user.role.uppercase()
+                            if (role != "PARTNER") {
+                                sessionManager.clearAuth()
+                                error = if (role == "USER") {
+                                    "Tài khoản này là Khách hàng (USER). Vui lòng mở app TravelMate bản Khách hàng!"
+                                } else {
+                                    "App này chỉ dành cho tài khoản PARTNER (role hiện tại: $role)."
+                                }
+                            } else {
+                                sessionManager.saveSession(res.data.token, res.data.user)
+                                onLoginSuccess()
+                            }
+                        } else {
+                            error = res.message ?: "Đăng nhập Google thất bại"
+                        }
+                    } catch (e: Exception) {
+                        error = ApiClient.extractErrorMessage(
+                            e,
+                            "Không kết nối được ${sessionManager.getServerUrl()}"
+                        )
+                    } finally {
+                        googleLoading = false
+                    }
+                }
+            }
+        }
+    }
+
+    fun triggerGoogleSignIn() {
+        if (loading || googleLoading) return
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        error = null
+        scope.launch {
+            googleLoading = true
+            var resolvedClientId = googleServerClientId
+            if (resolvedClientId.isNullOrBlank()) {
+                val configResult = runCatching { api.getGoogleAuthConfig() }
+                if (configResult.isFailure) {
+                    error = ApiClient.extractErrorMessage(
+                        configResult.exceptionOrNull() ?: IllegalStateException(),
+                        "Không kết nối được ${sessionManager.getServerUrl()}"
+                    )
+                    googleLoading = false
+                    return@launch
+                }
+                val res = configResult.getOrNull()
+                val fetchedId = if (res?.success == true && res.data?.enabled == true) {
+                    res.data.serverClientId?.trim()
+                } else {
+                    null
+                }
+                if (!fetchedId.isNullOrBlank()) {
+                    googleServerClientId = fetchedId
+                    resolvedClientId = fetchedId
+                }
+            }
+
+            if (resolvedClientId.isNullOrBlank()) {
+                error = "Máy chủ chưa bật cấu hình Google Client ID."
+                googleLoading = false
+                return@launch
+            }
+
+            PartnerGoogleAuthHelper.requestSignInIntent(
+                context = context,
+                serverClientId = resolvedClientId,
+                onReady = { intentSenderRequest ->
+                    googleSignInLauncher.launch(intentSenderRequest)
+                },
+                onError = { errMsg ->
+                    error = errMsg
+                    googleLoading = false
+                }
+            )
+        }
+    }
 
     val demoPartners = listOf(
         Triple("HOTEL", "partner@travelmate.vn", "partner123"),
@@ -317,7 +429,7 @@ fun PartnerLoginScreen(
                                 }
                             }
                         },
-                        enabled = !loading,
+                        enabled = !loading && !googleLoading,
                         interactionSource = loginInteractionSource,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = TmBlue,
@@ -354,6 +466,15 @@ fun PartnerLoginScreen(
                             }
                         }
                     }
+
+                    Spacer(Modifier.height(12.dp))
+                    PartnerAuthDivider()
+                    Spacer(Modifier.height(12.dp))
+                    PartnerGoogleSignInButton(
+                        loading = googleLoading,
+                        enabled = !loading,
+                        onClick = ::triggerGoogleSignIn
+                    )
 
                     Spacer(Modifier.height(14.dp))
                     Text(

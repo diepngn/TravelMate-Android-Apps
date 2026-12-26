@@ -1,6 +1,8 @@
 package com.travelmate.android.ui.screens
 
 import android.content.res.Configuration
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -37,10 +39,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.travelmate.android.data.local.SessionManager
+import com.travelmate.android.data.model.GoogleLoginRequest
 import com.travelmate.android.data.model.LoginRequest
 import com.travelmate.android.data.model.RegisterRequest
 import com.travelmate.android.data.remote.ApiClient
@@ -50,6 +54,8 @@ import com.travelmate.android.ui.components.auth.AuthMode
 import com.travelmate.android.ui.components.auth.AuthModeSwitcher
 import com.travelmate.android.ui.components.auth.AuthPolicy
 import com.travelmate.android.ui.components.auth.AuthSubmitState
+import com.travelmate.android.ui.components.auth.GoogleMobileAuthHelper
+import com.travelmate.android.ui.components.auth.GoogleSignInExtractResult
 import com.travelmate.android.ui.components.auth.LoginForm
 import com.travelmate.android.ui.components.auth.LoginValidationResult
 import com.travelmate.android.ui.components.auth.RegisterForm
@@ -71,6 +77,7 @@ fun LoginScreen(
     brandIntroReady: Boolean = true
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val reducedMotion = rememberReducedMotionEnabled()
 
     var authModeName by rememberSaveable { mutableStateOf(AuthMode.LOGIN.name) }
@@ -100,6 +107,126 @@ fun LoginScreen(
     var registerServerError by rememberSaveable { mutableStateOf<String?>(null) }
 
     var submitState by remember { mutableStateOf(AuthSubmitState.IDLE) }
+    var googleLoading by remember { mutableStateOf(false) }
+    var googleServerClientId by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(api) {
+        runCatching { api.getGoogleAuthConfig() }.onSuccess { res ->
+            if (res.success && res.data?.enabled == true && !res.data.serverClientId.isNullOrBlank()) {
+                googleServerClientId = res.data.serverClientId
+            }
+        }
+    }
+
+    fun setGoogleAuthError(message: String) {
+        if (authMode == AuthMode.REGISTER) {
+            registerServerError = message
+        } else {
+            loginServerError = message
+        }
+    }
+
+    val googleSignInLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) { activityResult ->
+        when (val extracted = GoogleMobileAuthHelper.extractResult(context, activityResult.resultCode, activityResult.data)) {
+            GoogleSignInExtractResult.Cancelled -> {
+                googleLoading = false
+            }
+            is GoogleSignInExtractResult.Error -> {
+                setGoogleAuthError(extracted.message)
+                googleLoading = false
+            }
+            is GoogleSignInExtractResult.Success -> {
+                scope.launch {
+                    runCatching { api.googleLogin(GoogleLoginRequest(extracted.idToken, portal = "CUSTOMER")) }
+                        .onSuccess { res ->
+                            if (res.success && res.data != null) {
+                                when (res.data.user.role.uppercase()) {
+                                    "PARTNER" -> {
+                                        sessionManager.clearAuth()
+                                        setGoogleAuthError("Tài khoản Đối tác vui lòng sử dụng ứng dụng TravelMate Partner.")
+                                        googleLoading = false
+                                    }
+                                    "ADMIN" -> {
+                                        sessionManager.clearAuth()
+                                        setGoogleAuthError("Tài khoản Quản trị vui lòng sử dụng cổng quản trị Web.")
+                                        googleLoading = false
+                                    }
+                                    else -> {
+                                        sessionManager.saveSession(res.data.token, res.data.user)
+                                        googleLoading = false
+                                        submitState = AuthSubmitState.SUCCESS
+                                        if (!reducedMotion) delay(220)
+                                        onLoginSuccess()
+                                    }
+                                }
+                            } else {
+                                setGoogleAuthError(AuthPolicy.sanitizeAuthError(res.message, "Đăng nhập Google không thành công."))
+                                googleLoading = false
+                            }
+                        }
+                        .onFailure { ex ->
+                            setGoogleAuthError(AuthPolicy.sanitizeAuthError(ApiClient.extractErrorMessage(ex)))
+                            googleLoading = false
+                        }
+                }
+            }
+        }
+    }
+
+    fun triggerGoogleSignIn() {
+        if (googleLoading || !AuthPolicy.isActionClickable(submitState)) return
+        loginServerError = null
+        registerServerError = null
+        scope.launch {
+            googleLoading = true
+            var resolvedClientId = googleServerClientId
+            if (resolvedClientId.isNullOrBlank()) {
+                val configResult = runCatching { api.getGoogleAuthConfig() }
+                if (configResult.isFailure) {
+                    setGoogleAuthError(
+                        AuthPolicy.sanitizeAuthError(
+                            ApiClient.extractErrorMessage(
+                                configResult.exceptionOrNull() ?: IllegalStateException(),
+                                "Không thể kết nối máy chủ TravelMate. Vui lòng kiểm tra kết nối mạng và thử lại."
+                            )
+                        )
+                    )
+                    googleLoading = false
+                    return@launch
+                }
+                val res = configResult.getOrNull()
+                val fetchedId = if (res?.success == true && res.data?.enabled == true) {
+                    res.data.serverClientId?.trim()
+                } else {
+                    null
+                }
+                if (!fetchedId.isNullOrBlank()) {
+                    googleServerClientId = fetchedId
+                    resolvedClientId = fetchedId
+                }
+            }
+
+            if (resolvedClientId.isNullOrBlank()) {
+                setGoogleAuthError("Google Login chưa được bật cấu hình Client ID trên máy chủ.")
+                googleLoading = false
+                return@launch
+            }
+
+            GoogleMobileAuthHelper.requestSignInIntent(
+                context = context,
+                serverClientId = resolvedClientId,
+                onReady = { intentSenderRequest ->
+                    googleSignInLauncher.launch(intentSenderRequest)
+                },
+                onError = { errMsg ->
+                    setGoogleAuthError(errMsg)
+                    googleLoading = false
+                }
+            )
+        }
+    }
 
     val loginValidation = remember(loginEmail, loginPassword, loginSubmittedOnce) {
         if (loginSubmittedOnce) AuthPolicy.validateLogin(loginEmail, loginPassword)
@@ -265,7 +392,9 @@ fun LoginScreen(
         onAgreedTermsChange = { agreedTerms = it },
         onOpenTerms = onOpenTerms,
         onOpenPrivacyPolicy = onOpenPrivacyPolicy,
-        onSubmitRegister = ::submitRegister
+        onSubmitRegister = ::submitRegister,
+        googleLoading = googleLoading,
+        onGoogleClick = ::triggerGoogleSignIn
     )
 }
 
@@ -311,7 +440,9 @@ fun AuthenticationScreenContent(
     onAgreedTermsChange: (Boolean) -> Unit,
     onOpenTerms: () -> Unit,
     onOpenPrivacyPolicy: () -> Unit,
-    onSubmitRegister: () -> Unit
+    onSubmitRegister: () -> Unit,
+    googleLoading: Boolean = false,
+    onGoogleClick: (() -> Unit)? = null
 ) {
     val density = LocalDensity.current
     val isImeVisible = WindowInsets.ime.getBottom(density) > 0
@@ -390,7 +521,9 @@ fun AuthenticationScreenContent(
                                 onTogglePasswordVisibility = onToggleLoginPasswordVisibility,
                                 onForgotPassword = onForgotPassword,
                                 onSubmit = onSubmitLogin,
-                                onSkip = onSkip
+                                onSkip = onSkip,
+                                googleLoading = googleLoading,
+                                onGoogleClick = onGoogleClick
                             )
                         }
 
@@ -420,7 +553,9 @@ fun AuthenticationScreenContent(
                                 onAgreedTermsChange = onAgreedTermsChange,
                                 onOpenTerms = onOpenTerms,
                                 onOpenPrivacyPolicy = onOpenPrivacyPolicy,
-                                onSubmit = onSubmitRegister
+                                onSubmit = onSubmitRegister,
+                                googleLoading = googleLoading,
+                                onGoogleClick = onGoogleClick
                             )
                         }
                     }

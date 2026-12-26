@@ -16,6 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.travelmate.android.data.model.*
@@ -305,15 +307,25 @@ fun TourBookingScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                title = { Text("Đặt Tour & Lưu trú", fontWeight = FontWeight.Bold) },
+                title = {
+                    Text(
+                        "Đặt Tour & Lưu trú",
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Quay lại")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.White),
+                windowInsets = WindowInsets(0, 0, 0, 0),
+                modifier = Modifier.height(56.dp)
             )
         },
         bottomBar = {
@@ -345,47 +357,79 @@ fun TourBookingScreen(
                 customerPhone = customerPhone,
                 customerEmail = customerEmail
             )
-            val quoteIsFresh = q != null && acceptedQuoteSignature == currentSig && !quoting
             if (q != null || soldOutRequiredSegmentIds.isNotEmpty() || missingDataRequiredSegmentIds.isNotEmpty() || quoting) {
                 Surface(shadowElevation = 8.dp, color = Color.White) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                            if (quoting || !quoteIsFresh) {
-                                Text(
-                                    if (quoting) "Đang cập nhật báo giá..." else "Chưa thể đặt chỗ",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (quoting) TmBlue else Color(0xFFDC2626)
-                                )
-                                if (q != null && quoting) {
+                            when {
+                                quoting -> {
                                     Text(
-                                        "Tạm tính cũ: ${formatVnd(q.paidAmount)}",
-                                        fontSize = 12.sp,
-                                        color = TmMuted
+                                        "Đang cập nhật báo giá...",
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = TmBlue,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        if (q != null) formatVnd(q.paidAmount) else "Đang tính...",
+                                        fontSize = 17.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (q != null) TmOrange.copy(alpha = 0.65f) else TmMuted,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
-                            } else if (q != null) {
-                                Text(
-                                    if (q.paymentOption == "DEPOSIT_30") "Thanh toán hôm nay (Cọc 30%)" else "Thanh toán hôm nay",
-                                    fontSize = 11.sp,
-                                    color = TmMuted
-                                )
-                                Text(
-                                    formatVnd(q.paidAmount),
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = TmOrange
-                                )
-                                if (q.paymentOption == "DEPOSIT_30" || q.remainingAmount > 0.0) {
+                                q == null || acceptedQuoteSignature != currentSig -> {
                                     Text(
-                                        "Tổng TripOrder: ${formatVnd(q.totalAmount)} • Còn lại: ${formatVnd(q.remainingAmount)}",
-                                        fontSize = 11.sp,
-                                        color = TmBlue
+                                        "Chưa thể đặt chỗ",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFDC2626),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
+                                    Text(
+                                        if (q != null) formatVnd(q.paidAmount) else "Kiểm tra lại thông tin",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = TmMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                else -> {
+                                    Text(
+                                        if (q.paymentOption == "DEPOSIT_30") "Thanh toán hôm nay (Cọc 30%)" else "Thanh toán hôm nay",
+                                        fontSize = 11.sp,
+                                        color = TmMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    val formattedPaid = formatVnd(q.paidAmount)
+                                    Text(
+                                        formattedPaid,
+                                        fontSize = if (formattedPaid.length >= 13) 15.sp else 17.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = TmOrange,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                    if (q.paymentOption == "DEPOSIT_30" || q.remainingAmount > 0.0) {
+                                        Text(
+                                            "Tổng: ${formatVnd(q.totalAmount)} • Sau: ${formatVnd(q.remainingAmount)}",
+                                            fontSize = 11.sp,
+                                            color = TmBlue,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -463,12 +507,20 @@ fun TourBookingScreen(
                                     }
                                 }
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = TmBlue)
+                            colors = ButtonDefaults.buttonColors(containerColor = TmBlue),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
                         ) {
                             if (submitting) {
                                 CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                             } else {
-                                Text("Xác nhận & Thanh toán", fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Xác nhận & Thanh toán",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             }
                         }
                     }
@@ -546,15 +598,25 @@ fun TourBookingScreen(
                                     }
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(10.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("${dep.departureDate} (${dep.departureTime ?: ""})", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                        Text(
+                                            "${dep.departureDate} (${dep.departureTime ?: ""})",
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 13.sp,
+                                            modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                         Text(
                                             badgeText,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (badgeOk) TmGreen else Color(0xFFDC2626)
+                                            color = if (badgeOk) TmGreen else Color(0xFFDC2626),
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                 }
@@ -860,13 +922,18 @@ fun TourBookingScreen(
                                                                                             Text(
                                                                                                 text = TourBookingSelectionPolicy.formatPricePerNight(rm.resolvedEffectiveNightlyPrice()),
                                                                                                 fontSize = 11.5.sp,
-                                                                                                color = TmMuted
+                                                                                                color = TmMuted,
+                                                                                                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                                                                                maxLines = 1,
+                                                                                                overflow = TextOverflow.Ellipsis
                                                                                             )
                                                                                             Text(
                                                                                                 text = "+0\u00A0đ (Gồm trong Tour)",
                                                                                                 fontSize = 12.sp,
                                                                                                 fontWeight = FontWeight.Bold,
-                                                                                                color = TmSuccess
+                                                                                                color = TmSuccess,
+                                                                                                maxLines = 1,
+                                                                                                softWrap = false
                                                                                             )
                                                                                         }
                                                                                     } else {
@@ -992,13 +1059,14 @@ fun TourBookingScreen(
                                 formatVnd(q.tourSubtotal)
                             )
                             q.staySegments.forEach { segQuote ->
+                                val segmentLabel = "${segQuote.accommodationName ?: "Lưu trú"} · ${segQuote.roomName ?: ""} (${segQuote.roomQuantity}p × ${segQuote.nights}đ)"
                                 val stayValueText = if (segQuote.stayIncludedInTourPrice) {
-                                    "0 đ (Gồm trong Tour)"
+                                    "0 đ (Gồm Tour)"
                                 } else {
-                                    "${formatVnd(segQuote.staySubtotal)} (${segQuote.roomQuantity}p × ${segQuote.nights}đ)"
+                                    formatVnd(segQuote.staySubtotal)
                                 }
                                 QuoteLine(
-                                    label = "${segQuote.accommodationName ?: "Lưu trú"} · ${segQuote.roomName ?: ""}",
+                                    label = segmentLabel,
                                     value = stayValueText
                                 )
                             }
@@ -1061,9 +1129,30 @@ private fun GuestStepperRow(
 
 @Composable
 private fun QuoteLine(label: String, value: String, valueColor: Color = TmSlate, bold: Boolean = false) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, fontSize = 13.sp, color = TmMuted)
-        Text(value, fontSize = if (bold) 15.sp else 13.sp, fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.SemiBold, color = valueColor)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            text = label,
+            fontSize = 13.sp,
+            color = TmMuted,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 12.dp),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = value,
+            fontSize = if (bold) 15.sp else 13.sp,
+            fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.SemiBold,
+            color = valueColor,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 

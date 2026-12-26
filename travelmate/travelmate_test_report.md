@@ -112,7 +112,7 @@ Integration test đã bao phủ:
 
 ## 5. Dữ Liệu Demo Trong SQL Gốc
 
-File chính: `travelmate/src/main/resources/travelmate_db.sql`
+File chính: `database/schema/travelmate_db.sql`
 
 | Dữ liệu | Trạng thái |
 |---|---|

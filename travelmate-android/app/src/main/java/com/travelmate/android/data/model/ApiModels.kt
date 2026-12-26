@@ -10,6 +10,16 @@ data class ApiResponse<T>(
 
 data class LoginRequest(val email: String, val password: String)
 
+data class GoogleLoginRequest(
+    val idToken: String,
+    val portal: String = "CUSTOMER"
+)
+
+data class GoogleAuthConfigDto(
+    val enabled: Boolean = false,
+    val serverClientId: String? = null
+)
+
 data class RegisterRequest(
     val firstName: String,
     val lastName: String,

@@ -48,7 +48,9 @@ class MainActivity : ComponentActivity() {
                 val api = remember(apiVersion) { ApiClient.create(sessionManager) }
                 var showStartupIntro by rememberSaveable { mutableStateOf(true) }
 
-                val initialRoute = "login"
+                val initialRoute = remember {
+                    if (sessionManager.hasActivePartnerSession()) "dashboard" else "login"
+                }
 
                 LaunchedEffect(apiVersion) {
                     if (sessionManager.getToken() != null) {

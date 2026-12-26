@@ -1,7 +1,7 @@
 # TOUR_DATABASE_SCHEMA.md — Chuẩn hóa Lược đồ CSDL Tour & TripOrder
 
 Cập nhật: 2026-12-09  
-Script migration MySQL 8: [03_tour_ecosystem_schema_and_snapshots.sql](file:///c:/Users/diepn/Downloads/TravelMate_DACN/travelmate/docs/sql/03_tour_ecosystem_schema_and_snapshots.sql)
+Script migration MySQL 8: [V03__tour_ecosystem_schema_and_snapshots.sql](file:///c:/Users/diepn/Downloads/TravelMate_DACN/database/migrations/V03__tour_ecosystem_schema_and_snapshots.sql)
 
 ## 1. Bảng lõi Module Tour & Đa điểm đến
 

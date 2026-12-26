@@ -102,7 +102,7 @@ SOURCE path/to/travelmate_db.sql;
 Sau khi import, chay file:
 
 ```text
-docs/sql/travelmate_db_health_checks.sql
+database/checks/travelmate_db_health_checks.sql
 ```
 
 Can dat:

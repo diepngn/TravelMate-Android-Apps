@@ -25,9 +25,9 @@ data class RibbonDisplayPolicy(
 
 /**
  * Quyết định tầm hiển thị thích ứng của dải dẫn đường AR theo độ tin cậy thực tế của định vị:
- *  - Tốt: 24–32m
- *  - Trung bình: 12–20m
- *  - Chưa ổn định: 6–10m
+ *  - Tốt: ~45m
+ *  - Trung bình: 29–33m
+ *  - Chưa ổn định: ~23.5–24m
  *  - Mất tracking / không đủ tin cậy: tạm ẩn dải
  */
 object ConfidenceRibbonPolicy {
@@ -54,21 +54,21 @@ object ConfidenceRibbonPolicy {
             return when {
                 hAcc <= 6.5 && yawAcc <= 15.0 -> RibbonDisplayPolicy(
                     visible = true,
-                    maxLengthMeters = 30.0f,
+                    maxLengthMeters = 45.0f,
                     widthMeters = 1.50f,
                     tier = ConfidenceTier.HIGH,
                     reason = "GEOSPATIAL_HIGH"
                 )
                 hAcc <= 14.0 && yawAcc <= 22.0 -> RibbonDisplayPolicy(
                     visible = true,
-                    maxLengthMeters = 18.0f,
+                    maxLengthMeters = 33.0f,
                     widthMeters = 1.35f,
                     tier = ConfidenceTier.MEDIUM,
                     reason = "GEOSPATIAL_MEDIUM"
                 )
                 else -> RibbonDisplayPolicy(
                     visible = true,
-                    maxLengthMeters = 9.0f,
+                    maxLengthMeters = 24.0f,
                     widthMeters = 1.15f,
                     tier = ConfidenceTier.LOW,
                     reason = "GEOSPATIAL_LOW_ACCURACY"
@@ -81,7 +81,7 @@ object ConfidenceRibbonPolicy {
         ) {
             return RibbonDisplayPolicy(
                 visible = true,
-                maxLengthMeters = 14.0f,
+                maxLengthMeters = 29.0f,
                 widthMeters = 1.30f,
                 tier = ConfidenceTier.MEDIUM,
                 reason = "GEOSPATIAL_LOCALIZING_USABLE"
@@ -102,14 +102,14 @@ object ConfidenceRibbonPolicy {
         return when {
             gpsAccuracyMeters != null && gpsAccuracyMeters <= 12.0f && hasHeading -> RibbonDisplayPolicy(
                 visible = true,
-                maxLengthMeters = 16.0f,
+                maxLengthMeters = 31.0f,
                 widthMeters = 1.35f,
                 tier = ConfidenceTier.MEDIUM,
                 reason = "FALLBACK_GPS_MEDIUM"
             )
             gpsAccuracyMeters == null || gpsAccuracyMeters <= 25.0f -> RibbonDisplayPolicy(
                 visible = true,
-                maxLengthMeters = 8.5f,
+                maxLengthMeters = 23.5f,
                 widthMeters = 1.15f,
                 tier = ConfidenceTier.LOW,
                 reason = "FALLBACK_GPS_UNSTABLE"
