@@ -153,9 +153,41 @@ public class SecurityConfig {
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/v1/**").authenticated()
 
-                // Static resources — CSS, JS, images phải public
-                // Nếu không permitAll thì CSS/JS sẽ bị chặn → trang trắng
-                .requestMatchers("/assets/**", "/uploads/**").permitAll()
+                // Static resources & Storage Media (phân tách ảnh công khai vs tệp riêng tư)
+                .requestMatchers("/assets/**").permitAll()
+                .requestMatchers(HttpMethod.GET,
+                        "/media/accommodations/**",
+                        "/media/rooms/**",
+                        "/media/tours/**",
+                        "/media/destinations/**",
+                        "/media/vouchers/**",
+                        "/media/amenities/**",
+                        "/media/banners/**",
+                        "/media/travel-posts/**",
+                        "/uploads/accommodations/**",
+                        "/uploads/rooms/**",
+                        "/uploads/vouchers/**",
+                        "/uploads/tours/**"
+                ).permitAll()
+                .requestMatchers(HttpMethod.HEAD,
+                        "/media/accommodations/**",
+                        "/media/rooms/**",
+                        "/media/tours/**",
+                        "/media/destinations/**",
+                        "/media/vouchers/**",
+                        "/media/amenities/**",
+                        "/media/banners/**",
+                        "/media/travel-posts/**",
+                        "/uploads/accommodations/**",
+                        "/uploads/rooms/**",
+                        "/uploads/vouchers/**",
+                        "/uploads/tours/**"
+                ).permitAll()
+                .requestMatchers(HttpMethod.GET,
+                        "/media/private/partner-documents/**",
+                        "/media/private/attachments/**"
+                ).hasAnyRole("PARTNER", "ADMIN")
+                .requestMatchers(HttpMethod.GET, "/media/private/**", "/uploads/avatars/**").authenticated()
 
                 // Trang auth — đăng nhập/đăng ký phải public
                 .requestMatchers("/auth/**", "/oauth2/**", "/login/oauth2/**").permitAll()
@@ -226,7 +258,7 @@ public class SecurityConfig {
             )
 
             // Trang báo lỗi thân thiện khi user/partner truy cập nhầm khu vực Admin,
-            // và trả JSON 401/403 cho REST API v1 thay vì redirect HTML.
+            // và trả JSON 401/403 cho REST API v1 + media riêng tư thay vì redirect HTML.
             .exceptionHandling(ex -> ex
                 .defaultAuthenticationEntryPointFor(
                         (request, response, authException) -> {
@@ -234,7 +266,11 @@ public class SecurityConfig {
                             response.setContentType("application/json;charset=UTF-8");
                             response.getWriter().write("{\"success\":false,\"message\":\"Vui lòng đăng nhập để tiếp tục.\"}");
                         },
-                        new AntPathRequestMatcher("/api/v1/**")
+                        new org.springframework.security.web.util.matcher.OrRequestMatcher(
+                                new AntPathRequestMatcher("/api/v1/**"),
+                                new AntPathRequestMatcher("/media/**"),
+                                new AntPathRequestMatcher("/uploads/avatars/**")
+                        )
                 )
                 .defaultAuthenticationEntryPointFor(
                         new LoginUrlAuthenticationEntryPoint("/auth/login"),
@@ -246,7 +282,11 @@ public class SecurityConfig {
                             response.setContentType("application/json;charset=UTF-8");
                             response.getWriter().write("{\"success\":false,\"message\":\"Bạn không có quyền truy cập chức năng này.\"}");
                         },
-                        new AntPathRequestMatcher("/api/v1/**")
+                        new org.springframework.security.web.util.matcher.OrRequestMatcher(
+                                new AntPathRequestMatcher("/api/v1/**"),
+                                new AntPathRequestMatcher("/media/**"),
+                                new AntPathRequestMatcher("/uploads/avatars/**")
+                        )
                 )
                 .defaultAccessDeniedHandlerFor(
                         webAccessDeniedHandler(),

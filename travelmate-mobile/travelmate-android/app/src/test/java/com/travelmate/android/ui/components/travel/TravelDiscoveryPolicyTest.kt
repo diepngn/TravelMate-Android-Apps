@@ -20,7 +20,7 @@ class TravelDiscoveryPolicyTest {
             destinationName = "Mũi Né",
             destinationSlug = "mui-ne",
             summary = "Điểm đến biển nổi tiếng cho thể thao nước.",
-            thumbnailUrl = "/assets/images/travel-posts/mui-ne-must-do.jpg",
+            thumbnailUrl = "/media/travel-posts/demo/mui-ne-must-do.jpg",
             sourceUrl = "https://vietnam.travel/node/708",
             sourceName = "Vietnam.travel",
             content = "Mũi Né nổi bật với đồi cát và resort ven biển.\n\nTravelMate lưu bản tóm tắt tự biên soạn và dẫn link nguồn thật để người dùng đọc thêm.",
@@ -34,7 +34,7 @@ class TravelDiscoveryPolicyTest {
             destinationName = "Quảng Ninh",
             destinationSlug = "quang-ninh",
             summary = "Gợi ý tham quan Hạ Long.",
-            thumbnailUrl = "/assets/images/travel-posts/ha-long-guide.jpg",
+            thumbnailUrl = "/media/travel-posts/demo/ha-long-guide.jpg",
             sourceUrl = "https://vietnam.travel/places-to-go/northern-vietnam/ha-long",
             sourceName = "Vietnam.travel",
             content = "Vịnh Hạ Long thuộc Quảng Ninh.",
@@ -48,7 +48,7 @@ class TravelDiscoveryPolicyTest {
             destinationName = "Hội An",
             destinationSlug = "hoi-an",
             summary = "Tóm tắt trải nghiệm phố cổ.",
-            thumbnailUrl = "/assets/images/travel-posts/hoi-an-guide.jpg",
+            thumbnailUrl = "/media/travel-posts/demo/hoi-an-guide.jpg",
             sourceUrl = "https://vietnam.travel/places-to-go/central-vietnam/hoi-an",
             sourceName = "Vietnam.travel",
             content = "Phố cổ Hội An và ẩm thực địa phương.",
@@ -62,7 +62,7 @@ class TravelDiscoveryPolicyTest {
             destinationName = "TP. Hồ Chí Minh",
             destinationSlug = "ho-chi-minh",
             summary = "Gợi ý buổi tối tại TP.HCM.",
-            thumbnailUrl = "/assets/images/travel-posts/ho-chi-minh-nightlife.jpg",
+            thumbnailUrl = "/media/travel-posts/demo/ho-chi-minh-nightlife.jpg",
             sourceUrl = "https://vietnam.travel/things-to-do/best-nightlife-ho-chi-minh-city",
             sourceName = "Vietnam.travel",
             content = "Gợi ý buổi tối tại TP.HCM.",
@@ -97,7 +97,7 @@ class TravelDiscoveryPolicyTest {
                     name = "Hội An",
                     slug = "hoi-an",
                     region = "CENTRAL",
-                    imageUrl = "/assets/images/MienTrung/Hue.jpg",
+                    imageUrl = "/media/destinations/demo/mientrung-hue.jpg",
                     shortDescription = "Phố cổ"
                 )
             ),
@@ -107,7 +107,7 @@ class TravelDiscoveryPolicyTest {
                     name = "Mũi Né",
                     slug = "mui-ne",
                     region = "SOUTH",
-                    imageUrl = "/assets/images/travel-posts/mui-ne-must-do.jpg",
+                    imageUrl = "/media/travel-posts/demo/mui-ne-must-do.jpg",
                     shortDescription = "Đồi cát"
                 ),
                 DestinationDto(
@@ -115,14 +115,14 @@ class TravelDiscoveryPolicyTest {
                     name = "Điểm rỗng",
                     slug = "diem-rong",
                     region = "SOUTH",
-                    imageUrl = "/assets/images/empty.jpg",
+                    imageUrl = "/media/travel-posts/demo/empty.jpg",
                     shortDescription = "Chưa có bài"
                 )
             )
         )
         val dests = TravelDiscoveryPolicy.buildPopularDestinations(home, samplePosts())
         val hoiAn = dests.first { it.slug == "hoi-an" }
-        assertEquals("/assets/images/travel-posts/hoi-an-guide.jpg", hoiAn.imagePath)
+        assertEquals("/media/travel-posts/demo/hoi-an-guide.jpg", hoiAn.imagePath)
         assertFalse(dests.any { it.slug == "diem-rong" })
     }
 

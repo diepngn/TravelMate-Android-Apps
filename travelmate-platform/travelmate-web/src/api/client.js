@@ -1,7 +1,7 @@
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
 export function resolveAssetUrl(path) {
-  if (!path) return '/assets/images/resort.jpg';
+  if (!path) return '/media/accommodations/demo/resort.jpg';
   if (path.startsWith('http://') || path.startsWith('https://')) return path;
   const clean = path.startsWith('/') ? path : `/${path}`;
   return `${API_BASE_URL}${clean}`;

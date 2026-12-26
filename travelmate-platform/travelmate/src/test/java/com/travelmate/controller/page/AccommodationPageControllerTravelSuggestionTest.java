@@ -30,6 +30,9 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -60,6 +63,9 @@ class AccommodationPageControllerTravelSuggestionTest {
     @BeforeEach
     void setUp() {
         TravelPostService travelPostService = new TravelPostService(travelPostRepository);
+        lenient().when(accommodationService.filterAccommodationsServingGuests(
+                anyList(), anyInt(), anyInt(), anyInt()))
+                .thenAnswer(inv -> inv.getArgument(0));
         controller = new AccommodationPageController(
                 accommodationService,
                 reviewService,
@@ -214,7 +220,7 @@ class AccommodationPageControllerTravelSuggestionTest {
                 .extracting(image -> image.get("src"))
                 .containsExactly("/uploads/official-room.webp", "/uploads/official-room-2.jpg",
                         "/uploads/official-room-3.png")
-                .doesNotContain("/uploads/legacy-room.jpg", "/assets/images/resort.jpg");
+                .doesNotContain("/uploads/legacy-room.jpg", "/media/accommodations/demo/resort.jpg");
         assertThat(detailModel.getAttribute("roomImagesMap")).isEqualTo(Map.of(room.getId(), uploadedImages));
     }
 
@@ -251,7 +257,7 @@ class AccommodationPageControllerTravelSuggestionTest {
         assertThat(sideImages.get(49L))
                 .extracting(image -> image.get("src"))
                 .containsExactly("/uploads/rooms/ben-tre-2.jpg", "/uploads/rooms/ben-tre-3.png")
-                .doesNotContain("/uploads/legacy-room.jpg", "/assets/images/resort.jpg");
+                .doesNotContain("/uploads/legacy-room.jpg", "/media/accommodations/demo/resort.jpg");
     }
 
     private static RoomImage roomImage(String imageUrl, String caption) {
@@ -271,7 +277,7 @@ class AccommodationPageControllerTravelSuggestionTest {
         accommodation.setStarRating(4);
         accommodation.setRating(4.4);
         accommodation.setReviewCount(100);
-        accommodation.setThumbnailUrl("/assets/images/resort.jpg");
+        accommodation.setThumbnailUrl("/media/accommodations/demo/resort.jpg");
         return accommodation;
     }
 

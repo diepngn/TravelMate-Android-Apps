@@ -64,7 +64,7 @@ export default function ContactPage() {
       <Header staticHeader={true} activeMenu="contact" />
 
       <section className="contact-hero">
-        <div className="contact-hero-bg" style={{ backgroundImage: "url('/assets/images/site/contact/support-hero.jpg')" }} />
+        <div className="contact-hero-bg" style={{ backgroundImage: "url('/media/banners/demo/support-hero.jpg')" }} />
         <div className="contact-hero-overlay" />
         <div className="container contact-hero-inner">
           <div className="contact-hero-text">

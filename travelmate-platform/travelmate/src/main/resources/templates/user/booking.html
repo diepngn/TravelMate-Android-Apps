@@ -256,10 +256,10 @@
                 <div class="booking-preview">
                     <div>
                         <img class="booking-preview-main tm-previewable-image"
-                             th:src="${roomImages != null and !#lists.isEmpty(roomImages) ? roomImages[0].imageUrl : (room.imageUrl != null ? room.imageUrl : '/assets/images/homestay-o-da-lat.jpg')}"
+                             th:src="${roomImages != null and !#lists.isEmpty(roomImages) ? roomImages[0].imageUrl : (room.imageUrl != null ? room.imageUrl : '/media/accommodations/demo/homestay-o-da-lat.jpg')}"
                              th:alt="${room.roomName}"
                              th:attr="data-tm-preview-caption=${room.roomName}"
-                             onerror="this.onerror=null;this.src='/assets/images/homestay-o-da-lat.jpg'" />
+                             onerror="this.onerror=null;this.src='/media/accommodations/demo/homestay-o-da-lat.jpg'" />
                         <div class="booking-preview-thumbs" th:if="${roomImages != null and roomImages.size() > 1}">
                             <img class="booking-preview-thumb tm-previewable-image" th:each="photo : ${roomImages}" th:src="${photo.imageUrl}"
                                  th:attr="data-tm-preview-caption=${photo.caption != null ? photo.caption : room.roomName}"

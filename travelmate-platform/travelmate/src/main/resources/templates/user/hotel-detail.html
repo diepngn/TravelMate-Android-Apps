@@ -1500,7 +1500,7 @@
                     <img id="galleryMainImg"
                          th:src="${galleryImages != null and !#lists.isEmpty(galleryImages) ? galleryImages[0].src : hotel.thumbnailUrl}"
                          th:alt="${galleryImages != null and !#lists.isEmpty(galleryImages) ? galleryImages[0].alt : hotel.name}"
-                         onerror="this.onerror=null; this.src='/assets/images/resort.jpg'" />
+                         onerror="this.onerror=null; this.src='/media/accommodations/demo/resort.jpg'" />
                     <div class="gallery-main-overlay">
                         <i class="fa-solid fa-expand"></i>
                     </div>
@@ -1514,7 +1514,7 @@
                          th:onclick="|openGallery(${stat.index})|">
                         <img th:src="${image.src}"
                              th:alt="${image.alt}"
-                             onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                             onerror="this.onerror=null;this.src='/media/accommodations/demo/resort.jpg'" />
                         <div class="gallery-thumb-overlay"
                              th:if="${stat.index < 4}">
                             <i class="fa-solid fa-expand"></i>
@@ -1550,7 +1550,7 @@
                         <i class="fa-solid fa-chevron-left"></i>
                     </button>
                     <div class="gallery-modal-img-wrap">
-                        <img id="galleryModalImg" src="" alt="" onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                        <img id="galleryModalImg" src="" alt="" onerror="this.onerror=null;this.src='/media/accommodations/demo/resort.jpg'" />
                     </div>
                     <button class="gallery-nav gallery-nav-next" onclick="galleryNav(1)" aria-label="Tiếp">
                         <i class="fa-solid fa-chevron-right"></i>
@@ -1696,9 +1696,9 @@
 
                 <div class="rt-body">
                     <div class="rt-img-col">
-                        <img th:src="${primaryPhoto != null ? primaryPhoto : '/assets/images/homestay-o-da-lat.jpg'}"
+                        <img th:src="${primaryPhoto != null ? primaryPhoto : '/media/accommodations/demo/homestay-o-da-lat.jpg'}"
                             th:alt="${room.roomName}"
-                            onerror="this.onerror=null; this.src='/assets/images/homestay-o-da-lat.jpg'"
+                            onerror="this.onerror=null; this.src='/media/accommodations/demo/homestay-o-da-lat.jpg'"
                             th:style="${isFull ? 'filter:grayscale(40%);' : ''}" />
                         <button type="button" class="room-detail-trigger"
                                 th:onclick="'openRoomDetailModal(' + ${room.id} + ')'">
@@ -1868,9 +1868,9 @@
                         <div>
                             <img class="room-modal-main-img"
                                  th:id="'room-modal-main-' + ${room.id}"
-                                 th:src="${primaryPhoto != null ? primaryPhoto : '/assets/images/homestay-o-da-lat.jpg'}"
+                                 th:src="${primaryPhoto != null ? primaryPhoto : '/media/accommodations/demo/homestay-o-da-lat.jpg'}"
                                  th:alt="${room.roomName}"
-                                 onerror="this.onerror=null;this.src='/assets/images/homestay-o-da-lat.jpg'" />
+                                 onerror="this.onerror=null;this.src='/media/accommodations/demo/homestay-o-da-lat.jpg'" />
                             <div class="room-modal-thumbs" th:if="${photos != null and !#lists.isEmpty(photos)}">
                                 <button th:each="photo, photoStat : ${photos}" th:if="${photoStat.index lt 3}" type="button"
                                         th:class="${photoStat.first ? 'room-modal-thumb active' : 'room-modal-thumb'}"
@@ -2012,18 +2012,18 @@
             <!-- ═══ HOTEL AMENITIES ═══ -->
             <th:block th:if="${hotel.propertyType == null or hotel.propertyType.name() == 'HOTEL'}">
                 <div class="am-gallery" th:if="${hotel.name == 'LATA Hotel & Apartments'}">
-                    <div class="am-img-box"><img src="/assets/images/accommodations/lata/shared/main-lounge.jpg" alt="Khu lounge tại LATA Hotel &amp; Apartments"/><div class="am-lbl">Khu lounge</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/lata/shared/dining-area.jpg" alt="Khu ăn uống tại LATA Hotel &amp; Apartments"/><div class="am-lbl">Khu ăn uống</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/lata/shared/open-kitchen.jpg" alt="Khu chuẩn bị đồ uống tại LATA Hotel &amp; Apartments"/><div class="am-lbl">Khu chuẩn bị đồ uống</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/lata/rooms/standard-king/bathroom.jpg" alt="Phòng tắm tại LATA Hotel &amp; Apartments"/><div class="am-lbl">Phòng tắm</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/lata/cover/room-hero.jpg" alt="Phòng ngủ tại LATA Hotel &amp; Apartments"/><div class="am-lbl">Phòng ngủ</div></div>
+                    <div class="am-img-box"><img src="/media/accommodations/demo/da-lat-mountain-boutique-hotel-cover.jpg" alt="Khu lounge tại LATA Hotel &amp; Apartments"/><div class="am-lbl">Khu lounge</div></div>
+                    <div class="am-img-box"><img src="/media/accommodations/demo/lata-shared-dining-area.jpg" alt="Khu ăn uống tại LATA Hotel &amp; Apartments"/><div class="am-lbl">Khu ăn uống</div></div>
+                    <div class="am-img-box"><img src="/media/accommodations/demo/da-lat-sunrise-guesthouse-cover.jpg" alt="Khu chuẩn bị đồ uống tại LATA Hotel &amp; Apartments"/><div class="am-lbl">Khu chuẩn bị đồ uống</div></div>
+                    <div class="am-img-box"><img src="/media/accommodations/demo/lata-cover-room-hero.jpg" alt="Phòng tắm tại LATA Hotel &amp; Apartments"/><div class="am-lbl">Phòng tắm</div></div>
+                    <div class="am-img-box"><img src="/media/accommodations/demo/lata-cover-room-hero.jpg" alt="Phòng ngủ tại LATA Hotel &amp; Apartments"/><div class="am-lbl">Phòng ngủ</div></div>
                 </div>
                 <div class="am-gallery" th:unless="${hotel.name == 'LATA Hotel & Apartments'}">
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/hotel/lobby.jpg" alt="Sảnh lễ tân khách sạn"/><div class="am-lbl">Sảnh lễ tân</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/hotel/restaurant.jpg" alt="Nhà hàng khách sạn"/><div class="am-lbl">Nhà hàng</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/hotel/gym.jpg" alt="Phòng gym khách sạn"/><div class="am-lbl">Phòng gym</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/hotel/pool.jpg" alt="Hồ bơi khách sạn"/><div class="am-lbl">Hồ bơi</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/hotel/bedroom.jpg" alt="Phòng ngủ khách sạn"/><div class="am-lbl">Phòng ngủ</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/hotel-lobby.jpg" alt="Sảnh lễ tân khách sạn"/><div class="am-lbl">Sảnh lễ tân</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/hotel-restaurant.jpg" alt="Nhà hàng khách sạn"/><div class="am-lbl">Nhà hàng</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/hotel-gym.jpg" alt="Phòng gym khách sạn"/><div class="am-lbl">Phòng gym</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/hotel-pool.jpg" alt="Hồ bơi khách sạn"/><div class="am-lbl">Hồ bơi</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/hotel-bedroom.jpg" alt="Phòng ngủ khách sạn"/><div class="am-lbl">Phòng ngủ</div></div>
                 </div>
                 <div class="am-lists">
                     <div>
@@ -2077,11 +2077,11 @@
             <!-- ═══ VILLA AMENITIES ═══ -->
             <th:block th:if="${hotel.propertyType != null and hotel.propertyType.name() == 'VILLA'}">
                 <div class="am-gallery">
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/villa/private-pool.jpg" alt="Hồ bơi riêng của villa"/><div class="am-lbl">Hồ bơi riêng</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/villa/kitchen.jpg" alt="Bếp hiện đại của villa"/><div class="am-lbl">Bếp hiện đại</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/villa/panoramic-view.jpg" alt="View toàn cảnh từ villa"/><div class="am-lbl">View toàn cảnh</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/villa/bbq-area.jpg" alt="Khu BBQ của villa"/><div class="am-lbl">Khu BBQ</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/villa/bedroom.jpg" alt="Phòng ngủ sang trọng của villa"/><div class="am-lbl">Phòng ngủ sang trọng</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/villa-private-pool.jpg" alt="Hồ bơi riêng của villa"/><div class="am-lbl">Hồ bơi riêng</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/villa-kitchen.jpg" alt="Bếp hiện đại của villa"/><div class="am-lbl">Bếp hiện đại</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/villa-panoramic-view.jpg" alt="View toàn cảnh từ villa"/><div class="am-lbl">View toàn cảnh</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/villa-bbq-area.jpg" alt="Khu BBQ của villa"/><div class="am-lbl">Khu BBQ</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/villa-bedroom.jpg" alt="Phòng ngủ sang trọng của villa"/><div class="am-lbl">Phòng ngủ sang trọng</div></div>
                 </div>
                 <div class="am-lists">
                     <div>
@@ -2126,11 +2126,11 @@
             <!-- ═══ HOMESTAY AMENITIES ═══ -->
             <th:block th:if="${hotel.propertyType != null and hotel.propertyType.name() == 'HOMESTAY'}">
                 <div class="am-gallery">
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/homestay/shared-kitchen.jpg" alt="Bếp chung ấm cúng tại homestay"/><div class="am-lbl">Bếp chung ấm cúng</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/homestay/garden.jpg" alt="Sân vườn homestay"/><div class="am-lbl">Sân vườn</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/homestay/bicycles.jpg" alt="Xe đạp miễn phí tại homestay"/><div class="am-lbl">Xe đạp miễn phí</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/homestay/bedroom.jpg" alt="Phòng ngủ ấm áp tại homestay"/><div class="am-lbl">Phòng ngủ ấm áp</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/homestay/breakfast.jpg" alt="Bữa sáng tự nấu tại homestay"/><div class="am-lbl">Bữa sáng tự nấu</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/homestay-shared-kitchen.jpg" alt="Bếp chung ấm cúng tại homestay"/><div class="am-lbl">Bếp chung ấm cúng</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/homestay-garden.jpg" alt="Sân vườn homestay"/><div class="am-lbl">Sân vườn</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/homestay-bicycles.jpg" alt="Xe đạp miễn phí tại homestay"/><div class="am-lbl">Xe đạp miễn phí</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/homestay-bedroom.jpg" alt="Phòng ngủ ấm áp tại homestay"/><div class="am-lbl">Phòng ngủ ấm áp</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/homestay-breakfast.jpg" alt="Bữa sáng tự nấu tại homestay"/><div class="am-lbl">Bữa sáng tự nấu</div></div>
                 </div>
                 <div class="am-lists">
                     <div>
@@ -2175,11 +2175,11 @@
             <!-- ═══ RESORT AMENITIES ═══ -->
             <th:block th:if="${hotel.propertyType != null and hotel.propertyType.name() == 'RESORT'}">
                 <div class="am-gallery">
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/resort/private-beach.jpg" alt="Bãi biển riêng của resort"/><div class="am-lbl">Bãi biển riêng</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/resort/spa.jpg" alt="Spa cao cấp tại resort"/><div class="am-lbl">Spa cao cấp</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/resort/infinity-pool.jpg" alt="Hồ bơi vô cực của resort"/><div class="am-lbl">Hồ bơi vô cực</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/resort/fine-dining.jpg" alt="Nhà hàng fine dining tại resort"/><div class="am-lbl">Nhà hàng fine dining</div></div>
-                    <div class="am-img-box"><img src="/assets/images/accommodations/amenities/resort/sports-center.jpg" alt="Trung tâm thể thao tại resort"/><div class="am-lbl">Trung tâm thể thao</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/resort-private-beach.jpg" alt="Bãi biển riêng của resort"/><div class="am-lbl">Bãi biển riêng</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/resort-spa.jpg" alt="Spa cao cấp tại resort"/><div class="am-lbl">Spa cao cấp</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/resort-infinity-pool.jpg" alt="Hồ bơi vô cực của resort"/><div class="am-lbl">Hồ bơi vô cực</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/resort-fine-dining.jpg" alt="Nhà hàng fine dining tại resort"/><div class="am-lbl">Nhà hàng fine dining</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/resort-sports-center.jpg" alt="Trung tâm thể thao tại resort"/><div class="am-lbl">Trung tâm thể thao</div></div>
                 </div>
                 <div class="am-lists">
                     <div>
@@ -2403,9 +2403,9 @@
             <div class="tour-grid">
                 <article class="tour-card" th:each="rt : ${recommendedTours}">
                     <a class="tour-card__media" th:href="@{/tours/{id}(id=${rt.tourId()})}">
-                        <img th:src="${!#strings.isEmpty(rt.thumbnailUrl()) ? rt.thumbnailUrl() : '/assets/images/resort.jpg'}"
+                        <img th:src="${!#strings.isEmpty(rt.thumbnailUrl()) ? rt.thumbnailUrl() : '/media/accommodations/demo/resort.jpg'}"
                              th:alt="${rt.name()}" loading="lazy"
-                             onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                             onerror="this.onerror=null;this.src='/media/accommodations/demo/resort.jpg'" />
                         <div class="tour-card__top-badges">
                             <span class="tm-badge tm-badge--dark" th:text="${rt.tourTypeLabel()}">Tour</span>
                             <span class="tm-badge tm-badge--success"
@@ -2967,7 +2967,7 @@
                     `<img src="${it.src}" alt="${it.alt}"
                           class="${i === currentIndex ? 'active' : ''}"
                           onclick="openGallery(${i})"
-                          onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />`
+                          onerror="this.onerror=null;this.src='/media/accommodations/demo/resort.jpg'" />`
                 ).join('');
             }
 

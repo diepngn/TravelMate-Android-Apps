@@ -120,6 +120,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ApiClient.installCoilImageLoader(applicationContext, SessionManager(applicationContext))
         capturePaymentIntent(intent)
         setContent {
             TravelMateTheme {

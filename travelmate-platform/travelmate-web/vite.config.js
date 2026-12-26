@@ -8,6 +8,7 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:8080',
       '/assets': 'http://localhost:8080',
+      '/media': 'http://localhost:8080',
       '/uploads': 'http://localhost:8080',
       '/payment': 'http://localhost:8080',
     },

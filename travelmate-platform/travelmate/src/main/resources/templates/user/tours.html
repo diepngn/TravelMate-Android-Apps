@@ -18,7 +18,7 @@
     <div th:replace="~{fragments/user-header :: header(true, 'tours')}"></div>
 
     <section class="tour-catalog-hero tour-catalog-hero--photo">
-        <div class="tour-hero-bg" style="background-image: url('/assets/images/tours-hero-bay.jpg');"></div>
+        <div class="tour-hero-bg" style="background-image: url('/media/banners/demo/tours-hero-bay.jpg');"></div>
         <div class="tour-hero-overlay"></div>
         <div class="tour-hero-bottom"></div>
         <div class="tm-wrap tour-catalog-hero__inner">
@@ -141,9 +141,9 @@
         <div class="tour-grid" th:if="${!#lists.isEmpty(tours)}">
             <article class="tour-card" th:each="t : ${tours}">
                 <a class="tour-card__media" th:href="@{/tours/{id}(id=${t.id()})}">
-                    <img th:src="${!#strings.isEmpty(t.thumbnailUrl()) ? t.thumbnailUrl() : '/assets/images/resort.jpg'}"
+                    <img th:src="${!#strings.isEmpty(t.thumbnailUrl()) ? t.thumbnailUrl() : '/media/accommodations/demo/resort.jpg'}"
                          th:alt="${t.name()}" loading="lazy"
-                         onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                         onerror="this.onerror=null;this.src='/media/accommodations/demo/resort.jpg'" />
                     <div class="tour-card__top-badges">
                         <span class="tm-badge tm-badge--dark" th:text="${t.tourTypeLabel()}">Loại tour</span>
                         <span class="tm-badge tm-badge--success"
@@ -204,9 +204,9 @@
             <div class="tour-grid" th:if="${fallbackTours != null and !#lists.isEmpty(fallbackTours)}" style="margin-top:28px; text-align:left;">
                 <article class="tour-card" th:each="t : ${fallbackTours}">
                     <a class="tour-card__media" th:href="@{/tours/{id}(id=${t.id()})}">
-                        <img th:src="${!#strings.isEmpty(t.thumbnailUrl()) ? t.thumbnailUrl() : '/assets/images/resort.jpg'}"
+                        <img th:src="${!#strings.isEmpty(t.thumbnailUrl()) ? t.thumbnailUrl() : '/media/accommodations/demo/resort.jpg'}"
                              th:alt="${t.name()}" loading="lazy"
-                             onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                             onerror="this.onerror=null;this.src='/media/accommodations/demo/resort.jpg'" />
                     </a>
                     <div class="tour-card__body">
                         <h3 class="tour-card__title"><a th:href="@{/tours/{id}(id=${t.id()})}" th:text="${t.name()}">Tour</a></h3>

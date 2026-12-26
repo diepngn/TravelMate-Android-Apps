@@ -13,7 +13,7 @@ $dbRoot = Split-Path -Parent $scriptDir
 $platformRoot = Split-Path -Parent $dbRoot
 
 if ([string]::IsNullOrWhiteSpace($SqlFile)) {
-    $SqlFile = Join-Path $dbRoot "schema\${Database}.sql"
+    $SqlFile = Join-Path $dbRoot "TravelMate.sql"
 }
 if (-not (Test-Path $SqlFile)) {
     throw "Không tìm thấy file SQL: $SqlFile"

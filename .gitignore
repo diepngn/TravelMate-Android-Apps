@@ -14,11 +14,21 @@ local.properties
 *.keystore
 *.p12
 
+# ── Centralized Media Storage (chỉ giữ ảnh mẫu trong storage/public/*/demo/) ─
+/storage/public/*/uploads/
+/storage/public/*/uploads/**
+/storage/private/
+/storage/private/**
+/storage/temp/
+/storage/temp/**
+
 # ── Runtime & Internal Backups (ngoài Git) ────────────────────────────────
 /runtime/
 /backups/
 **/uploads/
+travelmate/uploads/
 **/logs/
+travelmate/logs/
 *.log
 *.log.*.gz
 spring-boot.log

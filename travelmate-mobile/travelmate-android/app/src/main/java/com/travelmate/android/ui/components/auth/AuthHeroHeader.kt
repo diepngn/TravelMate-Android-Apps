@@ -88,7 +88,7 @@ fun AuthHeroHeader(
 
     val heroImageUrl = remember(sessionManager) {
         if (sessionManager != null) {
-            ApiClient.resolveImageUrl(sessionManager, "/assets/images/MienBac/NB.jpg")
+            ApiClient.resolveImageUrl(sessionManager, "/media/destinations/demo/mienbac-nb.jpg")
         } else {
             null
         }

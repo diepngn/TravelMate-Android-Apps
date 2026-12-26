@@ -35,9 +35,9 @@ class HomeFeedPolicyTest {
             tourCode = "T1",
             name = "Tour Đà Lạt",
             tourType = "DAY_TOUR",
-            thumbnailUrl = "/assets/images/MienTrung/NhaTrang.jpg"
+            thumbnailUrl = "/media/destinations/demo/mientrung-nhatrang.jpg"
         )
-        assertEquals("/assets/images/MienTrung/NhaTrang.jpg", HomeFeedPolicy.resolveTourCoverPath(withThumb))
+        assertEquals("/media/destinations/demo/mientrung-nhatrang.jpg", HomeFeedPolicy.resolveTourCoverPath(withThumb))
 
         val noImgCombo = TourSummaryDto(
             id = 2L,
@@ -46,7 +46,7 @@ class HomeFeedPolicyTest {
             tourType = "COMBO_TOUR_STAY",
             thumbnailUrl = null
         )
-        assertEquals("/assets/images/resort.jpg", HomeFeedPolicy.resolveTourCoverPath(noImgCombo))
+        assertEquals("/media/accommodations/demo/resort.jpg", HomeFeedPolicy.resolveTourCoverPath(noImgCombo))
 
         val noImgSapa = TourSummaryDto(
             id = 3L,
@@ -55,7 +55,7 @@ class HomeFeedPolicyTest {
             tourType = "MULTI_DAY_STAY",
             thumbnailUrl = ""
         )
-        assertEquals("/assets/images/MienBac/Sapa.jpg", HomeFeedPolicy.resolveTourCoverPath(noImgSapa))
+        assertEquals("/media/destinations/demo/mienbac-sapa.jpg", HomeFeedPolicy.resolveTourCoverPath(noImgSapa))
     }
 
     @Test

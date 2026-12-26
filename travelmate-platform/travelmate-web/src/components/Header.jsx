@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { apiFetch, resolveAssetUrl } from '../api/client';
+import { apiFetch } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import AuthImage from './AuthImage';
 
 export default function Header({ staticHeader = true, activeMenu = 'home' }) {
   const { user, token, logout } = useAuth();
@@ -235,7 +236,7 @@ export default function Header({ staticHeader = true, activeMenu = 'home' }) {
                     <div className={`header-avatar${user.avatarUrl ? ' has-photo' : ''}`}>
                       <span className="header-avatar-fallback">{avatarInitial}</span>
                       {user.avatarUrl && (
-                        <img src={resolveAssetUrl(user.avatarUrl)} alt={displayName} />
+                        <AuthImage src={user.avatarUrl} alt={displayName} />
                       )}
                     </div>
                     <span className="header-user-name">{displayName}</span>

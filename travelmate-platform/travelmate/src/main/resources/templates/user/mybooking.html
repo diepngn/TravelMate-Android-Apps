@@ -647,10 +647,10 @@
                 <div class="mb-card" th:each="to : ${tripOrders}" th:attr="data-trip-status=${to.orderStatus()}">
                     <div style="display:flex; gap:14px; align-items:flex-start;">
                         <div style="flex-shrink:0;">
-                            <img th:src="${!#strings.isEmpty(to.primaryTourImageUrl()) ? to.primaryTourImageUrl() : '/assets/images/resort.jpg'}"
+                            <img th:src="${!#strings.isEmpty(to.primaryTourImageUrl()) ? to.primaryTourImageUrl() : '/media/accommodations/demo/resort.jpg'}"
                                  th:alt="${to.primaryTourName()}"
                                  style="width:88px; height:72px; object-fit:cover; border-radius:10px; border:1px solid #e2e8f0;"
-                                 onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                                 onerror="this.onerror=null;this.src='/media/accommodations/demo/resort.jpg'" />
                         </div>
                         <div style="flex:1; min-width:0;">
                             <span class="mb-code" th:text="${to.tripCode()}">TRP-0001</span>

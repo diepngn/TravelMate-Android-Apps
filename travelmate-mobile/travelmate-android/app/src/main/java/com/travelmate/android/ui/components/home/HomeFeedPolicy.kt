@@ -38,16 +38,16 @@ object HomeFeedPolicy {
         val searchHint = "${tour.primaryDestinationName.orEmpty()} ${tour.destinationSummary.orEmpty()} ${tour.name}"
             .lowercase(Locale("vi", "VN"))
         return when {
-            searchHint.contains("nha trang") -> "/assets/images/MienTrung/NhaTrang.jpg"
-            searchHint.contains("đà lạt") || searchHint.contains("da lat") -> "/assets/images/homestay-o-da-lat.jpg"
-            searchHint.contains("sapa") -> "/assets/images/MienBac/Sapa.jpg"
-            searchHint.contains("phú quốc") || searchHint.contains("phu quoc") -> "/assets/images/resort.jpg"
-            searchHint.contains("đà nẵng") || searchHint.contains("da nang") -> "/assets/images/MienTrung/DN.jpg"
-            searchHint.contains("huế") || searchHint.contains("hue") -> "/assets/images/MienTrung/Hue.jpg"
-            searchHint.contains("hà giang") || searchHint.contains("ha giang") -> "/assets/images/MienBac/HaGiang.jpg"
-            tour.tourType.equals("COMBO_TOUR_STAY", ignoreCase = true) -> "/assets/images/resort.jpg"
-            tour.tourType.equals("DAY_TOUR", ignoreCase = true) -> "/assets/images/homestay-o-da-lat.jpg"
-            else -> "/assets/images/MienTrung/NhaTrang.jpg"
+            searchHint.contains("nha trang") -> "/media/destinations/demo/mientrung-nhatrang.jpg"
+            searchHint.contains("đà lạt") || searchHint.contains("da lat") -> "/media/accommodations/demo/homestay-o-da-lat.jpg"
+            searchHint.contains("sapa") -> "/media/destinations/demo/mienbac-sapa.jpg"
+            searchHint.contains("phú quốc") || searchHint.contains("phu quoc") -> "/media/accommodations/demo/resort.jpg"
+            searchHint.contains("đà nẵng") || searchHint.contains("da nang") -> "/media/destinations/demo/mientrung-dn.jpg"
+            searchHint.contains("huế") || searchHint.contains("hue") -> "/media/destinations/demo/mientrung-hue.jpg"
+            searchHint.contains("hà giang") || searchHint.contains("ha giang") -> "/media/destinations/demo/hagiang.jpg"
+            tour.tourType.equals("COMBO_TOUR_STAY", ignoreCase = true) -> "/media/accommodations/demo/resort.jpg"
+            tour.tourType.equals("DAY_TOUR", ignoreCase = true) -> "/media/accommodations/demo/homestay-o-da-lat.jpg"
+            else -> "/media/destinations/demo/mientrung-nhatrang.jpg"
         }
     }
 

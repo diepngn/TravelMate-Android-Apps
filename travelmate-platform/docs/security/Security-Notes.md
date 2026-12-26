@@ -50,7 +50,10 @@ Không cần thêm hidden field thủ công — Thymeleaf + Spring Security tự
 | `/`, `/accommodations/**` | Public | Trang chủ và tìm kiếm |
 | `/travel`, `/news`, `/contact/**`, `/vouchers` | Public | Các trang nội dung |
 | `/auth/**` | Public | Đăng nhập / đăng ký |
-| `/assets/**`, `/uploads/**` | Public | Static resources |
+| `/assets/**` | Public | Static assets UI (CSS, JS, icon hệ thống) |
+| `/media/accommodations/**`, `/media/rooms/**`, `/media/tours/**`, `/media/destinations/**`, `/media/vouchers/**`, `/media/amenities/**`, `/media/banners/**`, `/media/travel-posts/**` | Public | Hình ảnh công khai trong `storage/public/` |
+| `/media/private/avatars/**`, `/uploads/avatars/**` | Authenticated | Ảnh đại diện người dùng trong `storage/private/avatars/` |
+| `/media/private/partner-documents/**`, `/media/private/attachments/**` | `ROLE_PARTNER` hoặc `ROLE_ADMIN` | Tài liệu & tệp đính kèm riêng tư của đối tác |
 | Tất cả còn lại | `authenticated()` | Phải đăng nhập |
 
 ### Các endpoint cần test manual khi bảo vệ

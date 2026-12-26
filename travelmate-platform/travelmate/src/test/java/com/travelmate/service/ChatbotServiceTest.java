@@ -261,7 +261,7 @@ class ChatbotServiceTest {
         assertThat(suggestion.reply())
                 .contains("Bến Tre", "Dz Hoàng", "phòng vip", "200.000đ", "#room-401", "Xem phòng này")
                 .contains("/uploads/rooms/ben-tre-room-1.jpg")
-                .doesNotContain("/assets/images/homestay-sapa.jpg")
+                .doesNotContain("/media/accommodations/demo/homestay-sapa.jpg")
                 .doesNotContain("Bạn muốn tìm");
         assertThat(suggestion.quickReplies()).contains("Đặt phòng Bến Tre");
         assertThat(booking.reply())
@@ -428,7 +428,7 @@ class ChatbotServiceTest {
         accommodation.setCity(city);
         accommodation.setPropertyType(type);
         accommodation.setApprovalStatus(ApprovalStatus.APPROVED);
-        accommodation.setThumbnailUrl("/assets/images/homestay-sapa.jpg");
+        accommodation.setThumbnailUrl("/media/accommodations/demo/homestay-sapa.jpg");
         accommodation.setRating(4.4D);
         accommodation.setMinPrice(minPrice);
         return accommodation;

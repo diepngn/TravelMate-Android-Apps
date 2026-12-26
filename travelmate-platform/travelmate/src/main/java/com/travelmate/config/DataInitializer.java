@@ -719,11 +719,11 @@ public class DataInitializer {
                             "WHERE code IN ('PV5', 'PV9', 'PV10', 'PV11', 'PV15', 'PF239', 'PF240', 'PF241')");
 
             updateQuietly(jdbcTemplate,
-                    "UPDATE vouchers SET image_url = '/assets/images/site/vouchers/summer10.jpg' WHERE code = 'SUMMER10' AND (image_url IS NULL OR image_url = '')");
+                    "UPDATE vouchers SET image_url = '/media/vouchers/demo/summer10.jpg' WHERE code = 'SUMMER10' AND (image_url IS NULL OR image_url = '')");
             updateQuietly(jdbcTemplate,
-                    "UPDATE vouchers SET image_url = '/assets/images/site/vouchers/welcome50.jpg' WHERE code = 'WELCOME50' AND (image_url IS NULL OR image_url = '')");
+                    "UPDATE vouchers SET image_url = '/media/vouchers/demo/welcome50.jpg' WHERE code = 'WELCOME50' AND (image_url IS NULL OR image_url = '')");
             updateQuietly(jdbcTemplate,
-                    "UPDATE vouchers SET image_url = '/assets/images/site/vouchers/travel15.jpg' WHERE code = 'TRAVEL15' AND (image_url IS NULL OR image_url = '')");
+                    "UPDATE vouchers SET image_url = '/media/vouchers/demo/travel15.jpg' WHERE code = 'TRAVEL15' AND (image_url IS NULL OR image_url = '')");
 
             if (migratedCodes > 0 || vouchers > 0 || migratedAssignments > 0 || assignments > 0 || retiredLegacy > 0) {
                 log.info("[DataInitializer] Ensured partner voucher catalog: migratedCodes={}, vouchers={}, migratedAssignments={}, assignments={}, retiredLegacy={}.",
@@ -866,146 +866,199 @@ public class DataInitializer {
 
     private List<SeedImagePatch> seedAccommodationImagePatches() {
         return List.of(
-                new SeedImagePatch("Tulip Hotel 2 Dalat", "/assets/images/accommodations/hotel/tulip-hotel-2-dalat/cover.jpg"),
-                new SeedImagePatch("TravelMate Grand Hotel", "/assets/images/accommodations/hotel/travelmate-grand-hotel/cover.jpg"),
-                new SeedImagePatch("Da Lat Mountain Boutique Hotel", "/assets/images/accommodations/hotel/da-lat-mountain-boutique-hotel/cover.jpg"),
-                new SeedImagePatch("Da Lat Sunrise Guesthouse", "/assets/images/accommodations/hotel/da-lat-sunrise-guesthouse/cover.jpg"),
-                new SeedImagePatch("InterContinental Nha Trang", "/assets/images/accommodations/hotel/intercontinental-nha-trang/cover.jpg"),
-                new SeedImagePatch("Novotel Đà Nẵng Premier", "/assets/images/accommodations/hotel/novotel-da-nang-premier/cover.jpg"),
-                new SeedImagePatch("La Siesta Hội An Resort & Spa", "/assets/images/accommodations/hotel/la-siesta-hoi-an-resort-spa/cover.jpg"),
-                new SeedImagePatch("Sofitel Legend Metropole Hà Nội", "/assets/images/accommodations/hotel/sofitel-legend-metropole-ha-noi/cover.jpg"),
-                new SeedImagePatch("Sapa Cloud Valley Hotel", "/assets/images/accommodations/hotel/sapa-cloud-valley-hotel/cover.jpg"),
-                new SeedImagePatch("New World Sài Gòn Hotel", "/assets/images/accommodations/hotel/new-world-sai-gon-hotel/cover.jpg"),
-                new SeedImagePatch("Pullman Vũng Tàu", "/assets/images/accommodations/hotel/pullman-vung-tau/cover.jpg"),
-                new SeedImagePatch("The Anam Villa Nha Trang", "/assets/images/accommodations/villa/the-anam-villa-nha-trang/cover.jpg"),
-                new SeedImagePatch("Ba Na Hills Forest Villa", "/assets/images/accommodations/villa/ba-na-hills-forest-villa/cover.jpg"),
-                new SeedImagePatch("Pine Hill Villa Đà Lạt", "/assets/images/accommodations/villa/pine-hill-villa-da-lat/cover.jpg"),
-                new SeedImagePatch("Sunset Beach Villa Phú Quốc", "/assets/images/accommodations/villa/sunset-beach-villa-phu-quoc/cover.jpg"),
-                new SeedImagePatch("Hoa Lư Riverside Homestay", "/assets/images/accommodations/homestay/hoa-lu-riverside-homestay/cover.jpg"),
-                new SeedImagePatch("Hoa Lu Riverside Homestay", "/assets/images/accommodations/homestay/hoa-lu-riverside-homestay/cover.jpg"),
-                new SeedImagePatch("Mộc Nhiên Garden Homestay Đà Lạt", "/assets/images/accommodations/homestay/moc-nhien-garden-homestay-da-lat/cover.jpg"),
-                new SeedImagePatch("Tam Cốc Garden Homestay", "/assets/images/accommodations/homestay/tam-coc-garden-homestay/cover.jpg"),
-                new SeedImagePatch("Sapa Valley Homestay", "/assets/images/accommodations/homestay/sapa-valley-homestay/cover.jpg"),
-                new SeedImagePatch("Vinpearl Resort & Spa Nha Trang", "/assets/images/accommodations/resort/vinpearl-resort-spa-nha-trang/cover.jpg"),
-                new SeedImagePatch("Furama Resort Đà Nẵng", "/assets/images/accommodations/resort/furama-resort-da-nang/cover.jpg"),
-                new SeedImagePatch("Sunset Pearl Resort Phú Quốc", "/assets/images/accommodations/resort/sunset-pearl-resort-phu-quoc/cover.jpg"),
-                new SeedImagePatch("Legacy Bay Resort Hạ Long", "/assets/images/accommodations/resort/legacy-bay-resort-ha-long/cover.jpg"),
-                new SeedImagePatch("Azerai Cần Thơ Resort", "/assets/images/accommodations/resort/azerai-can-tho-resort/cover.jpg"),
-                new SeedImagePatch("TTC Resort Mũi Né", "/assets/images/accommodations/resort/ttc-resort-mui-ne/cover.jpg")
+                new SeedImagePatch("Tulip Hotel 2 Dalat", "/media/accommodations/demo/resort-exterior.jpg"),
+                new SeedImagePatch("TravelMate Grand Hotel", "/media/accommodations/demo/travelmate-grand-hotel-cover.jpg"),
+                new SeedImagePatch("Da Lat Mountain Boutique Hotel", "/media/accommodations/demo/da-lat-mountain-boutique-hotel-cover.jpg"),
+                new SeedImagePatch("Da Lat Sunrise Guesthouse", "/media/accommodations/demo/da-lat-sunrise-guesthouse-cover.jpg"),
+                new SeedImagePatch("InterContinental Nha Trang", "/media/amenities/demo/hotel-bedroom.jpg"),
+                new SeedImagePatch("Novotel Đà Nẵng Premier", "/media/accommodations/demo/novotel-da-nang-premier-cover.jpg"),
+                new SeedImagePatch("La Siesta Hội An Resort & Spa", "/media/accommodations/demo/la-siesta-hoi-an-resort-spa-cover.jpg"),
+                new SeedImagePatch("Sofitel Legend Metropole Hà Nội", "/media/accommodations/demo/sofitel-legend-metropole-ha-noi-cover.jpg"),
+                new SeedImagePatch("Sapa Cloud Valley Hotel", "/media/accommodations/demo/sapa-cloud-valley-hotel-cover.jpg"),
+                new SeedImagePatch("New World Sài Gòn Hotel", "/media/accommodations/demo/new-world-sai-gon-hotel-cover.jpg"),
+                new SeedImagePatch("Pullman Vũng Tàu", "/media/accommodations/demo/pullman-vung-tau-cover.jpg"),
+                new SeedImagePatch("The Anam Villa Nha Trang", "/media/accommodations/demo/the-anam-villa-nha-trang-cover.jpg"),
+                new SeedImagePatch("Ba Na Hills Forest Villa", "/media/accommodations/demo/ba-na-hills-forest-villa-cover.jpg"),
+                new SeedImagePatch("Pine Hill Villa Đà Lạt", "/media/accommodations/demo/pine-hill-villa-da-lat-cover.jpg"),
+                new SeedImagePatch("Sunset Beach Villa Phú Quốc", "/media/accommodations/demo/sapa-valley-homestay-cover.jpg"),
+                new SeedImagePatch("Hoa Lư Riverside Homestay", "/media/accommodations/demo/hoa-lu-riverside-homestay-cover.jpg"),
+                new SeedImagePatch("Hoa Lu Riverside Homestay", "/media/accommodations/demo/hoa-lu-riverside-homestay-cover.jpg"),
+                new SeedImagePatch("Mộc Nhiên Garden Homestay Đà Lạt", "/media/accommodations/demo/moc-nhien-garden-homestay-da-lat-cover.jpg"),
+                new SeedImagePatch("Tam Cốc Garden Homestay", "/media/accommodations/demo/tam-coc-garden-homestay-cover.jpg"),
+                new SeedImagePatch("Sapa Valley Homestay", "/media/accommodations/demo/sapa-valley-homestay-cover.jpg"),
+                new SeedImagePatch("Vinpearl Resort & Spa Nha Trang", "/media/accommodations/demo/da-lat-sunrise-guesthouse-cover.jpg"),
+                new SeedImagePatch("Furama Resort Đà Nẵng", "/media/accommodations/demo/furama-resort-da-nang-cover.jpg"),
+                new SeedImagePatch("Sunset Pearl Resort Phú Quốc", "/media/accommodations/demo/da-lat-sunrise-guesthouse-cover.jpg"),
+                new SeedImagePatch("Legacy Bay Resort Hạ Long", "/media/accommodations/demo/legacy-bay-resort-ha-long-cover.jpg"),
+                new SeedImagePatch("Azerai Cần Thơ Resort", "/media/accommodations/demo/azerai-can-tho-resort-cover.jpg"),
+                new SeedImagePatch("TTC Resort Mũi Né", "/media/accommodations/demo/ttc-resort-mui-ne-cover.jpg")
         );
     }
 
     private List<SeedImagePatch> seedRoomImagePatches() {
         return List.of(
-                new SeedImagePatch("TLP-STD", "/assets/images/accommodations/hotel/tulip-hotel-2-dalat/rooms/tlp-std.jpg"),
-                new SeedImagePatch("TLP-SUP", "/assets/images/accommodations/hotel/tulip-hotel-2-dalat/rooms/tlp-sup.jpg"),
-                new SeedImagePatch("TLP-FAM", "/assets/images/accommodations/hotel/tulip-hotel-2-dalat/rooms/tlp-fam.jpg"),
-                new SeedImagePatch("TLP-VIP", "/assets/images/accommodations/hotel/tulip-hotel-2-dalat/rooms/tlp-vip.jpg"),
-                new SeedImagePatch("R201", "/assets/images/accommodations/hotel/tulip-hotel-2-dalat/rooms/r201.jpg"),
-                new SeedImagePatch("R202", "/assets/images/accommodations/hotel/tulip-hotel-2-dalat/rooms/r202.jpg"),
-                new SeedImagePatch("R203", "/assets/images/accommodations/hotel/tulip-hotel-2-dalat/rooms/r203.jpg"),
-                new SeedImagePatch("R204", "/assets/images/accommodations/hotel/tulip-hotel-2-dalat/rooms/r204.jpg"),
-                new SeedImagePatch("TMG-DLX", "/assets/images/accommodations/hotel/travelmate-grand-hotel/rooms/tmg-dlx.jpg"),
-                new SeedImagePatch("TMG-PRE", "/assets/images/accommodations/hotel/travelmate-grand-hotel/rooms/tmg-pre.jpg"),
-                new SeedImagePatch("TMG-FAM", "/assets/images/accommodations/hotel/travelmate-grand-hotel/rooms/tmg-fam.jpg"),
-                new SeedImagePatch("TMG-PRE2", "/assets/images/accommodations/hotel/travelmate-grand-hotel/rooms/tmg-pre2.jpg"),
-                new SeedImagePatch("R301", "/assets/images/accommodations/hotel/travelmate-grand-hotel/rooms/r301.jpg"),
-                new SeedImagePatch("R302", "/assets/images/accommodations/hotel/travelmate-grand-hotel/rooms/r302.jpg"),
-                new SeedImagePatch("R303", "/assets/images/accommodations/hotel/travelmate-grand-hotel/rooms/r303.jpg"),
-                new SeedImagePatch("R304", "/assets/images/accommodations/hotel/travelmate-grand-hotel/rooms/r304.jpg"),
-                new SeedImagePatch("ICN-STD", "/assets/images/accommodations/hotel/intercontinental-nha-trang/rooms/icn-std.jpg"),
-                new SeedImagePatch("ICN-DLX", "/assets/images/accommodations/hotel/intercontinental-nha-trang/rooms/icn-dlx.jpg"),
-                new SeedImagePatch("ICN-SUI", "/assets/images/accommodations/hotel/intercontinental-nha-trang/rooms/icn-sui.jpg"),
-                new SeedImagePatch("NVD-STD", "/assets/images/accommodations/hotel/novotel-da-nang-premier/rooms/nvd-std.jpg"),
-                new SeedImagePatch("NVD-DLX", "/assets/images/accommodations/hotel/novotel-da-nang-premier/rooms/nvd-dlx.jpg"),
-                new SeedImagePatch("NVD-FAM", "/assets/images/accommodations/hotel/novotel-da-nang-premier/rooms/nvd-fam.jpg"),
-                new SeedImagePatch("LSH-STD", "/assets/images/accommodations/hotel/la-siesta-hoi-an-resort-spa/rooms/lsh-std.jpg"),
-                new SeedImagePatch("LSH-DLX", "/assets/images/accommodations/hotel/la-siesta-hoi-an-resort-spa/rooms/lsh-dlx.jpg"),
-                new SeedImagePatch("LSH-SUI", "/assets/images/accommodations/hotel/la-siesta-hoi-an-resort-spa/rooms/lsh-sui.jpg"),
-                new SeedImagePatch("SLM-PRE", "/assets/images/accommodations/hotel/sofitel-legend-metropole-ha-noi/rooms/slm-pre.jpg"),
-                new SeedImagePatch("SLM-GRA", "/assets/images/accommodations/hotel/sofitel-legend-metropole-ha-noi/rooms/slm-gra.jpg"),
-                new SeedImagePatch("SLM-FAM", "/assets/images/accommodations/hotel/sofitel-legend-metropole-ha-noi/rooms/slm-fam.jpg"),
-                new SeedImagePatch("SPC-STD", "/assets/images/accommodations/hotel/sapa-cloud-valley-hotel/rooms/spc-std.jpg"),
-                new SeedImagePatch("SPC-DLX", "/assets/images/accommodations/hotel/sapa-cloud-valley-hotel/rooms/spc-dlx.jpg"),
-                new SeedImagePatch("NWS-STD", "/assets/images/accommodations/hotel/new-world-sai-gon-hotel/rooms/nws-std.jpg"),
-                new SeedImagePatch("NWS-DLX", "/assets/images/accommodations/hotel/new-world-sai-gon-hotel/rooms/nws-dlx.jpg"),
-                new SeedImagePatch("PVT-STD", "/assets/images/accommodations/hotel/pullman-vung-tau/rooms/pvt-std.jpg"),
-                new SeedImagePatch("PVT-DLX", "/assets/images/accommodations/hotel/pullman-vung-tau/rooms/pvt-dlx.jpg"),
-                new SeedImagePatch("ANM-GDN", "/assets/images/accommodations/villa/the-anam-villa-nha-trang/rooms/anm-gdn.jpg"),
-                new SeedImagePatch("ANM-BCH", "/assets/images/accommodations/villa/the-anam-villa-nha-trang/rooms/anm-bch.jpg"),
-                new SeedImagePatch("ANM-FAM", "/assets/images/accommodations/villa/the-anam-villa-nha-trang/rooms/anm-fam.jpg"),
-                new SeedImagePatch("BNH-BNG", "/assets/images/accommodations/villa/ba-na-hills-forest-villa/rooms/bnh-bng.jpg"),
-                new SeedImagePatch("BNH-TWN", "/assets/images/accommodations/villa/ba-na-hills-forest-villa/rooms/bnh-twn.jpg"),
-                new SeedImagePatch("BNH-SUI", "/assets/images/accommodations/villa/ba-na-hills-forest-villa/rooms/bnh-sui.jpg"),
-                new SeedImagePatch("V101", "/assets/images/accommodations/villa/ba-na-hills-forest-villa/rooms/v101.jpg"),
-                new SeedImagePatch("V102", "/assets/images/accommodations/villa/ba-na-hills-forest-villa/rooms/v102.jpg"),
-                new SeedImagePatch("PHV-DLX", "/assets/images/accommodations/villa/pine-hill-villa-da-lat/rooms/phv-dlx.jpg"),
-                new SeedImagePatch("PHV-FAM", "/assets/images/accommodations/villa/pine-hill-villa-da-lat/rooms/phv-fam.jpg"),
-                new SeedImagePatch("SBV-SEA", "/assets/images/accommodations/villa/sunset-beach-villa-phu-quoc/rooms/sbv-sea.jpg"),
-                new SeedImagePatch("SBV-POOL", "/assets/images/accommodations/villa/sunset-beach-villa-phu-quoc/rooms/sbv-pool.jpg"),
-                new SeedImagePatch("HLR-STD", "/assets/images/accommodations/homestay/hoa-lu-riverside-homestay/rooms/hlr-std.jpg"),
-                new SeedImagePatch("HLR-DLX", "/assets/images/accommodations/homestay/hoa-lu-riverside-homestay/rooms/hlr-dlx.jpg"),
-                new SeedImagePatch("HLR-FAM", "/assets/images/accommodations/homestay/hoa-lu-riverside-homestay/rooms/hlr-fam.jpg"),
-                new SeedImagePatch("HS101", "/assets/images/accommodations/homestay/hoa-lu-riverside-homestay/rooms/hs101.jpg"),
-                new SeedImagePatch("HS102", "/assets/images/accommodations/homestay/hoa-lu-riverside-homestay/rooms/hs102.jpg"),
-                new SeedImagePatch("MND-STD", "/assets/images/accommodations/homestay/moc-nhien-garden-homestay-da-lat/rooms/mnd-std.jpg"),
-                new SeedImagePatch("MND-ATT", "/assets/images/accommodations/homestay/moc-nhien-garden-homestay-da-lat/rooms/mnd-att.jpg"),
-                new SeedImagePatch("MND-FAM", "/assets/images/accommodations/homestay/moc-nhien-garden-homestay-da-lat/rooms/mnd-fam.jpg"),
-                new SeedImagePatch("TCG-STD", "/assets/images/accommodations/homestay/tam-coc-garden-homestay/rooms/tcg-std.jpg"),
-                new SeedImagePatch("TCG-FAM", "/assets/images/accommodations/homestay/tam-coc-garden-homestay/rooms/tcg-fam.jpg"),
-                new SeedImagePatch("SVH-STD", "/assets/images/accommodations/homestay/sapa-valley-homestay/rooms/svh-std.jpg"),
-                new SeedImagePatch("SVH-DLX", "/assets/images/accommodations/homestay/sapa-valley-homestay/rooms/svh-dlx.jpg"),
-                new SeedImagePatch("VNT-DLX", "/assets/images/accommodations/resort/vinpearl-resort-spa-nha-trang/rooms/vnt-dlx.jpg"),
-                new SeedImagePatch("VNT-SUI", "/assets/images/accommodations/resort/vinpearl-resort-spa-nha-trang/rooms/vnt-sui.jpg"),
-                new SeedImagePatch("VNT-VIL", "/assets/images/accommodations/resort/vinpearl-resort-spa-nha-trang/rooms/vnt-vil.jpg"),
-                new SeedImagePatch("FDN-DLX", "/assets/images/accommodations/resort/furama-resort-da-nang/rooms/fdn-dlx.jpg"),
-                new SeedImagePatch("FDN-BCH", "/assets/images/accommodations/resort/furama-resort-da-nang/rooms/fdn-bch.jpg"),
-                new SeedImagePatch("FDN-FAM", "/assets/images/accommodations/resort/furama-resort-da-nang/rooms/fdn-fam.jpg"),
-                new SeedImagePatch("RS101", "/assets/images/accommodations/resort/furama-resort-da-nang/rooms/rs101.jpg"),
-                new SeedImagePatch("RS102", "/assets/images/accommodations/resort/furama-resort-da-nang/rooms/rs102.jpg"),
-                new SeedImagePatch("SPQ-DLX", "/assets/images/accommodations/resort/sunset-pearl-resort-phu-quoc/rooms/spq-dlx.jpg"),
-                new SeedImagePatch("SPQ-SEA", "/assets/images/accommodations/resort/sunset-pearl-resort-phu-quoc/rooms/spq-sea.jpg"),
-                new SeedImagePatch("LBR-DLX", "/assets/images/accommodations/resort/legacy-bay-resort-ha-long/rooms/lbr-dlx.jpg"),
-                new SeedImagePatch("LBR-SUI", "/assets/images/accommodations/resort/legacy-bay-resort-ha-long/rooms/lbr-sui.jpg"),
-                new SeedImagePatch("AZC-DLX", "/assets/images/accommodations/resort/azerai-can-tho-resort/rooms/azc-dlx.jpg"),
-                new SeedImagePatch("AZC-SUI", "/assets/images/accommodations/resort/azerai-can-tho-resort/rooms/azc-sui.jpg"),
-                new SeedImagePatch("TTC-DLX", "/assets/images/accommodations/resort/ttc-resort-mui-ne/rooms/ttc-dlx.jpg"),
-                new SeedImagePatch("TTC-FAM", "/assets/images/accommodations/resort/ttc-resort-mui-ne/rooms/ttc-fam.jpg")
+                new SeedImagePatch("TLP-STD", "/media/rooms/demo/tulip-hotel-2-dalat-r201.jpg"),
+                new SeedImagePatch("TLP-SUP", "/media/rooms/demo/tulip-hotel-2-dalat-r204.jpg"),
+                new SeedImagePatch("TLP-FAM", "/media/rooms/demo/tulip-hotel-2-dalat-tlp-fam.jpg"),
+                new SeedImagePatch("TLP-VIP", "/media/accommodations/demo/sofitel-legend-metropole-ha-noi-cover.jpg"),
+                new SeedImagePatch("R201", "/media/rooms/demo/tulip-hotel-2-dalat-r201.jpg"),
+                new SeedImagePatch("R202", "/media/rooms/demo/tulip-hotel-2-dalat-r202.jpg"),
+                new SeedImagePatch("R203", "/media/accommodations/demo/new-world-sai-gon-hotel-cover.jpg"),
+                new SeedImagePatch("R204", "/media/rooms/demo/tulip-hotel-2-dalat-r204.jpg"),
+                new SeedImagePatch("TMG-DLX", "/media/accommodations/demo/new-world-sai-gon-hotel-cover.jpg"),
+                new SeedImagePatch("TMG-PRE", "/media/rooms/demo/tulip-hotel-2-dalat-r202.jpg"),
+                new SeedImagePatch("TMG-FAM", "/media/accommodations/demo/hotel-exterior.jpg"),
+                new SeedImagePatch("TMG-PRE2", "/media/rooms/demo/pullman-vung-tau-pvt-std.jpg"),
+                new SeedImagePatch("R301", "/media/accommodations/demo/da-lat-mountain-boutique-hotel-cover.jpg"),
+                new SeedImagePatch("R302", "/media/accommodations/demo/da-lat-sunrise-guesthouse-cover.jpg"),
+                new SeedImagePatch("R303", "/media/amenities/demo/hotel-bedroom.jpg"),
+                new SeedImagePatch("R304", "/media/rooms/demo/travelmate-grand-hotel-r304.jpg"),
+                new SeedImagePatch("ICN-STD", "/media/rooms/demo/tulip-hotel-2-dalat-r201.jpg"),
+                new SeedImagePatch("ICN-DLX", "/media/rooms/demo/travelmate-grand-hotel-r304.jpg"),
+                new SeedImagePatch("ICN-SUI", "/media/rooms/demo/tulip-hotel-2-dalat-r202.jpg"),
+                new SeedImagePatch("NVD-STD", "/media/rooms/demo/novotel-da-nang-premier-nvd-std.jpg"),
+                new SeedImagePatch("NVD-DLX", "/media/amenities/demo/hotel-pool.jpg"),
+                new SeedImagePatch("NVD-FAM", "/media/rooms/demo/novotel-da-nang-premier-nvd-fam.jpg"),
+                new SeedImagePatch("LSH-STD", "/media/rooms/demo/la-siesta-hoi-an-resort-spa-lsh-std.jpg"),
+                new SeedImagePatch("LSH-DLX", "/media/rooms/demo/la-siesta-hoi-an-resort-spa-lsh-dlx.jpg"),
+                new SeedImagePatch("LSH-SUI", "/media/rooms/demo/la-siesta-hoi-an-resort-spa-lsh-sui.jpg"),
+                new SeedImagePatch("SLM-PRE", "/media/accommodations/demo/hotel-exterior.jpg"),
+                new SeedImagePatch("SLM-GRA", "/media/accommodations/demo/lata-shared-dining-area.jpg"),
+                new SeedImagePatch("SLM-FAM", "/media/accommodations/demo/lata-shared-corridor.jpg"),
+                new SeedImagePatch("SPC-STD", "/media/accommodations/demo/resort-exterior.jpg"),
+                new SeedImagePatch("SPC-DLX", "/media/accommodations/demo/lata-cover-room-hero.jpg"),
+                new SeedImagePatch("NWS-STD", "/media/rooms/demo/tulip-hotel-2-dalat-tlp-fam.jpg"),
+                new SeedImagePatch("NWS-DLX", "/media/rooms/demo/tulip-hotel-2-dalat-r204.jpg"),
+                new SeedImagePatch("PVT-STD", "/media/rooms/demo/pullman-vung-tau-pvt-std.jpg"),
+                new SeedImagePatch("PVT-DLX", "/media/rooms/demo/pullman-vung-tau-pvt-dlx.jpg"),
+                new SeedImagePatch("ANM-GDN", "/media/rooms/demo/the-anam-villa-nha-trang-anm-gdn.jpg"),
+                new SeedImagePatch("ANM-BCH", "/media/rooms/demo/ba-na-hills-forest-villa-v101.jpg"),
+                new SeedImagePatch("ANM-FAM", "/media/rooms/demo/sapa-valley-homestay-svh-dlx.jpg"),
+                new SeedImagePatch("BNH-BNG", "/media/amenities/demo/homestay-garden.jpg"),
+                new SeedImagePatch("BNH-TWN", "/media/accommodations/demo/villa-exterior.jpg"),
+                new SeedImagePatch("BNH-SUI", "/media/rooms/demo/ba-na-hills-forest-villa-v102.jpg"),
+                new SeedImagePatch("V101", "/media/rooms/demo/ba-na-hills-forest-villa-v101.jpg"),
+                new SeedImagePatch("V102", "/media/rooms/demo/ba-na-hills-forest-villa-v102.jpg"),
+                new SeedImagePatch("PHV-DLX", "/media/accommodations/demo/hoa-lu-riverside-homestay-cover.jpg"),
+                new SeedImagePatch("PHV-FAM", "/media/amenities/demo/homestay-garden.jpg"),
+                new SeedImagePatch("SBV-SEA", "/media/rooms/demo/sunset-beach-villa-phu-quoc-sbv-sea.jpg"),
+                new SeedImagePatch("SBV-POOL", "/media/rooms/demo/sunset-beach-villa-phu-quoc-sbv-pool.jpg"),
+                new SeedImagePatch("HLR-STD", "/media/rooms/demo/sapa-valley-homestay-svh-dlx.jpg"),
+                new SeedImagePatch("HLR-DLX", "/media/rooms/demo/sapa-valley-homestay-svh-std.jpg"),
+                new SeedImagePatch("HLR-FAM", "/media/rooms/demo/hoa-lu-riverside-homestay-hlr-fam.jpg"),
+                new SeedImagePatch("HS101", "/media/accommodations/demo/hoa-lu-riverside-homestay-cover.jpg"),
+                new SeedImagePatch("HS102", "/media/amenities/demo/homestay-garden.jpg"),
+                new SeedImagePatch("MND-STD", "/media/rooms/demo/tam-coc-garden-homestay-tcg-fam.jpg"),
+                new SeedImagePatch("MND-ATT", "/media/accommodations/demo/homestay-exterior.jpg"),
+                new SeedImagePatch("MND-FAM", "/media/rooms/demo/tam-coc-garden-homestay-tcg-std.jpg"),
+                new SeedImagePatch("TCG-STD", "/media/rooms/demo/tam-coc-garden-homestay-tcg-std.jpg"),
+                new SeedImagePatch("TCG-FAM", "/media/rooms/demo/tam-coc-garden-homestay-tcg-fam.jpg"),
+                new SeedImagePatch("SVH-STD", "/media/rooms/demo/sapa-valley-homestay-svh-std.jpg"),
+                new SeedImagePatch("SVH-DLX", "/media/rooms/demo/sapa-valley-homestay-svh-dlx.jpg"),
+                new SeedImagePatch("VNT-DLX", "/media/rooms/demo/sunset-pearl-resort-phu-quoc-spq-sea.jpg"),
+                new SeedImagePatch("VNT-SUI", "/media/accommodations/demo/ttc-resort-mui-ne-cover.jpg"),
+                new SeedImagePatch("VNT-VIL", "/media/rooms/demo/ttc-resort-mui-ne-ttc-dlx.jpg"),
+                new SeedImagePatch("FDN-DLX", "/media/accommodations/demo/novotel-da-nang-premier-cover.jpg"),
+                new SeedImagePatch("FDN-BCH", "/media/rooms/demo/resort-room.jpg"),
+                new SeedImagePatch("FDN-FAM", "/media/amenities/demo/hotel-pool.jpg"),
+                new SeedImagePatch("RS101", "/media/amenities/demo/hotel-pool.jpg"),
+                new SeedImagePatch("RS102", "/media/rooms/demo/furama-resort-da-nang-rs102.jpg"),
+                new SeedImagePatch("SPQ-DLX", "/media/accommodations/demo/travelmate-grand-hotel-cover.jpg"),
+                new SeedImagePatch("SPQ-SEA", "/media/rooms/demo/sunset-pearl-resort-phu-quoc-spq-sea.jpg"),
+                new SeedImagePatch("LBR-DLX", "/media/accommodations/demo/sapa-cloud-valley-hotel-cover.jpg"),
+                new SeedImagePatch("LBR-SUI", "/media/rooms/demo/legacy-bay-resort-ha-long-lbr-sui.jpg"),
+                new SeedImagePatch("AZC-DLX", "/media/accommodations/demo/novotel-da-nang-premier-cover.jpg"),
+                new SeedImagePatch("AZC-SUI", "/media/accommodations/demo/furama-resort-da-nang-cover.jpg"),
+                new SeedImagePatch("TTC-DLX", "/media/rooms/demo/ttc-resort-mui-ne-ttc-dlx.jpg"),
+                new SeedImagePatch("TTC-FAM", "/media/accommodations/demo/resort-exterior.jpg")
         );
     }
 
     private List<SeedRoomGallery> seedRoomImageGalleries() {
-        List<SeedRoomGallery> galleries = new ArrayList<>();
-        galleries.addAll(List.of(
-                new SeedRoomGallery("LATA-STD", defaultGalleryUrls("/assets/images/accommodations/lata/rooms/standard-king/interior.jpg")),
-                new SeedRoomGallery("LATA-DLX", defaultGalleryUrls("/assets/images/accommodations/lata/rooms/deluxe-double/bedroom.jpg")),
-                new SeedRoomGallery("LATA-FAM", defaultGalleryUrls("/assets/images/accommodations/lata/rooms/family/main.jpg")),
-                new SeedRoomGallery("LATA-SUI", defaultGalleryUrls("/assets/images/accommodations/lata/rooms/loft-suite/view-lounge.jpg")),
-                new SeedRoomGallery("R101", defaultGalleryUrls("/assets/images/accommodations/lata/rooms/standard-king/interior.jpg")),
-                new SeedRoomGallery("R102", defaultGalleryUrls("/assets/images/accommodations/lata/rooms/deluxe-double/bedroom.jpg")),
-                new SeedRoomGallery("R103", defaultGalleryUrls("/assets/images/accommodations/lata/rooms/family/main.jpg")),
-                new SeedRoomGallery("R104", defaultGalleryUrls("/assets/images/accommodations/lata/rooms/loft-suite/view-lounge.jpg"))
-        ));
-        for (SeedImagePatch patch : seedRoomImagePatches()) {
-            galleries.add(new SeedRoomGallery(patch.key(), defaultGalleryUrls(patch.imageUrl())));
-        }
-        return galleries;
-    }
-
-    private List<String> defaultGalleryUrls(String primaryImageUrl) {
         return List.of(
-                primaryImageUrl,
-                detailImageUrl(primaryImageUrl, 2),
-                detailImageUrl(primaryImageUrl, 3)
+                new SeedRoomGallery("TLP-STD", List.of("/media/rooms/demo/tulip-hotel-2-dalat-r201.jpg", "/media/accommodations/demo/new-world-sai-gon-hotel-cover.jpg", "/media/rooms/demo/tulip-hotel-2-dalat-r204.jpg")),
+                new SeedRoomGallery("TLP-SUP", List.of("/media/rooms/demo/tulip-hotel-2-dalat-r204.jpg", "/media/rooms/demo/tulip-hotel-2-dalat-r201.jpg", "/media/accommodations/demo/sofitel-legend-metropole-ha-noi-cover.jpg")),
+                new SeedRoomGallery("TLP-FAM", List.of("/media/rooms/demo/tulip-hotel-2-dalat-tlp-fam.jpg", "/media/rooms/demo/tulip-hotel-2-dalat-r202.jpg", "/media/accommodations/demo/new-world-sai-gon-hotel-cover.jpg")),
+                new SeedRoomGallery("TLP-VIP", List.of("/media/accommodations/demo/sofitel-legend-metropole-ha-noi-cover.jpg", "/media/rooms/demo/tulip-hotel-2-dalat-tlp-fam.jpg", "/media/rooms/demo/tulip-hotel-2-dalat-r201.jpg")),
+                new SeedRoomGallery("R201", List.of("/media/rooms/demo/tulip-hotel-2-dalat-r201.jpg", "/media/accommodations/demo/resort-exterior.jpg", "/media/rooms/demo/tulip-hotel-2-dalat-r202.jpg")),
+                new SeedRoomGallery("R202", List.of("/media/rooms/demo/tulip-hotel-2-dalat-r202.jpg", "/media/rooms/demo/tulip-hotel-2-dalat-r204.jpg", "/media/accommodations/demo/sofitel-legend-metropole-ha-noi-cover.jpg")),
+                new SeedRoomGallery("R203", List.of("/media/accommodations/demo/new-world-sai-gon-hotel-cover.jpg", "/media/accommodations/demo/sofitel-legend-metropole-ha-noi-cover.jpg", "/media/accommodations/demo/resort-exterior.jpg")),
+                new SeedRoomGallery("R204", List.of("/media/rooms/demo/tulip-hotel-2-dalat-r204.jpg", "/media/rooms/demo/tulip-hotel-2-dalat-tlp-fam.jpg", "/media/rooms/demo/tulip-hotel-2-dalat-r201.jpg")),
+                new SeedRoomGallery("TMG-DLX", List.of("/media/accommodations/demo/new-world-sai-gon-hotel-cover.jpg", "/media/rooms/demo/pullman-vung-tau-pvt-std.jpg", "/media/accommodations/demo/travelmate-grand-hotel-cover.jpg")),
+                new SeedRoomGallery("TMG-PRE", List.of("/media/rooms/demo/tulip-hotel-2-dalat-r202.jpg", "/media/accommodations/demo/travelmate-grand-hotel-cover.jpg", "/media/accommodations/demo/da-lat-mountain-boutique-hotel-cover.jpg")),
+                new SeedRoomGallery("TMG-FAM", List.of("/media/accommodations/demo/hotel-exterior.jpg", "/media/rooms/demo/travelmate-grand-hotel-r304.jpg", "/media/accommodations/demo/new-world-sai-gon-hotel-cover.jpg")),
+                new SeedRoomGallery("TMG-PRE2", List.of("/media/rooms/demo/pullman-vung-tau-pvt-std.jpg", "/media/accommodations/demo/da-lat-sunrise-guesthouse-cover.jpg", "/media/amenities/demo/hotel-bedroom.jpg")),
+                new SeedRoomGallery("R301", List.of("/media/accommodations/demo/da-lat-mountain-boutique-hotel-cover.jpg", "/media/rooms/demo/travelmate-grand-hotel-r304.jpg", "/media/accommodations/demo/new-world-sai-gon-hotel-cover.jpg")),
+                new SeedRoomGallery("R302", List.of("/media/accommodations/demo/da-lat-sunrise-guesthouse-cover.jpg", "/media/accommodations/demo/new-world-sai-gon-hotel-cover.jpg", "/media/accommodations/demo/hotel-exterior.jpg")),
+                new SeedRoomGallery("R303", List.of("/media/amenities/demo/hotel-bedroom.jpg", "/media/accommodations/demo/travelmate-grand-hotel-cover.jpg", "/media/accommodations/demo/da-lat-mountain-boutique-hotel-cover.jpg")),
+                new SeedRoomGallery("R304", List.of("/media/rooms/demo/travelmate-grand-hotel-r304.jpg", "/media/accommodations/demo/hotel-exterior.jpg", "/media/rooms/demo/tulip-hotel-2-dalat-r202.jpg")),
+                new SeedRoomGallery("ICN-STD", List.of("/media/rooms/demo/tulip-hotel-2-dalat-r201.jpg", "/media/rooms/demo/tulip-hotel-2-dalat-r202.jpg", "/media/amenities/demo/hotel-bedroom.jpg")),
+                new SeedRoomGallery("ICN-DLX", List.of("/media/rooms/demo/travelmate-grand-hotel-r304.jpg", "/media/amenities/demo/hotel-bedroom.jpg", "/media/rooms/demo/tulip-hotel-2-dalat-r201.jpg")),
+                new SeedRoomGallery("ICN-SUI", List.of("/media/rooms/demo/tulip-hotel-2-dalat-r202.jpg", "/media/rooms/demo/tulip-hotel-2-dalat-r201.jpg", "/media/amenities/demo/hotel-bedroom.jpg")),
+                new SeedRoomGallery("NVD-STD", List.of("/media/rooms/demo/novotel-da-nang-premier-nvd-std.jpg", "/media/rooms/demo/novotel-da-nang-premier-nvd-fam.jpg", "/media/accommodations/demo/novotel-da-nang-premier-cover.jpg")),
+                new SeedRoomGallery("NVD-DLX", List.of("/media/amenities/demo/hotel-pool.jpg", "/media/accommodations/demo/novotel-da-nang-premier-cover.jpg", "/media/rooms/demo/novotel-da-nang-premier-nvd-fam.jpg")),
+                new SeedRoomGallery("NVD-FAM", List.of("/media/rooms/demo/novotel-da-nang-premier-nvd-fam.jpg", "/media/amenities/demo/hotel-pool.jpg", "/media/rooms/demo/novotel-da-nang-premier-nvd-std.jpg")),
+                new SeedRoomGallery("LSH-STD", List.of("/media/rooms/demo/la-siesta-hoi-an-resort-spa-lsh-std.jpg", "/media/rooms/demo/la-siesta-hoi-an-resort-spa-lsh-sui.jpg", "/media/accommodations/demo/la-siesta-hoi-an-resort-spa-cover.jpg")),
+                new SeedRoomGallery("LSH-DLX", List.of("/media/rooms/demo/la-siesta-hoi-an-resort-spa-lsh-dlx.jpg", "/media/rooms/demo/la-siesta-hoi-an-resort-spa-lsh-sui.jpg", "/media/accommodations/demo/la-siesta-hoi-an-resort-spa-cover.jpg")),
+                new SeedRoomGallery("LSH-SUI", List.of("/media/rooms/demo/la-siesta-hoi-an-resort-spa-lsh-sui.jpg", "/media/rooms/demo/la-siesta-hoi-an-resort-spa-lsh-dlx.jpg", "/media/rooms/demo/la-siesta-hoi-an-resort-spa-lsh-std.jpg")),
+                new SeedRoomGallery("SLM-PRE", List.of("/media/accommodations/demo/hotel-exterior.jpg", "/media/accommodations/demo/sofitel-legend-metropole-ha-noi-cover.jpg", "/media/accommodations/demo/lata-shared-corridor.jpg")),
+                new SeedRoomGallery("SLM-GRA", List.of("/media/accommodations/demo/lata-shared-dining-area.jpg", "/media/accommodations/demo/sofitel-legend-metropole-ha-noi-cover.jpg", "/media/accommodations/demo/lata-shared-corridor.jpg")),
+                new SeedRoomGallery("SLM-FAM", List.of("/media/accommodations/demo/lata-shared-corridor.jpg", "/media/accommodations/demo/lata-shared-dining-area.jpg", "/media/accommodations/demo/hotel-exterior.jpg")),
+                new SeedRoomGallery("SPC-STD", List.of("/media/accommodations/demo/resort-exterior.jpg", "/media/accommodations/demo/sapa-cloud-valley-hotel-cover.jpg", "/media/accommodations/demo/lata-cover-room-hero.jpg")),
+                new SeedRoomGallery("SPC-DLX", List.of("/media/accommodations/demo/lata-cover-room-hero.jpg", "/media/accommodations/demo/resort-exterior.jpg", "/media/accommodations/demo/sapa-cloud-valley-hotel-cover.jpg")),
+                new SeedRoomGallery("NWS-STD", List.of("/media/rooms/demo/tulip-hotel-2-dalat-tlp-fam.jpg", "/media/accommodations/demo/new-world-sai-gon-hotel-cover.jpg", "/media/rooms/demo/tulip-hotel-2-dalat-r204.jpg")),
+                new SeedRoomGallery("NWS-DLX", List.of("/media/rooms/demo/tulip-hotel-2-dalat-r204.jpg", "/media/rooms/demo/tulip-hotel-2-dalat-tlp-fam.jpg", "/media/accommodations/demo/new-world-sai-gon-hotel-cover.jpg")),
+                new SeedRoomGallery("PVT-STD", List.of("/media/rooms/demo/pullman-vung-tau-pvt-std.jpg", "/media/accommodations/demo/pullman-vung-tau-cover.jpg", "/media/rooms/demo/pullman-vung-tau-pvt-dlx.jpg")),
+                new SeedRoomGallery("PVT-DLX", List.of("/media/rooms/demo/pullman-vung-tau-pvt-dlx.jpg", "/media/accommodations/demo/pullman-vung-tau-cover.jpg", "/media/rooms/demo/pullman-vung-tau-pvt-std.jpg")),
+                new SeedRoomGallery("ANM-GDN", List.of("/media/rooms/demo/the-anam-villa-nha-trang-anm-gdn.jpg", "/media/accommodations/demo/the-anam-villa-nha-trang-cover.jpg", "/media/rooms/demo/ba-na-hills-forest-villa-v101.jpg")),
+                new SeedRoomGallery("ANM-BCH", List.of("/media/rooms/demo/ba-na-hills-forest-villa-v101.jpg", "/media/rooms/demo/sapa-valley-homestay-svh-dlx.jpg", "/media/rooms/demo/the-anam-villa-nha-trang-anm-gdn.jpg")),
+                new SeedRoomGallery("ANM-FAM", List.of("/media/rooms/demo/sapa-valley-homestay-svh-dlx.jpg", "/media/rooms/demo/the-anam-villa-nha-trang-anm-gdn.jpg", "/media/accommodations/demo/the-anam-villa-nha-trang-cover.jpg")),
+                new SeedRoomGallery("BNH-BNG", List.of("/media/amenities/demo/homestay-garden.jpg", "/media/rooms/demo/ba-na-hills-forest-villa-v102.jpg", "/media/accommodations/demo/villa-exterior.jpg")),
+                new SeedRoomGallery("BNH-TWN", List.of("/media/accommodations/demo/villa-exterior.jpg", "/media/accommodations/demo/ba-na-hills-forest-villa-cover.jpg", "/media/amenities/demo/homestay-garden.jpg")),
+                new SeedRoomGallery("BNH-SUI", List.of("/media/rooms/demo/ba-na-hills-forest-villa-v102.jpg", "/media/amenities/demo/homestay-garden.jpg", "/media/accommodations/demo/villa-exterior.jpg")),
+                new SeedRoomGallery("V101", List.of("/media/rooms/demo/ba-na-hills-forest-villa-v101.jpg", "/media/accommodations/demo/villa-exterior.jpg", "/media/rooms/demo/ba-na-hills-forest-villa-v102.jpg")),
+                new SeedRoomGallery("V102", List.of("/media/rooms/demo/ba-na-hills-forest-villa-v102.jpg", "/media/accommodations/demo/villa-exterior.jpg", "/media/rooms/demo/ba-na-hills-forest-villa-v101.jpg")),
+                new SeedRoomGallery("PHV-DLX", List.of("/media/accommodations/demo/hoa-lu-riverside-homestay-cover.jpg", "/media/accommodations/demo/pine-hill-villa-da-lat-cover.jpg", "/media/amenities/demo/homestay-garden.jpg")),
+                new SeedRoomGallery("PHV-FAM", List.of("/media/amenities/demo/homestay-garden.jpg", "/media/accommodations/demo/hoa-lu-riverside-homestay-cover.jpg", "/media/accommodations/demo/pine-hill-villa-da-lat-cover.jpg")),
+                new SeedRoomGallery("SBV-SEA", List.of("/media/rooms/demo/sunset-beach-villa-phu-quoc-sbv-sea.jpg", "/media/accommodations/demo/sapa-valley-homestay-cover.jpg", "/media/rooms/demo/sunset-beach-villa-phu-quoc-sbv-pool.jpg")),
+                new SeedRoomGallery("SBV-POOL", List.of("/media/rooms/demo/sunset-beach-villa-phu-quoc-sbv-pool.jpg", "/media/rooms/demo/sunset-beach-villa-phu-quoc-sbv-sea.jpg", "/media/accommodations/demo/sapa-valley-homestay-cover.jpg")),
+                new SeedRoomGallery("HLR-STD", List.of("/media/rooms/demo/sapa-valley-homestay-svh-dlx.jpg", "/media/amenities/demo/homestay-garden.jpg", "/media/accommodations/demo/hoa-lu-riverside-homestay-cover.jpg")),
+                new SeedRoomGallery("HLR-DLX", List.of("/media/rooms/demo/sapa-valley-homestay-svh-std.jpg", "/media/accommodations/demo/hoa-lu-riverside-homestay-cover.jpg", "/media/amenities/demo/homestay-garden.jpg")),
+                new SeedRoomGallery("HLR-FAM", List.of("/media/rooms/demo/hoa-lu-riverside-homestay-hlr-fam.jpg", "/media/amenities/demo/homestay-garden.jpg", "/media/accommodations/demo/hoa-lu-riverside-homestay-cover.jpg")),
+                new SeedRoomGallery("HS101", List.of("/media/accommodations/demo/hoa-lu-riverside-homestay-cover.jpg", "/media/rooms/demo/sapa-valley-homestay-svh-dlx.jpg", "/media/amenities/demo/homestay-garden.jpg")),
+                new SeedRoomGallery("HS102", List.of("/media/amenities/demo/homestay-garden.jpg", "/media/accommodations/demo/hoa-lu-riverside-homestay-cover.jpg", "/media/accommodations/demo/hoa-lu-riverside-homestay-cover.jpg")),
+                new SeedRoomGallery("MND-STD", List.of("/media/rooms/demo/tam-coc-garden-homestay-tcg-fam.jpg", "/media/accommodations/demo/moc-nhien-garden-homestay-da-lat-cover.jpg", "/media/accommodations/demo/homestay-exterior.jpg")),
+                new SeedRoomGallery("MND-ATT", List.of("/media/accommodations/demo/homestay-exterior.jpg", "/media/accommodations/demo/moc-nhien-garden-homestay-da-lat-cover.jpg", "/media/rooms/demo/tam-coc-garden-homestay-tcg-std.jpg")),
+                new SeedRoomGallery("MND-FAM", List.of("/media/rooms/demo/tam-coc-garden-homestay-tcg-std.jpg", "/media/accommodations/demo/moc-nhien-garden-homestay-da-lat-cover.jpg", "/media/accommodations/demo/homestay-exterior.jpg")),
+                new SeedRoomGallery("TCG-STD", List.of("/media/rooms/demo/tam-coc-garden-homestay-tcg-std.jpg", "/media/rooms/demo/tam-coc-garden-homestay-tcg-fam.jpg", "/media/accommodations/demo/tam-coc-garden-homestay-cover.jpg")),
+                new SeedRoomGallery("TCG-FAM", List.of("/media/rooms/demo/tam-coc-garden-homestay-tcg-fam.jpg", "/media/rooms/demo/tam-coc-garden-homestay-tcg-std.jpg", "/media/accommodations/demo/tam-coc-garden-homestay-cover.jpg")),
+                new SeedRoomGallery("SVH-STD", List.of("/media/rooms/demo/sapa-valley-homestay-svh-std.jpg", "/media/rooms/demo/sapa-valley-homestay-svh-dlx.jpg", "/media/accommodations/demo/sapa-valley-homestay-cover.jpg")),
+                new SeedRoomGallery("SVH-DLX", List.of("/media/rooms/demo/sapa-valley-homestay-svh-dlx.jpg", "/media/accommodations/demo/sapa-valley-homestay-cover.jpg", "/media/rooms/demo/sapa-valley-homestay-svh-std.jpg")),
+                new SeedRoomGallery("VNT-DLX", List.of("/media/rooms/demo/sunset-pearl-resort-phu-quoc-spq-sea.jpg", "/media/accommodations/demo/ttc-resort-mui-ne-cover.jpg", "/media/rooms/demo/ttc-resort-mui-ne-ttc-dlx.jpg")),
+                new SeedRoomGallery("VNT-SUI", List.of("/media/accommodations/demo/ttc-resort-mui-ne-cover.jpg", "/media/rooms/demo/sunset-pearl-resort-phu-quoc-spq-sea.jpg", "/media/rooms/demo/ttc-resort-mui-ne-ttc-dlx.jpg")),
+                new SeedRoomGallery("VNT-VIL", List.of("/media/rooms/demo/ttc-resort-mui-ne-ttc-dlx.jpg", "/media/accommodations/demo/ttc-resort-mui-ne-cover.jpg", "/media/accommodations/demo/da-lat-sunrise-guesthouse-cover.jpg")),
+                new SeedRoomGallery("FDN-DLX", List.of("/media/accommodations/demo/novotel-da-nang-premier-cover.jpg", "/media/rooms/demo/furama-resort-da-nang-rs102.jpg", "/media/accommodations/demo/furama-resort-da-nang-cover.jpg")),
+                new SeedRoomGallery("FDN-BCH", List.of("/media/rooms/demo/resort-room.jpg", "/media/accommodations/demo/novotel-da-nang-premier-cover.jpg", "/media/amenities/demo/hotel-pool.jpg")),
+                new SeedRoomGallery("FDN-FAM", List.of("/media/amenities/demo/hotel-pool.jpg", "/media/rooms/demo/resort-room.jpg", "/media/accommodations/demo/novotel-da-nang-premier-cover.jpg")),
+                new SeedRoomGallery("RS101", List.of("/media/amenities/demo/hotel-pool.jpg", "/media/amenities/demo/hotel-pool.jpg", "/media/rooms/demo/furama-resort-da-nang-rs102.jpg")),
+                new SeedRoomGallery("RS102", List.of("/media/rooms/demo/furama-resort-da-nang-rs102.jpg", "/media/rooms/demo/resort-room.jpg", "/media/accommodations/demo/novotel-da-nang-premier-cover.jpg")),
+                new SeedRoomGallery("SPQ-DLX", List.of("/media/accommodations/demo/travelmate-grand-hotel-cover.jpg", "/media/rooms/demo/sunset-pearl-resort-phu-quoc-spq-sea.jpg", "/media/accommodations/demo/da-lat-sunrise-guesthouse-cover.jpg")),
+                new SeedRoomGallery("SPQ-SEA", List.of("/media/rooms/demo/sunset-pearl-resort-phu-quoc-spq-sea.jpg", "/media/accommodations/demo/da-lat-sunrise-guesthouse-cover.jpg", "/media/accommodations/demo/travelmate-grand-hotel-cover.jpg")),
+                new SeedRoomGallery("LBR-DLX", List.of("/media/accommodations/demo/sapa-cloud-valley-hotel-cover.jpg", "/media/rooms/demo/legacy-bay-resort-ha-long-lbr-sui.jpg", "/media/accommodations/demo/legacy-bay-resort-ha-long-cover.jpg")),
+                new SeedRoomGallery("LBR-SUI", List.of("/media/rooms/demo/legacy-bay-resort-ha-long-lbr-sui.jpg", "/media/accommodations/demo/legacy-bay-resort-ha-long-cover.jpg", "/media/accommodations/demo/sapa-cloud-valley-hotel-cover.jpg")),
+                new SeedRoomGallery("AZC-DLX", List.of("/media/accommodations/demo/novotel-da-nang-premier-cover.jpg", "/media/accommodations/demo/furama-resort-da-nang-cover.jpg", "/media/accommodations/demo/azerai-can-tho-resort-cover.jpg")),
+                new SeedRoomGallery("AZC-SUI", List.of("/media/accommodations/demo/furama-resort-da-nang-cover.jpg", "/media/accommodations/demo/azerai-can-tho-resort-cover.jpg", "/media/accommodations/demo/novotel-da-nang-premier-cover.jpg")),
+                new SeedRoomGallery("TTC-DLX", List.of("/media/rooms/demo/ttc-resort-mui-ne-ttc-dlx.jpg", "/media/accommodations/demo/ttc-resort-mui-ne-cover.jpg", "/media/accommodations/demo/resort-exterior.jpg")),
+                new SeedRoomGallery("TTC-FAM", List.of("/media/accommodations/demo/resort-exterior.jpg", "/media/rooms/demo/ttc-resort-mui-ne-ttc-dlx.jpg", "/media/accommodations/demo/ttc-resort-mui-ne-cover.jpg")),
+                new SeedRoomGallery("LATA-STD", List.of("/media/amenities/demo/hotel-bedroom.jpg", "/media/rooms/demo/novotel-da-nang-premier-nvd-std.jpg", "/media/accommodations/demo/pullman-vung-tau-cover.jpg")),
+                new SeedRoomGallery("LATA-DLX", List.of("/media/accommodations/demo/da-lat-mountain-boutique-hotel-cover.jpg", "/media/rooms/demo/pullman-vung-tau-pvt-dlx.jpg", "/media/rooms/demo/pullman-vung-tau-pvt-std.jpg")),
+                new SeedRoomGallery("LATA-FAM", List.of("/media/rooms/demo/travelmate-grand-hotel-r304.jpg", "/media/accommodations/demo/da-lat-sunrise-guesthouse-cover.jpg", "/media/amenities/demo/hotel-bedroom.jpg")),
+                new SeedRoomGallery("LATA-SUI", List.of("/media/accommodations/demo/lata-shared-dining-area.jpg", "/media/accommodations/demo/da-lat-mountain-boutique-hotel-cover.jpg", "/media/accommodations/demo/da-lat-sunrise-guesthouse-cover.jpg")),
+                new SeedRoomGallery("R101", List.of("/media/amenities/demo/hotel-bedroom.jpg", "/media/rooms/demo/novotel-da-nang-premier-nvd-std.jpg", "/media/accommodations/demo/pullman-vung-tau-cover.jpg")),
+                new SeedRoomGallery("R102", List.of("/media/accommodations/demo/da-lat-mountain-boutique-hotel-cover.jpg", "/media/rooms/demo/pullman-vung-tau-pvt-dlx.jpg", "/media/rooms/demo/pullman-vung-tau-pvt-std.jpg")),
+                new SeedRoomGallery("R103", List.of("/media/rooms/demo/travelmate-grand-hotel-r304.jpg", "/media/accommodations/demo/da-lat-sunrise-guesthouse-cover.jpg", "/media/amenities/demo/hotel-bedroom.jpg")),
+                new SeedRoomGallery("R104", List.of("/media/accommodations/demo/lata-shared-dining-area.jpg", "/media/accommodations/demo/da-lat-mountain-boutique-hotel-cover.jpg", "/media/accommodations/demo/da-lat-sunrise-guesthouse-cover.jpg"))
         );
-    }
-
-    private String detailImageUrl(String imageUrl, int index) {
-        int extensionIndex = imageUrl.lastIndexOf('.');
-        if (extensionIndex < 0) {
-            return imageUrl + "-detail-" + index;
-        }
-        return imageUrl.substring(0, extensionIndex) + "-detail-" + index + imageUrl.substring(extensionIndex);
     }
 
     private String sqlInListForRoomGalleries(List<SeedRoomGallery> galleries) {
@@ -1207,14 +1260,14 @@ public class DataInitializer {
         h1.setName("LATA Hotel & Apartments"); h1.setAddress("15 Phan Bội Châu, P1");
         h1.setCity("Đà Lạt"); h1.setPropertyType(PropertyType.HOTEL);
         h1.setApprovalStatus(ApprovalStatus.APPROVED); h1.setOwner(owner);
-        h1.setThumbnailUrl("/assets/images/accommodations/lata/cover/room-hero.jpg"); h1.setRating(4.3);
+        h1.setThumbnailUrl("/media/accommodations/demo/lata-cover-room-hero.jpg"); h1.setRating(4.3);
         h1.setReviewCount(771); h1.setStarRating(4);
         h1.setDescription("Khách sạn hiện đại trung tâm Đà Lạt, cách chợ đêm 500m.");
         h1.setRooms(List.of(
-            createRoom("R101","Phòng Tiêu Chuẩn King","1 giường King",2,new BigDecimal("650000"),5,"/assets/images/accommodations/lata/rooms/standard-king/interior.jpg","Phòng tiêu chuẩn view thành phố.",h1,RoomCategory.STANDARD,null),
-            createRoom("R102","Phòng Deluxe Đôi","2 giường đơn",3,new BigDecimal("850000"),4,"/assets/images/accommodations/lata/rooms/deluxe-double/bedroom.jpg","Phòng Deluxe ban công, minibar.",h1,RoomCategory.DELUXE,null),
-            createRoom("R103","Phòng Gia Đình","King + đơn",4,new BigDecimal("1200000"),3,"/assets/images/accommodations/lata/rooms/family/main.jpg","Phòng rộng view núi, bồn tắm.",h1,RoomCategory.FAMILY,new BigDecimal("12.00")),
-            createRoom("R104","Suite Cao Cấp","1 King size",2,new BigDecimal("1800000"),2,"/assets/images/accommodations/lata/rooms/loft-suite/view-lounge.jpg","Suite jacuzzi, view toàn cảnh.",h1,RoomCategory.SUITE,new BigDecimal("20.00"))
+            createRoom("R101","Phòng Tiêu Chuẩn King","1 giường King",2,new BigDecimal("650000"),5,"/media/amenities/demo/hotel-bedroom.jpg","Phòng tiêu chuẩn view thành phố.",h1,RoomCategory.STANDARD,null),
+            createRoom("R102","Phòng Deluxe Đôi","2 giường đơn",3,new BigDecimal("850000"),4,"/media/accommodations/demo/da-lat-mountain-boutique-hotel-cover.jpg","Phòng Deluxe ban công, minibar.",h1,RoomCategory.DELUXE,null),
+            createRoom("R103","Phòng Gia Đình","King + đơn",4,new BigDecimal("1200000"),3,"/media/rooms/demo/travelmate-grand-hotel-r304.jpg","Phòng rộng view núi, bồn tắm.",h1,RoomCategory.FAMILY,new BigDecimal("12.00")),
+            createRoom("R104","Suite Cao Cấp","1 King size",2,new BigDecimal("1800000"),2,"/media/accommodations/demo/lata-shared-dining-area.jpg","Suite jacuzzi, view toàn cảnh.",h1,RoomCategory.SUITE,new BigDecimal("20.00"))
         ));
         repo.save(h1);
 
@@ -1222,14 +1275,14 @@ public class DataInitializer {
         h2.setName("Tulip Hotel 2 Dalat"); h2.setAddress("56 Bùi Thị Xuân, P2");
         h2.setCity("Đà Lạt"); h2.setPropertyType(PropertyType.HOTEL);
         h2.setApprovalStatus(ApprovalStatus.APPROVED); h2.setOwner(owner);
-        h2.setThumbnailUrl("/assets/images/accommodations/catalog/hotel-exterior.jpg"); h2.setRating(4.1);
+        h2.setThumbnailUrl("/media/accommodations/demo/hotel-exterior.jpg"); h2.setRating(4.1);
         h2.setReviewCount(456); h2.setStarRating(3);
         h2.setDescription("Khách sạn 3 sao phong cách Châu Âu, gần hồ Xuân Hương.");
         h2.setRooms(List.of(
-            createRoom("R201","Standard Twin","2 giường đơn",2,new BigDecimal("480000"),6,"/assets/images/accommodations/amenities/hotel/bedroom.jpg","Phòng sạch sẽ, wifi.",h2,RoomCategory.STANDARD,null),
-            createRoom("R202","Superior Double","1 giường đôi",2,new BigDecimal("620000"),5,"/assets/images/accommodations/amenities/hotel/bedroom.jpg","Ban công nhỏ nhìn ra phố.",h2,RoomCategory.DELUXE,null),
-            createRoom("R203","Gia Đình Rộng","Đôi + 2 đơn",5,new BigDecimal("1050000"),3,"/assets/images/accommodations/amenities/hotel/bedroom.jpg","Phòng lớn 4-5 người.",h2,RoomCategory.FAMILY,new BigDecimal("12.00")),
-            createRoom("R204","VIP Panorama","1 King",2,new BigDecimal("1500000"),2,"/assets/images/accommodations/amenities/hotel/bedroom.jpg","View 360, bồn tắm nóng.",h2,RoomCategory.VIP,new BigDecimal("20.00"))
+            createRoom("R201","Standard Twin","2 giường đơn",2,new BigDecimal("480000"),6,"/media/amenities/demo/hotel-bedroom.jpg","Phòng sạch sẽ, wifi.",h2,RoomCategory.STANDARD,null),
+            createRoom("R202","Superior Double","1 giường đôi",2,new BigDecimal("620000"),5,"/media/amenities/demo/hotel-bedroom.jpg","Ban công nhỏ nhìn ra phố.",h2,RoomCategory.DELUXE,null),
+            createRoom("R203","Gia Đình Rộng","Đôi + 2 đơn",5,new BigDecimal("1050000"),3,"/media/amenities/demo/hotel-bedroom.jpg","Phòng lớn 4-5 người.",h2,RoomCategory.FAMILY,new BigDecimal("12.00")),
+            createRoom("R204","VIP Panorama","1 King",2,new BigDecimal("1500000"),2,"/media/amenities/demo/hotel-bedroom.jpg","View 360, bồn tắm nóng.",h2,RoomCategory.VIP,new BigDecimal("20.00"))
         ));
         repo.save(h2);
 
@@ -1237,14 +1290,14 @@ public class DataInitializer {
         h3.setName("TravelMate Grand Hotel"); h3.setAddress("88 Nguyễn Chí Thanh, P6");
         h3.setCity("Đà Lạt"); h3.setPropertyType(PropertyType.HOTEL);
         h3.setApprovalStatus(ApprovalStatus.APPROVED); h3.setOwner(owner);
-        h3.setThumbnailUrl("/assets/images/accommodations/catalog/hotel-exterior.jpg"); h3.setRating(4.6);
+        h3.setThumbnailUrl("/media/accommodations/demo/hotel-exterior.jpg"); h3.setRating(4.6);
         h3.setReviewCount(1205); h3.setStarRating(5);
         h3.setDescription("Khách sạn 5 sao sang trọng trên đồi thông, spa cao cấp.");
         h3.setRooms(List.of(
-            createRoom("R301","Deluxe Garden View","1 King",2,new BigDecimal("1200000"),8,"/assets/images/accommodations/amenities/hotel/bedroom.jpg","View vườn thông, ban công.",h3,RoomCategory.DELUXE,null),
-            createRoom("R302","Premium Valley View","King/2đơn",3,new BigDecimal("1650000"),5,"/assets/images/accommodations/amenities/hotel/bedroom.jpg","View thung lũng, phòng tắm kính.",h3,RoomCategory.VIP,new BigDecimal("20.00")),
-            createRoom("R303","Family Grand Suite","2 King",5,new BigDecimal("2800000"),3,"/assets/images/accommodations/amenities/hotel/bedroom.jpg","2 phòng ngủ, bếp đầy đủ.",h3,RoomCategory.FAMILY,new BigDecimal("12.00")),
-            createRoom("R304","Presidential Suite","1 King lớn",2,new BigDecimal("5500000"),1,"/assets/images/accommodations/amenities/hotel/bedroom.jpg","Suite lớn nhất, jacuzzi, xông hơi.",h3,RoomCategory.SUITE,new BigDecimal("20.00"))
+            createRoom("R301","Deluxe Garden View","1 King",2,new BigDecimal("1200000"),8,"/media/amenities/demo/hotel-bedroom.jpg","View vườn thông, ban công.",h3,RoomCategory.DELUXE,null),
+            createRoom("R302","Premium Valley View","King/2đơn",3,new BigDecimal("1650000"),5,"/media/amenities/demo/hotel-bedroom.jpg","View thung lũng, phòng tắm kính.",h3,RoomCategory.VIP,new BigDecimal("20.00")),
+            createRoom("R303","Family Grand Suite","2 King",5,new BigDecimal("2800000"),3,"/media/amenities/demo/hotel-bedroom.jpg","2 phòng ngủ, bếp đầy đủ.",h3,RoomCategory.FAMILY,new BigDecimal("12.00")),
+            createRoom("R304","Presidential Suite","1 King lớn",2,new BigDecimal("5500000"),1,"/media/amenities/demo/hotel-bedroom.jpg","Suite lớn nhất, jacuzzi, xông hơi.",h3,RoomCategory.SUITE,new BigDecimal("20.00"))
         ));
         repo.save(h3);
         log.info("[DataInitializer] Initialized 3 hotels for HOTEL partner.");
@@ -1255,12 +1308,12 @@ public class DataInitializer {
         v1.setName("Ba Na Hills Forest Villa"); v1.setAddress("Núi Chúa, Hòa Ninh");
         v1.setCity("Đà Nẵng"); v1.setPropertyType(PropertyType.VILLA);
         v1.setApprovalStatus(ApprovalStatus.APPROVED); v1.setOwner(owner);
-        v1.setThumbnailUrl("/assets/images/accommodations/catalog/villa-exterior.jpg"); v1.setRating(4.5);
+        v1.setThumbnailUrl("/media/accommodations/demo/villa-exterior.jpg"); v1.setRating(4.5);
         v1.setReviewCount(320); v1.setStarRating(5);
         v1.setDescription("Villa rừng thông tuyệt đẹp tại Bà Nà Hills, view núi hùng vĩ.");
         v1.setRooms(List.of(
-            createRoom("V101","Phòng ngủ đôi Villa","1 King",2,new BigDecimal("2500000"),3,"/assets/images/accommodations/amenities/villa/bedroom.jpg","Phòng ngủ riêng view rừng.",v1,RoomCategory.DELUXE,null),
-            createRoom("V102","Villa Master Suite","1 King lớn",4,new BigDecimal("4500000"),2,"/assets/images/accommodations/amenities/villa/bedroom.jpg","Suite riêng hồ bơi, spa.",v1,RoomCategory.SUITE,new BigDecimal("10.00"))
+            createRoom("V101","Phòng ngủ đôi Villa","1 King",2,new BigDecimal("2500000"),3,"/media/amenities/demo/villa-bedroom.jpg","Phòng ngủ riêng view rừng.",v1,RoomCategory.DELUXE,null),
+            createRoom("V102","Villa Master Suite","1 King lớn",4,new BigDecimal("4500000"),2,"/media/amenities/demo/villa-bedroom.jpg","Suite riêng hồ bơi, spa.",v1,RoomCategory.SUITE,new BigDecimal("10.00"))
         ));
         repo.save(v1);
         log.info("[DataInitializer] Initialized 1 villa for VILLA partner.");
@@ -1271,12 +1324,12 @@ public class DataInitializer {
         hs1.setName("Hoa Lu Riverside Homestay"); hs1.setAddress("Thôn Hoa Lư, xã Ninh Hải");
         hs1.setCity("Ninh Bình"); hs1.setPropertyType(PropertyType.HOMESTAY);
         hs1.setApprovalStatus(ApprovalStatus.APPROVED); hs1.setOwner(owner);
-        hs1.setThumbnailUrl("/assets/images/accommodations/catalog/homestay-exterior.jpg"); hs1.setRating(4.4);
+        hs1.setThumbnailUrl("/media/accommodations/demo/homestay-exterior.jpg"); hs1.setRating(4.4);
         hs1.setReviewCount(215); hs1.setStarRating(3);
         hs1.setDescription("Homestay ven sông Hoàng Long, không khí trong lành, ăn sáng miễn phí.");
         hs1.setRooms(List.of(
-            createRoom("HS101","Phòng Deluxe Riêng","1 Queen",2,new BigDecimal("650000"),4,"/assets/images/accommodations/amenities/homestay/bedroom.jpg","Phòng riêng view sông.",hs1,RoomCategory.DELUXE,null),
-            createRoom("HS102","Phòng Gia Đình","2 tầng",5,new BigDecimal("950000"),2,"/assets/images/accommodations/amenities/homestay/bedroom.jpg","Phòng gia đình bếp nhỏ.",hs1,RoomCategory.FAMILY,null)
+            createRoom("HS101","Phòng Deluxe Riêng","1 Queen",2,new BigDecimal("650000"),4,"/media/amenities/demo/homestay-bedroom.jpg","Phòng riêng view sông.",hs1,RoomCategory.DELUXE,null),
+            createRoom("HS102","Phòng Gia Đình","2 tầng",5,new BigDecimal("950000"),2,"/media/amenities/demo/homestay-bedroom.jpg","Phòng gia đình bếp nhỏ.",hs1,RoomCategory.FAMILY,null)
         ));
         repo.save(hs1);
         log.info("[DataInitializer] Initialized 1 homestay for HOMESTAY partner.");
@@ -1287,12 +1340,12 @@ public class DataInitializer {
         r1.setName("Furama Resort Đà Nẵng"); r1.setAddress("68 Hồ Xuân Hương, Mỹ An");
         r1.setCity("Đà Nẵng"); r1.setPropertyType(PropertyType.RESORT);
         r1.setApprovalStatus(ApprovalStatus.APPROVED); r1.setOwner(owner);
-        r1.setThumbnailUrl("/assets/images/accommodations/catalog/resort-exterior.jpg"); r1.setRating(4.6);
+        r1.setThumbnailUrl("/media/accommodations/demo/resort-exterior.jpg"); r1.setRating(4.6);
         r1.setReviewCount(890); r1.setStarRating(5);
         r1.setDescription("Resort 5 sao bên bờ biển Mỹ Khê, hồ bơi vô cực, spa đẳng cấp.");
         r1.setRooms(List.of(
-            createRoom("RS101","Deluxe Ocean View","1 King",2,new BigDecimal("3200000"),6,"/assets/images/accommodations/catalog/resort-room.jpg","View biển, bãi tắm riêng.",r1,RoomCategory.DELUXE,null),
-            createRoom("RS102","Premium Pool Villa","1 King",2,new BigDecimal("5800000"),3,"/assets/images/accommodations/catalog/resort-room.jpg","Villa hồ bơi riêng.",r1,RoomCategory.VIP,new BigDecimal("12.00"))
+            createRoom("RS101","Deluxe Ocean View","1 King",2,new BigDecimal("3200000"),6,"/media/rooms/demo/resort-room.jpg","View biển, bãi tắm riêng.",r1,RoomCategory.DELUXE,null),
+            createRoom("RS102","Premium Pool Villa","1 King",2,new BigDecimal("5800000"),3,"/media/rooms/demo/resort-room.jpg","Villa hồ bơi riêng.",r1,RoomCategory.VIP,new BigDecimal("12.00"))
         ));
         repo.save(r1);
         log.info("[DataInitializer] Initialized 1 resort for RESORT partner.");
@@ -1308,117 +1361,117 @@ public class DataInitializer {
                 "InterContinental Nha Trang",
                 "32-34 Trần Phú, Lộc Thọ", "Nha Trang",
                 "Khách sạn 5 sao quốc tế tọa lạc ngay trung tâm bãi biển Trần Phú, view biển toàn cảnh.",
-                "/assets/images/accommodations/catalog/hotel-exterior.jpg",
+                "/media/accommodations/demo/hotel-exterior.jpg",
                 PropertyType.HOTEL, 5, 4.5, 1456,
                 List.of(
                         new RoomSpec("ICN-STD", "Superior City View", "1 giường King", 2, "1850000", 10,
-                                "Phòng 32m² hướng thành phố, tiện nghi chuẩn 5 sao.", "/assets/images/accommodations/amenities/hotel/bedroom.jpg", RoomCategory.STANDARD),
+                                "Phòng 32m² hướng thành phố, tiện nghi chuẩn 5 sao.", "/media/amenities/demo/hotel-bedroom.jpg", RoomCategory.STANDARD),
                         new RoomSpec("ICN-DLX", "Deluxe Ocean Front", "1 giường King cỡ lớn", 2, "3200000", 6,
-                                "Phòng 42m² hướng biển, ban công riêng ngắm bình minh trên vịnh Nha Trang.", "/assets/images/accommodations/amenities/hotel/bedroom.jpg", RoomCategory.DELUXE)
+                                "Phòng 42m² hướng biển, ban công riêng ngắm bình minh trên vịnh Nha Trang.", "/media/amenities/demo/hotel-bedroom.jpg", RoomCategory.DELUXE)
                 ));
 
         initDefaultAccommodationIfMissing(accommodationRepository, roomRepository, partnerHotel,
                 "Novotel Đà Nẵng Premier",
                 "36 Bạch Đằng, Hải Châu", "Đà Nẵng",
                 "Khách sạn 4 sao hiện đại tọa lạc bên sông Hàn, cách bãi biển Mỹ Khê 5 phút.",
-                "/assets/images/accommodations/catalog/hotel-exterior.jpg",
+                "/media/accommodations/demo/hotel-exterior.jpg",
                 PropertyType.HOTEL, 4, 4.4, 2103,
                 List.of(
                         new RoomSpec("NVD-STD", "Standard River View", "1 giường Queen", 2, "1100000", 12,
-                                "Phòng 28m² hướng sông Hàn, view cầu Rồng lung linh về đêm.", "/assets/images/accommodations/amenities/hotel/bedroom.jpg", RoomCategory.STANDARD),
+                                "Phòng 28m² hướng sông Hàn, view cầu Rồng lung linh về đêm.", "/media/amenities/demo/hotel-bedroom.jpg", RoomCategory.STANDARD),
                         new RoomSpec("NVD-DLX", "Deluxe Premium", "1 giường King", 2, "1650000", 8,
-                                "Phòng 35m², tầng cao, bao gồm bữa sáng buffet.", "/assets/images/accommodations/amenities/hotel/bedroom.jpg", RoomCategory.DELUXE)
+                                "Phòng 35m², tầng cao, bao gồm bữa sáng buffet.", "/media/amenities/demo/hotel-bedroom.jpg", RoomCategory.DELUXE)
                 ));
 
         initDefaultAccommodationIfMissing(accommodationRepository, roomRepository, partnerHotel,
                 "Sofitel Legend Metropole Hà Nội",
                 "15 Ngô Quyền, Tràng Tiền, Hoàn Kiếm", "Hà Nội",
                 "Khách sạn lịch sử 5 sao nằm tại trung tâm quận Hoàn Kiếm, kiến trúc Pháp cổ điển.",
-                "/assets/images/accommodations/catalog/hotel-exterior.jpg",
+                "/media/accommodations/demo/hotel-exterior.jpg",
                 PropertyType.HOTEL, 5, 4.7, 3201,
                 List.of(
                         new RoomSpec("SLM-PRE", "Premium Room", "1 giường King", 2, "4500000", 8,
-                                "Phòng 32m² khu Historical Wing, nội thất gỗ cổ điển.", "/assets/images/accommodations/amenities/hotel/bedroom.jpg", RoomCategory.DELUXE),
+                                "Phòng 32m² khu Historical Wing, nội thất gỗ cổ điển.", "/media/amenities/demo/hotel-bedroom.jpg", RoomCategory.DELUXE),
                         new RoomSpec("SLM-FAM", "Family Heritage", "2 giường Queen", 4, "7800000", 2,
-                                "Phòng gia đình 52m², hai phòng ngủ, view Hồ Hoàn Kiếm.", "/assets/images/accommodations/amenities/hotel/bedroom.jpg", RoomCategory.FAMILY)
+                                "Phòng gia đình 52m², hai phòng ngủ, view Hồ Hoàn Kiếm.", "/media/amenities/demo/hotel-bedroom.jpg", RoomCategory.FAMILY)
                 ));
 
         initDefaultAccommodationIfMissing(accommodationRepository, roomRepository, partnerVilla,
                 "Pine Hill Villa Đà Lạt",
                 "12 Hoàng Hoa Thám, Phường 10", "Đà Lạt",
                 "Villa riêng giữa đồi thông Đà Lạt, có bếp, sân BBQ và phòng khách rộng cho nhóm gia đình.",
-                "/assets/images/accommodations/catalog/villa-exterior.jpg",
+                "/media/accommodations/demo/villa-exterior.jpg",
                 PropertyType.VILLA, 4, 4.5, 216,
                 List.of(
                         new RoomSpec("PHV-DLX", "Deluxe Pine Villa", "2 giường Queen", 4, "2400000", 3,
-                                "Căn villa 2 phòng ngủ nhìn ra đồi thông, phù hợp gia đình nhỏ.", "/assets/images/accommodations/amenities/villa/bedroom.jpg", RoomCategory.DELUXE),
+                                "Căn villa 2 phòng ngủ nhìn ra đồi thông, phù hợp gia đình nhỏ.", "/media/amenities/demo/villa-bedroom.jpg", RoomCategory.DELUXE),
                         new RoomSpec("PHV-FAM", "Family BBQ Villa", "3 giường Queen", 6, "3600000", 2,
-                                "Căn villa sân vườn, bếp riêng và khu BBQ ngoài trời.", "/assets/images/accommodations/amenities/villa/bedroom.jpg", RoomCategory.FAMILY)
+                                "Căn villa sân vườn, bếp riêng và khu BBQ ngoài trời.", "/media/amenities/demo/villa-bedroom.jpg", RoomCategory.FAMILY)
                 ));
 
         initDefaultAccommodationIfMissing(accommodationRepository, roomRepository, partnerVilla,
                 "Sunset Beach Villa Phú Quốc",
                 "Bãi Trường, Dương Tơ", "Phú Quốc",
                 "Villa biển phía tây Phú Quốc, thích hợp nhóm bạn và gia đình muốn nghỉ dưỡng riêng tư.",
-                "/assets/images/accommodations/catalog/villa-exterior.jpg",
+                "/media/accommodations/demo/villa-exterior.jpg",
                 PropertyType.VILLA, 5, 4.6, 334,
                 List.of(
                         new RoomSpec("SBV-SEA", "Sea Breeze Villa", "2 giường King", 4, "4200000", 3,
-                                "Villa hai phòng ngủ gần biển, có ban công ngắm hoàng hôn.", "/assets/images/accommodations/amenities/villa/bedroom.jpg", RoomCategory.VIP),
+                                "Villa hai phòng ngủ gần biển, có ban công ngắm hoàng hôn.", "/media/amenities/demo/villa-bedroom.jpg", RoomCategory.VIP),
                         new RoomSpec("SBV-POOL", "Private Pool Villa", "3 giường King", 6, "6800000", 1,
-                                "Villa hồ bơi riêng cho nhóm lớn, có bếp và phòng khách.", "/assets/images/accommodations/amenities/villa/bedroom.jpg", RoomCategory.SUITE)
+                                "Villa hồ bơi riêng cho nhóm lớn, có bếp và phòng khách.", "/media/amenities/demo/villa-bedroom.jpg", RoomCategory.SUITE)
                 ));
 
         initDefaultAccommodationIfMissing(accommodationRepository, roomRepository, partnerHomestay,
                 "Tam Cốc Garden Homestay",
                 "Đội 3, Văn Lâm, Ninh Hải", "Ninh Bình",
                 "Homestay gần bến Tam Cốc, view núi đá vôi, có xe đạp miễn phí và bữa sáng địa phương.",
-                "/assets/images/accommodations/catalog/homestay-exterior.jpg",
+                "/media/accommodations/demo/homestay-exterior.jpg",
                 PropertyType.HOMESTAY, 3, 4.4, 189,
                 List.of(
                         new RoomSpec("TCG-STD", "Phòng Vườn Tiêu Chuẩn", "1 giường Queen", 2, "420000", 5,
-                                "Phòng riêng nhìn ra vườn, phù hợp khách đi cặp đôi.", "/assets/images/accommodations/amenities/homestay/bedroom.jpg", RoomCategory.STANDARD),
+                                "Phòng riêng nhìn ra vườn, phù hợp khách đi cặp đôi.", "/media/amenities/demo/homestay-bedroom.jpg", RoomCategory.STANDARD),
                         new RoomSpec("TCG-FAM", "Phòng Gia Đình Tam Cốc", "2 giường Queen", 4, "720000", 3,
-                                "Phòng gia đình rộng, có ban công nhìn núi đá vôi.", "/assets/images/accommodations/amenities/homestay/bedroom.jpg", RoomCategory.FAMILY)
+                                "Phòng gia đình rộng, có ban công nhìn núi đá vôi.", "/media/amenities/demo/homestay-bedroom.jpg", RoomCategory.FAMILY)
                 ));
 
         initDefaultAccommodationIfMissing(accommodationRepository, roomRepository, partnerHomestay,
                 "Sapa Valley Homestay",
                 "Lao Chải, Sa Pa", "Sa Pa",
                 "Homestay bản làng nhìn ra thung lũng Mường Hoa, phù hợp du khách thích trekking và trải nghiệm địa phương.",
-                "/assets/images/accommodations/catalog/homestay-exterior.jpg",
+                "/media/accommodations/demo/homestay-exterior.jpg",
                 PropertyType.HOMESTAY, 3, 4.4, 241,
                 List.of(
                         new RoomSpec("SVH-STD", "Phòng Gỗ View Núi", "1 giường đôi", 2, "380000", 6,
-                                "Phòng gỗ đơn giản, có cửa sổ nhìn ruộng bậc thang.", "/assets/images/accommodations/amenities/homestay/bedroom.jpg", RoomCategory.STANDARD),
+                                "Phòng gỗ đơn giản, có cửa sổ nhìn ruộng bậc thang.", "/media/amenities/demo/homestay-bedroom.jpg", RoomCategory.STANDARD),
                         new RoomSpec("SVH-DLX", "Deluxe Valley Room", "1 giường King", 2, "620000", 4,
-                                "Phòng có ban công riêng, bao gồm bữa sáng địa phương.", "/assets/images/accommodations/amenities/homestay/bedroom.jpg", RoomCategory.DELUXE)
+                                "Phòng có ban công riêng, bao gồm bữa sáng địa phương.", "/media/amenities/demo/homestay-bedroom.jpg", RoomCategory.DELUXE)
                 ));
 
         initDefaultAccommodationIfMissing(accommodationRepository, roomRepository, partnerResort,
                 "Sunset Pearl Resort Phú Quốc",
                 "Bãi Trường, Dương Tơ", "Phú Quốc",
                 "Resort ven biển phía tây đảo Phú Quốc, có hồ bơi ngoài trời và nhà hàng hải sản.",
-                "/assets/images/accommodations/catalog/resort-exterior.jpg",
+                "/media/accommodations/demo/resort-exterior.jpg",
                 PropertyType.RESORT, 5, 4.6, 876,
                 List.of(
                         new RoomSpec("SPQ-DLX", "Deluxe Garden Room", "1 giường King", 2, "2100000", 8,
-                                "Phòng 38m² hướng vườn nhiệt đới, bao gồm bữa sáng buffet.", "/assets/images/accommodations/catalog/resort-room.jpg", RoomCategory.DELUXE),
+                                "Phòng 38m² hướng vườn nhiệt đới, bao gồm bữa sáng buffet.", "/media/rooms/demo/resort-room.jpg", RoomCategory.DELUXE),
                         new RoomSpec("SPQ-SEA", "Ocean Sunset Suite", "1 giường King cỡ lớn", 2, "3900000", 4,
-                                "Suite 58m² hướng biển, ban công riêng ngắm hoàng hôn.", "/assets/images/accommodations/catalog/resort-room.jpg", RoomCategory.SUITE)
+                                "Suite 58m² hướng biển, ban công riêng ngắm hoàng hôn.", "/media/rooms/demo/resort-room.jpg", RoomCategory.SUITE)
                 ));
 
         initDefaultAccommodationIfMissing(accommodationRepository, roomRepository, partnerResort,
                 "Legacy Bay Resort Hạ Long",
                 "Bãi Cháy, Hạ Long", "Quảng Ninh",
                 "Resort nghỉ dưỡng bên vịnh Hạ Long, phù hợp khách tìm Quảng Ninh hoặc Hạ Long.",
-                "/assets/images/accommodations/catalog/resort-exterior.jpg",
+                "/media/accommodations/demo/resort-exterior.jpg",
                 PropertyType.RESORT, 5, 4.5, 512,
                 List.of(
                         new RoomSpec("LBR-DLX", "Deluxe Bay View", "1 giường King", 2, "2600000", 7,
-                                "Phòng hướng vịnh, ban công riêng và bữa sáng buffet.", "/assets/images/accommodations/catalog/resort-room.jpg", RoomCategory.DELUXE),
+                                "Phòng hướng vịnh, ban công riêng và bữa sáng buffet.", "/media/rooms/demo/resort-room.jpg", RoomCategory.DELUXE),
                         new RoomSpec("LBR-SUI", "Heritage Bay Suite", "1 giường King cỡ lớn", 2, "4800000", 3,
-                                "Suite tầng cao nhìn toàn cảnh vịnh Hạ Long, có phòng khách riêng.", "/assets/images/accommodations/catalog/resort-room.jpg", RoomCategory.SUITE)
+                                "Suite tầng cao nhìn toàn cảnh vịnh Hạ Long, có phòng khách riêng.", "/media/rooms/demo/resort-room.jpg", RoomCategory.SUITE)
                 ));
     }
 

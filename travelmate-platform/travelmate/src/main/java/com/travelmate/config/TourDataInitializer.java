@@ -392,36 +392,36 @@ public class TourDataInitializer {
     private void syncCuratedTourPresentation() {
         updateTourPresentation("TOUR-DL-1D-01",
                 "Đà Lạt 1 Ngày: Săn Mây Đồi Chè Cầu Đất & Thác Datanla",
-                "/assets/images/travel-posts/da-lat-8-things.jpg",
-                "/assets/images/travel-posts/da-lat-8-things.jpg|/assets/images/accommodations/homestay/moc-nhien-garden-homestay-da-lat/cover.jpg");
+                "/media/travel-posts/demo/da-lat-8-things.jpg",
+                "/media/travel-posts/demo/da-lat-8-things.jpg|/media/accommodations/demo/moc-nhien-garden-homestay-da-lat-cover.jpg");
         updateTourPresentation("TOUR-DL-3N2D",
                 "Nghỉ Dưỡng Cao Nguyên Đà Lạt 3 Ngày 2 Đêm: Rừng Thông & Hồ Tuyền Lâm",
-                "/assets/images/travel-posts/da-lat-guide.jpg",
-                "/assets/images/travel-posts/da-lat-guide.jpg|/assets/images/accommodations/villa/pine-hill-villa-da-lat/cover.jpg|/assets/images/homestay-o-da-lat.jpg");
+                "/media/travel-posts/demo/da-lat-guide.jpg",
+                "/media/travel-posts/demo/da-lat-guide.jpg|/media/accommodations/demo/pine-hill-villa-da-lat-cover.jpg|/media/accommodations/demo/homestay-o-da-lat.jpg");
         updateTourPresentation("TOUR-DLNT-4N3D",
                 "Liên Tuyến Hoa & Biển: Đà Lạt – Vịnh Nha Trang 4 Ngày 3 Đêm",
-                "/assets/images/MienTrung/NhaTrang.jpg",
-                "/assets/images/MienTrung/NhaTrang.jpg|/assets/images/travel-posts/nha-trang-island-hopping.jpg|/assets/images/accommodations/amenities/resort/private-beach.jpg");
+                "/media/destinations/demo/mientrung-nhatrang.jpg",
+                "/media/destinations/demo/mientrung-nhatrang.jpg|/media/travel-posts/demo/nha-trang-island-hopping.jpg|/media/amenities/demo/resort-private-beach.jpg");
         updateTourPresentation("TOUR-PQ-3N2D-COMBO",
                 "Kỳ Nghỉ Đảo Ngọc Phú Quốc 3 Ngày 2 Đêm: Cano 4 Đảo & Bãi Kem",
-                "/assets/images/travel-posts/phu-quoc-guide.jpg",
-                "/assets/images/travel-posts/phu-quoc-guide.jpg|/assets/images/travel-posts/phu-quoc-3-days.jpg|/assets/images/accommodations/villa/sunset-beach-villa-phu-quoc/cover.jpg");
+                "/media/travel-posts/demo/phu-quoc-guide.jpg",
+                "/media/travel-posts/demo/phu-quoc-guide.jpg|/media/travel-posts/demo/phu-quoc-3-days.jpg|/media/accommodations/demo/sapa-valley-homestay-cover.jpg");
         updateTourPresentation("TOUR-HL-2N1D",
                 "Vịnh Di Sản Hạ Long 2 Ngày 1 Đêm: Du Thuyền Vịnh Lan Hạ & Bãi Cháy",
-                "/assets/images/travel-posts/ha-long-guide.jpg",
-                "/assets/images/travel-posts/ha-long-guide.jpg|/assets/images/MienBac/QN.jpg|/assets/images/accommodations/amenities/resort/infinity-pool.jpg");
+                "/media/travel-posts/demo/ha-long-guide.jpg",
+                "/media/travel-posts/demo/ha-long-guide.jpg|/media/destinations/demo/mienbac-qn.jpg|/media/amenities/demo/resort-infinity-pool.jpg");
         updateTourPresentation("TOUR-SP-3N2D",
                 "Chạm Mây Tây Bắc Sa Pa 3 Ngày 2 Đêm: Đỉnh Fansipan & Thung Lũng Mường Hoa",
-                "/assets/images/travel-posts/fansipan-sapa.jpg",
-                "/assets/images/travel-posts/fansipan-sapa.jpg|/assets/images/MienBac/Sapa.jpg|/assets/images/accommodations/homestay/sapa-valley-homestay/cover.jpg");
+                "/media/travel-posts/demo/fansipan-sapa.jpg",
+                "/media/travel-posts/demo/fansipan-sapa.jpg|/media/destinations/demo/mienbac-sapa.jpg|/media/accommodations/demo/sapa-valley-homestay-cover.jpg");
         updateTourPresentation("TOUR-DNH-3N2D",
                 "Hành Trình Di Sản Miền Trung: Đà Nẵng – Bà Nà Hills – Hội An 3 Ngày 2 Đêm",
-                "/assets/images/travel-posts/hoi-an-ancient-town.jpg",
-                "/assets/images/travel-posts/hoi-an-ancient-town.jpg|/assets/images/travel-posts/da-nang-guide.jpg|/assets/images/MienTrung/DN.jpg");
+                "/media/travel-posts/demo/hoi-an-ancient-town.jpg",
+                "/media/travel-posts/demo/hoi-an-ancient-town.jpg|/media/travel-posts/demo/da-nang-guide.jpg|/media/destinations/demo/mientrung-dn.jpg");
         updateTourPresentation("TOUR-NB-2N1D",
                 "Di Sản Tràng An – Tam Cốc Ninh Bình 2 Ngày 1 Đêm: Du Ngoạn Sông Xanh",
-                "/assets/images/travel-posts/ninh-binh-guide.jpg",
-                "/assets/images/travel-posts/ninh-binh-guide.jpg|/assets/images/MienBac/NB.jpg|/assets/images/accommodations/homestay/tam-coc-garden-homestay/cover.jpg");
+                "/media/travel-posts/demo/ninh-binh-guide.jpg",
+                "/media/travel-posts/demo/ninh-binh-guide.jpg|/media/destinations/demo/mienbac-nb.jpg|/media/accommodations/demo/tam-coc-garden-homestay-cover.jpg");
     }
 
     private void updateTourPresentation(String tourCode, String name, String thumb, String gallery) {
@@ -464,8 +464,8 @@ public class TourDataInitializer {
             t.setDestinationsText("Hạ Long - Quảng Ninh");
             t.setShortDescription("Trải nghiệm du thuyền vịnh Hạ Long – Lan Hạ kết hợp nghỉ dưỡng khách sạn/resort hướng vịnh sang trọng.");
             t.setDescription("Tham quan hang Sửng Sốt, đảo Ti Tốp, chèo kayak trên vịnh Lan Hạ và nghỉ dưỡng cao cấp bên bờ vịnh.");
-            t.setThumbnailUrl("/assets/images/travel-posts/ha-long-guide.jpg");
-            t.setGalleryUrls("/assets/images/travel-posts/ha-long-guide.jpg|/assets/images/MienBac/QN.jpg|/assets/images/accommodations/amenities/resort/infinity-pool.jpg");
+            t.setThumbnailUrl("/media/travel-posts/demo/ha-long-guide.jpg");
+            t.setGalleryUrls("/media/travel-posts/demo/ha-long-guide.jpg|/media/destinations/demo/mienbac-qn.jpg|/media/amenities/demo/resort-infinity-pool.jpg");
             t.setDurationLabel("2 ngày 1 đêm");
             t.setDays(2);
             t.setNights(1);
@@ -522,8 +522,8 @@ public class TourDataInitializer {
             t.setDestinationsText("Sa Pa - Lào Cai");
             t.setShortDescription("Chinh phục Nóc nhà Đông Dương Fansipan, khám phá bản Cát Cát và nghỉ dưỡng giữa thung lũng mây.");
             t.setDescription("Hành trình 3 ngày 2 đêm từ Hà Nội đi Sa Pa bằng xe cabin đôi cao cấp, kết hợp phòng khách sạn hoặc homestay săn mây.");
-            t.setThumbnailUrl("/assets/images/travel-posts/fansipan-sapa.jpg");
-            t.setGalleryUrls("/assets/images/travel-posts/fansipan-sapa.jpg|/assets/images/MienBac/Sapa.jpg|/assets/images/accommodations/homestay/sapa-valley-homestay/cover.jpg");
+            t.setThumbnailUrl("/media/travel-posts/demo/fansipan-sapa.jpg");
+            t.setGalleryUrls("/media/travel-posts/demo/fansipan-sapa.jpg|/media/destinations/demo/mienbac-sapa.jpg|/media/accommodations/demo/sapa-valley-homestay-cover.jpg");
             t.setDurationLabel("3 ngày 2 đêm");
             t.setDays(3);
             t.setNights(2);
@@ -583,8 +583,8 @@ public class TourDataInitializer {
             t.setDestinationsText("Đà Nẵng – Phố cổ Hội An");
             t.setShortDescription("Check-in Cầu Vàng Bà Nà Hills, tắm biển Mỹ Khê và dạo phố cổ Hội An lung linh đèn lồng.");
             t.setDescription("Hành trình 3 ngày 2 đêm nối liền hai điểm đến nổi tiếng miền Trung với 1 đêm resort biển Đà Nẵng và 1 đêm phố cổ Hội An.");
-            t.setThumbnailUrl("/assets/images/travel-posts/hoi-an-ancient-town.jpg");
-            t.setGalleryUrls("/assets/images/travel-posts/hoi-an-ancient-town.jpg|/assets/images/travel-posts/da-nang-guide.jpg|/assets/images/MienTrung/DN.jpg");
+            t.setThumbnailUrl("/media/travel-posts/demo/hoi-an-ancient-town.jpg");
+            t.setGalleryUrls("/media/travel-posts/demo/hoi-an-ancient-town.jpg|/media/travel-posts/demo/da-nang-guide.jpg|/media/destinations/demo/mientrung-dn.jpg");
             t.setDurationLabel("3 ngày 2 đêm");
             t.setDays(3);
             t.setNights(2);
@@ -651,8 +651,8 @@ public class TourDataInitializer {
             t.setDestinationsText("Tràng An – Tam Cốc – Hang Múa");
             t.setShortDescription("Ngồi thuyền nan xuôi dòng Ngô Đồng qua Tam Cốc, chinh phục Hang Múa và nghỉ dưỡng giữa thung lũng núi đá vôi.");
             t.setDescription("Chuyến đi thư giãn cuối tuần từ Hà Nội đến vùng đất Cố đô Hoa Lư, hòa mình vào thiên nhiên Tràng An và Tam Cốc.");
-            t.setThumbnailUrl("/assets/images/travel-posts/ninh-binh-guide.jpg");
-            t.setGalleryUrls("/assets/images/travel-posts/ninh-binh-guide.jpg|/assets/images/MienBac/NB.jpg|/assets/images/accommodations/homestay/tam-coc-garden-homestay/cover.jpg");
+            t.setThumbnailUrl("/media/travel-posts/demo/ninh-binh-guide.jpg");
+            t.setGalleryUrls("/media/travel-posts/demo/ninh-binh-guide.jpg|/media/destinations/demo/mienbac-nb.jpg|/media/accommodations/demo/tam-coc-garden-homestay-cover.jpg");
             t.setDurationLabel("2 ngày 1 đêm");
             t.setDays(2);
             t.setNights(1);
@@ -817,8 +817,8 @@ public class TourDataInitializer {
         tour.setDestinationsText("Đà Lạt");
         tour.setShortDescription("Hành trình trong ngày khám phá điểm nhấn thiên nhiên và kiến trúc đặc sắc tại Đà Lạt, có thể ghép cùng khách đang lưu trú sẵn.");
         tour.setDescription("Phù hợp cho khách du lịch đang nghỉ dưỡng tại khách sạn/homestay ở Đà Lạt muốn đi trọn các điểm nổi bật trong ngày mà không cần đổi chỗ ở.");
-        tour.setThumbnailUrl("/assets/images/homestay-o-da-lat.jpg");
-        tour.setGalleryUrls("/assets/images/homestay-o-da-lat.jpg|/assets/images/accommodations/lata/cover/room-hero.jpg");
+        tour.setThumbnailUrl("/media/accommodations/demo/homestay-o-da-lat.jpg");
+        tour.setGalleryUrls("/media/accommodations/demo/homestay-o-da-lat.jpg|/media/accommodations/demo/lata-cover-room-hero.jpg");
         tour.setDurationLabel("1 ngày");
         tour.setDays(1);
         tour.setNights(0);
@@ -870,8 +870,8 @@ public class TourDataInitializer {
         tour.setDestinationsText("Đà Lạt");
         tour.setShortDescription("Trọn gói 3N2Đ từ TP.HCM đi Đà Lạt, liên kết trực tiếp quỹ phòng thực tế tại các khách sạn, villa và homestay đối tác ở Đà Lạt.");
         tour.setDescription("Lịch trình cân đối giữa trải nghiệm Langbiang, Hồ Xuân Hương, vườn hoa và thời gian thư giãn tại cơ sở lưu trú chuẩn TravelMate.");
-        tour.setThumbnailUrl("/assets/images/homestay-o-da-lat.jpg");
-        tour.setGalleryUrls("/assets/images/homestay-o-da-lat.jpg|/assets/images/accommodations/amenities/villa/panoramic-view.jpg");
+        tour.setThumbnailUrl("/media/accommodations/demo/homestay-o-da-lat.jpg");
+        tour.setGalleryUrls("/media/accommodations/demo/homestay-o-da-lat.jpg|/media/amenities/demo/villa-panoramic-view.jpg");
         tour.setDurationLabel("3 ngày 2 đêm");
         tour.setDays(3);
         tour.setNights(2);
@@ -931,8 +931,8 @@ public class TourDataInitializer {
         tour.setDestinationsText("Đà Lạt, Nha Trang");
         tour.setShortDescription("Tour liên tuyến 2 điểm đến nổi bật: 2 đêm nghỉ tại Đà Lạt mát lành và 1 đêm nghỉ dưỡng resort/khách sạn ven biển Nha Trang.");
         tour.setDescription("Thiết kế theo mô hình nhiều chặng lưu trú: Ngày 1-3 lưu trú Đà Lạt (2 đêm), Ngày 3-4 di chuyển qua đèo Khánh Lê lưu trú tại Nha Trang (1 đêm).");
-        tour.setThumbnailUrl("/assets/images/MienTrung/NhaTrang.jpg");
-        tour.setGalleryUrls("/assets/images/homestay-o-da-lat.jpg|/assets/images/MienTrung/NhaTrang.jpg|/assets/images/accommodations/amenities/resort/private-beach.jpg");
+        tour.setThumbnailUrl("/media/destinations/demo/mientrung-nhatrang.jpg");
+        tour.setGalleryUrls("/media/accommodations/demo/homestay-o-da-lat.jpg|/media/destinations/demo/mientrung-nhatrang.jpg|/media/amenities/demo/resort-private-beach.jpg");
         tour.setDurationLabel("4 ngày 3 đêm");
         tour.setDays(4);
         tour.setNights(3);
@@ -990,8 +990,8 @@ public class TourDataInitializer {
         tour.setDestinationsText("Phú Quốc");
         tour.setShortDescription("Gói combo trọn vẹn tour đảo ngọc Phú Quốc kết hợp đặt phòng resort/villa trên hệ thống TravelMate chỉ trong 1 lần thanh toán.");
         tour.setDescription("Khách tự do lựa chọn cơ sở lưu trú và hạng phòng phù hợp trong danh sách resort/villa đối tác tại Phú Quốc.");
-        tour.setThumbnailUrl("/assets/images/travel-posts/phu-quoc-guide.jpg");
-        tour.setGalleryUrls("/assets/images/travel-posts/phu-quoc-guide.jpg|/assets/images/travel-posts/phu-quoc-3-days.jpg|/assets/images/accommodations/villa/sunset-beach-villa-phu-quoc/cover.jpg");
+        tour.setThumbnailUrl("/media/travel-posts/demo/phu-quoc-guide.jpg");
+        tour.setGalleryUrls("/media/travel-posts/demo/phu-quoc-guide.jpg|/media/travel-posts/demo/phu-quoc-3-days.jpg|/media/accommodations/demo/sapa-valley-homestay-cover.jpg");
         tour.setDurationLabel("3 ngày 2 đêm");
         tour.setDays(3);
         tour.setNights(2);

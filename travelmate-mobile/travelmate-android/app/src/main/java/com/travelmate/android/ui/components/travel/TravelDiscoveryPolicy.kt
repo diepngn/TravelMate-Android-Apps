@@ -64,8 +64,8 @@ object TravelDiscoveryPolicy {
 
     // Các ảnh destination bị dùng chéo vùng trong TravelContentInitializer cần ưu tiên thay bằng ảnh đúng từ TravelPost
     private val mismatchedDestinationAssetBySlug: Map<String, String> = mapOf(
-        "hoi-an" to "/assets/images/MienTrung/Hue.jpg",
-        "phu-quoc" to "/assets/images/MienNam/VT.jpg"
+        "hoi-an" to "/media/destinations/demo/mientrung-hue.jpg",
+        "phu-quoc" to "/media/destinations/demo/miennam-vt.jpg"
     )
 
     fun mergeUniquePosts(page: TravelPageResponse?): List<TravelPostDto> {

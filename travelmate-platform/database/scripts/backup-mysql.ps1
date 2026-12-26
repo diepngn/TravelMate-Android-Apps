@@ -64,9 +64,7 @@ if (-not $mysqldump -or -not (Test-Path $mysqldump)) {
 
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
     if ($UpdateSchema) {
-        $schemaDir = Join-Path $dbRoot "schema"
-        New-Item -ItemType Directory -Force -Path $schemaDir | Out-Null
-        $OutputPath = Join-Path $schemaDir "${Database}.sql"
+        $OutputPath = Join-Path $dbRoot "TravelMate.sql"
         $SanitizeForGit = $true
     } else {
         New-Item -ItemType Directory -Force -Path $localBackupDir | Out-Null
@@ -112,8 +110,8 @@ try {
         $sqlText = $sqlText.Replace("huong.ngo@gmail.com", "huong.ngo@travelmate.vn")
         $sqlText = [System.Text.RegularExpressions.Regex]::Replace(
             $sqlText,
-            "https://lh3\.googleusercontent\.com/[^']+",
-            "/assets/images/avatar-default.png"
+            "'https://lh3\.googleusercontent\.com/[^']+'",
+            "NULL"
         )
         [System.IO.File]::WriteAllText($tempOutput, $sqlText, $utf8NoBom)
     }

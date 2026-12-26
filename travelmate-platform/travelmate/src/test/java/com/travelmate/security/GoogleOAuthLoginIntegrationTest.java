@@ -82,7 +82,7 @@ class GoogleOAuthLoginIntegrationTest {
                         "email", email,
                         "email_verified", true,
                         "name", "Khach Google QA",
-                        "picture", "/assets/images/HaGiang.jpg"
+                        "picture", "/media/destinations/demo/hagiang.jpg"
                 ),
                 "email");
 
@@ -109,7 +109,7 @@ class GoogleOAuthLoginIntegrationTest {
         mockMvc.perform(get("/").session(session))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Khach Google QA")))
-                .andExpect(content().string(containsString("/assets/images/HaGiang.jpg")));
+                .andExpect(content().string(containsString("/media/destinations/demo/hagiang.jpg")));
 
         mockMvc.perform(get("/profile").session(session))
                 .andExpect(status().isOk())

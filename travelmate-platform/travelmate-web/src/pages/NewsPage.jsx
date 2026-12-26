@@ -25,7 +25,7 @@ export default function NewsPage() {
       <Header staticHeader={true} activeMenu="news" />
 
       <section className="news-hero">
-        <div className="news-hero-bg" style={{ backgroundImage: "url('/assets/images/MienNam/TienGiang.jpg')" }} />
+        <div className="news-hero-bg" style={{ backgroundImage: "url('/media/destinations/demo/miennam-tiengiang.jpg')" }} />
         <div className="news-hero-overlay" />
         <div className="container news-hero-content">
           <h1 className="hero-title-left">TIN TỨC &amp;</h1>
@@ -91,7 +91,7 @@ export default function NewsPage() {
                     <a href={data.featuredPost.sourceUrl} target="_blank" rel="noopener noreferrer" className="featured-card">
                       <div className="featured-img-wrap">
                         <img
-                          src={resolveAssetUrl(data.featuredPost.thumbnailUrl || '/assets/images/resort.jpg')}
+                          src={resolveAssetUrl(data.featuredPost.thumbnailUrl || '/media/accommodations/demo/resort.jpg')}
                           alt={data.featuredPost.title}
                         />
                         <div className="featured-img-overlay" />
@@ -116,7 +116,7 @@ export default function NewsPage() {
                     {(data.sidebarPosts || []).map((post) => (
                       <a key={post.id} href={post.sourceUrl} target="_blank" rel="noopener noreferrer" className="news-side-item">
                         <img
-                          src={resolveAssetUrl(post.thumbnailUrl || '/assets/images/resort.jpg')}
+                          src={resolveAssetUrl(post.thumbnailUrl || '/media/accommodations/demo/resort.jpg')}
                           alt={post.title}
                           style={{ width: 92, height: 72, objectFit: 'cover', borderRadius: 10, flexShrink: 0 }}
                         />
@@ -143,7 +143,7 @@ export default function NewsPage() {
                       style={{ background: '#fff', borderRadius: 16, overflow: 'hidden', border: '1px solid #e2e8f0', display: 'block' }}
                     >
                       <img
-                        src={resolveAssetUrl(post.thumbnailUrl || '/assets/images/resort.jpg')}
+                        src={resolveAssetUrl(post.thumbnailUrl || '/media/accommodations/demo/resort.jpg')}
                         alt={post.title}
                         style={{ width: '100%', height: 175, objectFit: 'cover' }}
                       />

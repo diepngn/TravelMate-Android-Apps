@@ -40,6 +40,7 @@ import com.travelmate.partner.ui.theme.TmMuted
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ApiClient.installCoilImageLoader(applicationContext, SessionManager(applicationContext))
         setContent {
             PartnerTheme {
                 val navController = rememberNavController()

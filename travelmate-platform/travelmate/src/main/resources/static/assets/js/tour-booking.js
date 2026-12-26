@@ -319,9 +319,9 @@
                     html += `
                         <div class="stay-hotel-card ${isAccSelected ? 'is-selected' : ''}">
                             <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
-                                <img src="${escapeHtml(acc.thumbnailUrl || '/assets/images/resort.jpg')}" alt="${escapeHtml(acc.accommodationName)}"
+                                <img src="${escapeHtml(acc.thumbnailUrl || '/media/accommodations/demo/resort.jpg')}" alt="${escapeHtml(acc.accommodationName)}"
                                      style="width:72px; height:56px; border-radius:10px; object-fit:cover; flex-shrink:0;"
-                                     onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                                     onerror="this.onerror=null;this.src='/media/accommodations/demo/resort.jpg'" />
                                 <div style="flex:1; min-width:180px;">
                                     <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                                         <strong style="font-size:0.96rem;">${escapeHtml(acc.accommodationName)}</strong>

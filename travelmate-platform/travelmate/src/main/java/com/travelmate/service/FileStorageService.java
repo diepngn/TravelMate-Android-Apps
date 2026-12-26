@@ -1,6 +1,7 @@
 package com.travelmate.service;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.travelmate.config.StorageProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -13,15 +14,23 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Dịch vụ lưu trữ tệp tập trung vào {@code storage/}:
+ * - Ảnh công khai upload mới: {@code storage/public/<category>/uploads/} -> {@code /media/<category>/uploads/<uuid>.<ext>}
+ * - Tệp riêng tư: {@code storage/private/{avatars,partner-documents,attachments}/} -> {@code /media/private/<bucket>/<uuid>.<ext>}
+ * - Xử lý tạm: {@code storage/temp/}
+ */
 @Service
 public class FileStorageService {
     private static final long MAX_IMAGE_SIZE_BYTES = 10L * 1024 * 1024;
     private static final long MAX_AVATAR_SIZE_BYTES = 5L * 1024 * 1024;
+    private static final long MAX_DOCUMENT_SIZE_BYTES = 10L * 1024 * 1024;
     private static final int AVATAR_OUTPUT_SIZE = 512;
+
     private static final Map<String, String> ALLOWED_IMAGE_TYPES = Map.of(
             ".jpg", "image/jpeg",
             ".jpeg", "image/jpeg",
@@ -29,41 +38,44 @@ public class FileStorageService {
             ".webp", "image/webp"
     );
 
-    @Value("${travelmate.upload-dir:auto}")
-    private String uploadDir = "auto";
+    private static final Map<String, String> ALLOWED_DOCUMENT_TYPES = Map.of(
+            ".jpg", "image/jpeg",
+            ".jpeg", "image/jpeg",
+            ".png", "image/png",
+            ".webp", "image/webp",
+            ".pdf", "application/pdf"
+    );
+
+    private static final Set<String> DANGEROUS_EXTENSIONS = Set.of(
+            ".exe", ".bat", ".cmd", ".ps1", ".sh", ".jsp", ".jspx", ".php", ".js", ".html", ".htm", ".svg", ".jar", ".dll"
+    );
+
+    private final StorageProperties storageProperties;
+
+    public FileStorageService() {
+        this(new StorageProperties("auto"));
+    }
+
+    @Autowired
+    public FileStorageService(StorageProperties storageProperties) {
+        this.storageProperties = storageProperties;
+    }
 
     /**
-     * Xác định thư mục lưu trữ ảnh upload phát sinh ngoài mã nguồn Git (ưu tiên <workspace>/runtime/uploads).
-     * Dùng chung cho cả FileStorageService và WebMvcConfigurer (/uploads/**) để không lệch đường dẫn
-     * dù khởi chạy từ travelmate/, travelmate-platform/ hay thư mục gốc workspace.
+     * Giữ helper tương thích cho các unit test kiểm tra resolution đường dẫn.
      */
-    public static Path resolveUploadRoot(String configuredDir) {
-        if (configuredDir != null && !configuredDir.isBlank() && !"auto".equalsIgnoreCase(configuredDir.trim())) {
-            return Paths.get(configuredDir.trim()).toAbsolutePath().normalize();
-        }
-        Path cwd = Paths.get("").toAbsolutePath().normalize();
-        Path parent = cwd.getParent();
-        Path grandParent = parent != null ? parent.getParent() : null;
-
-        if (grandParent != null && (Files.isDirectory(grandParent.resolve("runtime"))
-                || Files.exists(grandParent.resolve("README_WORKSPACE.md"))
-                || Files.isDirectory(grandParent.resolve("workspace-scripts")))) {
-            return grandParent.resolve("runtime").resolve("uploads").normalize();
-        }
-        if (parent != null && (Files.isDirectory(parent.resolve("runtime"))
-                || Files.exists(parent.resolve("README_WORKSPACE.md"))
-                || Files.isDirectory(parent.resolve("workspace-scripts")))) {
-            return parent.resolve("runtime").resolve("uploads").normalize();
-        }
-        return cwd.resolve("runtime").resolve("uploads").normalize();
+    public static Path resolveStorageRoot(String configuredDir) {
+        return StorageProperties.resolveStorageRoot(configuredDir);
     }
 
-    private Path getBaseUploadPath() {
-        return resolveUploadRoot(uploadDir);
+    private Path resolvePublicUploadDir(String category) throws IOException {
+        Path dir = storageProperties.resolvePublicBucketDir(category, "uploads");
+        Files.createDirectories(dir);
+        return dir;
     }
 
-    private Path resolveUploadDir(String subDir) throws IOException {
-        Path dir = getBaseUploadPath().resolve(subDir).normalize();
+    private Path resolvePrivateDir(String bucket) throws IOException {
+        Path dir = storageProperties.resolvePrivateBucketDir(bucket);
         Files.createDirectories(dir);
         return dir;
     }
@@ -75,7 +87,7 @@ public class FileStorageService {
         return "";
     }
 
-    private void validateImageFile(MultipartFile file, long maxBytes) {
+    private void validateFile(MultipartFile file, long maxBytes, Map<String, String> allowedTypes, String allowedHint) {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("Vui lòng chọn file ảnh hợp lệ.");
         }
@@ -84,9 +96,12 @@ public class FileStorageService {
             throw new IllegalArgumentException("Ảnh vượt quá " + mb + "MB. Vui lòng chọn ảnh nhỏ hơn.");
         }
         String extension = extractExtension(file.getOriginalFilename());
-        String expectedContentType = ALLOWED_IMAGE_TYPES.get(extension);
+        if (DANGEROUS_EXTENSIONS.contains(extension)) {
+            throw new IllegalArgumentException("Không cho phép tải lên tệp thực thi hoặc script.");
+        }
+        String expectedContentType = allowedTypes.get(extension);
         if (expectedContentType == null) {
-            throw new IllegalArgumentException("Chỉ hỗ trợ JPG, PNG, WEBP.");
+            throw new IllegalArgumentException(allowedHint);
         }
         String actualContentType = file.getContentType();
         if (actualContentType == null || !actualContentType.equalsIgnoreCase(expectedContentType)) {
@@ -94,28 +109,56 @@ public class FileStorageService {
         }
     }
 
-    public String storeThumbnail(MultipartFile file) throws IOException {
+    private String storePublicImage(MultipartFile file, String category) throws IOException {
         if (file == null || file.isEmpty()) return null;
 
-        validateImageFile(file, MAX_IMAGE_SIZE_BYTES);
+        validateFile(file, MAX_IMAGE_SIZE_BYTES, ALLOWED_IMAGE_TYPES, "Chỉ hỗ trợ JPG, PNG, WEBP.");
         String extension = extractExtension(file.getOriginalFilename());
 
         String fileName = UUID.randomUUID() + extension;
-        Path uploadPath = resolveUploadDir("accommodations");
-        file.transferTo(java.util.Objects.requireNonNull(uploadPath.resolve(fileName).toFile()));
-        return "/uploads/accommodations/" + fileName;
+        Path uploadPath = resolvePublicUploadDir(category);
+        Path target = uploadPath.resolve(fileName).normalize();
+        if (!target.startsWith(uploadPath)) {
+            throw new IllegalArgumentException("Đường dẫn lưu tệp không hợp lệ.");
+        }
+        file.transferTo(java.util.Objects.requireNonNull(target.toFile()));
+        return "/media/" + category + "/uploads/" + fileName;
+    }
+
+    public String storeThumbnail(MultipartFile file) throws IOException {
+        return storePublicImage(file, "accommodations");
+    }
+
+    public String storeRoomImage(MultipartFile file) throws IOException {
+        return storePublicImage(file, "rooms");
+    }
+
+    public String storeVoucherImage(MultipartFile file) throws IOException {
+        return storePublicImage(file, "vouchers");
+    }
+
+    public String storeTourImage(MultipartFile file) throws IOException {
+        return storePublicImage(file, "tours");
+    }
+
+    public String storeDestinationImage(MultipartFile file) throws IOException {
+        return storePublicImage(file, "destinations");
+    }
+
+    public String storeTravelPostImage(MultipartFile file) throws IOException {
+        return storePublicImage(file, "travel-posts");
     }
 
     /**
-     * Lưu ảnh đại diện người dùng:
+     * Lưu ảnh đại diện người dùng vào vùng riêng tư ({@code storage/private/avatars/}):
      * - Kiểm tra MIME, phần mở rộng và giải mã pixel thực tế.
-     * - Cắt vuông trung tâm + thu phóng chuẩn 512x512, ghi lại thành JPEG thuần
+     * - Cắt vuông trung tâm + thu phóng chuẩn 512x512, ghi qua temp sang JPEG thuần
      *   để loại bỏ hoàn toàn metadata EXIF/GPS gốc.
      */
     public String storeAvatar(MultipartFile file) throws IOException {
         if (file == null || file.isEmpty()) return null;
 
-        validateImageFile(file, MAX_AVATAR_SIZE_BYTES);
+        validateFile(file, MAX_AVATAR_SIZE_BYTES, ALLOWED_IMAGE_TYPES, "Chỉ hỗ trợ JPG, PNG, WEBP.");
         byte[] rawBytes = file.getBytes();
         BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(rawBytes));
         if (decoded == null || decoded.getWidth() <= 0 || decoded.getHeight() <= 0) {
@@ -147,53 +190,83 @@ public class FileStorageService {
         }
 
         String fileName = UUID.randomUUID() + ".jpg";
-        Path avatarDir = resolveUploadDir("avatars");
-        Path destination = avatarDir.resolve(fileName);
-        if (!ImageIO.write(output, "jpg", destination.toFile())) {
-            throw new IOException("Không thể ghi file ảnh đại diện.");
-        }
-        return "/uploads/avatars/" + fileName;
-    }
-
-    public void deleteFileIfManagedUpload(String publicUrl) {
-        if (publicUrl == null || !publicUrl.startsWith("/uploads/")) {
-            return;
-        }
-        String relative = publicUrl.substring("/uploads/".length()).replace('\\', '/');
-        if (relative.isBlank() || relative.contains("..")) {
-            return;
-        }
-        Path base = getBaseUploadPath();
-        Path target = base.resolve(relative).normalize();
-        if (target.startsWith(base)) {
-            try {
-                Files.deleteIfExists(target);
-            } catch (IOException ignored) {
+        Path tempRoot = storageProperties.getTempRoot();
+        Files.createDirectories(tempRoot);
+        Path tempFile = tempRoot.resolve("avatar-" + fileName);
+        Path avatarDir = resolvePrivateDir("avatars");
+        Path destination = avatarDir.resolve(fileName).normalize();
+        try {
+            if (!ImageIO.write(output, "jpg", tempFile.toFile())) {
+                throw new IOException("Không thể ghi file ảnh đại diện.");
             }
+            Files.move(tempFile, destination);
+        } finally {
+            Files.deleteIfExists(tempFile);
         }
+        return "/media/private/avatars/" + fileName;
     }
 
-    public String storeRoomImage(MultipartFile file) throws IOException {
-        if (file == null || file.isEmpty()) return null;
-
-        validateImageFile(file, MAX_IMAGE_SIZE_BYTES);
-        String extension = extractExtension(file.getOriginalFilename());
-
-        String fileName = UUID.randomUUID() + extension;
-        Path uploadPath = resolveUploadDir("rooms");
-        file.transferTo(java.util.Objects.requireNonNull(uploadPath.resolve(fileName).toFile()));
-        return "/uploads/rooms/" + fileName;
+    public String storePartnerDocument(MultipartFile file) throws IOException {
+        return storePrivateFile(file, "partner-documents");
     }
 
-    public String storeVoucherImage(MultipartFile file) throws IOException {
+    public String storeAttachment(MultipartFile file) throws IOException {
+        return storePrivateFile(file, "attachments");
+    }
+
+    private String storePrivateFile(MultipartFile file, String bucket) throws IOException {
         if (file == null || file.isEmpty()) return null;
 
-        validateImageFile(file, MAX_IMAGE_SIZE_BYTES);
+        validateFile(file, MAX_DOCUMENT_SIZE_BYTES, ALLOWED_DOCUMENT_TYPES, "Chỉ hỗ trợ JPG, PNG, WEBP hoặc PDF.");
         String extension = extractExtension(file.getOriginalFilename());
-
         String fileName = UUID.randomUUID() + extension;
-        Path uploadPath = resolveUploadDir("vouchers");
-        file.transferTo(java.util.Objects.requireNonNull(uploadPath.resolve(fileName).toFile()));
-        return "/uploads/vouchers/" + fileName;
+        Path dir = resolvePrivateDir(bucket);
+        Path target = dir.resolve(fileName).normalize();
+        if (!target.startsWith(dir)) {
+            throw new IllegalArgumentException("Đường dẫn lưu tệp riêng tư không hợp lệ.");
+        }
+        file.transferTo(java.util.Objects.requireNonNull(target.toFile()));
+        return "/media/private/" + bucket + "/" + fileName;
+    }
+
+    /**
+     * Chỉ xóa tệp upload phát sinh do hệ thống quản lý; tuyệt đối không xóa ảnh mẫu {@code demo/}.
+     */
+    public void deleteFileIfManagedUpload(String publicUrl) {
+        if (publicUrl == null || publicUrl.isBlank()) {
+            return;
+        }
+        String normalized = publicUrl.trim().replace('\\', '/');
+        try {
+            if (normalized.startsWith("/media/private/")) {
+                String rest = normalized.substring("/media/private/".length());
+                String[] parts = rest.split("/", 2);
+                if (parts.length == 2) {
+                    Path target = storageProperties.resolvePrivateFile(parts[0], parts[1]);
+                    Files.deleteIfExists(target);
+                }
+                return;
+            }
+            if (normalized.startsWith("/media/")) {
+                String rest = normalized.substring("/media/".length());
+                String[] parts = rest.split("/", 3);
+                if (parts.length == 3 && "uploads".equals(parts[1])) {
+                    Path target = storageProperties.resolvePublicFile(parts[0], "uploads", parts[2]);
+                    Files.deleteIfExists(target);
+                }
+                return;
+            }
+            if (normalized.startsWith("/uploads/")) {
+                String rest = normalized.substring("/uploads/".length());
+                String[] parts = rest.split("/", 2);
+                if (parts.length == 2) {
+                    Path target = "avatars".equals(parts[0])
+                            ? storageProperties.resolvePrivateFile("avatars", parts[1])
+                            : storageProperties.resolvePublicFile(parts[0], "uploads", parts[1]);
+                    Files.deleteIfExists(target);
+                }
+            }
+        } catch (IllegalArgumentException | IOException ignored) {
+        }
     }
 }

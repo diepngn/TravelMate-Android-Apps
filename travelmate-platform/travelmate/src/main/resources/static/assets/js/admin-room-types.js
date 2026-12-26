@@ -254,24 +254,24 @@ document.addEventListener('DOMContentLoaded', () => {
     if (imagesPreview) {
       const previewByType = {
         hotel: [
-          '/assets/images/accommodations/amenities/hotel/bedroom.jpg',
-          '/assets/images/accommodations/amenities/hotel/pool.jpg',
-          '/assets/images/accommodations/amenities/hotel/lobby.jpg'
+          '/media/amenities/demo/hotel-bedroom.jpg',
+          '/media/amenities/demo/hotel-pool.jpg',
+          '/media/amenities/demo/hotel-lobby.jpg'
         ],
         villa: [
-          '/assets/images/accommodations/amenities/villa/bedroom.jpg',
-          '/assets/images/accommodations/amenities/villa/private-pool.jpg',
-          '/assets/images/accommodations/amenities/villa/kitchen.jpg'
+          '/media/amenities/demo/villa-bedroom.jpg',
+          '/media/amenities/demo/villa-private-pool.jpg',
+          '/media/amenities/demo/villa-kitchen.jpg'
         ],
         homestay: [
-          '/assets/images/accommodations/amenities/homestay/bedroom.jpg',
-          '/assets/images/accommodations/amenities/homestay/garden.jpg',
-          '/assets/images/accommodations/amenities/homestay/shared-kitchen.jpg'
+          '/media/amenities/demo/homestay-bedroom.jpg',
+          '/media/amenities/demo/homestay-garden.jpg',
+          '/media/amenities/demo/homestay-shared-kitchen.jpg'
         ],
         resort: [
-          '/assets/images/accommodations/catalog/resort-room.jpg',
-          '/assets/images/accommodations/amenities/resort/infinity-pool.jpg',
-          '/assets/images/accommodations/amenities/resort/spa.jpg'
+          '/media/rooms/demo/resort-room.jpg',
+          '/media/amenities/demo/resort-infinity-pool.jpg',
+          '/media/amenities/demo/resort-spa.jpg'
         ]
       };
       const [img1, img2, img3] = previewByType[(room.roomType || 'hotel').toLowerCase()] || previewByType.hotel;

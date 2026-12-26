@@ -6,10 +6,10 @@ import Footer from '../components/Footer';
 import ChatbotWidget from '../components/ChatbotWidget';
 
 const COVER_IMAGES = [
-  '/assets/images/travel-posts/da-lat-guide.jpg',
-  '/assets/images/accommodations/catalog/resort-exterior.jpg',
-  '/assets/images/travel-posts/phu-quoc-guide.jpg',
-  '/assets/images/travel-posts/nha-trang-guide.jpg',
+  '/media/travel-posts/demo/da-lat-guide.jpg',
+  '/media/accommodations/demo/resort-exterior.jpg',
+  '/media/travel-posts/demo/phu-quoc-guide.jpg',
+  '/media/travel-posts/demo/nha-trang-guide.jpg',
 ];
 
 export default function VoucherPage() {
@@ -34,7 +34,7 @@ export default function VoucherPage() {
       <Header staticHeader={true} activeMenu="voucher" />
 
       <section className="travel-hero">
-        <div className="travel-hero-bg" style={{ backgroundImage: "url('/assets/images/site/vouchers/voucher-hero.jpg')" }} />
+        <div className="travel-hero-bg" style={{ backgroundImage: "url('/media/banners/demo/voucher-hero.jpg')" }} />
         <div className="travel-hero-overlay" />
         <div className="container travel-hero-content">
           <h1 className="travel-title-left">KHÁM PHÁ ƯU ĐÃI &amp;</h1>

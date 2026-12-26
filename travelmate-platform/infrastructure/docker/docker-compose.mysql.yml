@@ -14,7 +14,7 @@ services:
       - --collation-server=utf8mb4_unicode_ci
     volumes:
       - travelmate_mysql_data:/var/lib/mysql
-      - ../../database/schema/travelmate_db.sql:/docker-entrypoint-initdb.d/01_travelmate_db.sql:ro
+      - ../../database/TravelMate.sql:/docker-entrypoint-initdb.d/01_TravelMate.sql:ro
 
 volumes:
   travelmate_mysql_data:

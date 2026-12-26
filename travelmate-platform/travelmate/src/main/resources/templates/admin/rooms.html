@@ -377,11 +377,11 @@
                             <img th:if="${imgs != null and !#lists.isEmpty(imgs)}"
                                  th:id="'room-detail-admin-main-' + ${r.id}"
                                  th:src="${imgs[0].imageUrl}" alt="Ảnh đại diện phòng"
-                                 onerror="this.onerror=null;this.src='/assets/images/homestay-o-da-lat.jpg'" />
+                                 onerror="this.onerror=null;this.src='/media/accommodations/demo/homestay-o-da-lat.jpg'" />
                             <img th:if="${(imgs == null or #lists.isEmpty(imgs)) and r.imageUrl != null and !#strings.isEmpty(r.imageUrl)}"
                                  th:id="'room-detail-admin-main-' + ${r.id}"
                                  th:src="${r.imageUrl}" alt="Ảnh đại diện phòng"
-                                 onerror="this.onerror=null;this.src='/assets/images/homestay-o-da-lat.jpg'" />
+                                 onerror="this.onerror=null;this.src='/media/accommodations/demo/homestay-o-da-lat.jpg'" />
                             <div th:if="${(imgs == null or #lists.isEmpty(imgs)) and (r.imageUrl == null or #strings.isEmpty(r.imageUrl))}"
                                  class="room-detail-admin-hero__empty">
                                 Chưa có ảnh phòng/căn
@@ -396,7 +396,7 @@
                                     th:attr="data-photo-src=${img.imageUrl}"
                                     th:onclick="'selectAdminRoomPhoto(' + ${r.id} + ', this)'">
                                 <img th:src="${img.imageUrl}" alt="Ảnh phòng"
-                                     onerror="this.onerror=null;this.src='/assets/images/homestay-o-da-lat.jpg'" />
+                                     onerror="this.onerror=null;this.src='/media/accommodations/demo/homestay-o-da-lat.jpg'" />
                             </button>
                         </div>
                     </div>
@@ -528,11 +528,11 @@
                     <div class="room-image-preview"
                          th:if="${imgs != null and !#lists.isEmpty(imgs) and iter.index lt 3}"
                          th:each="img,iter : ${imgs}">
-                        <img th:src="${img.imageUrl}" alt="Ảnh phòng" onerror="this.onerror=null;this.src='/assets/images/homestay-o-da-lat.jpg'" />
+                        <img th:src="${img.imageUrl}" alt="Ảnh phòng" onerror="this.onerror=null;this.src='/media/accommodations/demo/homestay-o-da-lat.jpg'" />
                         <span th:text="${img.primaryImage ? 'Ảnh đại diện · ' : ''} + ${img.caption != null ? img.caption : r.roomName}">Ảnh phòng</span>
                     </div>
                     <div class="room-image-preview" th:if="${(imgs == null or #lists.isEmpty(imgs)) and r.imageUrl != null and !#strings.isEmpty(r.imageUrl)}">
-                        <img th:src="${r.imageUrl}" alt="Ảnh phòng" onerror="this.onerror=null;this.src='/assets/images/homestay-o-da-lat.jpg'" />
+                        <img th:src="${r.imageUrl}" alt="Ảnh phòng" onerror="this.onerror=null;this.src='/media/accommodations/demo/homestay-o-da-lat.jpg'" />
                         <span>Ảnh đại diện hiện tại</span>
                     </div>
                     <div th:if="${(imgs == null or #lists.isEmpty(imgs)) and (r.imageUrl == null or #strings.isEmpty(r.imageUrl))}"
@@ -549,7 +549,7 @@
                                 <input type="radio" name="primaryIndex" th:value="${iter.index}" th:checked="${img.primaryImage or iter.first}" />
                                 Chính
                             </label>
-                            <input type="url" name="imageUrls" class="form-control" th:value="${img.imageUrl}" placeholder="https://... hoặc /uploads/rooms/..." />
+                            <input type="url" name="imageUrls" class="form-control" th:value="${img.imageUrl}" placeholder="https://... hoặc /media/rooms/uploads/..." />
                             <input type="text" name="captions" class="form-control" th:value="${img.caption}" placeholder="Chú thích ảnh" />
                         </div>
                     </div>
@@ -559,7 +559,7 @@
                                 <input type="radio" name="primaryIndex" value="0" checked />
                                 Chính
                             </label>
-                            <input type="url" name="imageUrls" class="form-control" th:value="${r.imageUrl}" placeholder="https://... hoặc /uploads/rooms/..." />
+                            <input type="url" name="imageUrls" class="form-control" th:value="${r.imageUrl}" placeholder="https://... hoặc /media/rooms/uploads/..." />
                             <input type="text" name="captions" class="form-control" th:value="${r.roomName + ' - ảnh đại diện'}" placeholder="Chú thích ảnh" />
                         </div>
                     </div>
@@ -569,7 +569,7 @@
                                 <input type="radio" name="primaryIndex" value="0" checked />
                                 Chính
                             </label>
-                            <input type="url" name="imageUrls" class="form-control" placeholder="https://... hoặc /uploads/rooms/..." />
+                            <input type="url" name="imageUrls" class="form-control" placeholder="https://... hoặc /media/rooms/uploads/..." />
                             <input type="text" name="captions" class="form-control" th:value="${r.roomName + ' - ảnh đại diện'}" placeholder="Chú thích ảnh" />
                         </div>
                     </div>

@@ -30,7 +30,7 @@ export default function ForgotPasswordPage() {
     <div className="auth-page-root">
       <div className="pg">
         <div className="lp-img">
-          <img src="/assets/images/MienBac/MB_HN.jpg" alt="TravelMate" />
+          <img src="/media/destinations/demo/mienbac-mb_hn.jpg" alt="TravelMate" />
           <div className="lp-copy">
             <div className="badge">✦ khôi phục tài khoản</div>
             <h2>Quên mật khẩu?<br /><em>TravelMate</em> hỗ trợ bạn</h2>

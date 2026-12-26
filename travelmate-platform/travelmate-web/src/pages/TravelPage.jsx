@@ -40,7 +40,7 @@ export default function TravelPage() {
             style={{ background: '#fff', borderRadius: 16, overflow: 'hidden', border: '1px solid #e2e8f0' }}
           >
             <img
-              src={resolveAssetUrl(post.thumbnailUrl || '/assets/images/travel-posts/da-lat-guide.jpg')}
+              src={resolveAssetUrl(post.thumbnailUrl || '/media/travel-posts/demo/da-lat-guide.jpg')}
               alt={post.title}
               style={{ width: '100%', height: 180, objectFit: 'cover' }}
             />
@@ -64,7 +64,7 @@ export default function TravelPage() {
       <Header staticHeader={true} activeMenu="travel" />
 
       <section className="travel-hero">
-        <div className="travel-hero-bg" style={{ backgroundImage: "url('/assets/images/travel-posts/sa-pa-guide.jpg')" }} />
+        <div className="travel-hero-bg" style={{ backgroundImage: "url('/media/travel-posts/demo/sa-pa-guide.jpg')" }} />
         <div className="travel-hero-overlay" />
         <div className="container travel-hero-content">
           <h1 className="travel-title-left">KHÁM PHÁ ĐIỂM ĐẾN &amp;</h1>
@@ -131,7 +131,7 @@ export default function TravelPage() {
             </button>
             <img
               className="pdm-hero"
-              src={resolveAssetUrl(selectedPost.thumbnailUrl || '/assets/images/travel-posts/da-lat-guide.jpg')}
+              src={resolveAssetUrl(selectedPost.thumbnailUrl || '/media/travel-posts/demo/da-lat-guide.jpg')}
               alt={selectedPost.title}
             />
             <div className="pdm-body">

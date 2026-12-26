@@ -1,44 +1,61 @@
 # TravelMate Workspace (`C:\TravelMate_DACN`)
 
-Không gian làm việc chính thức của đồ án **TravelMate** (Backend Spring Boot, Customer/Admin Web, Customer Android App, Partner Android App, CSDL MySQL 8 và kho lưu trữ dữ liệu phát sinh).
+Không gian làm việc chính thức của đồ án **TravelMate** (1 Git Monorepo duy nhất, nhánh `travelmatev2`), bao gồm Backend Spring Boot, Web SPA React, Customer Android App, Partner Android App, CSDL MySQL 8 tập trung và kho lưu trữ media `storage/`.
 
 ---
 
 ## Cấu trúc tổng thể
 
 ```text
-C:\TravelMate_DACN\
-├── travelmate-platform/             # Git Repository 1 (Backend + Web + MySQL + Contracts + Docs)
+C:\TravelMate_DACN\                  # Single Git Monorepo (branch travelmatev2)
+├── travelmate-platform/             # Backend + Web + MySQL + Contracts + Docs
 │   ├── travelmate/                  # Spring Boot 3.5 + Java 21 + RMI + JWT + OAuth2 + VNPAY + Groq + ORS
 │   ├── travelmate-web/              # React + Vite SPA
 │   ├── database/                    # Bộ CSDL MySQL duy nhất
-│   │   ├── schema/travelmate_db.sql # 1 FILE SQL ĐẦY ĐỦ (35 bảng + full data để clone/import 1 lần)
-│   │   ├── seeds/                   # Script dữ liệu bổ trợ
-│   │   ├── legacy/                  # Lưu trữ lịch sử V01..V06
-│   │   ├── checks/                  # Truy vấn đối soát toàn vẹn
-│   │   └── scripts/                 # backup-mysql.ps1, restore-mysql.ps1, verify-mysql.ps1
+│   │   ├── TravelMate.sql           # 1 FILE SQL ĐẦY ĐỦ DUY NHẤT (35 bảng + full data, đã chuyển sang /media/...)
+│   │   ├── scripts/                 # backup-mysql.ps1, restore-mysql.ps1, verify-mysql.ps1
+│   │   └── README.md
 │   ├── contracts/openapi.yaml       # Hợp đồng REST API v1 dùng chung
-│   ├── tests/                       # Kịch bản kiểm thử toàn hệ thống (api, e2e, performance)
+│   ├── tests/                       # Kiểm thử API (api/), E2E (e2e/) và hiệu năng RMI (performance/)
 │   ├── infrastructure/              # Cấu hình Docker MySQL, Nginx reverse proxy & Firewall scripts
-│   ├── docs/                        # Tài liệu kỹ thuật (architecture, requirements, database, diagrams, security, deployment)
-│   └── .github/workflows/           # CI kiểm tra build Backend & Web
+│   └── docs/                        # Tài liệu kỹ thuật (architecture, requirements, database, diagrams, security, deployment)
 │
-├── travelmate-mobile/               # Git Repository 2 (Ứng dụng Android gốc Kotlin + Jetpack Compose)
+├── travelmate-mobile/               # Ứng dụng Android gốc Kotlin + Jetpack Compose
 │   ├── travelmate-android/          # Customer App (com.travelmate.android — Đặt phòng, Tour, AR Navigation, Chatbot)
 │   └── travelmate-partner/          # Partner App (com.travelmate.partner — Cơ sở, Phòng, Đơn đặt, Ví & Quyết toán)
 │
+├── storage/                         # Kho lưu trữ Media & Tệp tập trung (MediaController phục vụ /media/**)
+│   ├── public/                      # Mở công khai (/media/{category}/{demo|uploads}/{file})
+│   │   ├── accommodations/          # demo/ (31 ảnh mẫu - trong Git) + uploads/ (phát sinh - ngoài Git)
+│   │   ├── rooms/                   # demo/ (28 ảnh mẫu - trong Git) + uploads/ (ngoài Git)
+│   │   ├── destinations/            # demo/ (26 ảnh mẫu - trong Git) + uploads/ (ngoài Git)
+│   │   ├── travel-posts/            # demo/ (25 ảnh mẫu - trong Git) + uploads/ (ngoài Git)
+│   │   ├── amenities/               # demo/ (20 ảnh mẫu - trong Git) + uploads/ (ngoài Git)
+│   │   ├── banners/                 # demo/ (4 ảnh mẫu - trong Git) + uploads/ (ngoài Git)
+│   │   ├── vouchers/                # demo/ (3 ảnh mẫu - trong Git) + uploads/ (ngoài Git)
+│   │   └── tours/                   # demo/ + uploads/ (ngoài Git)
+│   ├── private/                     # Riêng tư, ngoài Git hoàn toàn (/media/private/{bucket}/{file})
+│   │   ├── avatars/                 # Yêu cầu đăng nhập (.authenticated())
+│   │   ├── partner-documents/       # Yêu cầu ROLE_PARTNER hoặc ROLE_ADMIN
+│   │   └── attachments/             # Yêu cầu ROLE_PARTNER hoặc ROLE_ADMIN
+│   ├── temp/                        # Tệp tạm xử lý upload/resize (ngoài Git)
+│   └── LICENSES.md                  # Danh mục nguồn gốc 137 ảnh mẫu đã khử trùng SHA-256
+│
 ├── workspace-scripts/               # Bộ lệnh vận hành đồng bộ toàn hệ thống
-│   ├── setup.ps1                    # Khởi tạo thư mục runtime/backups & kiểm tra môi trường
+│   ├── setup.ps1                    # Khởi tạo thư mục storage/*, runtime/logs, backups/* & kiểm tra .env.local
 │   ├── start-dev.ps1                # Bật MySQL + Tailscale + ADB Reverse + chạy Spring Boot Backend
 │   ├── stop-dev.ps1                 # Dừng sạch tiến trình Backend cổng 8080
-│   └── verify-system.ps1            # Kiểm tra toàn diện MySQL (35 bảng), Storage, API và ADB
+│   └── verify-system.ps1            # Kiểm tra toàn diện MySQL, Storage, phân quyền /media/** và API
 │
-├── runtime/                         # Dữ liệu phát sinh khi chạy (KHÔNG đẩy lên Git)
-│   ├── uploads/                     # Toàn bộ ảnh mới do User/Partner upload (/uploads/** -> accommodations, rooms, avatars, vouchers, tours)
+├── .github/workflows/ci.yml         # CI monorepo (SQL + Storage + Backend + React + 2 Android Apps)
+├── .env.example                     # Mẫu biến môi trường dùng chung (TRAVELMATE_STORAGE_DIR, DB, OAuth, VNPAY, ORS)
+│
+├── runtime/                         # Dữ liệu phát sinh khi chạy (ngoài Git)
 │   └── logs/                        # Nhật ký vận hành (travelmate.log)
 │
-├── backups/                         # Bản sao lưu nội bộ máy cá nhân (KHÔNG đẩy lên Git)
-│   └── mysql/                       # Các bản dump travelmate_db_backup_YYYYMMDD_HHMMSS.sql
+├── backups/                         # Bản sao lưu nội bộ máy cá nhân (ngoài Git)
+│   ├── mysql/                       # Các bản dump & archive_sql_legacy/
+│   └── media/                       # Bản sao lưu kho ảnh trước khi tái cấu trúc
 │
 └── academic/                        # Hồ sơ bảo vệ đồ án HUTECH
     ├── reports/                     # Báo cáo Word/PDF chính thức
@@ -52,12 +69,12 @@ C:\TravelMate_DACN\
 ## Nguyên tắc Quản lý Dữ liệu & Hình ảnh
 
 1. **Chỉ dùng 1 CSDL chính là MySQL 8 (`travelmate_db`)**:
-   - File `travelmate-platform/database/schema/travelmate_db.sql` là **1 file SQL đầy đủ duy nhất** (35 bảng + full data đã ẩn thông tin cá nhân) để đẩy lên GitHub cho thành viên nhóm import 1 lần là chạy.
-   - Bản sao lưu cục bộ hàng ngày lưu tại `C:\TravelMate_DACN\backups\mysql\` (không đẩy lên Git).
-2. **Quản lý hình ảnh tách biệt mã nguồn**:
-   - **Ảnh mới upload** (Partner đăng ảnh cơ sở/phòng, Customer đổi avatar, Admin tải ảnh voucher) được `FileStorageService` tự động lưu ra ngoài Git tại `C:\TravelMate_DACN\runtime\uploads\` và phục vụ qua đường dẫn tương đối `/uploads/**`.
-   - **Ảnh danh mục mẫu** (`/assets/images/**`) nằm sẵn trong `travelmate/src/main/resources/static/assets/images/` giúp clone về chạy ngay không sợ lỗi link chết.
-   - **Ảnh từ link URL Internet (`https://...`)** được lưu chuỗi URL trực tiếp trong MySQL; cả Web và 2 App Android đều tự nhận diện và hiển thị.
+   - File `travelmate-platform/database/TravelMate.sql` là **1 file SQL đầy đủ duy nhất** (35 bảng + full data đã ẩn thông tin cá nhân) để đẩy lên GitHub cho thành viên nhóm import 1 lần là chạy.
+   - Bản sao lưu cục bộ hàng ngày và bộ SQL legacy lưu tại `C:\TravelMate_DACN\backups\mysql\` (không đẩy lên Git).
+2. **Kho lưu trữ Media tập trung `storage/`**:
+   - Toàn bộ `137` ảnh mẫu duy nhất (đã chống trùng SHA-256) nằm trong `storage/public/*/demo/`, được commit lên Git để clone về chạy ngay không lỗi ảnh.
+   - Ảnh upload mới (`storage/public/*/uploads/`) và tệp riêng tư (`storage/private/{avatars,partner-documents,attachments}/`) chỉ nằm trên máy chủ/máy cá nhân, được `.gitignore` loại trừ khỏi Git.
+   - MySQL chỉ lưu **đường dẫn tương đối** (`/media/<category>/{demo|uploads}/<file>` hoặc `/media/private/<bucket>/<file>`).
 
 ---
 
@@ -72,7 +89,7 @@ cd C:\TravelMate_DACN
 # 2. Khởi chạy toàn bộ dịch vụ Backend (cổng 8080)
 .\workspace-scripts\start-dev.ps1
 
-# 3. Kiểm tra sức khỏe hệ thống ( ở cửa sổ PowerShell khác )
+# 3. Kiểm tra sức khỏe hệ thống (ở cửa sổ PowerShell khác)
 .\workspace-scripts\verify-system.ps1
 
 # 4. Dừng hệ thống khi kết thúc

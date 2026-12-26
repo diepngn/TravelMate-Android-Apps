@@ -244,7 +244,7 @@ public class TourPageController {
             }
         }
         if (gallerySet.isEmpty()) {
-            gallerySet.add("/assets/images/resort.jpg");
+            gallerySet.add("/media/accommodations/demo/resort.jpg");
         }
 
         model.addAttribute("tourUnavailable", false);

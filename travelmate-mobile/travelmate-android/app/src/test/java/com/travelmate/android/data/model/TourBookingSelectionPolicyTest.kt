@@ -25,7 +25,7 @@ class TourBookingSelectionPolicyTest {
               "effectiveNightlyPrice": 617500,
               "availableQuantity": 7,
               "availableForBooking": true,
-              "imageUrl": "/assets/images/accommodations/lata/rooms/standard-king/interior.jpg",
+              "imageUrl": "/media/amenities/demo/hotel-bedroom.jpg",
               "defaultForTour": true
             }
         """.trimIndent()

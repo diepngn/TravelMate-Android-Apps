@@ -23,7 +23,7 @@ class OrderManagementPolicyTest {
         accommodationId = 1L,
         accommodationName = accName,
         accommodationCity = "Đà Lạt",
-        accommodationThumbnailUrl = "/assets/images/tulip.jpg",
+        accommodationThumbnailUrl = "/media/accommodations/demo/tulip-hotel-2-dalat-cover.jpg",
         roomId = 10L,
         roomName = "Phòng Standard Twin",
         checkIn = "2026-12-12",

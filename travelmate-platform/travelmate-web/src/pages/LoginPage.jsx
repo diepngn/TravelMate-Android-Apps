@@ -33,7 +33,7 @@ export default function LoginPage() {
     <div className="auth-page-root">
       <div className="pg">
         <div className="lp-img">
-          <img src="/assets/images/MienBac/MB_HN.jpg" alt="TravelMate resort" />
+          <img src="/media/destinations/demo/mienbac-mb_hn.jpg" alt="TravelMate resort" />
           <div className="lp-copy">
             <div className="badge">✦ nền tảng booking #1 Việt Nam</div>
             <h2>Chào mừng trở lại<br />với <em>TravelMate</em></h2>

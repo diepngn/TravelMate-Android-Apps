@@ -50,10 +50,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const statusClass = room.status === 'Đang bán' ? 'status-dot--active' : 'status-dot--inactive';
       const statusText = room.status === 'Đang bán' ? 'Hoạt động' : 'Tạm ngưng';
       const thumbnailByType = {
-        hotel: '/assets/images/accommodations/amenities/hotel/bedroom.jpg',
-        villa: '/assets/images/accommodations/amenities/villa/bedroom.jpg',
-        homestay: '/assets/images/accommodations/amenities/homestay/bedroom.jpg',
-        resort: '/assets/images/accommodations/catalog/resort-room.jpg'
+        hotel: '/media/amenities/demo/hotel-bedroom.jpg',
+        villa: '/media/amenities/demo/villa-bedroom.jpg',
+        homestay: '/media/amenities/demo/homestay-bedroom.jpg',
+        resort: '/media/rooms/demo/resort-room.jpg'
       };
       const imgUrl = thumbnailByType[(room.roomType || 'hotel').toLowerCase()] || thumbnailByType.hotel;
       

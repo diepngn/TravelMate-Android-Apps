@@ -153,20 +153,20 @@ object TourDetailPolicy {
         val search = "${slug.orEmpty()} ${cityOrHint.orEmpty()}".lowercase(viLocale)
         return when {
             search.contains("da-lat") || search.contains("đà lạt") || search.contains("da lat") ->
-                "/assets/images/homestay-o-da-lat.jpg"
+                "/media/accommodations/demo/homestay-o-da-lat.jpg"
             search.contains("nha-trang") || search.contains("nha trang") ->
-                "/assets/images/MienTrung/NhaTrang.jpg"
+                "/media/destinations/demo/mientrung-nhatrang.jpg"
             search.contains("phu-quoc") || search.contains("phú quốc") || search.contains("phu quoc") ->
-                "/assets/images/resort.jpg"
+                "/media/accommodations/demo/resort.jpg"
             search.contains("sapa") || search.contains("sa pa") ->
-                "/assets/images/MienBac/Sapa.jpg"
+                "/media/destinations/demo/mienbac-sapa.jpg"
             search.contains("da-nang") || search.contains("đà nẵng") || search.contains("da nang") ->
-                "/assets/images/MienTrung/DN.jpg"
+                "/media/destinations/demo/mientrung-dn.jpg"
             search.contains("hue") || search.contains("huế") ->
-                "/assets/images/MienTrung/Hue.jpg"
+                "/media/destinations/demo/mientrung-hue.jpg"
             search.contains("ha-giang") || search.contains("hà giang") || search.contains("ha giang") ->
-                "/assets/images/MienBac/HaGiang.jpg"
-            else -> "/assets/images/resort.jpg"
+                "/media/destinations/demo/hagiang.jpg"
+            else -> "/media/accommodations/demo/resort.jpg"
         }
     }
 

@@ -1,5 +1,8 @@
 package com.travelmate.android.data.remote
 
+import android.content.Context
+import coil.Coil
+import coil.ImageLoader
 import com.travelmate.android.BuildConfig
 import com.travelmate.android.data.local.SessionManager
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -155,6 +158,56 @@ object ApiClient {
             } catch (_: IOException) {
                 throw primaryEx
             }
+        }
+    }
+
+    private fun isOwnBackendRequest(reqUrl: okhttp3.HttpUrl, sessionManager: SessionManager): Boolean {
+        val configuredHost = sessionManager.getServerUrl().toHttpUrlOrNull()?.host
+        return (configuredHost != null && reqUrl.host.equals(configuredHost, ignoreCase = true)) ||
+            (BuildConfig.DEBUG && (reqUrl.host == "127.0.0.1" || reqUrl.host == "localhost" || reqUrl.host == "10.0.2.2"))
+    }
+
+    fun installCoilImageLoader(context: Context, sessionManager: SessionManager) {
+        Coil.setImageLoader {
+            val clientBuilder = OkHttpClient.Builder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(20, TimeUnit.SECONDS)
+                .addInterceptor { chain ->
+                    val req = chain.request()
+                    val path = req.url.encodedPath
+                    val needsAuth = isOwnBackendRequest(req.url, sessionManager) &&
+                        (path.startsWith("/media/private/") || path.startsWith("/uploads/avatars/"))
+                    if (!needsAuth) {
+                        return@addInterceptor chain.proceed(req)
+                    }
+                    val reqBuilder = req.newBuilder()
+                    sessionManager.getToken()?.takeIf { it.isNotBlank() }?.let { token ->
+                        reqBuilder.header("Authorization", "Bearer $token")
+                    }
+                    chain.proceed(reqBuilder.build())
+                }
+
+            if (BuildConfig.DEBUG) {
+                val parsedBase = sessionManager.getServerUrl().toHttpUrlOrNull()
+                val canFallbackToUsb = parsedBase != null &&
+                    parsedBase.host != "127.0.0.1" &&
+                    parsedBase.host != "localhost" &&
+                    parsedBase.host != "10.0.2.2"
+                if (canFallbackToUsb) {
+                    val usbFallback = createDevUsbFallbackInterceptor()
+                    clientBuilder.addInterceptor { chain ->
+                        if (isOwnBackendRequest(chain.request().url, sessionManager)) {
+                            usbFallback.intercept(chain)
+                        } else {
+                            chain.proceed(chain.request())
+                        }
+                    }
+                }
+            }
+
+            ImageLoader.Builder(context.applicationContext)
+                .okHttpClient(clientBuilder.build())
+                .build()
         }
     }
 }

@@ -15,13 +15,13 @@ import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("travelmate_db.sql — Bộ dữ liệu MySQL đầy đủ duy nhất (35 bảng)")
+@DisplayName("TravelMate.sql — Bộ dữ liệu MySQL đầy đủ duy nhất (35 bảng)")
 class UserPortalSqlSeedTest {
 
-    private static final Path DB_SQL = Path.of("../database/schema/travelmate_db.sql");
-    private static final Path DEMO_BOOKING_FILTER_SQL = Path.of("../database/seeds/demo_booking_filter_seed.sql");
-    private static final Path DB_HEALTH_CHECKS = Path.of("../database/checks/travelmate_db_health_checks.sql");
-    private static final Path DEMO_BOOKING_FILTER_CHECKS = Path.of("../database/checks/demo_booking_filter_checks.sql");
+    private static final Path DB_SQL = Path.of("../database/TravelMate.sql");
+    private static final Path BACKUP_SCRIPT = Path.of("../database/scripts/backup-mysql.ps1");
+    private static final Path RESTORE_SCRIPT = Path.of("../database/scripts/restore-mysql.ps1");
+    private static final Path VERIFY_SCRIPT = Path.of("../database/scripts/verify-mysql.ps1");
 
     @Test
     @DisplayName("File SQL chính chứa đủ 35 bảng nghiệp vụ bao gồm Tour, Giá trẻ em và Tùy chọn người dùng")
@@ -151,14 +151,17 @@ class UserPortalSqlSeedTest {
     }
 
     @Test
-    @DisplayName("Seed bộ lọc Booking và file kiểm tra sức khỏe DB có mặt đầy đủ")
-    void auxiliarySeedAndHealthCheckScriptsExist() throws IOException {
-        String filterSql = Files.readString(DEMO_BOOKING_FILTER_SQL);
-        String filterCheckSql = Files.readString(DEMO_BOOKING_FILTER_CHECKS);
-        String healthSql = Files.readString(DB_HEALTH_CHECKS);
+    @DisplayName("Script quản trị MySQL (backup/restore/verify) trỏ đúng TravelMate.sql và SQL dùng /media/")
+    void singleSqlFileAndScriptsUseMediaStoragePaths() throws IOException {
+        String backup = Files.readString(BACKUP_SCRIPT);
+        String restore = Files.readString(RESTORE_SCRIPT);
+        String verify = Files.readString(VERIFY_SCRIPT);
+        String sql = Files.readString(DB_SQL);
 
-        assertThat(filterSql).contains("USE travelmate_db", "tmp_demo_filter_types");
-        assertThat(filterCheckSql).contains("tmp_booking_filter_check_codes");
-        assertThat(healthSql).contains("SHOW COLUMNS FROM bookings LIKE 'expire_at'", "partner_wallet_transactions");
+        assertThat(backup).contains("TravelMate.sql");
+        assertThat(restore).contains("TravelMate.sql");
+        assertThat(verify).contains("legacy_assets_urls_remaining", "partner_settlements");
+        assertThat(sql).contains("/media/accommodations/demo/", "/media/rooms/demo/");
+        assertThat(sql).doesNotContain("/assets/images/");
     }
 }

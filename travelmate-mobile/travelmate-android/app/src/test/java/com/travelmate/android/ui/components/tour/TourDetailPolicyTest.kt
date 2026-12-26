@@ -84,8 +84,8 @@ class TourDetailPolicyTest {
             nights = 1
         )
 
-        assertEquals("/assets/images/homestay-o-da-lat.jpg", TourDetailPolicy.resolveStaySegmentImage(segDalat))
-        assertEquals("/assets/images/MienTrung/NhaTrang.jpg", TourDetailPolicy.resolveStaySegmentImage(segNhaTrang))
+        assertEquals("/media/accommodations/demo/homestay-o-da-lat.jpg", TourDetailPolicy.resolveStaySegmentImage(segDalat))
+        assertEquals("/media/destinations/demo/mientrung-nhatrang.jpg", TourDetailPolicy.resolveStaySegmentImage(segNhaTrang))
 
         assertEquals("01", TourDetailPolicy.formatDayNumberBadge(1))
         assertEquals("12", TourDetailPolicy.formatDayNumberBadge(12))

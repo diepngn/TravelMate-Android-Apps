@@ -67,27 +67,27 @@
         <div class="hero-slider">
             <div class="slide-track">
                 <!-- Slides sử dụng ảnh thực tế -->
-                <div class="slide" style="background-image: url('/assets/images/MienBac/NB.jpg');"></div>
+                <div class="slide" style="background-image: url('/media/destinations/demo/mienbac-nb.jpg');"></div>
                 <div class="slide"
-                    style="background-image: url('/assets/images/MienBac/Sapa.jpg');">
+                    style="background-image: url('/media/destinations/demo/mienbac-sapa.jpg');">
                 </div>
-                <div class="slide" style="background-image: url('/assets/images/MienBac/CBang.jpg');"></div>
-                <div class="slide" style="background-image: url('/assets/images/resort.jpg');"></div>
-                <div class="slide" style="background-image: url('/assets/images/homestay-o-da-lat.jpg');">
+                <div class="slide" style="background-image: url('/media/destinations/demo/mienbac-cbang.jpg');"></div>
+                <div class="slide" style="background-image: url('/media/accommodations/demo/resort.jpg');"></div>
+                <div class="slide" style="background-image: url('/media/accommodations/demo/homestay-o-da-lat.jpg');">
                 </div>
-                <div class="slide" style="background-image: url('/assets/images/homestay-sapa.jpg');"></div>
+                <div class="slide" style="background-image: url('/media/accommodations/demo/homestay-sapa.jpg');"></div>
 
 
                 <!-- Lặp lại để chạy mượt -->
-                <div class="slide" style="background-image: url('/assets/images/MienBac/NB.jpg');"></div>
+                <div class="slide" style="background-image: url('/media/destinations/demo/mienbac-nb.jpg');"></div>
                 <div class="slide"
-                    style="background-image: url('/assets/images/MienBac/Sapa.jpg');">
+                    style="background-image: url('/media/destinations/demo/mienbac-sapa.jpg');">
                 </div>
-                <div class="slide" style="background-image: url('/assets/images/MienBac/CBang.jpg');"></div>
-                <div class="slide" style="background-image: url('/assets/images/resort.jpg');"></div>
-                <div class="slide" style="background-image: url('/assets/images/homestay-o-da-lat.jpg');">
+                <div class="slide" style="background-image: url('/media/destinations/demo/mienbac-cbang.jpg');"></div>
+                <div class="slide" style="background-image: url('/media/accommodations/demo/resort.jpg');"></div>
+                <div class="slide" style="background-image: url('/media/accommodations/demo/homestay-o-da-lat.jpg');">
                 </div>
-                <div class="slide" style="background-image: url('/assets/images/homestay-sapa.jpg');"></div>
+                <div class="slide" style="background-image: url('/media/accommodations/demo/homestay-sapa.jpg');"></div>
 
 
             </div>
@@ -273,7 +273,7 @@
         <div class="container">
             <div class="promo-card" th:with="heroDiscount=${heroVoucher.discountType.name() == 'PERCENT' ? #numbers.formatDecimal(heroVoucher.discountValue, 1, 'POINT', 0, 'COMMA') + '%' : #numbers.formatDecimal(heroVoucher.discountValue, 1, 'POINT', 0, 'COMMA') + 'đ'}">
                 <div class="promo-left">
-                    <img src="/assets/images/resort.jpg" alt="Ưu đãi TravelMate" class="promo-img" />
+                    <img src="/media/accommodations/demo/resort.jpg" alt="Ưu đãi TravelMate" class="promo-img" />
                     <div class="promo-img-overlay"></div>
                     <div class="promo-badge"><i class="fa-solid fa-tag"></i> Voucher nổi bật từ TravelMate</div>
                     <div class="promo-title">
@@ -350,9 +350,9 @@
             <div class="tour-grid">
                 <article class="tour-card" th:each="t : ${featuredTours}">
                     <a class="tour-card__media" th:href="@{/tours/{id}(id=${t.id()})}">
-                        <img th:src="${!#strings.isEmpty(t.thumbnailUrl()) ? t.thumbnailUrl() : '/assets/images/resort.jpg'}"
+                        <img th:src="${!#strings.isEmpty(t.thumbnailUrl()) ? t.thumbnailUrl() : '/media/accommodations/demo/resort.jpg'}"
                              th:alt="${t.name()}" loading="lazy"
-                             onerror="this.onerror=null;this.src='/assets/images/resort.jpg'" />
+                             onerror="this.onerror=null;this.src='/media/accommodations/demo/resort.jpg'" />
                         <div class="tour-card__top-badges">
                             <span class="tm-badge tm-badge--dark" th:text="${t.tourTypeLabel()}">Loại tour</span>
                             <span class="tm-badge tm-badge--success"
@@ -422,7 +422,7 @@
                        class="dest-item di-animate"
                        th:classappend="${stat.index == 0} ? ' span-2 row-2' : (${stat.index == 6} ? ' span-2' : '')"
                        th:title="${d.shortDescription}">
-                        <img th:src="${#strings.isEmpty(d.imageUrl) ? '/assets/images/resort.jpg' : d.imageUrl}" th:alt="${d.name}" />
+                        <img th:src="${#strings.isEmpty(d.imageUrl) ? '/media/accommodations/demo/resort.jpg' : d.imageUrl}" th:alt="${d.name}" />
                         <div class="dest-overlay"></div>
                         <div class="dest-content">
                             <h3 th:text="${d.name}">Điểm đến</h3>
@@ -440,7 +440,7 @@
                        class="dest-item di-animate"
                        th:classappend="${stat.index == 1} ? ' row-2' : (${stat.index == 5} ? ' span-2' : '')"
                        th:title="${d.shortDescription}">
-                        <img th:src="${#strings.isEmpty(d.imageUrl) ? '/assets/images/resort.jpg' : d.imageUrl}" th:alt="${d.name}" />
+                        <img th:src="${#strings.isEmpty(d.imageUrl) ? '/media/accommodations/demo/resort.jpg' : d.imageUrl}" th:alt="${d.name}" />
                         <div class="dest-overlay"></div>
                         <div class="dest-content">
                             <h3 th:text="${d.name}">Điểm đến</h3>
@@ -458,7 +458,7 @@
                        class="dest-item di-animate"
                        th:classappend="${stat.index == 2} ? ' span-2 row-2' : (${stat.index > 4} ? ' span-2' : '')"
                        th:title="${d.shortDescription}">
-                        <img th:src="${#strings.isEmpty(d.imageUrl) ? '/assets/images/resort.jpg' : d.imageUrl}" th:alt="${d.name}" />
+                        <img th:src="${#strings.isEmpty(d.imageUrl) ? '/media/accommodations/demo/resort.jpg' : d.imageUrl}" th:alt="${d.name}" />
                         <div class="dest-overlay"></div>
                         <div class="dest-content">
                             <h3 th:text="${d.name}">Điểm đến</h3>

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { apiFetch, resolveAssetUrl } from '../api/client';
+import { apiFetch } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import ChatbotWidget from '../components/ChatbotWidget';
+import AuthImage from '../components/AuthImage';
 
 export default function ProfilePage() {
   const { user, updateLocalUser } = useAuth();
@@ -86,10 +87,11 @@ export default function ProfilePage() {
         <div className="pf-card">
           <div className="pf-avatar" style={{ overflow: 'hidden' }}>
             {user.avatarUrl ? (
-              <img
-                src={resolveAssetUrl(user.avatarUrl)}
+              <AuthImage
+                src={user.avatarUrl}
                 alt={user.fullName}
                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                fallback={<span>{user.fullName?.charAt(0).toUpperCase() || 'U'}</span>}
               />
             ) : (
               <span>{user.fullName?.charAt(0).toUpperCase() || 'U'}</span>

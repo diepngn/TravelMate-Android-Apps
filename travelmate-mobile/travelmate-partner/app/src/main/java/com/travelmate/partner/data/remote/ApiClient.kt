@@ -3,7 +3,10 @@ package com.travelmate.partner.data.remote
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import coil.Coil
+import coil.ImageLoader
 import com.travelmate.partner.data.local.SessionManager
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -48,15 +51,44 @@ object ApiClient {
     }
 
     fun resolveImageUrl(sessionManager: SessionManager, raw: String?): String {
+        val base = sessionManager.getServerUrl().trimEnd('/')
         if (raw.isNullOrBlank()) {
-            return sessionManager.getServerUrl() + "assets/images/accommodations/catalog/hotel-exterior.jpg"
+            return "$base/media/accommodations/demo/hotel-exterior.jpg"
         }
         if (raw.startsWith("http://") || raw.startsWith("https://")) {
             return raw
         }
-        val base = sessionManager.getServerUrl().trimEnd('/')
         val path = if (raw.startsWith("/")) raw else "/$raw"
         return base + path
+    }
+
+    fun installCoilImageLoader(context: Context, sessionManager: SessionManager) {
+        Coil.setImageLoader {
+            val client = OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(25, TimeUnit.SECONDS)
+                .addInterceptor { chain ->
+                    val req = chain.request()
+                    val serverHost = sessionManager.getServerUrl().toHttpUrlOrNull()?.host
+                    val isOwnServer = (serverHost != null && req.url.host.equals(serverHost, ignoreCase = true)) ||
+                        req.url.host == "127.0.0.1" || req.url.host == "localhost" || req.url.host == "10.0.2.2"
+                    val path = req.url.encodedPath
+                    val needsAuth = isOwnServer && (path.startsWith("/media/private/") || path.startsWith("/uploads/avatars/"))
+                    if (!needsAuth) {
+                        return@addInterceptor chain.proceed(req)
+                    }
+                    val reqBuilder = req.newBuilder()
+                    sessionManager.getToken()?.takeIf { it.isNotBlank() }?.let { token ->
+                        reqBuilder.header("Authorization", "Bearer $token")
+                    }
+                    chain.proceed(reqBuilder.build())
+                }
+                .build()
+
+            ImageLoader.Builder(context.applicationContext)
+                .okHttpClient(client)
+                .build()
+        }
     }
 
     fun extractErrorMessage(throwable: Throwable, fallback: String = "Thao tác thất bại"): String {

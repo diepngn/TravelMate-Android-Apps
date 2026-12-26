@@ -96,8 +96,8 @@ public class RoomImageService {
 
     private void validateImageUrl(String url) {
         if (!(url.startsWith("https://") || url.startsWith("http://")
-                || url.startsWith("/assets/") || url.startsWith("/uploads/"))) {
-            throw new IllegalArgumentException("Ảnh phải là URL http(s), /assets/ hoặc /uploads/ hợp lệ.");
+                || url.startsWith("/media/") || url.startsWith("/assets/") || url.startsWith("/uploads/"))) {
+            throw new IllegalArgumentException("Ảnh phải là URL http(s), /media/, /assets/ hoặc /uploads/ hợp lệ.");
         }
         String cleanPath = url.split("[?#]", 2)[0].toLowerCase();
         int slashIndex = cleanPath.lastIndexOf('/');

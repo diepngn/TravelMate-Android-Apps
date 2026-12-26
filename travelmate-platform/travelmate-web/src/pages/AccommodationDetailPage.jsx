@@ -99,7 +99,7 @@ export default function AccommodationDetailPage() {
   const roomPhotos = selectedRoom
     ? (selectedRoom.images?.length > 0
         ? selectedRoom.images.slice(0, 3).map((i) => i.imageUrl)
-        : [selectedRoom.imageUrl || '/assets/images/homestay-o-da-lat.jpg'])
+        : [selectedRoom.imageUrl || '/media/accommodations/demo/homestay-o-da-lat.jpg'])
     : [];
 
   return (
@@ -299,7 +299,7 @@ export default function AccommodationDetailPage() {
                 <div className="rt-body">
                   <div className="rt-img-col">
                     <img
-                      src={resolveAssetUrl(primaryPhoto || '/assets/images/homestay-o-da-lat.jpg')}
+                      src={resolveAssetUrl(primaryPhoto || '/media/accommodations/demo/homestay-o-da-lat.jpg')}
                       alt={room.roomName}
                     />
                     <button type="button" className="room-detail-trigger" onClick={() => openRoomModal(room)}>

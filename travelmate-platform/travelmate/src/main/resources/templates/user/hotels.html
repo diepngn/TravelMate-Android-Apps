@@ -1319,7 +1319,7 @@
                                 <!-- onerror: nếu ảnh online không load được → dùng ảnh local mặc định -->
                                 <img th:src="${cardMainImage != null ? cardMainImage.src : hotel.thumbnailUrl}"
                                      th:alt="${cardMainImage != null ? cardMainImage.alt : hotel.name}"
-                                     th:attr="data-fallback=${hotel.propertyType.name() == 'VILLA' ? '/assets/images/accommodations/catalog/villa-exterior.jpg' : (hotel.propertyType.name() == 'HOMESTAY' ? '/assets/images/accommodations/catalog/homestay-exterior.jpg' : (hotel.propertyType.name() == 'RESORT' ? '/assets/images/accommodations/catalog/resort-exterior.jpg' : '/assets/images/accommodations/catalog/hotel-exterior.jpg'))}"
+                                     th:attr="data-fallback=${hotel.propertyType.name() == 'VILLA' ? '/media/accommodations/demo/villa-exterior.jpg' : (hotel.propertyType.name() == 'HOMESTAY' ? '/media/accommodations/demo/homestay-exterior.jpg' : (hotel.propertyType.name() == 'RESORT' ? '/media/accommodations/demo/resort-exterior.jpg' : '/media/accommodations/demo/hotel-exterior.jpg'))}"
                                      onerror="this.onerror=null; this.src=this.dataset.fallback" />
                             </a>
                             <th:block th:with="cardSideImages=${cardSideImagesByAccommodationId != null ? cardSideImagesByAccommodationId[hotel.id] : null}">
@@ -1328,7 +1328,7 @@
                                      th:src="${cardImage.src}"
                                      th:alt="${cardImage.alt}"
                                      th:style="${stat.index == 0 ? 'grid-column: 2; grid-row: 1' : 'grid-column: 2; grid-row: 2'}"
-                                     th:attr="data-fallback=${hotel.propertyType.name() == 'VILLA' ? '/assets/images/accommodations/catalog/villa-exterior.jpg' : (hotel.propertyType.name() == 'HOMESTAY' ? '/assets/images/accommodations/catalog/homestay-exterior.jpg' : (hotel.propertyType.name() == 'RESORT' ? '/assets/images/accommodations/catalog/resort-exterior.jpg' : '/assets/images/accommodations/catalog/hotel-exterior.jpg'))}"
+                                     th:attr="data-fallback=${hotel.propertyType.name() == 'VILLA' ? '/media/accommodations/demo/villa-exterior.jpg' : (hotel.propertyType.name() == 'HOMESTAY' ? '/media/accommodations/demo/homestay-exterior.jpg' : (hotel.propertyType.name() == 'RESORT' ? '/media/accommodations/demo/resort-exterior.jpg' : '/media/accommodations/demo/hotel-exterior.jpg'))}"
                                      onerror="this.onerror=null; this.src=this.dataset.fallback" />
                             </th:block>
                             <button class="hcl-wishlist"><i class="fa-regular fa-bookmark"></i></button>

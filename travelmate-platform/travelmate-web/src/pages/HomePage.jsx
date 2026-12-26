@@ -93,12 +93,12 @@ export default function HomePage() {
       : (data?.southDestinations || []);
 
   const slides = [
-    '/assets/images/MienBac/NB.jpg',
-    '/assets/images/MienBac/Sapa.jpg',
-    '/assets/images/MienBac/CBang.jpg',
-    '/assets/images/resort.jpg',
-    '/assets/images/homestay-o-da-lat.jpg',
-    '/assets/images/homestay-sapa.jpg',
+    '/media/destinations/demo/mienbac-nb.jpg',
+    '/media/destinations/demo/mienbac-sapa.jpg',
+    '/media/destinations/demo/mienbac-cbang.jpg',
+    '/media/accommodations/demo/resort.jpg',
+    '/media/accommodations/demo/homestay-o-da-lat.jpg',
+    '/media/accommodations/demo/homestay-sapa.jpg',
   ];
 
   return (
@@ -266,7 +266,7 @@ export default function HomePage() {
           <div className="container">
             <div className="promo-card">
               <div className="promo-left">
-                <img src="/assets/images/resort.jpg" alt="Ưu đãi TravelMate" className="promo-img" />
+                <img src="/media/accommodations/demo/resort.jpg" alt="Ưu đãi TravelMate" className="promo-img" />
                 <div className="promo-img-overlay" />
                 <div className="promo-badge"><i className="fa-solid fa-tag" /> Voucher nổi bật từ TravelMate</div>
                 <div className="promo-title">
@@ -404,7 +404,7 @@ export default function HomePage() {
                       className={`dest-item di-animate${extraClass}`}
                       title={d.shortDescription}
                     >
-                      <img src={resolveAssetUrl(d.imageUrl || '/assets/images/resort.jpg')} alt={d.name} />
+                      <img src={resolveAssetUrl(d.imageUrl || '/media/accommodations/demo/resort.jpg')} alt={d.name} />
                       <div className="dest-overlay" />
                       <div className="dest-content">
                         <h3>{d.name}</h3>

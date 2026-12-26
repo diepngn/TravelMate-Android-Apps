@@ -78,7 +78,7 @@ export default function ToursPage() {
       <section className="tour-catalog-hero tour-catalog-hero--photo">
         <div
           className="tour-hero-bg"
-          style={{ backgroundImage: 'url(/assets/images/tours-hero-bay.jpg)' }}
+          style={{ backgroundImage: 'url(/media/banners/demo/tours-hero-bay.jpg)' }}
         />
         <div className="tour-hero-overlay" />
         <div className="tour-hero-bottom" />

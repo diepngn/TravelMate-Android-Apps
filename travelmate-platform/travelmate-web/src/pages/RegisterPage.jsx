@@ -35,7 +35,7 @@ export default function RegisterPage() {
     <div className="auth-page-root">
       <div className="pg">
         <div className="lp-img">
-          <img src="/assets/images/MienBac/MB_HN.jpg" alt="TravelMate" />
+          <img src="/media/destinations/demo/mienbac-mb_hn.jpg" alt="TravelMate" />
           <div className="lp-copy">
             <div className="badge">✦ tham gia ngay hôm nay</div>
             <h2>Bắt đầu hành trình<br />cùng <em>TravelMate</em></h2>

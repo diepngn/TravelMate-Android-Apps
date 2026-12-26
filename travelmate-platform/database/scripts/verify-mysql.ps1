@@ -8,16 +8,17 @@ $ErrorActionPreference = "Stop"
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $dbRoot = Split-Path -Parent $scriptDir
-$repoRoot = Split-Path -Parent $dbRoot
+$platformRoot = Split-Path -Parent $dbRoot
+$workspaceRoot = Split-Path -Parent $platformRoot
 
 $dbUser = if ($env:DB_USERNAME) { $env:DB_USERNAME } else { "root" }
 $dbPass = if ($env:DB_PASSWORD) { $env:DB_PASSWORD } else { "" }
 
 $envCandidates = @(
-    (Join-Path $repoRoot "travelmate\.env.local"),
-    (Join-Path $repoRoot "travelmate\.env"),
-    (Join-Path $repoRoot ".env.local"),
-    (Join-Path $repoRoot ".env")
+    (Join-Path $platformRoot "travelmate\.env.local"),
+    (Join-Path $platformRoot "travelmate\.env"),
+    (Join-Path $workspaceRoot ".env.local"),
+    (Join-Path $workspaceRoot ".env")
 )
 foreach ($envFile in $envCandidates) {
     if (Test-Path $envFile) {
@@ -57,6 +58,7 @@ try {
 SELECT 'users' AS table_name, COUNT(*) AS row_count FROM users
 UNION ALL SELECT 'accommodations', COUNT(*) FROM accommodations
 UNION ALL SELECT 'rooms', COUNT(*) FROM rooms
+UNION ALL SELECT 'room_images', COUNT(*) FROM room_images
 UNION ALL SELECT 'room_child_age_rules', COUNT(*) FROM room_child_age_rules
 UNION ALL SELECT 'bookings', COUNT(*) FROM bookings
 UNION ALL SELECT 'payments', COUNT(*) FROM payments
@@ -69,6 +71,25 @@ UNION ALL SELECT 'travel_posts', COUNT(*) FROM travel_posts
 UNION ALL SELECT 'partner_settlements', COUNT(*) FROM partner_settlements;
 "@
     & $mysql -h $DbHost -P $Port -u $dbUser -D $Database -e $query
+
+    Write-Output "=== Integrity & Media Path Checks ==="
+    $integrityQuery = @"
+SELECT 'legacy_assets_urls_remaining' AS check_name,
+    (SELECT COUNT(*) FROM accommodations WHERE thumbnail_url LIKE '%/assets/images/%') +
+    (SELECT COUNT(*) FROM rooms WHERE image_url LIKE '%/assets/images/%') +
+    (SELECT COUNT(*) FROM room_images WHERE image_url LIKE '%/assets/images/%') +
+    (SELECT COUNT(*) FROM tours WHERE thumbnail_url LIKE '%/assets/images/%' OR gallery_urls LIKE '%/assets/images/%') +
+    (SELECT COUNT(*) FROM travel_destinations WHERE image_url LIKE '%/assets/images/%') +
+    (SELECT COUNT(*) FROM travel_posts WHERE thumbnail_url LIKE '%/assets/images/%') +
+    (SELECT COUNT(*) FROM vouchers WHERE image_url LIKE '%/assets/images/%') AS issue_count
+UNION ALL
+SELECT 'orphan_rooms', (SELECT COUNT(*) FROM rooms r LEFT JOIN accommodations a ON r.accommodation_id = a.id WHERE a.id IS NULL)
+UNION ALL
+SELECT 'orphan_room_images', (SELECT COUNT(*) FROM room_images ri LEFT JOIN rooms r ON ri.room_id = r.id WHERE r.id IS NULL)
+UNION ALL
+SELECT 'orphan_bookings', (SELECT COUNT(*) FROM bookings b LEFT JOIN rooms r ON b.room_id = r.id WHERE r.id IS NULL);
+"@
+    & $mysql -h $DbHost -P $Port -u $dbUser -D $Database -e $integrityQuery
 } finally {
     $env:MYSQL_PWD = $prevPwd
 }

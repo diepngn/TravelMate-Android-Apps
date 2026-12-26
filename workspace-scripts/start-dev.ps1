@@ -4,12 +4,21 @@
 
 $ErrorActionPreference = "Stop"
 
-$wsRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
-$beDir  = Join-Path $wsRoot "travelmate-platform\travelmate"
-$uploadDir = (Join-Path $wsRoot "runtime\uploads").Replace('\', '/')
-$logFile   = (Join-Path $wsRoot "runtime\logs\travelmate.log").Replace('\', '/')
+$wsRoot     = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
+$beDir      = Join-Path $wsRoot "travelmate-platform\travelmate"
+$storageDir = (Join-Path $wsRoot "storage").Replace('\', '/')
+$logFile    = (Join-Path $wsRoot "runtime\logs\travelmate.log").Replace('\', '/')
 
-New-Item -ItemType Directory -Force -Path (Join-Path $wsRoot "runtime\uploads"), (Join-Path $wsRoot "runtime\logs") | Out-Null
+foreach ($rel in @(
+    "storage\public",
+    "storage\private\avatars",
+    "storage\private\partner-documents",
+    "storage\private\attachments",
+    "storage\temp",
+    "runtime\logs"
+)) {
+    New-Item -ItemType Directory -Force -Path (Join-Path $wsRoot $rel) | Out-Null
+}
 
 # 1. Kiểm tra MySQL & Tailscale
 foreach ($svcName in @("MySQL84", "Tailscale")) {
@@ -39,11 +48,11 @@ if (Test-Path $adb) {
     }
 }
 
-$env:TRAVELMATE_UPLOAD_DIR = $uploadDir
-$env:TRAVELMATE_LOG_FILE   = $logFile
+$env:TRAVELMATE_STORAGE_DIR = $storageDir
+$env:TRAVELMATE_LOG_FILE    = $logFile
 
 Write-Output "=== Khởi chạy TravelMate Backend từ $beDir ==="
-Write-Output "Upload Storage : $uploadDir"
+Write-Output "Media Storage  : $storageDir"
 Write-Output "Runtime Log    : $logFile"
 
 Set-Location $beDir

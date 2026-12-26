@@ -50,37 +50,37 @@ public class AccommodationApiController {
     private static final int DETAIL_GALLERY_SIZE = 5;
     private static final String LATA_HOTEL_NAME = "LATA Hotel & Apartments";
     private static final List<GalleryImageDto> LATA_GALLERY = List.of(
-            new GalleryImageDto("/assets/images/accommodations/lata/cover/room-hero.jpg", "LATA Hotel & Apartments - phòng ngủ"),
-            new GalleryImageDto("/assets/images/accommodations/lata/shared/main-lounge.jpg", "LATA Hotel & Apartments - khu lounge"),
-            new GalleryImageDto("/assets/images/accommodations/lata/shared/dining-area.jpg", "LATA Hotel & Apartments - khu ăn uống"),
-            new GalleryImageDto("/assets/images/accommodations/lata/shared/open-kitchen.jpg", "LATA Hotel & Apartments - bếp chung"),
-            new GalleryImageDto("/assets/images/accommodations/lata/rooms/standard-king/interior.jpg", "LATA Hotel & Apartments - phòng Standard King")
+            new GalleryImageDto("/media/accommodations/demo/lata-cover-room-hero.jpg", "LATA Hotel & Apartments - phòng ngủ"),
+            new GalleryImageDto("/media/accommodations/demo/da-lat-mountain-boutique-hotel-cover.jpg", "LATA Hotel & Apartments - khu lounge"),
+            new GalleryImageDto("/media/accommodations/demo/lata-shared-dining-area.jpg", "LATA Hotel & Apartments - khu ăn uống"),
+            new GalleryImageDto("/media/accommodations/demo/da-lat-sunrise-guesthouse-cover.jpg", "LATA Hotel & Apartments - bếp chung"),
+            new GalleryImageDto("/media/amenities/demo/hotel-bedroom.jpg", "LATA Hotel & Apartments - phòng Standard King")
     );
     private static final Map<PropertyType, List<String>> FALLBACK_GALLERY = Map.of(
             PropertyType.HOTEL, List.of(
-                    "/assets/images/accommodations/catalog/hotel-exterior.jpg",
-                    "/assets/images/accommodations/amenities/hotel/lobby.jpg",
-                    "/assets/images/accommodations/amenities/hotel/bedroom.jpg",
-                    "/assets/images/accommodations/amenities/hotel/pool.jpg",
-                    "/assets/images/accommodations/amenities/hotel/restaurant.jpg"),
+                    "/media/accommodations/demo/hotel-exterior.jpg",
+                    "/media/amenities/demo/hotel-lobby.jpg",
+                    "/media/amenities/demo/hotel-bedroom.jpg",
+                    "/media/amenities/demo/hotel-pool.jpg",
+                    "/media/amenities/demo/hotel-restaurant.jpg"),
             PropertyType.VILLA, List.of(
-                    "/assets/images/accommodations/catalog/villa-exterior.jpg",
-                    "/assets/images/accommodations/amenities/villa/bedroom.jpg",
-                    "/assets/images/accommodations/amenities/villa/private-pool.jpg",
-                    "/assets/images/accommodations/amenities/villa/kitchen.jpg",
-                    "/assets/images/accommodations/amenities/villa/panoramic-view.jpg"),
+                    "/media/accommodations/demo/villa-exterior.jpg",
+                    "/media/amenities/demo/villa-bedroom.jpg",
+                    "/media/amenities/demo/villa-private-pool.jpg",
+                    "/media/amenities/demo/villa-kitchen.jpg",
+                    "/media/amenities/demo/villa-panoramic-view.jpg"),
             PropertyType.HOMESTAY, List.of(
-                    "/assets/images/accommodations/catalog/homestay-exterior.jpg",
-                    "/assets/images/accommodations/amenities/homestay/bedroom.jpg",
-                    "/assets/images/accommodations/amenities/homestay/garden.jpg",
-                    "/assets/images/accommodations/amenities/homestay/shared-kitchen.jpg",
-                    "/assets/images/accommodations/amenities/homestay/breakfast.jpg"),
+                    "/media/accommodations/demo/homestay-exterior.jpg",
+                    "/media/amenities/demo/homestay-bedroom.jpg",
+                    "/media/amenities/demo/homestay-garden.jpg",
+                    "/media/amenities/demo/homestay-shared-kitchen.jpg",
+                    "/media/amenities/demo/homestay-breakfast.jpg"),
             PropertyType.RESORT, List.of(
-                    "/assets/images/accommodations/catalog/resort-exterior.jpg",
-                    "/assets/images/accommodations/catalog/resort-room.jpg",
-                    "/assets/images/accommodations/amenities/resort/private-beach.jpg",
-                    "/assets/images/accommodations/amenities/resort/infinity-pool.jpg",
-                    "/assets/images/accommodations/amenities/resort/spa.jpg")
+                    "/media/accommodations/demo/resort-exterior.jpg",
+                    "/media/rooms/demo/resort-room.jpg",
+                    "/media/amenities/demo/resort-private-beach.jpg",
+                    "/media/amenities/demo/resort-infinity-pool.jpg",
+                    "/media/amenities/demo/resort-spa.jpg")
     );
 
     private final AccommodationService accommodationService;

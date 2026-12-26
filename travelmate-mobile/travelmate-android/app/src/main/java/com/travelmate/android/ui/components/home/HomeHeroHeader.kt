@@ -54,7 +54,7 @@ fun HomeHeroHeader(
     Box(modifier = modifier.fillMaxWidth()) {
         // Ảnh nền thiên nhiên / du lịch phía sau toàn bộ khối đầu trang
         AsyncImage(
-            model = ApiClient.resolveImageUrl(sessionManager, "/assets/images/MienBac/NB.jpg"),
+            model = ApiClient.resolveImageUrl(sessionManager, "/media/destinations/demo/mienbac-nb.jpg"),
             contentDescription = "TravelMate Hero",
             contentScale = ContentScale.Crop,
             modifier = Modifier.matchParentSize()

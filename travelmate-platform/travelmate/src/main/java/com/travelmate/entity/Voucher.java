@@ -165,9 +165,9 @@ public class Voucher {
             return null;
         }
         return switch (code.trim().toUpperCase()) {
-            case "SUMMER10" -> "/assets/images/site/vouchers/summer10.jpg";
-            case "WELCOME50" -> "/assets/images/site/vouchers/welcome50.jpg";
-            case "TRAVEL15" -> "/assets/images/site/vouchers/travel15.jpg";
+            case "SUMMER10" -> "/media/vouchers/demo/summer10.jpg";
+            case "WELCOME50" -> "/media/vouchers/demo/welcome50.jpg";
+            case "TRAVEL15" -> "/media/vouchers/demo/travel15.jpg";
             default -> null;
         };
     }

@@ -122,12 +122,21 @@ class AccountLifecycleAndProfileIntegrationTest {
                         .file(validPng)
                         .with(user(principal)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.avatarUrl", startsWith("/uploads/avatars/")))
+                .andExpect(jsonPath("$.data.avatarUrl", startsWith("/media/private/avatars/")))
                 .andExpect(jsonPath("$.data.avatarUrl", endsWith(".jpg")));
 
         User reloaded = userRepository.findById(tempUser.getId()).orElseThrow();
         String uploadedUrl = reloaded.getAvatarUrl();
         assertThat(uploadedUrl).isNotBlank();
+
+        // Chưa đăng nhập không truy cập được avatar riêng tư
+        mockMvc.perform(get(uploadedUrl))
+                .andExpect(status().isUnauthorized());
+
+        // Đã đăng nhập đọc được avatar riêng tư
+        mockMvc.perform(get(uploadedUrl).with(user(principal)))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.IMAGE_JPEG));
 
         // Chặn file giả mạo JPEG header
         MockMultipartFile spoofed = new MockMultipartFile(

@@ -306,7 +306,7 @@ fun HomeScreen(
                                 .clickable { onSearch("HOTEL", dest.name) }
                         ) {
                             AsyncImage(
-                                model = ApiClient.resolveImageUrl(sessionManager, dest.imageUrl ?: "/assets/images/resort.jpg"),
+                                model = ApiClient.resolveImageUrl(sessionManager, dest.imageUrl ?: "/media/accommodations/demo/resort.jpg"),
                                 contentDescription = dest.name,
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop

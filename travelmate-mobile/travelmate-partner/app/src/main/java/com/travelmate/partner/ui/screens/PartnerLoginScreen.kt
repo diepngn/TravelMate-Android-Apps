@@ -249,7 +249,7 @@ fun PartnerLoginScreen(
                         .clip(RoundedCornerShape(20.dp))
                 ) {
                     AsyncImage(
-                        model = ApiClient.resolveImageUrl(sessionManager, "/assets/images/MienBac/MB_HN.jpg"),
+                        model = ApiClient.resolveImageUrl(sessionManager, "/media/destinations/demo/mienbac-mb_hn.jpg"),
                         contentDescription = "TravelMate Partner Hero",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
