@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html th:lang="${@tmI18n.lang()}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TravelMate - Kho Voucher</title>
+    <title th:text="#{voucher.pageTitle}">TravelMate - Kho Voucher</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
@@ -83,9 +83,9 @@
         <div class="travel-hero-bg" style="background-image: url('/media/banners/demo/voucher-hero.jpg');"></div>
         <div class="travel-hero-overlay"></div>
         <div class="container travel-hero-content">
-            <h1 class="travel-title-left">KHÁM PHÁ ƯU ĐÃI &amp;</h1>
-            <h1 class="travel-title-right"><span class="text-gradient">KHO VOUCHER</span></h1>
-            <p class="travel-hero-desc">Theo dõi các chương trình khuyến mãi hấp dẫn và lên kế hoạch tiết kiệm cho chuyến đi tiếp theo của bạn.</p>
+            <h1 class="travel-title-left" th:text="#{voucher.heroTitleLeft}">KHÁM PHÁ ƯU ĐÃI &amp;</h1>
+            <h1 class="travel-title-right"><span class="text-gradient" th:text="#{voucher.heroTitleRight}">KHO VOUCHER</span></h1>
+            <p class="travel-hero-desc" th:text="#{voucher.heroDesc}">Theo dõi các chương trình khuyến mãi hấp dẫn và lên kế hoạch tiết kiệm cho chuyến đi tiếp theo của bạn.</p>
         </div>
         <div class="travel-hero-bottom"></div>
     </section>
@@ -94,14 +94,14 @@
     <section class="campaign-section">
         <div class="container">
             <div class="campaign-header">
-                <h2><i class="fa-solid fa-bullhorn text-sky"></i> Chiến Dịch Ưu Đãi Đặc Biệt</h2>
-                <span style="font-size:13px;color:#64748b;" th:text="${#lists.size(publicVouchers)} + ' ưu đãi đang hoạt động'">0 ưu đãi</span>
+                <h2><i class="fa-solid fa-bullhorn text-sky"></i> <span th:text="#{voucher.sectionTitle}">Chiến Dịch Ưu Đãi Đặc Biệt</span></h2>
+                <span style="font-size:13px;color:#64748b;" th:text="${#lists.size(publicVouchers) + ' ' + #messages.msg('voucher.activeCountSuffix')}">0 ưu đãi</span>
             </div>
 
             <!-- Không có voucher -->
             <div th:if="${#lists.isEmpty(publicVouchers)}" class="campaign-empty">
                 <i class="fa-solid fa-ticket-slash"></i>
-                <p>Hiện chưa có voucher nào dành cho bạn.<br>Hãy quay lại sau hoặc đặt phòng để nhận ưu đãi riêng!</p>
+                <p th:utext="#{voucher.empty}">Hiện chưa có voucher nào dành cho bạn.<br>Hãy quay lại sau hoặc đặt phòng để nhận ưu đãi riêng!</p>
             </div>
 
             <!-- Danh sách voucher từ DB -->
@@ -111,75 +111,75 @@
                     <div class="campaign-card-img"
                          th:style="'background-image: url(\'' + ${v.resolveBannerUrl() != null ? v.resolveBannerUrl() : (stat.index % 4 == 0 ? '/media/travel-posts/demo/da-lat-guide.jpg' : stat.index % 4 == 1 ? '/media/accommodations/demo/resort-exterior.jpg' : stat.index % 4 == 2 ? '/media/travel-posts/demo/phu-quoc-guide.jpg' : '/media/travel-posts/demo/nha-trang-guide.jpg')} + '\')'">
                         <span class="campaign-card-badge">
-                            Giảm
+                            <span th:text="#{voucher.discountPrefix}">Giảm</span>
                             <th:block th:if="${v.discountType.name() == 'PERCENT'}"
                                       th:text="${v.discountValue} + '%'"></th:block>
                             <th:block th:if="${v.discountType.name() == 'FIXED_AMOUNT'}"
-                                      th:text="${#numbers.formatDecimal(v.discountValue, 0, 'COMMA', 0, 'POINT')} + 'đ'"></th:block>
+                                      th:text="${@tmI18n.formatMoney(v.discountValue)}"></th:block>
                         </span>
                     </div>
 
                     <div class="campaign-card-body">
-                        <div class="campaign-card-title" th:text="${v.name != null ? v.name : 'Ưu Đãi TravelMate'}">Tên ưu đãi</div>
+                        <div class="campaign-card-title" th:text="${v.name != null ? @tmI18n.voucherName(v) : #messages.msg('voucher.defaultName')}">Tên ưu đãi</div>
 
                         <div class="campaign-card-details">
                             <div class="campaign-card-details-col">
-                                Thời gian
+                                <span th:text="#{voucher.dateRangeTitle}">Thời gian</span>
                                 <strong>
                                     <span th:if="${v.startDate != null}" th:text="${#temporals.format(v.startDate, 'dd/MM/yy')}">—</span>
-                                    <span th:if="${v.startDate == null}">Ngay hôm nay</span>
+                                    <span th:if="${v.startDate == null}" th:text="#{voucher.today}">Ngay hôm nay</span>
                                     –
                                     <span th:if="${v.endDate != null}" th:text="${#temporals.format(v.endDate, 'dd/MM/yy')}">—</span>
-                                    <span th:if="${v.endDate == null}">Không hết hạn</span>
+                                    <span th:if="${v.endDate == null}" th:text="#{voucher.noExpiry}">Không hết hạn</span>
                                 </strong>
                             </div>
                             <div class="campaign-card-details-col">
-                                Đơn tối thiểu
-                                <strong th:text="${v.minOrderAmount != null && v.minOrderAmount.compareTo(T(java.math.BigDecimal).ZERO) > 0 ? #numbers.formatDecimal(v.minOrderAmount, 0, 'COMMA', 0, 'POINT') + 'đ' : 'Không giới hạn'}">—</strong>
+                                <span th:text="#{voucher.minOrder}">Đơn tối thiểu</span>
+                                <strong th:text="${v.minOrderAmount != null && v.minOrderAmount.compareTo(T(java.math.BigDecimal).ZERO) > 0 ? @tmI18n.formatMoney(v.minOrderAmount) : #messages.msg('voucher.unlimited')}">—</strong>
                             </div>
                         </div>
 
                         <!-- Mô tả nếu có -->
                         <div th:if="${v.description != null && !v.description.isBlank()}"
                              style="font-size:12px;color:#64748b;margin:8px 0;"
-                             th:text="${v.description}"></div>
+                             th:text="${@tmI18n.voucherDesc(v)}"></div>
 
                         <div class="voucher-tags">
                             <span class="voucher-tag scope"
                                   th:if="${v.voucherScope.name() == 'USER_GLOBAL'}">
-                                <i class="fa-solid fa-globe"></i> Toàn hệ thống
+                                <i class="fa-solid fa-globe"></i> <span th:text="#{voucher.scopeAll}">Toàn hệ thống</span>
                             </span>
                             <span class="voucher-tag scope"
                                   th:if="${v.voucherScope.name() != 'USER_GLOBAL'}"
-                                  th:text="${v.propertyType != null ? (v.propertyType.name() == 'VILLA' ? 'Theo căn Villa' : (v.propertyType.name() == 'HOMESTAY' ? 'Theo phòng Homestay' : (v.propertyType.name() == 'RESORT' ? 'Theo phòng Resort' : 'Theo phòng khách sạn'))) : 'Theo phòng/căn đối tác chọn'}">
+                                  th:text="${v.propertyType != null ? (v.propertyType.name() == 'VILLA' ? #messages.msg('voucher.scopeVilla') : (v.propertyType.name() == 'HOMESTAY' ? #messages.msg('voucher.scopeHomestay') : (v.propertyType.name() == 'RESORT' ? #messages.msg('voucher.scopeResort') : #messages.msg('voucher.scopeHotel')))) : #messages.msg('voucher.scopeSelected')}">
                                 Theo phòng/căn đối tác chọn
                             </span>
                             <span class="voucher-tag"
                                   th:if="${v.costBearer.name() == 'ADMIN'}">
-                                <i class="fa-solid fa-shield-heart"></i> TravelMate tài trợ
+                                <i class="fa-solid fa-shield-heart"></i> <span th:text="#{voucher.bearerAdmin}">TravelMate tài trợ</span>
                             </span>
                             <span class="voucher-tag partner"
                                   th:if="${v.costBearer.name() == 'PARTNER'}">
-                                <i class="fa-solid fa-store"></i> Đối tác tài trợ
+                                <i class="fa-solid fa-store"></i> <span th:text="#{voucher.bearerPartner}">Đối tác tài trợ</span>
                             </span>
                         </div>
 
                         <span class="voucher-pay-note"
-                              th:if="${v.costBearer.name() == 'ADMIN'}">
+                              th:if="${v.costBearer.name() == 'ADMIN'}" th:text="#{voucher.noteAdmin}">
                             Dùng được với thanh toán 100% hoặc cọc 30% nếu đơn đạt điều kiện.
                         </span>
                         <span class="voucher-pay-note"
-                              th:if="${v.costBearer.name() == 'PARTNER' and v.discountType.name() == 'PERCENT' and v.discountValue.compareTo(T(java.math.BigDecimal).TEN) > 0}">
+                              th:if="${v.costBearer.name() == 'PARTNER' and v.discountType.name() == 'PERCENT' and v.discountValue.compareTo(T(java.math.BigDecimal).TEN) > 0}" th:text="#{voucher.notePartnerHigh}">
                             Phù hợp nhất khi thanh toán 100%; nếu chọn cọc 30%, hệ thống sẽ kiểm tra lại khi đặt phòng.
                         </span>
                         <span class="voucher-pay-note"
-                              th:if="${v.costBearer.name() == 'PARTNER' and (v.discountType.name() != 'PERCENT' or v.discountValue.compareTo(T(java.math.BigDecimal).TEN) <= 0)}">
+                              th:if="${v.costBearer.name() == 'PARTNER' and (v.discountType.name() != 'PERCENT' or v.discountValue.compareTo(T(java.math.BigDecimal).TEN) <= 0)}" th:text="#{voucher.notePartnerDefault}">
                             Có thể dùng với thanh toán 100%; cọc 30% sẽ được kiểm tra theo giá trị đơn thực tế.
                         </span>
 
                         <!-- Giảm tối đa (nếu là PERCENT) -->
                         <div class="voucher-meta" th:if="${v.discountType.name() == 'PERCENT' && v.maxDiscountAmount != null}">
-                            <span>Tối đa: <strong th:text="${#numbers.formatDecimal(v.maxDiscountAmount, 0, 'COMMA', 0, 'POINT')} + 'đ'">—</strong></span>
+                            <span><span th:text="#{voucher.maxPrefix}">Tối đa:</span> <strong th:text="${@tmI18n.formatMoney(v.maxDiscountAmount)}">—</strong></span>
                         </div>
 
                         <!-- Mã voucher + CTA luôn neo cố định dưới đáy thẻ để các cột thẳng hàng -->
@@ -188,11 +188,11 @@
                                 <span class="voucher-code-chip"
                                       th:text="${v.code}"
                                       th:attr="onclick='copyCode(this, \'' + ${v.code} + '\')'">CODE</span>
-                                <span style="font-size:12px;color:#94a3b8;">← Click để sao chép</span>
+                                <span style="font-size:12px;color:#94a3b8;" th:text="#{voucher.clickCopy}">← Click để sao chép</span>
                             </div>
 
                             <a th:href="@{/accommodations(type=${v.propertyType != null ? v.propertyType.name() : 'HOTEL'}, voucherCode=${v.code})}"
-                               class="campaign-card-btn">
+                               class="campaign-card-btn" th:text="#{voucher.findApplied}">
                                 Tìm nơi áp dụng &rarr;
                             </a>
                         </div>
@@ -203,10 +203,10 @@
             <!-- Hướng dẫn dùng mã -->
             <div th:if="${!#lists.isEmpty(publicVouchers)}"
                  style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:16px 20px;margin-top:24px;font-size:13px;color:#166534;line-height:1.8;">
-                <strong><i class="fa-solid fa-circle-info"></i> Cách sử dụng voucher:</strong><br>
-                1. Chọn phòng &amp; điền thông tin đặt phòng tại <a href="/accommodations" style="color:#15803d;font-weight:600;">/accommodations</a><br>
-                2. Nhập mã voucher vào ô <em>"Mã giảm giá"</em> ở bước xác nhận đặt phòng<br>
-                3. Hệ thống tự động tính giảm giá khi bạn bấm đặt phòng
+                <strong><i class="fa-solid fa-circle-info"></i> <span th:text="#{voucher.howToTitle}">Cách sử dụng voucher:</span></strong><br>
+                <span th:text="#{voucher.howToStep1}">1. Chọn phòng &amp; điền thông tin đặt phòng tại</span> <a href="/accommodations" style="color:#15803d;font-weight:600;">/accommodations</a><br>
+                <span th:text="#{voucher.howToStep2Pre}">2. Nhập mã voucher vào ô</span> <em th:text="#{voucher.howToStep2Quote}">"Mã giảm giá"</em> <span th:text="#{voucher.howToStep2Post}">ở bước xác nhận đặt phòng</span><br>
+                <span th:text="#{voucher.howToStep3}">3. Hệ thống tự động tính giảm giá khi bạn bấm đặt phòng</span>
             </div>
         </div>
     </section>
@@ -233,7 +233,7 @@
         function copyCode(el, code) {
             navigator.clipboard.writeText(code).then(() => {
                 const orig = el.textContent;
-                el.textContent = '✅ Đã sao chép!';
+                el.textContent = (typeof window.tmT === 'function') ? window.tmT('voucherCopied', '✅ Đã sao chép!') : '✅ Đã sao chép!';
                 setTimeout(() => el.textContent = orig, 1500);
             });
         }

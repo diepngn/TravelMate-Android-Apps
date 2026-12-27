@@ -14,6 +14,7 @@ import com.travelmate.entity.enums.PropertyType;
 import com.travelmate.repository.BookingRepository;
 import com.travelmate.service.AccommodationService;
 import com.travelmate.service.AvailabilityService;
+import com.travelmate.service.CustomerLocalizationService;
 import com.travelmate.service.ReviewService;
 import com.travelmate.service.RoomImageService;
 import com.travelmate.service.TravelPostService;
@@ -217,10 +218,10 @@ public class AccommodationPageController {
         }
 
         String travelDestSlug = travelPostService.normalizeDestination(travelKeyword);
-        String travelDestLabel = travelPostService.getDestinationDisplayName(travelKeyword);
+        String travelDestLabel = CustomerLocalizationService.translate(travelPostService.getDestinationDisplayName(travelKeyword));
         String keywordDisplay = cleanKeyword.isBlank()
                 ? ""
-                : travelPostService.getDestinationDisplayName(cleanKeyword);
+                : CustomerLocalizationService.translate(travelPostService.getDestinationDisplayName(cleanKeyword));
         boolean showTravelSuggestSection = !cleanKeyword.isBlank();
 
         Map<Long, List<Map<String, String>>> listingCardImagesByAccommodationId = buildListingCardImages(hotels);
@@ -418,7 +419,7 @@ public class AccommodationPageController {
         model.addAttribute("bookedRanges", bookedRanges);
         model.addAttribute("roomTotalQtyMap", roomTotalQtyMap);
         model.addAttribute("travelSuggestions", travelPostService.getTopVisibleByDestination(hotel.getCity()));
-        model.addAttribute("travelDestinationLabel", travelPostService.getDestinationDisplayName(hotel.getCity()));
+        model.addAttribute("travelDestinationLabel", CustomerLocalizationService.translate(travelPostService.getDestinationDisplayName(hotel.getCity())));
         model.addAttribute("travelDestinationSlug", travelPostService.normalizeDestination(hotel.getCity()));
         if (tourLinkService != null) {
             LocalDate recIn = null;
@@ -583,7 +584,8 @@ public class AccommodationPageController {
         }
         String cleanSource = source.trim();
         if (usedUrls.add(cleanSource)) {
-            gallery.add(Map.of("src", cleanSource, "alt", alt == null ? "" : alt));
+            String localizedAlt = alt == null ? "" : CustomerLocalizationService.translate(alt);
+            gallery.add(Map.of("src", cleanSource, "alt", localizedAlt == null ? "" : localizedAlt));
         }
     }
 

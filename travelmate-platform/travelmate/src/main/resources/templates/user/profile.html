@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html th:lang="${@tmI18n.lang()}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hồ sơ của tôi – TravelMate</title>
+    <title th:text="#{profile.pageTitle}">Hồ sơ của tôi – TravelMate</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
@@ -166,18 +166,18 @@
 
     <main class="pf-main">
         <div class="pf-header">
-            <h1><i class="fa-solid fa-user-gear" style="color:#2563eb;margin-right:8px;"></i>Hồ sơ của tôi</h1>
-            <p>Quản lý thông tin cá nhân và tùy chỉnh tài khoản TravelMate của bạn.</p>
+            <h1><i class="fa-solid fa-user-gear" style="color:#2563eb;margin-right:8px;"></i><span th:text="#{profile.heading}">Hồ sơ của tôi</span></h1>
+            <p th:text="#{profile.sub}">Quản lý thông tin cá nhân và tùy chỉnh tài khoản TravelMate của bạn.</p>
         </div>
 
         <!-- Success / error messages -->
         <div class="pf-alert-success" th:if="${profileSuccess}">
             <i class="fa-solid fa-circle-check"></i>
-            Cập nhật hồ sơ thành công!
+            <span th:text="#{profile.updateSuccess}">Cập nhật hồ sơ thành công!</span>
         </div>
         <div class="pf-alert-error" th:if="${profileError}">
             <i class="fa-solid fa-circle-xmark"></i>
-            <span th:text="${profileError}">Lỗi</span>
+            <span th:text="${@tmI18n.text(profileError)}">Lỗi</span>
         </div>
 
         <div class="pf-card">
@@ -194,10 +194,10 @@
                 </div>
                 <div class="pf-avatar-overlay">
                     <i class="fa-solid fa-camera"></i>
-                    <span>Đổi ảnh</span>
+                    <span th:text="#{profile.changePhoto}">Đổi ảnh</span>
                 </div>
             </div>
-            <p class="pf-avatar-hint">Nhấn vào ảnh để thay đổi (JPG, PNG, WEBP, tối đa 10MB)</p>
+            <p class="pf-avatar-hint" th:text="#{profile.photoHint}">Nhấn vào ảnh để thay đổi (JPG, PNG, WEBP, tối đa 10MB)</p>
 
             <div class="pf-name-display">
                 <h2 th:text="${user.name}">Tên người dùng</h2>
@@ -214,34 +214,36 @@
                        style="display:none;" />
                 <div class="pf-form-group">
                     <label class="pf-label" for="fullName">
-                        <i class="fa-solid fa-user"></i> Họ và tên
+                        <i class="fa-solid fa-user"></i> <span th:text="#{profile.fullName}">Họ và tên</span>
                     </label>
                     <input type="text" id="fullName" name="fullName" class="pf-input"
                            th:value="${user.name}"
+                           th:placeholder="#{profile.fullNamePlaceholder}"
                            placeholder="Nhập họ và tên đầy đủ" required maxlength="100" />
                 </div>
 
                 <div class="pf-form-group">
                     <label class="pf-label" for="emailDisplay">
-                        <i class="fa-solid fa-envelope"></i> Email đăng nhập
+                        <i class="fa-solid fa-envelope"></i> <span th:text="#{profile.loginEmail}">Email đăng nhập</span>
                     </label>
                     <input type="email" id="emailDisplay" class="pf-input" readonly
                            th:value="${user.email}" />
-                    <p class="pf-input-hint">Email đăng nhập không thể thay đổi.</p>
+                    <p class="pf-input-hint" th:text="#{profile.emailLockedHint}">Email đăng nhập không thể thay đổi.</p>
                 </div>
 
                 <div class="pf-form-group">
                     <label class="pf-label" for="phone">
-                        <i class="fa-solid fa-phone"></i> Số điện thoại
+                        <i class="fa-solid fa-phone"></i> <span th:text="#{profile.phone}">Số điện thoại</span>
                     </label>
                     <input type="tel" id="phone" name="phone" class="pf-input"
                            th:value="${user.phone != null ? user.phone : ''}"
+                           th:placeholder="#{profile.phonePlaceholder}"
                            placeholder="VD: 0901234567" maxlength="20" />
                 </div>
 
                 <div class="pf-form-group">
                     <label class="pf-label" for="createdAt">
-                        <i class="fa-solid fa-calendar-plus"></i> Ngày tham gia
+                        <i class="fa-solid fa-calendar-plus"></i> <span th:text="#{profile.createdAtLabel}">Ngày tham gia</span>
                     </label>
                     <input type="text" id="createdAt" class="pf-input" readonly
                            th:value="${#temporals.format(user.createdAt, 'dd/MM/yyyy')}" />
@@ -249,10 +251,10 @@
 
                 <div class="pf-submit-row">
                     <a href="/" class="pf-btn-ghost">
-                        <i class="fa-solid fa-house"></i> Trang chủ
+                        <i class="fa-solid fa-house"></i> <span th:text="#{profile.homeBtn}">Trang chủ</span>
                     </a>
                     <button type="submit" class="pf-btn-primary">
-                        <i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi
+                        <i class="fa-solid fa-floppy-disk"></i> <span th:text="#{profile.saveBtn}">Lưu thay đổi</span>
                     </button>
                 </div>
             </form>

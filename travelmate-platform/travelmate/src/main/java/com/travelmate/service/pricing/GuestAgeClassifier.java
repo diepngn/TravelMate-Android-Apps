@@ -6,6 +6,7 @@ import com.travelmate.entity.RoomChildAgeRule;
 import com.travelmate.entity.Tour;
 import com.travelmate.entity.TourDeparture;
 import com.travelmate.entity.enums.ChildPricingType;
+import com.travelmate.service.CustomerLocalizationService;
 import com.travelmate.service.pricing.PricingDtos.ChildAgeBreakdownDto;
 import com.travelmate.service.pricing.PricingDtos.RoomAllocationInput;
 import org.springframework.stereotype.Component;
@@ -115,6 +116,7 @@ public class GuestAgeClassifier {
         int promotedCount = 0;
         List<ChildAgeBreakdownDto> breakdowns = new ArrayList<>();
 
+        boolean en = CustomerLocalizationService.isEnLocale();
         if (children > 0) {
             if (childrenAges == null || childrenAges.isEmpty()) {
                 // Tương thích các caller cũ chưa gửi tuổi trẻ em: giữ nguyên nhóm Trẻ em (< adultMinAge)
@@ -126,7 +128,9 @@ public class GuestAgeClassifier {
                             i + 1, -1, "CHILD",
                             free ? ChildPricingType.FREE.name() : pType,
                             effChild, 1, effChild, free, false,
-                            free ? "Miễn phí vé trẻ em (< " + adultMinAge + " tuổi)" : "Vé trẻ em (< " + adultMinAge + " tuổi)"
+                            en
+                                    ? (free ? "Free child ticket (< " + adultMinAge + " yrs)" : "Child ticket (< " + adultMinAge + " yrs)")
+                                    : (free ? "Miễn phí vé trẻ em (< " + adultMinAge + " tuổi)" : "Vé trẻ em (< " + adultMinAge + " tuổi)")
                     ));
                 }
             } else {
@@ -138,7 +142,9 @@ public class GuestAgeClassifier {
                         breakdowns.add(new ChildAgeBreakdownDto(
                                 i + 1, age, "ADULT", ChildPricingType.ADULT_RATE.name(),
                                 effAdult, 1, effAdult, false, true,
-                                "Khách " + age + " tuổi (>= " + adultMinAge + " tuổi) áp dụng giá vé người lớn"
+                                en
+                                        ? "Guest age " + age + " (>= " + adultMinAge + " yrs) applies adult rate"
+                                        : "Khách " + age + " tuổi (>= " + adultMinAge + " tuổi) áp dụng giá vé người lớn"
                         ));
                     } else {
                         effChildren++;
@@ -148,9 +154,11 @@ public class GuestAgeClassifier {
                                 i + 1, age, "CHILD",
                                 free ? ChildPricingType.FREE.name() : pType,
                                 effChild, 1, effChild, free, false,
-                                free
-                                        ? "Trẻ em " + age + " tuổi (< " + adultMinAge + " tuổi): Miễn phí"
-                                        : "Trẻ em " + age + " tuổi (< " + adultMinAge + " tuổi): Vé trẻ em"
+                                en
+                                        ? (free ? "Child age " + age + " (< " + adultMinAge + " yrs): Free"
+                                                : "Child age " + age + " (< " + adultMinAge + " yrs): Child ticket")
+                                        : (free ? "Trẻ em " + age + " tuổi (< " + adultMinAge + " tuổi): Miễn phí"
+                                                : "Trẻ em " + age + " tuổi (< " + adultMinAge + " tuổi): Vé trẻ em")
                         ));
                     }
                 }
@@ -184,6 +192,7 @@ public class GuestAgeClassifier {
                                                     int extraBedsRequested,
                                                     List<RoomAllocationInput> allocations,
                                                     BigDecimal effectiveNightlyPrice) {
+        boolean en = CustomerLocalizationService.isEnLocale();
         PricingPolicyValidator.validatePassengerCounts(adults, children, childrenAges, false);
         long safeNights = Math.max(1L, nights);
         int qty = Math.max(1, roomQuantity);
@@ -199,11 +208,12 @@ public class GuestAgeClassifier {
         if (!Boolean.TRUE.equals(room.getChildPolicyConfigured())) {
             int maxTotal = room.resolveMaxOccupancy() * qty;
             if (extraBeds > 0) {
-                return failRoom("Phòng này chưa bật hỗ trợ giường phụ.", true, policySummary, policyVersion);
+                return failRoom(en ? "Extra beds are not enabled for this room." : "Phòng này chưa bật hỗ trợ giường phụ.", true, policySummary, policyVersion);
             }
             if ((adults + children) > maxTotal) {
                 return failRoom(
-                        "Số khách vượt quá sức chứa tối đa (" + maxTotal + " khách cho " + qty + " phòng).",
+                        en ? "Guest count exceeds maximum occupancy (" + maxTotal + " guests for " + qty + " room(s))."
+                           : "Số khách vượt quá sức chứa tối đa (" + maxTotal + " khách cho " + qty + " phòng).",
                         true, policySummary, policyVersion);
             }
             List<ChildAgeBreakdownDto> legacyBreakdowns = new ArrayList<>();
@@ -213,7 +223,8 @@ public class GuestAgeClassifier {
                     legacyBreakdowns.add(new ChildAgeBreakdownDto(
                             i + 1, age, "CHILD", "UNCONFIGURED",
                             BigDecimal.ZERO, (int) safeNights, BigDecimal.ZERO, false, false,
-                            "Phòng chưa thiết lập phụ thu trẻ em riêng (áp dụng giá phòng cơ bản)."
+                            en ? "No separate child surcharge configured for this room (base room rate applies)."
+                               : "Phòng chưa thiết lập phụ thu trẻ em riêng (áp dụng giá phòng cơ bản)."
                     ));
                 }
             }
@@ -227,22 +238,28 @@ public class GuestAgeClassifier {
         }
 
         if (extraBeds > 0) {
+            String locRoom = en ? CustomerLocalizationService.translate(room.getRoomName()) : room.getRoomName();
             if (!Boolean.TRUE.equals(room.getExtraBedAvailable())) {
-                return failRoom("Loại phòng '" + room.getRoomName() + "' không hỗ trợ thêm giường phụ.", false, policySummary, policyVersion);
+                return failRoom(en ? "Room '" + locRoom + "' does not support extra beds."
+                        : "Loại phòng '" + room.getRoomName() + "' không hỗ trợ thêm giường phụ.", false, policySummary, policyVersion);
             }
             if (extraBeds > qty) {
-                return failRoom("Mỗi phòng chỉ hỗ trợ tối đa 1 giường phụ (" + qty + " giường cho " + qty + " phòng).", false, policySummary, policyVersion);
+                return failRoom(en ? "Maximum 1 extra bed per room (" + qty + " bed(s) for " + qty + " room(s))."
+                        : "Mỗi phòng chỉ hỗ trợ tối đa 1 giường phụ (" + qty + " giường cho " + qty + " phòng).", false, policySummary, policyVersion);
             }
         }
 
         if (room.getChildPolicyMode() == ChildPricingType.NOT_ALLOWED && children > 0) {
-            return failRoom("Loại phòng '" + room.getRoomName() + "' không tiếp nhận trẻ em.", false, policySummary, policyVersion);
+            String locRoom = en ? CustomerLocalizationService.translate(room.getRoomName()) : room.getRoomName();
+            return failRoom(en ? "Room '" + locRoom + "' does not accommodate children."
+                    : "Loại phòng '" + room.getRoomName() + "' không tiếp nhận trẻ em.", false, policySummary, policyVersion);
         }
 
         // Xây dựng phân bổ khách theo từng phòng (ưu tiên explicit allocations nếu client truyền đúng tổng)
         List<RoomBucket> buckets = buildRoomBuckets(room, qty, adults, children, childrenAges, extraBeds, allocations);
         if (buckets == null) {
-            return failRoom("Phân bổ số khách từng phòng không khớp tổng số người lớn, trẻ em hoặc giường phụ đã chọn.", false, policySummary, policyVersion);
+            return failRoom(en ? "Per-room guest allocation does not match total adults, children, or extra beds selected."
+                    : "Phân bổ số khách từng phòng không khớp tổng số người lớn, trẻ em hoặc giường phụ đã chọn.", false, policySummary, policyVersion);
         }
 
         int adultThreshold = room.resolveAdultAgeThreshold();
@@ -281,15 +298,18 @@ public class GuestAgeClassifier {
                     breakdowns.add(new ChildAgeBreakdownDto(
                             globalChildIdx, age, "ADULT", ChildPricingType.ADULT_RATE.name(),
                             BigDecimal.ZERO, (int) safeNights, BigDecimal.ZERO, false, true,
-                            "Trẻ " + age + " tuổi (>= " + adultThreshold + " tuổi) tính theo chính sách người lớn"
+                            en ? ("Child age " + age + " (>= " + adultThreshold + " yrs) billed under adult policy")
+                               : ("Trẻ " + age + " tuổi (>= " + adultThreshold + " tuổi) tính theo chính sách người lớn")
                     ));
                     continue;
                 }
 
                 ResolvedChildRule rule = resolveRoomRuleForAge(room, rules, age);
                 if (rule.pricingType == ChildPricingType.NOT_ALLOWED) {
+                    String locRoom = en ? CustomerLocalizationService.translate(room.getRoomName()) : room.getRoomName();
                     return failRoom(
-                            "Loại phòng '" + room.getRoomName() + "' không tiếp nhận trẻ em " + age + " tuổi.",
+                            en ? ("Room '" + locRoom + "' does not accommodate children aged " + age + ".")
+                               : ("Loại phòng '" + room.getRoomName() + "' không tiếp nhận trẻ em " + age + " tuổi."),
                             false, policySummary, policyVersion);
                 }
                 if (rule.pricingType == ChildPricingType.ADULT_RATE) {
@@ -299,7 +319,8 @@ public class GuestAgeClassifier {
                     breakdowns.add(new ChildAgeBreakdownDto(
                             globalChildIdx, age, "ADULT", ChildPricingType.ADULT_RATE.name(),
                             BigDecimal.ZERO, (int) safeNights, BigDecimal.ZERO, false, true,
-                            "Trẻ " + age + " tuổi áp dụng chính sách người lớn"
+                            en ? ("Child age " + age + " billed under adult policy")
+                               : ("Trẻ " + age + " tuổi áp dụng chính sách người lớn")
                     ));
                     continue;
                 }
@@ -313,7 +334,7 @@ public class GuestAgeClassifier {
                         breakdowns.add(new ChildAgeBreakdownDto(
                                 globalChildIdx, age, "FREE_CHILD", ChildPricingType.FREE.name(),
                                 BigDecimal.ZERO, (int) safeNights, BigDecimal.ZERO, true, false,
-                                "Trẻ " + age + " tuổi: Miễn phí"
+                                en ? ("Child age " + age + ": Free") : ("Trẻ " + age + " tuổi: Miễn phí")
                         ));
                     } else {
                         // Vượt hạn mức số trẻ miễn phí của phòng -> fallback phụ thu nếu có cấu hình, ngược lại từ chối hoặc yêu cầu thêm phòng/giường phụ
@@ -325,7 +346,8 @@ public class GuestAgeClassifier {
                             breakdowns.add(new ChildAgeBreakdownDto(
                                     globalChildIdx, age, "EXTRA_CHILD", ChildPricingType.FIXED_AMOUNT.name(),
                                     overflowFee, (int) safeNights, sub, false, false,
-                                    "Trẻ " + age + " tuổi (vượt số trẻ miễn phí): phụ thu " + PricingDtos.fmtVnd(overflowFee) + "/đêm"
+                                    en ? ("Child age " + age + " (beyond free allowance): surcharge " + PricingDtos.fmtVnd(overflowFee) + "/night")
+                                       : ("Trẻ " + age + " tuổi (vượt số trẻ miễn phí): phụ thu " + PricingDtos.fmtVnd(overflowFee) + "/đêm")
                             ));
                         } else if (bucket.extraBeds > 0 && Boolean.TRUE.equals(room.getExtraBedAvailable())) {
                             // Trẻ thứ > maxFree được bố trí trên giường phụ đã chọn (không thu trùng 2 lần)
@@ -333,12 +355,16 @@ public class GuestAgeClassifier {
                             breakdowns.add(new ChildAgeBreakdownDto(
                                     globalChildIdx, age, "EXTRA_BED_CHILD", "EXTRA_BED",
                                     BigDecimal.ZERO, (int) safeNights, BigDecimal.ZERO, false, false,
-                                    "Trẻ " + age + " tuổi sử dụng giường phụ đã chọn"
+                                    en ? ("Child age " + age + " assigned to selected extra bed")
+                                       : ("Trẻ " + age + " tuổi sử dụng giường phụ đã chọn")
                             ));
                         } else {
+                            String locRoom = en ? CustomerLocalizationService.translate(room.getRoomName()) : room.getRoomName();
                             return failRoom(
-                                    "Phòng '" + room.getRoomName() + "' chỉ miễn phí tối đa " + maxFreePerRoom
-                                            + " trẻ em/phòng. Vui lòng thêm phòng hoặc chọn giường phụ.",
+                                    en ? ("Room '" + locRoom + "' includes up to " + maxFreePerRoom
+                                            + " free child(ren) per room. Please add another room or select an extra bed.")
+                                       : ("Phòng '" + room.getRoomName() + "' chỉ miễn phí tối đa " + maxFreePerRoom
+                                            + " trẻ em/phòng. Vui lòng thêm phòng hoặc chọn giường phụ."),
                                     false, policySummary, policyVersion);
                         }
                     }
@@ -348,33 +374,38 @@ public class GuestAgeClassifier {
                     BigDecimal sub = unit.multiply(BigDecimal.valueOf(units));
                     childSurchargeSubtotal = childSurchargeSubtotal.add(sub);
                     totalChargedChildren++;
-                    String unitSuffix = "PER_STAY".equalsIgnoreCase(rule.chargeUnit) ? "/lượt" : "/đêm";
+                    String unitSuffix = en
+                            ? ("PER_STAY".equalsIgnoreCase(rule.chargeUnit) ? "/stay" : "/night")
+                            : ("PER_STAY".equalsIgnoreCase(rule.chargeUnit) ? "/lượt" : "/đêm");
                     breakdowns.add(new ChildAgeBreakdownDto(
                             globalChildIdx, age, "CHARGED_CHILD", rule.pricingType.name(),
                             unit, units, sub, sub.compareTo(BigDecimal.ZERO) == 0, false,
-                            "Trẻ " + age + " tuổi: phụ thu " + PricingDtos.fmtVnd(unit) + unitSuffix
+                            en ? ("Child age " + age + ": surcharge " + PricingDtos.fmtVnd(unit) + unitSuffix)
+                               : ("Trẻ " + age + " tuổi: phụ thu " + PricingDtos.fmtVnd(unit) + unitSuffix)
                     ));
                 }
             }
 
             if (roomAdults > maxAdultsPerRoom) {
+                String locRoom = en ? CustomerLocalizationService.translate(room.getRoomName()) : room.getRoomName();
                 return failRoom(
-                        "Số người lớn (kể cả trẻ tính giá người lớn) vượt giới hạn tối đa "
-                                + maxAdultsPerRoom + " người lớn/phòng cho phòng '" + room.getRoomName() + "'.",
+                        en ? ("Adults (including children billed as adults) exceed max " + maxAdultsPerRoom + " adults/room for '" + locRoom + "'.")
+                           : ("Số người lớn (kể cả trẻ tính giá người lớn) vượt giới hạn tối đa " + maxAdultsPerRoom + " người lớn/phòng cho phòng '" + room.getRoomName() + "'."),
                         false, policySummary, policyVersion);
             }
             if (roomChildrenInOccupancy > maxChildrenPerRoom) {
+                String locRoom = en ? CustomerLocalizationService.translate(room.getRoomName()) : room.getRoomName();
                 return failRoom(
-                        "Số trẻ em vượt giới hạn tối đa " + maxChildrenPerRoom + " trẻ em/phòng cho phòng '" + room.getRoomName() + "'.",
+                        en ? ("Children exceed max " + maxChildrenPerRoom + " children/room for '" + locRoom + "'.")
+                           : ("Số trẻ em vượt giới hạn tối đa " + maxChildrenPerRoom + " trẻ em/phòng cho phòng '" + room.getRoomName() + "'."),
                         false, policySummary, policyVersion);
             }
             int roomTotalPeople = roomAdults + roomChildrenInOccupancy;
             int roomCapacityWithBeds = maxOccPerRoom + bucket.extraBeds;
             if (roomTotalPeople > roomCapacityWithBeds) {
                 return failRoom(
-                        "Tổng số khách (" + roomTotalPeople + " người) vượt sức chứa tối đa "
-                                + roomCapacityWithBeds + " khách/phòng"
-                                + (bucket.extraBeds > 0 ? " (đã gồm giường phụ)." : "."),
+                        en ? ("Total guests (" + roomTotalPeople + ") exceed max capacity of " + roomCapacityWithBeds + " guests/room" + (bucket.extraBeds > 0 ? " (including extra bed)." : "."))
+                           : ("Tổng số khách (" + roomTotalPeople + " người) vượt sức chứa tối đa " + roomCapacityWithBeds + " khách/phòng" + (bucket.extraBeds > 0 ? " (đã gồm giường phụ)." : ".")),
                         false, policySummary, policyVersion);
             }
 
@@ -393,9 +424,13 @@ public class GuestAgeClassifier {
                                 item.childIndex(), item.age(), item.ageGroup(), item.pricingType(),
                                 extraAdultFeePerNight, (int) safeNights, adultExtraSub,
                                 adultExtraSub.compareTo(BigDecimal.ZERO) == 0, true,
-                                extraAdultFeePerNight.compareTo(BigDecimal.ZERO) > 0
-                                        ? "Trẻ " + item.age() + " tuổi tính như người lớn: phụ thu thêm người lớn " + PricingDtos.fmtVnd(extraAdultFeePerNight) + "/đêm"
-                                        : "Trẻ " + item.age() + " tuổi tính theo tiêu chuẩn người lớn"
+                                en
+                                        ? (extraAdultFeePerNight.compareTo(BigDecimal.ZERO) > 0
+                                                ? "Child age " + item.age() + " billed as adult: extra adult fee " + PricingDtos.fmtVnd(extraAdultFeePerNight) + "/night"
+                                                : "Child age " + item.age() + " billed under adult standard")
+                                        : (extraAdultFeePerNight.compareTo(BigDecimal.ZERO) > 0
+                                                ? "Trẻ " + item.age() + " tuổi tính như người lớn: phụ thu thêm người lớn " + PricingDtos.fmtVnd(extraAdultFeePerNight) + "/đêm"
+                                                : "Trẻ " + item.age() + " tuổi tính theo tiêu chuẩn người lớn")
                         ));
                         remainingExtraCredit--;
                     }

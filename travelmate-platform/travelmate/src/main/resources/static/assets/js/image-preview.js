@@ -56,7 +56,7 @@
 
       const captionText = img.dataset.tmPreviewCaption || img.alt || '';
       image.src = src;
-      image.alt = captionText || 'Ảnh phóng to';
+      image.alt = captionText || (typeof window.tmT === 'function' ? window.tmT('imgPreviewAlt', 'Ảnh phóng to') : 'Ảnh phóng to');
       caption.textContent = captionText;
       caption.hidden = !captionText;
       modal.classList.add('open');

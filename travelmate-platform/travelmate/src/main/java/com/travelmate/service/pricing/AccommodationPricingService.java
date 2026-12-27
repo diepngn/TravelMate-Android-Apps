@@ -4,6 +4,7 @@ import com.travelmate.entity.Room;
 import com.travelmate.entity.RoomChildAgeRule;
 import com.travelmate.entity.enums.PaymentOption;
 import com.travelmate.repository.RoomChildAgeRuleRepository;
+import com.travelmate.service.CustomerLocalizationService;
 import com.travelmate.service.TourLinkService;
 import com.travelmate.service.pricing.GuestAgeClassifier.RoomClassificationResult;
 import com.travelmate.service.pricing.PricingDtos.ChildAgeBreakdownDto;
@@ -150,20 +151,25 @@ public class AccommodationPricingService {
                 .add(customerChildSurcharge)
                 .add(customerExtraBed);
 
+        boolean en = CustomerLocalizationService.isEnLocale();
         List<PriceLineItemDto> items = new ArrayList<>();
         items.add(new PriceLineItemDto(
                 "ROOM_BASE",
-                "Tiền phòng (" + qty + " phòng × " + nights + " đêm)",
+                en
+                        ? "Room rate (" + qty + (qty == 1 ? " room" : " rooms") + " × " + nights + (nights == 1 ? " night)" : " nights)")
+                        : "Tiền phòng (" + qty + " phòng × " + nights + " đêm)",
                 qty * nights,
                 effectiveNightly,
                 customerRoomBase,
                 stayIncludedInTourPrice,
-                stayIncludedInTourPrice ? "Đã bao gồm trong giá Tour" : null
+                stayIncludedInTourPrice ? (en ? "Included in Tour price" : "Đã bao gồm trong giá Tour") : null
         ));
         if (classified.extraAdultCount() > 0 && customerExtraAdult.compareTo(BigDecimal.ZERO) > 0) {
             items.add(new PriceLineItemDto(
                     "EXTRA_ADULT",
-                    "Phụ thu thêm người lớn (" + classified.extraAdultCount() + " người × " + nights + " đêm)",
+                    en
+                            ? "Extra adult fee (" + classified.extraAdultCount() + " × " + nights + (nights == 1 ? " night)" : " nights)")
+                            : "Phụ thu thêm người lớn (" + classified.extraAdultCount() + " người × " + nights + " đêm)",
                     classified.extraAdultCount() * nights,
                     classified.extraAdultFeePerNight(),
                     customerExtraAdult,
@@ -174,18 +180,22 @@ public class AccommodationPricingService {
         if (classified.freeChildren() > 0) {
             items.add(new PriceLineItemDto(
                     "CHILD_FREE",
-                    "Trẻ em miễn phí (" + classified.freeChildren() + " trẻ)",
+                    en
+                            ? "Free children (" + classified.freeChildren() + ")"
+                            : "Trẻ em miễn phí (" + classified.freeChildren() + " trẻ)",
                     classified.freeChildren(),
                     BigDecimal.ZERO,
                     BigDecimal.ZERO,
                     true,
-                    "Miễn phí theo chính sách phòng"
+                    en ? "Free under room policy" : "Miễn phí theo chính sách phòng"
             ));
         }
         if (classified.chargedChildren() > 0 && customerChildSurcharge.compareTo(BigDecimal.ZERO) > 0) {
             items.add(new PriceLineItemDto(
                     "CHILD_SURCHARGE",
-                    "Phụ thu trẻ em (" + classified.chargedChildren() + " trẻ × " + nights + " đêm)",
+                    en
+                            ? "Child surcharge (" + classified.chargedChildren() + " × " + nights + (nights == 1 ? " night)" : " nights)")
+                            : "Phụ thu trẻ em (" + classified.chargedChildren() + " trẻ × " + nights + " đêm)",
                     classified.chargedChildren(),
                     customerChildSurcharge.divide(BigDecimal.valueOf(classified.chargedChildren()), 0, RoundingMode.HALF_UP),
                     customerChildSurcharge,
@@ -196,7 +206,9 @@ public class AccommodationPricingService {
         if (classified.extraBedCount() > 0) {
             items.add(new PriceLineItemDto(
                     "EXTRA_BED",
-                    "Giường phụ (" + classified.extraBedCount() + " giường × " + nights + " đêm)",
+                    en
+                            ? "Extra bed (" + classified.extraBedCount() + " × " + nights + (nights == 1 ? " night)" : " nights)")
+                            : "Giường phụ (" + classified.extraBedCount() + " giường × " + nights + " đêm)",
                     classified.extraBedCount() * nights,
                     classified.extraBedFeePerNight(),
                     customerExtraBed,

@@ -320,29 +320,43 @@ public class TourLinkService {
             String reason;
             BigDecimal comboDiscount = directLink != null && directLink.getComboDiscountPercent() != null
                     ? directLink.getComboDiscountPercent() : BigDecimal.ZERO;
+            boolean en = CustomerLocalizationService.isEnLocale();
 
             if (directLink != null) {
                 relationType = tour.getTourType() == TourType.DAY_TOUR ? "LINKED_DAY_TOUR" : "LINKED_STAY_COMBO";
-                reason = comboDiscount.compareTo(BigDecimal.ZERO) > 0
-                        ? "Liên kết trực tiếp với " + acc.getName() + " (ưu đãi phòng " + comboDiscount.stripTrailingZeros().toPlainString() + "%)"
-                        : "Cơ sở lưu trú đối tác liên kết chính thức của tour";
+                if (en) {
+                    reason = comboDiscount.compareTo(BigDecimal.ZERO) > 0
+                            ? "Direct combo partner with " + acc.getName() + " (" + comboDiscount.stripTrailingZeros().toPlainString() + "% room discount)"
+                            : "Official linked tour accommodation partner";
+                } else {
+                    reason = comboDiscount.compareTo(BigDecimal.ZERO) > 0
+                            ? "Liên kết trực tiếp với " + acc.getName() + " (ưu đãi phòng " + comboDiscount.stripTrailingZeros().toPlainString() + "%)"
+                            : "Cơ sở lưu trú đối tác liên kết chính thức của tour";
+                }
             } else {
                 relationType = "DESTINATION_SUGGESTION";
-                reason = tour.getTourType() == TourType.DAY_TOUR
-                        ? "Tour tham quan trong ngày tại " + acc.getCity()
-                        : "Gói tour & nghỉ dưỡng gợi ý tại " + acc.getCity();
+                String cityEn = CustomerLocalizationService.translate(acc.getCity());
+                if (en) {
+                    reason = tour.getTourType() == TourType.DAY_TOUR
+                            ? "Recommended day tour in " + cityEn
+                            : "Recommended tour & stay package in " + cityEn;
+                } else {
+                    reason = tour.getTourType() == TourType.DAY_TOUR
+                            ? "Tour tham quan trong ngày tại " + acc.getCity()
+                            : "Gói tour & nghỉ dưỡng gợi ý tại " + acc.getCity();
+                }
             }
 
             results.add(new RecommendedTourSuggestionDto(
                     tour.getId(),
                     tour.getTourCode(),
-                    tour.getName(),
+                    CustomerLocalizationService.translate(tour.getName()),
                     tour.getSlug(),
                     tour.getTourType().name(),
-                    tour.getTourType().getDisplayName(),
-                    tour.getDurationLabel(),
-                    tour.getDepartureLocation(),
-                    tour.getDestinationSummary(),
+                    CustomerLocalizationService.translate(tour.getTourType().getDisplayName()),
+                    CustomerLocalizationService.translate(tour.getDurationLabel()),
+                    CustomerLocalizationService.translate(tour.getDepartureLocation()),
+                    CustomerLocalizationService.translate(tour.getDestinationSummary()),
                     tour.getThumbnailUrl(),
                     startingPrice,
                     nextDep != null ? nextDep.getDepartureDate() : null,
@@ -415,7 +429,7 @@ public class TourLinkService {
                             d.getDepartureCode(),
                             d.getDepartureDate(),
                             d.getDepartureTime(),
-                            d.getMeetingPoint(),
+                            CustomerLocalizationService.translate(d.getMeetingPoint()),
                             d.getAdultPrice(),
                             d.getChildPrice(),
                             d.getRemainingSlots()))
@@ -425,10 +439,10 @@ public class TourLinkService {
                 suggested.add(new SuggestedDayTourItemDto(
                         tour.getId(),
                         tour.getTourCode(),
-                        tour.getName(),
-                        tour.getDurationLabel(),
-                        tour.getHighlights(),
-                        tour.getTransportMode(),
+                        CustomerLocalizationService.translate(tour.getName()),
+                        CustomerLocalizationService.translate(tour.getDurationLabel()),
+                        CustomerLocalizationService.translate(tour.getHighlights()),
+                        CustomerLocalizationService.translate(tour.getTransportMode()),
                         tour.getThumbnailUrl(),
                         tour.getRating(),
                         tour.getReviewCount(),
@@ -442,7 +456,7 @@ public class TourLinkService {
                 booking.getBookingCode(),
                 acc != null ? acc.getId() : null,
                 acc != null ? acc.getName() : null,
-                city,
+                CustomerLocalizationService.translate(city),
                 checkIn,
                 checkOut,
                 guests,
@@ -563,14 +577,14 @@ public class TourLinkService {
                 seg.getId(),
                 seg.getTour() != null ? seg.getTour().getId() : null,
                 seg.getSegmentOrder(),
-                seg.getTitle(),
-                seg.getDestinationCity(),
+                CustomerLocalizationService.translate(seg.getTitle()),
+                CustomerLocalizationService.translate(seg.getDestinationCity()),
                 seg.getDestination() != null ? seg.getDestination().getId() : null,
                 seg.getDestination() != null ? seg.getDestination().getSlug() : null,
                 seg.getCheckInOffsetDays(),
                 seg.getNights(),
                 Boolean.TRUE.equals(seg.getRequiredStay()),
-                seg.getNote(),
+                CustomerLocalizationService.translate(seg.getNote()),
                 depDate != null ? seg.resolveCheckIn(depDate) : null,
                 depDate != null ? seg.resolveCheckOut(depDate) : null,
                 Boolean.TRUE.equals(seg.getStayIncludedInTourPrice())
@@ -610,8 +624,8 @@ public class TourLinkService {
             return new LinkedRoomOptionDto(
                     room.getId(),
                     room.getRoomCode(),
-                    room.getRoomName(),
-                    room.getBedType(),
+                    CustomerLocalizationService.translate(room.getRoomName()),
+                    CustomerLocalizationService.translate(room.getBedType()),
                     room.getCapacity(),
                     basePrice,
                     effectivePrice,
@@ -636,18 +650,22 @@ public class TourLinkService {
                 acc.getId(),
                 acc.getName(),
                 acc.getPropertyType() != null ? acc.getPropertyType().name() : null,
-                acc.getCity(),
-                acc.getAddress(),
+                CustomerLocalizationService.translate(acc.getCity()),
+                CustomerLocalizationService.isEnLocale()
+                        ? CustomerLocalizationService.translate(acc.getAddress())
+                        : acc.getAddress(),
                 acc.getThumbnailUrl(),
                 acc.getRating(),
                 acc.getStarRating(),
                 acc.getReviewCount(),
                 link.getPackageRole() != null ? link.getPackageRole().name() : null,
-                link.getPackageRole() != null ? link.getPackageRole().getDisplayName() : null,
+                link.getPackageRole() != null
+                        ? CustomerLocalizationService.translate(link.getPackageRole().getDisplayName())
+                        : null,
                 discountPct,
                 Boolean.TRUE.equals(link.getRecommended()),
                 Boolean.TRUE.equals(link.getActive()),
-                link.getSpecialNote(),
+                CustomerLocalizationService.translate(link.getSpecialNote()),
                 minRoomPrice,
                 roomOptions,
                 acc.getLatitude(),

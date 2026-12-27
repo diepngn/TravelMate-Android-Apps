@@ -9,6 +9,7 @@ import com.travelmate.entity.enums.VoucherCostBearer;
 import com.travelmate.entity.enums.VoucherScope;
 import com.travelmate.service.AccommodationService;
 import com.travelmate.service.BookingService;
+import com.travelmate.service.CustomerLocalizationService;
 import com.travelmate.service.VoucherService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -57,15 +58,16 @@ public class VoucherApiController {
         Map<String, Object> result = new HashMap<>();
 
         try {
+            boolean en = CustomerLocalizationService.isEnLocale();
             if (code == null || code.isBlank()) {
-                throw new IllegalArgumentException("Vui lòng nhập mã voucher.");
+                throw new IllegalArgumentException(en ? "Please enter a promo code." : "Vui lòng nhập mã voucher.");
             }
             Room room = accommodationService.getRoomById(roomId)
-                    .orElseThrow(() -> new IllegalArgumentException("Phòng không tồn tại!"));
+                    .orElseThrow(() -> new IllegalArgumentException(en ? "Room not found." : "Phòng không tồn tại!"));
 
             Voucher voucher = voucherService.validateVoucher(code, totalAmount, room);
             if (voucher == null) {
-                throw new IllegalArgumentException("Mã voucher không hợp lệ.");
+                throw new IllegalArgumentException(en ? "Invalid promo code." : "Mã voucher không hợp lệ.");
             }
             BigDecimal discount = voucherService.calculateDiscount(voucher, totalAmount);
             bookingService.validatePartnerPayout(
@@ -83,11 +85,13 @@ public class VoucherApiController {
             boolean depositAllowed = depositLimitAllowed && depositPayoutAllowed;
             String depositBlockMessage = null;
             if (!depositLimitAllowed) {
-                depositBlockMessage = "Voucher này vượt quá giới hạn áp dụng cho hình thức đặt cọc 30%. "
-                        + "Vui lòng chọn voucher có giá trị tối đa 10% tổng đơn hoặc chọn thanh toán 100%.";
+                depositBlockMessage = en
+                        ? "This voucher exceeds the 10% limit for 30% deposit bookings. Please pick a voucher up to 10% or select Full Payment (100%)."
+                        : "Voucher này vượt quá giới hạn áp dụng cho hình thức đặt cọc 30%. Vui lòng chọn voucher có giá trị tối đa 10% tổng đơn hoặc chọn thanh toán 100%.";
             } else if (!depositPayoutAllowed) {
-                depositBlockMessage = "Khoản cọc 30% không đủ để đối soát hoa hồng và voucher này. "
-                        + "Vui lòng chọn thanh toán 100% hoặc chọn voucher nhỏ hơn.";
+                depositBlockMessage = en
+                        ? "The 30% deposit is insufficient to cover commission and this voucher. Please select Full Payment (100%) or a smaller voucher."
+                        : "Khoản cọc 30% không đủ để đối soát hoa hồng và voucher này. Vui lòng chọn thanh toán 100% hoặc chọn voucher nhỏ hơn.";
             }
 
             result.put("valid",          true);
@@ -104,7 +108,7 @@ public class VoucherApiController {
 
         } catch (Exception e) {
             result.put("valid",    false);
-            result.put("errorMsg", e.getMessage());
+            result.put("errorMsg", CustomerLocalizationService.translate(e.getMessage()));
         }
 
         return result;
@@ -114,8 +118,9 @@ public class VoucherApiController {
     public Map<String, Object> voucherOptions(
             @RequestParam Long roomId,
             @RequestParam(defaultValue = "0") BigDecimal totalAmount) {
+        boolean en = CustomerLocalizationService.isEnLocale();
         Room room = accommodationService.getRoomById(roomId)
-                .orElseThrow(() -> new IllegalArgumentException("Phòng không tồn tại!"));
+                .orElseThrow(() -> new IllegalArgumentException(en ? "Room not found." : "Phòng không tồn tại!"));
         Accommodation accommodation = room.getAccommodation();
         BigDecimal safeTotal = totalAmount != null ? totalAmount.max(BigDecimal.ZERO) : BigDecimal.ZERO;
 
@@ -146,7 +151,7 @@ public class VoucherApiController {
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("accommodationId", accommodation != null ? accommodation.getId() : null);
-        response.put("accommodationName", accommodation != null ? accommodation.getName() : "");
+        response.put("accommodationName", accommodation != null ? CustomerLocalizationService.translate(accommodation.getName()) : "");
         response.put("propertyType", accommodation != null && accommodation.getPropertyType() != null
                 ? accommodation.getPropertyType().name() : "HOTEL");
         response.put("accommodationVouchers", accommodationOptions);
@@ -162,14 +167,17 @@ public class VoucherApiController {
             @RequestParam(required = false, defaultValue = "") String systemCode) {
         Map<String, Object> result = new LinkedHashMap<>();
         try {
+            boolean en = CustomerLocalizationService.isEnLocale();
             Room room = accommodationService.getRoomById(roomId)
-                    .orElseThrow(() -> new IllegalArgumentException("Phòng không tồn tại!"));
+                    .orElseThrow(() -> new IllegalArgumentException(en ? "Room not found." : "Phòng không tồn tại!"));
             BigDecimal safeTotal = totalAmount != null ? totalAmount.max(BigDecimal.ZERO) : BigDecimal.ZERO;
             String cleanPartner = partnerCode != null ? partnerCode.trim().toUpperCase() : "";
             String cleanSystem = systemCode != null ? systemCode.trim().toUpperCase() : "";
 
             if (!cleanPartner.isEmpty() && cleanPartner.equals(cleanSystem)) {
-                throw new IllegalArgumentException("Không thể áp dụng cùng một mã voucher hai lần.");
+                throw new IllegalArgumentException(en
+                        ? "You cannot apply the same promo code twice."
+                        : "Không thể áp dụng cùng một mã voucher hai lần.");
             }
 
             BigDecimal minVnpay = new BigDecimal("5000");
@@ -181,7 +189,9 @@ public class VoucherApiController {
             if (!cleanPartner.isEmpty()) {
                 Voucher pv = voucherService.validateVoucher(cleanPartner, safeTotal, room);
                 if (pv.getVoucherScope() == VoucherScope.USER_GLOBAL) {
-                    throw new IllegalArgumentException("Mã '" + cleanPartner + "' là TravelMate Voucher toàn hệ thống.");
+                    throw new IllegalArgumentException(en
+                            ? "Code '" + cleanPartner + "' is a TravelMate system-wide voucher."
+                            : "Mã '" + cleanPartner + "' là TravelMate Voucher toàn hệ thống.");
                 }
                 partnerDiscount = voucherService.calculateDiscount(pv, safeTotal).min(remainingCap);
                 remainingCap = remainingCap.subtract(partnerDiscount).max(BigDecimal.ZERO);
@@ -196,7 +206,9 @@ public class VoucherApiController {
             if (!cleanSystem.isEmpty()) {
                 Voucher sv = voucherService.validateVoucher(cleanSystem, safeTotal, room);
                 if (sv.getVoucherScope() != VoucherScope.USER_GLOBAL && !cleanPartner.isEmpty()) {
-                    throw new IllegalArgumentException("Chỉ được chọn tối đa 1 voucher của nơi lưu trú.");
+                    throw new IllegalArgumentException(en
+                            ? "You can apply at most one property-specific voucher."
+                            : "Chỉ được chọn tối đa 1 voucher của nơi lưu trú.");
                 }
                 systemDiscount = voucherService.calculateDiscount(sv, safeTotal).min(remainingCap);
                 if (sv.getCostBearer() == VoucherCostBearer.PARTNER) {
@@ -224,11 +236,13 @@ public class VoucherApiController {
             boolean depositAllowed = depositLimitAllowed && depositPayoutAllowed;
             String depositBlockMessage = null;
             if (!depositLimitAllowed) {
-                depositBlockMessage = "Voucher của nơi lưu trú vượt giới hạn 10% cho hình thức đặt cọc 30%. "
-                        + "Vui lòng chọn Thanh toán 100% hoặc chọn voucher nhỏ hơn.";
+                depositBlockMessage = en
+                        ? "This property voucher exceeds the 10% limit for 30% deposit orders. Choose Full Payment (100%) or a smaller voucher."
+                        : "Voucher của nơi lưu trú vượt giới hạn 10% cho hình thức đặt cọc 30%. Vui lòng chọn Thanh toán 100% hoặc chọn voucher nhỏ hơn.";
             } else if (!depositPayoutAllowed) {
-                depositBlockMessage = "Khoản cọc 30% không đủ để đối soát hoa hồng và voucher đã chọn. "
-                        + "Vui lòng chọn Thanh toán 100% hoặc giảm bớt voucher.";
+                depositBlockMessage = en
+                        ? "The 30% deposit cannot cover commission and the selected vouchers. Choose Full Payment (100%) or remove a voucher."
+                        : "Khoản cọc 30% không đủ để đối soát hoa hồng và voucher đã chọn. Vui lòng chọn Thanh toán 100% hoặc giảm bớt voucher.";
             }
 
             result.put("valid", true);
@@ -246,7 +260,7 @@ public class VoucherApiController {
             result.put("errorMsg", null);
         } catch (Exception e) {
             result.put("valid", false);
-            result.put("errorMsg", e.getMessage());
+            result.put("errorMsg", CustomerLocalizationService.translate(e.getMessage()));
         }
         return result;
     }
@@ -260,11 +274,12 @@ public class VoucherApiController {
 
     private Map<String, Object> buildOptionMap(Voucher v, Room room, BigDecimal totalAmount,
                                                boolean assignedToRoom, Accommodation acc) {
+        boolean en = CustomerLocalizationService.isEnLocale();
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("id", v.getId());
         item.put("code", v.getCode());
-        item.put("name", v.getName());
-        item.put("description", v.getDescription());
+        item.put("name", CustomerLocalizationService.translate(v.getName()));
+        item.put("description", CustomerLocalizationService.translate(v.getDescription()));
         item.put("discountType", v.getDiscountType() != null ? v.getDiscountType().name() : null);
         item.put("discountValue", v.getDiscountValue());
         item.put("maxDiscountAmount", v.getMaxDiscountAmount());
@@ -283,17 +298,25 @@ public class VoucherApiController {
         boolean eligible = assignedToRoom && totalAmount.compareTo(minOrder) >= 0;
         String ineligibleReason = null;
         if (!assignedToRoom) {
-            String accName = acc != null && acc.getName() != null ? acc.getName() : "cơ sở này";
-            ineligibleReason = "Chỉ áp dụng cho hạng phòng khác tại " + accName;
+            String accName = acc != null && acc.getName() != null
+                    ? CustomerLocalizationService.translate(acc.getName())
+                    : (en ? "this property" : "cơ sở này");
+            ineligibleReason = en
+                    ? "Only applies to another room category at " + accName
+                    : "Chỉ áp dụng cho hạng phòng khác tại " + accName;
         } else if (totalAmount.compareTo(minOrder) < 0) {
             BigDecimal missing = minOrder.subtract(totalAmount).max(BigDecimal.ZERO);
-            ineligibleReason = String.format("Đơn tối thiểu %,.0fđ (còn thiếu %,.0fđ)", minOrder, missing);
+            ineligibleReason = en
+                    ? "Min spend " + CustomerLocalizationService.formatVndStatic(minOrder) + " (" + CustomerLocalizationService.formatVndStatic(missing) + " more needed)"
+                    : String.format("Đơn tối thiểu %,.0fđ (còn thiếu %,.0fđ)", minOrder, missing);
         } else {
             BigDecimal partnerDisc = v.getCostBearer() == VoucherCostBearer.PARTNER ? estimatedDiscount : BigDecimal.ZERO;
             if (!bookingService.isStackedPayoutNonNegative(
                     PaymentOption.FULL_PAYMENT, room, partnerDisc, estimatedDiscount, totalAmount)) {
                 eligible = false;
-                ineligibleReason = "Giá trị voucher vượt quá ngưỡng quyết toán cho phòng này";
+                ineligibleReason = en
+                        ? "Voucher value exceeds settlement threshold for this room"
+                        : "Giá trị voucher vượt quá ngưỡng quyết toán cho phòng này";
             }
         }
 
@@ -305,9 +328,13 @@ public class VoucherApiController {
                     room, v.getCostBearer(), estimatedDiscount, totalAmount);
             depositAllowed = limitOk && payoutOk;
             if (!limitOk) {
-                depositBlockMessage = "Áp dụng khi chọn Thanh toán 100% (vượt mức 10% cho cọc 30%)";
+                depositBlockMessage = en
+                        ? "Available on 100% Full Payment (exceeds 10% cap for 30% deposit)"
+                        : "Áp dụng khi chọn Thanh toán 100% (vượt mức 10% cho cọc 30%)";
             } else if (!payoutOk) {
-                depositBlockMessage = "Áp dụng khi chọn Thanh toán 100%";
+                depositBlockMessage = en
+                        ? "Available on 100% Full Payment"
+                        : "Áp dụng khi chọn Thanh toán 100%";
             }
         }
 
@@ -320,10 +347,12 @@ public class VoucherApiController {
     }
 
     private String buildDiscountDesc(Voucher voucher, BigDecimal discount) {
+        boolean en = CustomerLocalizationService.isEnLocale();
         String val = voucher.getDiscountType() == DiscountType.PERCENT
                 ? String.format("%.0f%%", voucher.getDiscountValue())
-                : String.format("%,.0f₫", voucher.getDiscountValue());
-        return "Giảm " + val + " → tiết kiệm "
-               + String.format("%,.0f₫", discount);
+                : CustomerLocalizationService.formatVndStatic(voucher.getDiscountValue());
+        return en
+                ? "Save " + val + " -> -" + CustomerLocalizationService.formatVndStatic(discount)
+                : "Giảm " + val + " → tiết kiệm " + String.format("%,.0f₫", discount);
     }
 }

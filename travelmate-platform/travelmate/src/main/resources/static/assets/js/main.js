@@ -272,9 +272,11 @@ if (scrollBtn) {
         .catch(() => {});
     };
 
+    const tMsg = (key, fallback) => (typeof window.tmT === 'function' ? window.tmT(key, fallback) : fallback);
+
     const renderNotifications = (items) => {
       if (!items || items.length === 0) {
-        notifList.innerHTML = '<p class="notif-empty">Không có thông báo</p>';
+        notifList.innerHTML = `<p class="notif-empty">${escapeHtml(tMsg('notifEmpty', 'Không có thông báo'))}</p>`;
         return;
       }
 
@@ -306,12 +308,12 @@ if (scrollBtn) {
     };
 
     const loadNotifications = () => {
-      notifList.innerHTML = '<p class="notif-empty">Đang tải...</p>';
+      notifList.innerHTML = `<p class="notif-empty">${escapeHtml(tMsg('loading', 'Đang tải...'))}</p>`;
       fetch('/api/notifications')
         .then(response => response.json())
         .then(renderNotifications)
         .catch(() => {
-          notifList.innerHTML = '<p class="notif-empty">Không thể tải thông báo</p>';
+          notifList.innerHTML = `<p class="notif-empty">${escapeHtml(tMsg('notifError', 'Không thể tải thông báo'))}</p>`;
         });
     };
 

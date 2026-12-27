@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html th:lang="${@tmI18n.lang()}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TravelMate - Gợi ý du lịch</title>
+    <title th:text="#{travel.pageTitle}">TravelMate - Gợi ý du lịch</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
@@ -117,30 +117,30 @@
         <div class="travel-hero-bg" style="background-image: url('/media/travel-posts/demo/sa-pa-guide.jpg');"></div>
         <div class="travel-hero-overlay"></div>
         <div class="container travel-hero-content">
-            <h1 class="travel-title-left">KHÁM PHÁ ĐIỂM ĐẾN &amp;</h1>
-            <h1 class="travel-title-right"><span class="text-gradient">CẨM NANG DU LỊCH</span></h1>
-            <p class="travel-hero-desc">Lên kế hoạch cho chuyến đi, tìm cảm hứng và lựa chọn những địa điểm đáng nhớ cùng TravelMate.</p>
+            <h1 class="travel-title-left" th:text="#{travel.heroLeft}">KHÁM PHÁ ĐIỂM ĐẾN &amp;</h1>
+            <h1 class="travel-title-right"><span class="text-gradient" th:text="#{travel.heroRight}">CẨM NANG DU LỊCH</span></h1>
+            <p class="travel-hero-desc" th:text="#{travel.heroDesc}">Lên kế hoạch cho chuyến đi, tìm cảm hứng và lựa chọn những địa điểm đáng nhớ cùng TravelMate.</p>
         </div>
         <div class="travel-search-box">
             <div class="travel-location-select">
                 <i class="fa-solid fa-location-dot"></i>
                 <select id="travelLocation">
-                    <option value="">Chọn một địa điểm</option>
-                    <option value="Đà Nẵng" th:selected="${destinationLabel == 'Đà Nẵng'}">Đà Nẵng</option>
-                    <option value="Hội An" th:selected="${destinationLabel == 'Hội An'}">Hội An</option>
-                    <option value="Hà Nội">Hà Nội</option>
-                    <option value="Đà Lạt" th:selected="${destinationLabel == 'Đà Lạt'}">Đà Lạt</option>
-                    <option value="Nha Trang" th:selected="${destinationLabel == 'Nha Trang'}">Nha Trang</option>
-                    <option value="Sa Pa" th:selected="${destinationLabel == 'Sa Pa'}">Sa Pa</option>
-                    <option value="Phú Quốc" th:selected="${destinationLabel == 'Phú Quốc'}">Phú Quốc</option>
+                    <option value="" th:text="#{travel.selectDest}">Chọn một địa điểm</option>
+                    <option value="Đà Nẵng" th:selected="${destinationLabel == 'Đà Nẵng'}" th:text="${@tmI18n.city('Đà Nẵng')}">Đà Nẵng</option>
+                    <option value="Hội An" th:selected="${destinationLabel == 'Hội An'}" th:text="${@tmI18n.city('Hội An')}">Hội An</option>
+                    <option value="Hà Nội" th:text="${@tmI18n.city('Hà Nội')}">Hà Nội</option>
+                    <option value="Đà Lạt" th:selected="${destinationLabel == 'Đà Lạt'}" th:text="${@tmI18n.city('Đà Lạt')}">Đà Lạt</option>
+                    <option value="Nha Trang" th:selected="${destinationLabel == 'Nha Trang'}" th:text="${@tmI18n.city('Nha Trang')}">Nha Trang</option>
+                    <option value="Sa Pa" th:selected="${destinationLabel == 'Sa Pa'}" th:text="${@tmI18n.city('Sa Pa')}">Sa Pa</option>
+                    <option value="Phú Quốc" th:selected="${destinationLabel == 'Phú Quốc'}" th:text="${@tmI18n.city('Phú Quốc')}">Phú Quốc</option>
                 </select>
                 <i class="fa-solid fa-chevron-down"></i>
             </div>
             <div class="travel-keyword-input">
                 <i class="fa-solid fa-magnifying-glass"></i>
-                <input type="text" id="travelKeyword" placeholder="Tìm kiếm địa điểm, hoạt động hoặc kinh nghiệm du lịch" th:value="${destinationMode ? destinationLabel : ''}" />
+                <input type="text" id="travelKeyword" th:placeholder="#{travel.keywordPh}" placeholder="Tìm kiếm địa điểm, hoạt động hoặc kinh nghiệm du lịch" th:value="${destinationMode ? destinationLabel : ''}" />
             </div>
-            <button class="travel-search-btn" id="travelSearchBtn">Tìm kiếm</button>
+            <button class="travel-search-btn" id="travelSearchBtn" th:text="#{travel.searchBtn}">Tìm kiếm</button>
         </div>
         <div class="travel-hero-bottom"></div>
     </section>
@@ -151,15 +151,15 @@
             <div class="travel-feature-nav">
                 <a href="#" class="travel-feature-item active" data-tab="cam-nang">
                     <span class="feature-icon"><i class="fa-solid fa-book-open"></i></span>
-                    <span>CẨM NANG</span>
+                    <span th:text="#{travel.tabGuide}">CẨM NANG</span>
                 </a>
                 <a href="#" class="travel-feature-item" data-tab="dia-diem">
                     <span class="feature-icon"><i class="fa-solid fa-map-location-dot"></i></span>
-                    <span>ĐỊA ĐIỂM THAM QUAN</span>
+                    <span th:text="#{travel.tabAttraction}">ĐỊA ĐIỂM THAM QUAN</span>
                 </a>
                 <a href="#" class="travel-feature-item" data-tab="can-thiet">
                     <span class="feature-icon"><i class="fa-solid fa-suitcase-rolling"></i></span>
-                    <span>CẦN THIẾT CHO DU LỊCH</span>
+                    <span th:text="#{travel.tabEssential}">CẦN THIẾT CHO DU LỊCH</span>
                 </a>
             </div>
         </div>
@@ -172,10 +172,10 @@
             <!-- Admin bar — chỉ hiện với ADMIN -->
             <div th:if="${isAdmin}" class="tp-admin-bar">
                 <button type="button" class="tp-add-btn" id="tpAddBtn">
-                    <i class="fa-solid fa-plus"></i> Thêm bài viết
+                    <i class="fa-solid fa-plus"></i> <span th:text="#{travel.addPost}">Thêm bài viết</span>
                 </button>
                 <a href="/admin/travel-posts" class="tp-manage-link">
-                    <i class="fa-solid fa-sliders"></i> Quản lý tất cả
+                    <i class="fa-solid fa-sliders"></i> <span th:text="#{travel.manageAll}">Quản lý tất cả</span>
                 </a>
             </div>
 
@@ -185,38 +185,40 @@
                     <div>
                         <h2 class="tp-destination-title">
                             <i class="fa-solid fa-map-location-dot" style="color:#2563eb;margin-right:8px;"></i>
-                            <span th:text="${'Gợi ý du lịch tại ' + destinationLabel}">Gợi ý du lịch tại Đà Lạt</span>
+                            <span th:text="${#messages.msg('travel.destHeadingPrefix') + ' ' + @tmI18n.city(destinationLabel)}">Gợi ý du lịch tại Đà Lạt</span>
                         </h2>
-                        <p class="tp-destination-desc">
+                        <p class="tp-destination-desc" th:text="#{travel.destPanelDesc}">
                             Các bài viết, cẩm nang và trải nghiệm liên quan đến điểm đến bạn đang tìm nơi lưu trú. Nội dung được quản lý bởi Admin và có đường dẫn nguồn tham khảo thật.
                         </p>
                     </div>
                     <a class="tp-back-hotels"
                        th:href="@{/accommodations(type='HOTEL',keyword=${destinationLabel},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},rooms=${rooms})}">
                         <i class="fa-solid fa-bed"></i>
-                        <span th:text="${'Xem nơi lưu trú tại ' + destinationLabel}">Xem nơi lưu trú tại Đà Lạt</span>
+                        <span th:text="${#messages.msg('travel.viewStaysAtPrefix') + ' ' + @tmI18n.city(destinationLabel)}">Xem nơi lưu trú tại Đà Lạt</span>
                     </a>
                 </div>
 
                 <div th:if="${#lists.isEmpty(destinationPosts)}" class="tp-empty-state">
                     <i class="fa-regular fa-map"></i>
-                    <div style="font-size:1rem;font-weight:800;color:#334155;margin-bottom:6px;">Chưa có gợi ý du lịch cho điểm đến này</div>
-                    <div style="font-size:.88rem;margin-bottom:16px;">Bạn vẫn có thể quay lại danh sách nơi lưu trú để tiếp tục đặt phòng.</div>
+                    <div style="font-size:1rem;font-weight:800;color:#334155;margin-bottom:6px;" th:text="#{travel.destEmptyTitle}">Chưa có gợi ý du lịch cho điểm đến này</div>
+                    <div style="font-size:.88rem;margin-bottom:16px;" th:text="#{travel.destEmptyDesc}">Bạn vẫn có thể quay lại danh sách nơi lưu trú để tiếp tục đặt phòng.</div>
                     <a class="tp-back-hotels"
                        th:href="@{/accommodations(type='HOTEL',keyword=${destinationLabel},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},rooms=${rooms})}">
-                        <i class="fa-solid fa-arrow-left"></i> Quay lại nơi lưu trú
+                        <i class="fa-solid fa-arrow-left"></i> <span th:text="#{travel.backStaysBtn}">Quay lại nơi lưu trú</span>
                     </a>
                 </div>
 
                 <div th:unless="${#lists.isEmpty(destinationPosts)}" class="news-grid">
                     <div class="news-grid-card tp-post-card"
                          th:each="p : ${destinationPosts}"
+                         th:with="pTitle=${@tmI18n.text(p.title)},pDest=${@tmI18n.city(p.destination)},pSummary=${@tmI18n.text(p.summary)},pContent=${@tmI18n.text(p.content)}"
                          th:data-id="${p.id}"
-                         th:data-title="${p.title}"
-                         th:data-destination="${p.destination}"
+                         th:data-title="${pTitle}"
+                         th:data-destination="${pDest}"
+                         th:data-dest-raw="${p.destination}"
                          th:data-source-name="${p.sourceName}"
-                         th:data-summary="${p.summary}"
-                         th:data-content="${p.content}"
+                         th:data-summary="${pSummary}"
+                         th:data-content="${pContent}"
                          th:data-thumb="${p.thumbnailUrl}"
                          th:data-src="${p.sourceUrl}"
                          th:data-cat="${p.category.name()}"
@@ -230,17 +232,17 @@
                             </div>
                         </div>
                         <div class="grid-card-body">
-                            <span class="grid-card-tag" th:text="${p.category.displayName}">Cẩm nang</span>
-                            <h3 th:text="${p.title}">Tiêu đề</h3>
-                            <p th:text="${p.summary}">Mô tả ngắn</p>
+                            <span class="grid-card-tag" th:text="${@tmI18n.text(p.category.displayName)}">Cẩm nang</span>
+                            <h3 th:text="${pTitle}">Tiêu đề</h3>
+                            <p th:text="${pSummary}">Mô tả ngắn</p>
                             <div class="grid-card-meta">
                                 <span class="tp-source-line">
                                     <i class="fa-solid fa-location-dot"></i>
-                                    <span th:text="${p.destination}">Đà Lạt</span>
+                                    <span th:text="${pDest}">Đà Lạt</span>
                                 </span>
                                 <span class="tp-source-line">
                                     <i class="fa-solid fa-link"></i>
-                                    <span th:text="${p.sourceName != null ? p.sourceName : 'Nguồn tham khảo'}">Vietnam.travel</span>
+                                    <span th:text="${p.sourceName != null ? p.sourceName : #messages.msg('news.refSource')}">Vietnam.travel</span>
                                 </span>
                             </div>
                         </div>
@@ -255,12 +257,12 @@
                     <div>
                         <h2 style="margin:0 0 4px; font-size:1.2rem; color:#142438;">
                             <i class="fa-solid fa-compass" style="color:#086BB8; margin-right:6px;"></i>
-                            <span th:text="${destinationMode ? 'Tour khám phá ' + destinationLabel : 'Tour du lịch chọn lọc'}">Tour gợi ý</span>
+                            <span th:text="${destinationMode ? (#messages.msg('travel.toursDestPrefix') + ' ' + @tmI18n.city(destinationLabel)) : #messages.msg('travel.toursCurated')}">Tour gợi ý</span>
                         </h2>
-                        <p style="margin:0; font-size:0.88rem; color:#64748B;">Đặt ngay lịch trình khởi hành thực tế và đồng bộ lưu trú.</p>
+                        <p style="margin:0; font-size:0.88rem; color:#64748B;" th:text="#{travel.toursDesc}">Đặt ngay lịch trình khởi hành thực tế và đồng bộ lưu trú.</p>
                     </div>
                     <a th:href="@{/tours(destination=${destinationMode ? destinationLabel : ''})}" class="tm-btn tm-btn--secondary tm-btn--sm">
-                        Xem tất cả Tour <i class="fa-solid fa-arrow-right"></i>
+                        <span th:text="#{travel.viewAllTours}">Xem tất cả Tour</span> <i class="fa-solid fa-arrow-right"></i>
                     </a>
                 </div>
                 <div class="tour-grid">
@@ -270,10 +272,10 @@
                                  th:alt="${t.name()}" loading="lazy"
                                  onerror="this.onerror=null;this.src='/media/accommodations/demo/resort.jpg'" />
                             <div class="tour-card__top-badges">
-                                <span class="tm-badge tm-badge--dark" th:text="${t.tourTypeLabel()}">Tour</span>
+                                <span class="tm-badge tm-badge--dark" th:text="${@tmI18n.text(t.tourTypeLabel())}">Tour</span>
                                 <span class="tm-badge tm-badge--success"
                                       th:if="${t.availableDeparturesCount() > 0}"
-                                      th:text="${'Còn ' + t.totalRemainingSlots() + ' suất'}">Còn</span>
+                                      th:text="#{tours.card.slotsRemaining(${t.totalRemainingSlots()})}">Còn</span>
                             </div>
                         </a>
                         <div class="tour-card__body">
@@ -283,17 +285,17 @@
                             <div class="tour-card__facts">
                                 <div class="tour-card__fact">
                                     <i class="fa-regular fa-clock"></i>
-                                    <span th:text="${t.durationLabel()}">Thời lượng</span>
+                                    <span th:text="${@tmI18n.text(t.durationLabel())}">Thời lượng</span>
                                 </div>
                                 <div class="tour-card__fact" th:if="${t.nextDepartureDate() != null}">
                                     <i class="fa-regular fa-calendar"></i>
-                                    <span th:text="${'Khởi hành: ' + #temporals.format(t.nextDepartureDate(), 'dd/MM/yyyy')}">Ngày</span>
+                                    <span th:text="${#messages.msg('travel.toursDepPrefix') + ' ' + #temporals.format(t.nextDepartureDate(), 'dd/MM/yyyy')}">Ngày</span>
                                 </div>
                             </div>
                             <div class="tour-card__footer">
                                 <div class="tour-card__price-val tm-vnd"
-                                     th:text="${#numbers.formatDecimal(t.startingAdultPrice(), 1, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</div>
-                                <a th:href="@{/tours/{id}(id=${t.id()})}" class="tm-btn tm-btn--primary tm-btn--sm">Xem Tour</a>
+                                     th:text="${@tmI18n.formatMoney(t.startingAdultPrice())}">0 đ</div>
+                                <a th:href="@{/tours/{id}(id=${t.id()})}" class="tm-btn tm-btn--primary tm-btn--sm" th:text="#{travel.viewTourBtn}">Xem Tour</a>
                             </div>
                         </div>
                     </article>
@@ -303,20 +305,22 @@
             <!-- ─── CẨM NANG ─── -->
             <div class="travel-tab-content active" id="tab-cam-nang" th:unless="${destinationMode}">
                 <div class="news-more-header">
-                    <h2><i class="fa-solid fa-book-open"></i> Cẩm nang du lịch</h2>
+                    <h2><i class="fa-solid fa-book-open"></i> <span th:text="#{travel.guideSectionTitle}">Cẩm nang du lịch</span></h2>
                 </div>
                 <div class="news-grid" id="grid-cam-nang">
                     <th:block th:if="${#lists.isEmpty(guidePosts)}">
-                        <p class="tp-empty">Chưa có bài viết nào trong danh mục này.</p>
+                        <p class="tp-empty" th:text="#{travel.categoryEmpty}">Chưa có bài viết nào trong danh mục này.</p>
                     </th:block>
                     <th:block th:each="p : ${guidePosts}">
                         <div class="news-grid-card tp-post-card"
                              th:data-id="${p.id}"
-                             th:data-title="${p.title}"
-                             th:data-destination="${p.destination}"
+                             th:with="pTitle=${@tmI18n.text(p.title)},pDest=${@tmI18n.city(p.destination)},pSummary=${@tmI18n.text(p.summary)},pContent=${@tmI18n.text(p.content)}"
+                             th:data-title="${pTitle}"
+                             th:data-destination="${pDest}"
+                             th:data-dest-raw="${p.destination}"
                              th:data-source-name="${p.sourceName}"
-                             th:data-summary="${p.summary}"
-                             th:data-content="${p.content}"
+                             th:data-summary="${pSummary}"
+                             th:data-content="${pContent}"
                              th:data-thumb="${p.thumbnailUrl}"
                              th:data-src="${p.sourceUrl}"
                              data-cat="GUIDE"
@@ -330,20 +334,20 @@
                                 </div>
                             </div>
                             <div class="grid-card-body">
-                                <span class="grid-card-tag">Cẩm nang</span>
-                                <h3 th:text="${p.title}">Tiêu đề</h3>
-                                <p th:text="${p.summary}">Mô tả ngắn</p>
+                                <span class="grid-card-tag" th:text="#{travel.tagGuide}">Cẩm nang</span>
+                                <h3 th:text="${pTitle}">Tiêu đề</h3>
+                                <p th:text="${pSummary}">Mô tả ngắn</p>
                                 <div class="grid-card-meta">
                                     <span><i class="fa-regular fa-clock"></i>
                                         <span th:text="${#temporals.format(p.createdAt, 'dd/MM/yyyy')}"></span>
                                     </span>
                                     <div th:if="${isAdmin}" class="tp-card-actions" onclick="event.preventDefault()">
                                         <button type="button" class="tp-card-btn toggle"
-                                                th:data-id="${p.id}" title="Ẩn bài viết">
+                                                th:data-id="${p.id}" th:attr="title=#{travel.hideTitle}">
                                             <i class="fa-solid fa-eye"></i>
                                         </button>
                                         <button type="button" class="tp-card-btn del"
-                                                th:data-id="${p.id}" title="Xóa bài viết">
+                                                th:data-id="${p.id}" th:attr="title=#{travel.deleteTitle}">
                                             <i class="fa-solid fa-trash"></i>
                                         </button>
                                     </div>
@@ -357,20 +361,22 @@
             <!-- ─── ĐỊA ĐIỂM THAM QUAN ─── -->
             <div class="travel-tab-content" id="tab-dia-diem" style="display:none;" th:unless="${destinationMode}">
                 <div class="news-more-header">
-                    <h2><i class="fa-solid fa-map-location-dot"></i> Địa điểm tham quan</h2>
+                    <h2><i class="fa-solid fa-map-location-dot"></i> <span th:text="#{travel.attractionSectionTitle}">Địa điểm tham quan</span></h2>
                 </div>
                 <div class="news-grid" id="grid-dia-diem">
                     <th:block th:if="${#lists.isEmpty(attractionPosts)}">
-                        <p class="tp-empty">Chưa có bài viết nào trong danh mục này.</p>
+                        <p class="tp-empty" th:text="#{travel.categoryEmpty}">Chưa có bài viết nào trong danh mục này.</p>
                     </th:block>
                     <th:block th:each="p : ${attractionPosts}">
                         <div class="news-grid-card tp-post-card"
                              th:data-id="${p.id}"
-                             th:data-title="${p.title}"
-                             th:data-destination="${p.destination}"
+                             th:with="pTitle=${@tmI18n.text(p.title)},pDest=${@tmI18n.city(p.destination)},pSummary=${@tmI18n.text(p.summary)},pContent=${@tmI18n.text(p.content)}"
+                             th:data-title="${pTitle}"
+                             th:data-destination="${pDest}"
+                             th:data-dest-raw="${p.destination}"
                              th:data-source-name="${p.sourceName}"
-                             th:data-summary="${p.summary}"
-                             th:data-content="${p.content}"
+                             th:data-summary="${pSummary}"
+                             th:data-content="${pContent}"
                              th:data-thumb="${p.thumbnailUrl}"
                              th:data-src="${p.sourceUrl}"
                              data-cat="ATTRACTION"
@@ -384,20 +390,20 @@
                                 </div>
                             </div>
                             <div class="grid-card-body">
-                                <span class="grid-card-tag">Địa điểm</span>
-                                <h3 th:text="${p.title}">Tiêu đề</h3>
-                                <p th:text="${p.summary}">Mô tả ngắn</p>
+                                <span class="grid-card-tag" th:text="#{travel.tagAttraction}">Địa điểm</span>
+                                <h3 th:text="${pTitle}">Tiêu đề</h3>
+                                <p th:text="${pSummary}">Mô tả ngắn</p>
                                 <div class="grid-card-meta">
                                     <span><i class="fa-regular fa-clock"></i>
                                         <span th:text="${#temporals.format(p.createdAt, 'dd/MM/yyyy')}"></span>
                                     </span>
                                     <div th:if="${isAdmin}" class="tp-card-actions" onclick="event.preventDefault()">
                                         <button type="button" class="tp-card-btn toggle"
-                                                th:data-id="${p.id}" title="Ẩn bài viết">
+                                                th:data-id="${p.id}" th:attr="title=#{travel.hideTitle}">
                                             <i class="fa-solid fa-eye"></i>
                                         </button>
                                         <button type="button" class="tp-card-btn del"
-                                                th:data-id="${p.id}" title="Xóa bài viết">
+                                                th:data-id="${p.id}" th:attr="title=#{travel.deleteTitle}">
                                             <i class="fa-solid fa-trash"></i>
                                         </button>
                                     </div>
@@ -411,20 +417,22 @@
             <!-- ─── CẦN THIẾT CHO DU LỊCH ─── -->
             <div class="travel-tab-content" id="tab-can-thiet" style="display:none;" th:unless="${destinationMode}">
                 <div class="news-more-header">
-                    <h2><i class="fa-solid fa-suitcase-rolling"></i> Cần thiết cho du lịch</h2>
+                    <h2><i class="fa-solid fa-suitcase-rolling"></i> <span th:text="#{travel.essentialSectionTitle}">Cần thiết cho du lịch</span></h2>
                 </div>
                 <div class="news-grid" id="grid-can-thiet">
                     <th:block th:if="${#lists.isEmpty(essentialPosts)}">
-                        <p class="tp-empty">Chưa có bài viết nào trong danh mục này.</p>
+                        <p class="tp-empty" th:text="#{travel.categoryEmpty}">Chưa có bài viết nào trong danh mục này.</p>
                     </th:block>
                     <th:block th:each="p : ${essentialPosts}">
                         <div class="news-grid-card tp-post-card"
                              th:data-id="${p.id}"
-                             th:data-title="${p.title}"
-                             th:data-destination="${p.destination}"
+                             th:with="pTitle=${@tmI18n.text(p.title)},pDest=${@tmI18n.city(p.destination)},pSummary=${@tmI18n.text(p.summary)},pContent=${@tmI18n.text(p.content)}"
+                             th:data-title="${pTitle}"
+                             th:data-destination="${pDest}"
+                             th:data-dest-raw="${p.destination}"
                              th:data-source-name="${p.sourceName}"
-                             th:data-summary="${p.summary}"
-                             th:data-content="${p.content}"
+                             th:data-summary="${pSummary}"
+                             th:data-content="${pContent}"
                              th:data-thumb="${p.thumbnailUrl}"
                              th:data-src="${p.sourceUrl}"
                              data-cat="ESSENTIAL"
@@ -438,20 +446,20 @@
                                 </div>
                             </div>
                             <div class="grid-card-body">
-                                <span class="grid-card-tag">Cần thiết</span>
-                                <h3 th:text="${p.title}">Tiêu đề</h3>
-                                <p th:text="${p.summary}">Mô tả ngắn</p>
+                                <span class="grid-card-tag" th:text="#{travel.tagEssential}">Cần thiết</span>
+                                <h3 th:text="${pTitle}">Tiêu đề</h3>
+                                <p th:text="${pSummary}">Mô tả ngắn</p>
                                 <div class="grid-card-meta">
                                     <span><i class="fa-regular fa-clock"></i>
                                         <span th:text="${#temporals.format(p.createdAt, 'dd/MM/yyyy')}"></span>
                                     </span>
                                     <div th:if="${isAdmin}" class="tp-card-actions" onclick="event.preventDefault()">
                                         <button type="button" class="tp-card-btn toggle"
-                                                th:data-id="${p.id}" title="Ẩn bài viết">
+                                                th:data-id="${p.id}" th:attr="title=#{travel.hideTitle}">
                                             <i class="fa-solid fa-eye"></i>
                                         </button>
                                         <button type="button" class="tp-card-btn del"
-                                                th:data-id="${p.id}" title="Xóa bài viết">
+                                                th:data-id="${p.id}" th:attr="title=#{travel.deleteTitle}">
                                             <i class="fa-solid fa-trash"></i>
                                         </button>
                                     </div>
@@ -480,9 +488,9 @@
           <div class="pdm-content" id="pdmContent" style="display:none"></div>
           <div class="pdm-divider"></div>
           <div class="pdm-actions">
-            <a id="pdmHotelsBtn" href="/accommodations" class="pdm-hotels-btn" style="display:none"><i class="fa-solid fa-bed"></i> Xem nơi lưu trú</a>
-            <a id="pdmReadBtn" href="#" target="_blank" rel="noopener" class="pdm-read-btn"><i class="fa-solid fa-external-link-alt"></i> Xem bài viết gốc</a>
-            <button class="pdm-close-btn" onclick="closePostDetail()"><i class="fa-solid fa-xmark"></i> Đóng</button>
+            <a id="pdmHotelsBtn" href="/accommodations" class="pdm-hotels-btn" style="display:none"><i class="fa-solid fa-bed"></i> <span th:text="#{travel.viewStays}">Xem nơi lưu trú</span></a>
+            <a id="pdmReadBtn" href="#" target="_blank" rel="noopener" class="pdm-read-btn"><i class="fa-solid fa-external-link-alt"></i> <span th:text="#{travel.readOriginal}">Xem bài viết gốc</span></a>
+            <button class="pdm-close-btn" onclick="closePostDetail()"><i class="fa-solid fa-xmark"></i> <span th:text="#{travel.closeBtn}">Đóng</span></button>
           </div>
         </div>
       </div>
@@ -498,48 +506,48 @@
     <div th:if="${isAdmin}" id="tpModalBackdrop" class="tp-modal-backdrop" style="display:none;"></div>
     <div th:if="${isAdmin}" id="tpModal" class="tp-modal-box" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:8001;">
         <div class="tp-modal-header">
-            <h3><i class="fa-solid fa-plus" style="color:#2563eb;margin-right:6px;"></i>Thêm bài viết du lịch</h3>
+            <h3><i class="fa-solid fa-plus" style="color:#2563eb;margin-right:6px;"></i><span th:text="#{travel.modalTitle}">Thêm bài viết du lịch</span></h3>
             <button type="button" class="tp-modal-close" id="tpModalClose"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="tp-modal-body">
             <form id="tpAddForm" autocomplete="off">
                 <div class="tp-form-group">
-                    <label>Tiêu đề bài viết *</label>
-                    <input type="text" id="tpTitle" placeholder="Nhập tiêu đề..." required />
+                    <label th:text="#{travel.formTitle}">Tiêu đề bài viết *</label>
+                    <input type="text" id="tpTitle" th:placeholder="#{travel.formTitlePh}" placeholder="Nhập tiêu đề..." required />
                 </div>
                 <div class="tp-form-group">
-                    <label>Điểm đến *</label>
-                    <input type="text" id="tpDestination" placeholder="Ví dụ: Đà Lạt, Nha Trang..." th:value="${destinationMode ? destinationLabel : ''}" required />
+                    <label th:text="#{travel.formDest}">Điểm đến *</label>
+                    <input type="text" id="tpDestination" th:placeholder="#{travel.formDestPh}" placeholder="Ví dụ: Đà Lạt, Nha Trang..." th:value="${destinationMode ? destinationLabel : ''}" required />
                 </div>
                 <div class="tp-form-group">
-                    <label>Nguồn tham khảo</label>
+                    <label th:text="#{travel.formSourceName}">Nguồn tham khảo</label>
                     <input type="text" id="tpSourceName" placeholder="Vietnam.travel" />
                 </div>
                 <div class="tp-form-group">
-                    <label>Đường dẫn nguồn (URL) *</label>
+                    <label th:text="#{travel.formSourceUrl}">Đường dẫn nguồn (URL) *</label>
                     <input type="url" id="tpUrl" placeholder="https://..." required />
                 </div>
                 <div class="tp-form-group">
-                    <label>Mô tả ngắn</label>
-                    <textarea id="tpSummary" placeholder="Mô tả ngắn về nội dung bài viết..."></textarea>
+                    <label th:text="#{travel.formSummary}">Mô tả ngắn</label>
+                    <textarea id="tpSummary" th:placeholder="#{travel.formSummaryPh}" placeholder="Mô tả ngắn về nội dung bài viết..."></textarea>
                 </div>
                 <div class="tp-form-group">
-                    <label>URL ảnh thumbnail</label>
-                    <input type="url" id="tpThumb" placeholder="https://... (để trống nếu không có)" />
+                    <label th:text="#{travel.formThumb}">URL ảnh thumbnail</label>
+                    <input type="url" id="tpThumb" th:placeholder="#{travel.formThumbPh}" placeholder="https://... (để trống nếu không có)" />
                 </div>
                 <div class="tp-form-group">
-                    <label>Danh mục *</label>
+                    <label th:text="#{travel.formCategory}">Danh mục *</label>
                     <select id="tpCategory">
-                        <option value="GUIDE">Cẩm nang</option>
-                        <option value="ATTRACTION">Địa điểm tham quan</option>
-                        <option value="ESSENTIAL">Cần thiết cho du lịch</option>
+                        <option value="GUIDE" th:text="#{travel.tagGuide}">Cẩm nang</option>
+                        <option value="ATTRACTION" th:text="#{travel.attractionSectionTitle}">Địa điểm tham quan</option>
+                        <option value="ESSENTIAL" th:text="#{travel.essentialSectionTitle}">Cần thiết cho du lịch</option>
                     </select>
                 </div>
                 <div id="tpFormMsg" style="font-size:0.82rem;color:#ef4444;margin-bottom:8px;display:none;"></div>
                 <div class="tp-form-actions">
-                    <button type="button" class="tp-cancel-btn" id="tpCancelBtn">Hủy</button>
+                    <button type="button" class="tp-cancel-btn" id="tpCancelBtn" th:text="#{travel.formCancel}">Hủy</button>
                     <button type="submit" class="tp-submit-btn" id="tpSubmitBtn">
-                        <i class="fa-solid fa-floppy-disk"></i> Lưu bài viết
+                        <i class="fa-solid fa-floppy-disk"></i> <span th:text="#{travel.formSave}">Lưu bài viết</span>
                     </button>
                 </div>
             </form>
@@ -632,7 +640,7 @@
         })();
 
         // ===== POST DETAIL MODAL =====
-        const CAT_LABELS = {GUIDE:'Cẩm nang du lịch',ATTRACTION:'Địa điểm tham quan',ESSENTIAL:'Cần thiết cho du lịch'};
+        function tText(key, fb) { return (typeof window.tmT === 'function') ? window.tmT(key, fb) : fb; }
         const CAT_ICONS  = {GUIDE:'fa-book-open',ATTRACTION:'fa-map-location-dot',ESSENTIAL:'fa-suitcase-rolling'};
         const CAT_PH_BG  = {GUIDE:'linear-gradient(135deg,#dbeafe,#eff6ff)',ATTRACTION:'linear-gradient(135deg,#fce7f3,#fdf2f8)',ESSENTIAL:'linear-gradient(135deg,#fef9c3,#fffbeb)'};
         const CAT_PH_COL = {GUIDE:'#2563eb',ATTRACTION:'#ec4899',ESSENTIAL:'#f59e0b'};
@@ -644,12 +652,18 @@
             const thumb   = el.dataset.thumb   || '';
             const src     = el.dataset.src     || '#';
             const destination = el.dataset.destination || '';
-            const sourceName = el.dataset.sourceName || 'Nguồn tham khảo';
+            const destRaw = el.dataset.destRaw || destination;
+            const sourceName = el.dataset.sourceName || tText('travelSourceDefault', 'Nguồn tham khảo');
             const cat     = el.dataset.cat     || 'GUIDE';
+            const catLabelMap = {
+                GUIDE: tText('travelCatGuide', 'Cẩm nang du lịch'),
+                ATTRACTION: tText('travelCatAttraction', 'Địa điểm tham quan'),
+                ESSENTIAL: tText('travelCatEssential', 'Cần thiết cho du lịch')
+            };
 
             const heroImg = document.getElementById('pdmHeroImg');
             const heroPh  = document.getElementById('pdmHeroPh');
-            if (thumb && thumb.startsWith('http')) {
+            if (thumb && (thumb.startsWith('http') || thumb.startsWith('/'))) {
                 heroImg.src = thumb; heroImg.style.display = 'block'; heroPh.style.display = 'none';
             } else {
                 heroImg.style.display = 'none';
@@ -659,7 +673,7 @@
             }
             const catEl = document.getElementById('pdmCat');
             catEl.className = 'pdm-cat ' + cat;
-            catEl.innerHTML = `<i class="fa-solid ${CAT_ICONS[cat]||'fa-newspaper'}"></i> ${CAT_LABELS[cat]||cat}`;
+            catEl.innerHTML = `<i class="fa-solid ${CAT_ICONS[cat]||'fa-newspaper'}"></i> ${catLabelMap[cat]||cat}`;
 
             document.getElementById('pdmTitle').textContent = title;
             const metaEl = document.getElementById('pdmMeta');
@@ -690,9 +704,9 @@
             document.getElementById('pdmReadBtn').href = src;
             const hotelsBtn = document.getElementById('pdmHotelsBtn');
             if (destination) {
-                hotelsBtn.href = buildAccommodationUrl(destination);
+                hotelsBtn.href = buildAccommodationUrl(destRaw);
                 hotelsBtn.innerHTML = '<i class="fa-solid fa-bed"></i> ';
-                hotelsBtn.appendChild(document.createTextNode('Xem nơi lưu trú tại ' + destination));
+                hotelsBtn.appendChild(document.createTextNode(tText('travelViewHotelsAt', 'Xem nơi lưu trú tại ') + destination));
                 hotelsBtn.style.display = 'inline-flex';
             } else {
                 hotelsBtn.style.display = 'none';
@@ -719,7 +733,6 @@
             if (!addBtn) return;
 
             const CAT_MAP = { GUIDE:'cam-nang', ATTRACTION:'dia-diem', ESSENTIAL:'can-thiet' };
-            const TAG_MAP = { GUIDE:'Cẩm nang', ATTRACTION:'Địa điểm', ESSENTIAL:'Cần thiết' };
             const ICON_MAP = { GUIDE:'fa-newspaper', ATTRACTION:'fa-map-location-dot', ESSENTIAL:'fa-suitcase-rolling' };
 
             function openModal()  { modal.style.display='block'; backdrop.style.display='block'; document.body.style.overflow='hidden'; }
@@ -740,9 +753,9 @@
                 const thumbUrl   = document.getElementById('tpThumb').value.trim();
                 const category   = document.getElementById('tpCategory').value;
 
-                if (!title || !destination || !sourceUrl) { msgEl.textContent='Vui lòng điền tiêu đề, điểm đến và URL nguồn.'; msgEl.style.display='block'; return; }
+                if (!title || !destination || !sourceUrl) { msgEl.textContent = tText('travelFormRequired', 'Vui lòng điền tiêu đề, điểm đến và URL nguồn.'); msgEl.style.display='block'; return; }
                 msgEl.style.display='none';
-                submitBtn.disabled=true; submitBtn.textContent='Đang lưu...';
+                submitBtn.disabled=true; submitBtn.textContent = tText('travelSaving', 'Đang lưu...');
 
                 fetch('/api/travel-posts', {
                     method: 'POST',
@@ -755,8 +768,8 @@
                     addCardToGrid(data);
                     closeModal();
                 })
-                .catch(() => { msgEl.textContent='Có lỗi xảy ra. Vui lòng thử lại.'; msgEl.style.display='block'; })
-                .finally(() => { submitBtn.disabled=false; submitBtn.innerHTML='<i class="fa-solid fa-floppy-disk"></i> Lưu bài viết'; });
+                .catch(() => { msgEl.textContent = tText('travelGenericErr', 'Có lỗi xảy ra. Vui lòng thử lại.'); msgEl.style.display='block'; })
+                .finally(() => { submitBtn.disabled=false; submitBtn.innerHTML='<i class="fa-solid fa-floppy-disk"></i> ' + tText('travelSaveBtn', 'Lưu bài viết'); });
             });
 
             function addCardToGrid(post) {
@@ -765,11 +778,17 @@
                 if (!grid) return;
                 const emptyEl = grid.querySelector('.tp-empty');
                 if (emptyEl) emptyEl.remove();
+                const tagMap = {
+                    GUIDE: tText('travelTagGuide', 'Cẩm nang'),
+                    ATTRACTION: tText('travelTagAttraction', 'Địa điểm'),
+                    ESSENTIAL: tText('travelTagEssential', 'Cần thiết')
+                };
                 const card = document.createElement('div');
                 card.className = 'news-grid-card tp-post-card';
                 card.dataset.id = post.id;
                 card.dataset.title = post.title || '';
                 card.dataset.destination = post.destination || '';
+                card.dataset.destRaw = post.destination || '';
                 card.dataset.sourceName = post.sourceName || '';
                 card.dataset.summary = post.summary || '';
                 card.dataset.content = post.content || '';
@@ -785,14 +804,14 @@
                         : `<div style="background:#f1f5f9;display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;font-size:2rem;"><i class="fa-solid ${ICON_MAP[post.category]||'fa-newspaper'}"></i></div>`}
                     </div>
                     <div class="grid-card-body">
-                        <span class="grid-card-tag">${TAG_MAP[post.category]||'Bài viết'}</span>
+                        <span class="grid-card-tag">${tagMap[post.category]||post.category}</span>
                         <h3>${post.title}</h3>
                         <p>${post.summary||''}</p>
                         <div class="grid-card-meta">
                             <span><i class="fa-solid fa-location-dot"></i> ${post.destination||''}</span>
                             <div class="tp-card-actions" onclick="event.preventDefault()">
-                                <button type="button" class="tp-card-btn toggle" data-id="${post.id}" title="Ẩn bài viết"><i class="fa-solid fa-eye"></i></button>
-                                <button type="button" class="tp-card-btn del"    data-id="${post.id}" title="Xóa bài viết"><i class="fa-solid fa-trash"></i></button>
+                                <button type="button" class="tp-card-btn toggle" data-id="${post.id}" title="${tText('travelHideTitle', 'Ẩn bài viết')}"><i class="fa-solid fa-eye"></i></button>
+                                <button type="button" class="tp-card-btn del" data-id="${post.id}" title="${tText('travelDeleteTitle', 'Xóa bài viết')}"><i class="fa-solid fa-trash"></i></button>
                             </div>
                         </div>
                     </div>`;
@@ -821,7 +840,7 @@
 
             if (delBtn) {
                 e.preventDefault(); e.stopPropagation();
-                if (!confirm('Xóa bài viết này?')) return;
+                if (!confirm(tText('travelConfirmDelete', 'Xóa bài viết này?'))) return;
                 const id = delBtn.dataset.id;
                 fetch('/api/travel-posts/' + id, { method: 'DELETE' })
                     .then(r => r.json())

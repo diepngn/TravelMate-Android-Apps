@@ -5,6 +5,7 @@ import com.travelmate.entity.RoomChildAgeRule;
 import com.travelmate.entity.Tour;
 import com.travelmate.entity.TourDeparture;
 import com.travelmate.entity.enums.ChildPricingType;
+import com.travelmate.service.CustomerLocalizationService;
 import jakarta.validation.constraints.Min;
 
 import java.math.BigDecimal;
@@ -186,10 +187,45 @@ public final class PricingDtos {
         if (room == null) {
             return "";
         }
+        boolean en = CustomerLocalizationService.isEnLocale();
         if (!Boolean.TRUE.equals(room.getChildPolicyConfigured())) {
-            return "Phòng chưa cấu hình chính sách trẻ em riêng (tối đa " + room.resolveMaxOccupancy() + " khách/phòng).";
+            return en
+                    ? "Custom child policy not configured (max " + room.resolveMaxOccupancy() + " guests/room)."
+                    : "Phòng chưa cấu hình chính sách trẻ em riêng (tối đa " + room.resolveMaxOccupancy() + " khách/phòng).";
         }
         StringBuilder sb = new StringBuilder();
+        if (en) {
+            int incAdults = room.resolveIncludedAdults();
+            sb.append("Room rate includes ")
+              .append(incAdults).append(incAdults == 1 ? " adult" : " adults");
+            if (room.resolveIncludedChildren() > 0) {
+                int incCh = room.resolveIncludedChildren();
+                sb.append(" + ").append(incCh).append(incCh == 1 ? " child" : " children");
+            }
+            sb.append(" (max ").append(room.resolveMaxOccupancy()).append(" guests/room). ");
+
+            if (room.getChildPolicyMode() == ChildPricingType.NOT_ALLOWED) {
+                sb.append("Children under ").append(room.resolveAdultAgeThreshold()).append(" years are not accommodated.");
+                return sb.toString();
+            }
+            if (rules != null && !rules.isEmpty()) {
+                List<String> parts = rules.stream().map(r -> formatRuleLabel(r, room)).toList();
+                sb.append(String.join("; ", parts)).append(". ");
+            } else if (room.getFreeChildMaxAge() != null && room.resolveMaxFreeChildren() > 0) {
+                int mf = room.resolveMaxFreeChildren();
+                sb.append("Children under ").append(room.getFreeChildMaxAge())
+                  .append(" stay free (max ").append(mf).append(mf == 1 ? " child/room). " : " children/room). ");
+            }
+            sb.append("Ages ").append(room.resolveAdultAgeThreshold()).append("+ are charged at the adult rate.");
+            if (room.getExtraAdultFee() != null && room.getExtraAdultFee().compareTo(BigDecimal.ZERO) > 0) {
+                sb.append(" Extra adult fee: ").append(fmtVnd(room.getExtraAdultFee())).append("/night.");
+            }
+            if (Boolean.TRUE.equals(room.getExtraBedAvailable())) {
+                sb.append(" Extra bed: ").append(fmtVnd(room.getExtraBedFee())).append("/night.");
+            }
+            return sb.toString().trim();
+        }
+
         sb.append("Giá phòng gồm ")
           .append(room.resolveIncludedAdults()).append(" người lớn");
         if (room.resolveIncludedChildren() > 0) {
@@ -220,6 +256,18 @@ public final class PricingDtos {
     }
 
     private static String formatRuleLabel(RoomChildAgeRule r, Room room) {
+        if (CustomerLocalizationService.isEnLocale()) {
+            String range = r.getMaxAgeExclusive() != null
+                    ? "Ages " + r.getMinAgeInclusive() + "–" + (r.getMaxAgeExclusive() - 1) + ": "
+                    : "Ages " + r.getMinAgeInclusive() + "+: ";
+            return switch (r.getPricingType()) {
+                case FREE -> range + "Free" + (room.resolveMaxFreeChildren() > 0 ? " (max " + room.resolveMaxFreeChildren() + ")" : "");
+                case FIXED_AMOUNT -> range + "+" + fmtVnd(r.getFeeValue()) + ("PER_STAY".equalsIgnoreCase(r.getChargeUnit()) ? "/stay" : "/night");
+                case PERCENTAGE -> range + "+" + stripZero(r.getFeeValue()) + "% of room rate/night";
+                case ADULT_RATE -> range + "charged as adult";
+                case NOT_ALLOWED -> range + "not allowed";
+            };
+        }
         String range = r.getMaxAgeExclusive() != null
                 ? "Từ " + r.getMinAgeInclusive() + "–" + (r.getMaxAgeExclusive() - 1) + " tuổi: "
                 : "Từ " + r.getMinAgeInclusive() + " tuổi: ";
@@ -234,6 +282,26 @@ public final class PricingDtos {
 
     public static String buildTourPolicySummary(Tour tour, BigDecimal adultPrice, BigDecimal childPrice, BigDecimal infantPrice) {
         int adultMin = tour.getAdultMinAge() != null && tour.getAdultMinAge() > 0 ? tour.getAdultMinAge() : 16;
+        boolean en = CustomerLocalizationService.isEnLocale();
+
+        if (en) {
+            if (!Boolean.TRUE.equals(tour.getChildPolicyConfigured())) {
+                return "Adults (" + adultMin + "+): " + fmtVnd(adultPrice)
+                        + "; Children (under " + adultMin + "): " + fmtVnd(childPrice) + ".";
+            }
+            StringBuilder sb = new StringBuilder();
+            sb.append("Children under ").append(adultMin).append(" (0–").append(adultMin - 1).append(" yrs): ");
+            if (tour.getChildPricingType() == ChildPricingType.PERCENTAGE && tour.getChildPricePercentage() != null) {
+                sb.append(stripZero(tour.getChildPricePercentage())).append("% of adult fare (").append(fmtVnd(childPrice)).append(")");
+            } else if (childPrice != null && childPrice.compareTo(BigDecimal.ZERO) == 0) {
+                sb.append("Free");
+            } else {
+                sb.append(fmtVnd(childPrice));
+            }
+            sb.append(Boolean.TRUE.equals(tour.getChildConsumesSlot()) ? " (counts 1 slot)" : " (no slot consumed)");
+            sb.append("; Ages ").append(adultMin).append("+: ").append(fmtVnd(adultPrice)).append(" (adult rate).");
+            return sb.toString();
+        }
 
         if (!Boolean.TRUE.equals(tour.getChildPolicyConfigured())) {
             return "Người lớn (từ " + adultMin + " tuổi): " + fmtVnd(adultPrice)
@@ -254,8 +322,7 @@ public final class PricingDtos {
     }
 
     public static String fmtVnd(BigDecimal amount) {
-        BigDecimal safe = amount != null ? amount : BigDecimal.ZERO;
-        return NumberFormat.getInstance(VI).format(safe.setScale(0, java.math.RoundingMode.HALF_UP)) + " đ";
+        return CustomerLocalizationService.formatVndStatic(amount);
     }
 
     private static String stripZero(BigDecimal val) {

@@ -204,7 +204,7 @@ public class ChatbotService {
 
         // ── MY TOUR BOOKINGS ──────────────────────────────────
         if (matches(norm, "tour cua toi", "don du lich", "combo cua toi",
-                "tour da dat", "chuyen di cua toi", "don tour")) {
+                "tour da dat", "chuyen di cua toi", "don tour", "my tour", "my trips")) {
             return myTourBookings(username);
         }
 
@@ -212,13 +212,13 @@ public class ChatbotService {
         if (matches(norm, "booking cua toi", "dat phong cua toi", "don cua toi",
                 "lich su dat", "xem don", "phong da dat", "don hang cua toi",
                 "don gan nhat", "don moi nhat", "kiem tra don",
-                "trang thai don", "don dang")) {
+                "trang thai don", "don dang", "my booking", "my orders", "my order")) {
             return myBooking(username);
         }
 
         // ── BOOKING GUIDE ─────────────────────────────────────
         if (matches(norm, "huong dan dat", "cach dat phong", "dat phong nhu the nao",
-                "huong dan dung", "cach su dung")) {
+                "huong dan dung", "cach su dung", "how to book", "booking guide")) {
             return bookingGuide();
         }
 
@@ -226,33 +226,33 @@ public class ChatbotService {
         if (matches(norm, "chinh sach dat phong", "dat coc", "coc 30", "no show",
                 "no-show", "huy dat phong", "huy don", "huy phong",
                 "phi huy", "chinh sach huy", "quy dinh dat phong",
-                "hoan tien", "mat coc", "co duoc hoan")) {
+                "hoan tien", "mat coc", "co duoc hoan", "30% deposit", "deposit policy", "cancel policy")) {
             return bookingPolicy();
         }
 
         // ── PAYMENT ───────────────────────────────────────────
         if (matches(norm, "thanh toan", "vnpay", "tra tien", "phuong thuc thanh toan",
-                "cach thanh toan", "thanh toan 100")) {
+                "cach thanh toan", "thanh toan 100", "payment")) {
             return paymentInfo();
         }
 
         // ── VOUCHER ───────────────────────────────────────────
-        if (matches(norm, "voucher", "ma giam gia", "khuyen mai", "coupon",
+        if (matches(norm, "voucher", "vouchers", "ma giam gia", "khuyen mai", "coupon",
                 "giam gia", "nhap ma", "nhap voucher", "su dung voucher",
-                "uu dai", "ma uu dai")) {
+                "uu dai", "ma uu dai", "promo", "discount")) {
             return voucherInfo();
         }
 
         // ── CONTACT & REPORT ──────────────────────────────────
         if (matches(norm, "lien he", "ho tro", "support", "cham soc khach hang",
                 "bao cao", "khieu nai", "to cao", "phan anh",
-                "gui yeu cau", "gui phan hoi")) {
+                "gui yeu cau", "gui phan hoi", "contact")) {
             return contactInfo();
         }
 
         // ── ALL ACCOMMODATIONS ────────────────────────────────
         if (matches(norm, "xem tat ca", "danh sach khach san", "tat ca khach san",
-                "tat ca noi luu tru")) {
+                "tat ca noi luu tru", "all hotels", "all stays", "see all")) {
             return allHotels();
         }
 
@@ -280,17 +280,18 @@ public class ChatbotService {
         // ── TRAVEL SUGGESTION ─────────────────────────────────
         if (matches(norm, "goi y", "kham pha", "diem den", "nen di", "nen tham",
                 "diem du lich", "co gi choi", "choi gi", "tham quan",
-                "an gi", "an o dau", "lich trinh", "kinh nghiem du lich")
-                && !matches(norm, "khach san", "resort", "villa", "homestay", "tour", "combo")) {
+                "an gi", "an o dau", "lich trinh", "kinh nghiem du lich",
+                "travel ideas", "travel idea", "destinations", "itinerary")
+                && !matches(norm, "khach san", "resort", "villa", "homestay", "tour", "combo", "hotel")) {
             String dest = extractDestination(norm);
-            if (dest != null && matches(norm, "lich trinh")) {
+            if (dest != null && matches(norm, "lich trinh", "itinerary")) {
                 return shortItinerary(dest, extractNights(norm));
             }
             return dest != null ? travelSuggestionForDest(dest) : travelDestinations();
         }
 
         // ── TOUR & COMBO DISCOVERY ────────────────────────────
-        if (matches(norm, "tour", "combo", "tron goi", "ghep tour")) {
+        if (matches(norm, "tour", "tours", "combo", "tron goi", "ghep tour")) {
             return findToursOrCombos(message, norm, username);
         }
 
@@ -298,7 +299,7 @@ public class ChatbotService {
         if (matches(norm, "villa", "biet thu")) {
             String dest = extractDestination(norm);
             return dest != null ? searchAccommodations(dest, PropertyType.VILLA, message)
-                    : askDestinationForType("Villa / Biệt thự");
+                    : askDestinationForType("Villa");
         }
         if (matches(norm, "homestay")) {
             String dest = extractDestination(norm);
@@ -310,7 +311,7 @@ public class ChatbotService {
             return dest != null ? searchAccommodations(dest, PropertyType.RESORT, message)
                     : askDestinationForType("Resort");
         }
-        if (matches(norm, "khach san", "nha nghi", "dat phong", "tim phong", "book phong")) {
+        if (matches(norm, "khach san", "nha nghi", "dat phong", "tim phong", "book phong", "find hotel", "find a hotel", "hotel")) {
             String dest = extractDestination(norm);
             return dest != null ? searchAccommodations(dest, PropertyType.HOTEL, message) : askDestination();
         }
@@ -336,6 +337,31 @@ public class ChatbotService {
 
     private ChatbotResponse greeting(String username) {
         String displayName = resolveFirstNameFromEmail(username);
+        if (CustomerLocalizationService.isEnLocale()) {
+            String greetLine = (displayName != null)
+                    ? "Welcome back, <strong>" + esc(displayName) + "</strong>! I am <strong>TravelBot</strong>."
+                    : "Hello! I am <strong>TravelBot</strong> — TravelMate's travel assistant.";
+            String accountLine = (username != null)
+                    ? "<li>Check your <strong>bookings and order statuses</strong></li>"
+                    : "<li><a href='/auth/login' class='bot-link'>Log in</a> to view your booking history</li>";
+            String reply = "<div>"
+                    + "<p>" + greetLine + "</p>"
+                    + "<p>I can help you:</p>"
+                    + "<ul>"
+                    + "<li>Search hotels, villas, homestays &amp; resorts by destination</li>"
+                    + "<li>Suggest stays &amp; tours matching your budget</li>"
+                    + "<li>Explore top travel ideas across Vietnam</li>"
+                    + "<li>Review 30% deposit &amp; cancellation policies</li>"
+                    + "<li>Find active TravelMate promo vouchers</li>"
+                    + accountLine
+                    + "</ul>"
+                    + "<p>How can I assist your trip today?</p>"
+                    + "</div>";
+            List<String> qr = (username != null)
+                    ? List.of("My orders", "Find hotel", "30% deposit policy", "Vouchers")
+                    : List.of("Find hotel", "Travel ideas", "30% deposit policy", "My orders");
+            return new ChatbotResponse(I_GREETING, reply, qr);
+        }
         String greetLine = (displayName != null)
                 ? "👋 Chào mừng trở lại, <strong>" + esc(displayName) + "</strong>! Tôi là <strong>TravelBot</strong>."
                 : "👋 Xin chào! Tôi là <strong>TravelBot</strong> — trợ lý du lịch của TravelMate.";
@@ -362,14 +388,17 @@ public class ChatbotService {
     }
 
     private ChatbotResponse myBooking(String username) {
+        boolean en = CustomerLocalizationService.isEnLocale();
         if (username == null) {
-            String reply = "<div>"
-                    + "<p>🔐 Bạn cần <strong>đăng nhập</strong> để xem lịch sử đặt phòng.</p>"
+            String reply = en
+                    ? "<div><p>You need to <strong>log in</strong> to view your booking history.</p>"
+                    + "<p><a href='/auth/login' class='bot-link'>Log in now →</a></p>"
+                    + "<p>New to TravelMate? <a href='/auth/register' class='bot-link'>Create an account</a></p></div>"
+                    : "<div><p>🔐 Bạn cần <strong>đăng nhập</strong> để xem lịch sử đặt phòng.</p>"
                     + "<p><a href='/auth/login' class='bot-link'>→ Đăng nhập ngay</a></p>"
-                    + "<p>Chưa có tài khoản? <a href='/auth/register' class='bot-link'>Đăng ký miễn phí</a></p>"
-                    + "</div>";
+                    + "<p>Chưa có tài khoản? <a href='/auth/register' class='bot-link'>Đăng ký miễn phí</a></p></div>";
             return new ChatbotResponse(I_MY_BOOKING, reply,
-                    List.of("Tìm khách sạn", "Hướng dẫn đặt phòng"));
+                    en ? List.of("Find hotel", "Booking guide") : List.of("Tìm khách sạn", "Hướng dẫn đặt phòng"));
         }
 
         Optional<User> userOpt = userRepository.findByEmail(username);
@@ -378,17 +407,18 @@ public class ChatbotService {
         List<Booking> bookings = bookingRepository.findByUserOrderByCreatedAtDesc(userOpt.get());
 
         if (bookings.isEmpty()) {
-            String reply = "<div>"
-                    + "<p>📭 Bạn chưa có đặt phòng nào trên TravelMate.</p>"
-                    + "<p>Hãy <a href='/accommodations' class='bot-link'>tìm khách sạn</a> và bắt đầu hành trình!</p>"
-                    + "</div>";
+            String reply = en
+                    ? "<div><p>You have no stay bookings on TravelMate yet.</p>"
+                    + "<p><a href='/accommodations' class='bot-link'>Browse stays</a> to start your journey!</p></div>"
+                    : "<div><p>📭 Bạn chưa có đặt phòng nào trên TravelMate.</p>"
+                    + "<p>Hãy <a href='/accommodations' class='bot-link'>tìm khách sạn</a> và bắt đầu hành trình!</p></div>";
             return new ChatbotResponse(I_MY_BOOKING, reply,
-                    List.of("Tìm khách sạn", "Gợi ý điểm đến"));
+                    en ? List.of("Find hotel", "Travel ideas") : List.of("Tìm khách sạn", "Gợi ý điểm đến"));
         }
 
         List<Booking> recent = bookings.stream().limit(3).collect(Collectors.toList());
         StringBuilder sb = new StringBuilder("<div>");
-        sb.append("<p>📦 <strong>Đặt phòng gần đây của bạn:</strong></p>");
+        sb.append(en ? "<p><strong>Your recent stay bookings:</strong></p>" : "<p>📦 <strong>Đặt phòng gần đây của bạn:</strong></p>");
 
         for (Booking b : recent) {
             sb.append("<div class='bot-booking-card'>");
@@ -397,36 +427,42 @@ public class ChatbotService {
               .append(statusBadge(b.getBookingStatus()))
               .append("</div>");
             if (b.getAccommodation() != null) {
-                sb.append("<p class='bot-bk-hotel'>🏨 ")
-                  .append(esc(b.getAccommodation().getName())).append("</p>");
+                String hName = en ? CustomerLocalizationService.translate(b.getAccommodation().getName()) : b.getAccommodation().getName();
+                sb.append("<p class='bot-bk-hotel'>").append(en ? "" : "🏨 ")
+                  .append(esc(hName)).append("</p>");
             }
-            sb.append("<p class='bot-bk-dates'>📅 ")
+            sb.append("<p class='bot-bk-dates'>").append(en ? "" : "📅 ")
               .append(b.getCheckIn().format(DATE_FMT))
               .append(" → ").append(b.getCheckOut().format(DATE_FMT)).append("</p>");
-            sb.append("<p class='bot-bk-amount'>💰 <strong>")
+            sb.append("<p class='bot-bk-amount'>").append(en ? "" : "💰 ").append("<strong>")
               .append(fmtPrice(b.getTotalAmount().doubleValue())).append("</strong></p>");
-            sb.append("<a href='/my-bookings' class='bot-link' style='font-size:.75rem;margin-top:2px'>Xem chi tiết →</a>");
+            sb.append("<a href='/my-bookings' class='bot-link' style='font-size:.75rem;margin-top:2px'>")
+              .append(en ? "View details →" : "Xem chi tiết →").append("</a>");
             sb.append("</div>");
         }
 
         if (bookings.size() > 3) {
-            sb.append("<a href='/my-bookings' class='bot-see-all'>Xem tất cả ")
-              .append(bookings.size()).append(" đặt phòng →</a>");
+            sb.append("<a href='/my-bookings' class='bot-see-all'>")
+              .append(en ? "View all " + bookings.size() + " bookings →" : "Xem tất cả " + bookings.size() + " đặt phòng →")
+              .append("</a>");
         }
         sb.append("</div>");
 
         return new ChatbotResponse(I_MY_BOOKING, sb.toString(),
-                List.of("Tìm khách sạn", "Chính sách cọc 30%", "Liên hệ hỗ trợ"));
+                en ? List.of("Find hotel", "30% deposit policy", "Contact support")
+                   : List.of("Tìm khách sạn", "Chính sách cọc 30%", "Liên hệ hỗ trợ"));
     }
 
     private ChatbotResponse myTourBookings(String username) {
+        boolean en = CustomerLocalizationService.isEnLocale();
         if (username == null) {
-            String reply = "<div>"
-                    + "<p>🔐 Bạn cần <strong>đăng nhập</strong> để xem danh sách tour và combo đã đặt.</p>"
-                    + "<p><a href='/auth/login' class='bot-link'>→ Đăng nhập ngay</a></p>"
-                    + "</div>";
+            String reply = en
+                    ? "<div><p>Please <strong>log in</strong> to view your booked tours &amp; combos.</p>"
+                    + "<p><a href='/auth/login' class='bot-link'>Log in now →</a></p></div>"
+                    : "<div><p>🔐 Bạn cần <strong>đăng nhập</strong> để xem danh sách tour và combo đã đặt.</p>"
+                    + "<p><a href='/auth/login' class='bot-link'>→ Đăng nhập ngay</a></p></div>";
             return new ChatbotResponse(I_MY_TOUR_BOOKING, reply,
-                    List.of("Tìm tour Đà Lạt", "Tìm combo Phú Quốc"));
+                    en ? List.of("Find Dalat tours", "Find Phu Quoc combos") : List.of("Tìm tour Đà Lạt", "Tìm combo Phú Quốc"));
         }
 
         Optional<User> userOpt = userRepository.findByEmail(username);
@@ -443,7 +479,8 @@ public class ChatbotService {
         StringBuilder sb = new StringBuilder("<div>");
 
         if (tourBookings.isEmpty()) {
-            sb.append("<p>📭 Bạn chưa có đơn đặt tour hoặc combo nào trên TravelMate.</p>");
+            sb.append(en ? "<p>You have no tour or combo orders yet.</p>"
+                         : "<p>📭 Bạn chưa có đơn đặt tour hoặc combo nào trên TravelMate.</p>");
             // Nếu khách đã có đơn phòng, gợi ý luôn tour trong ngày tương ứng
             List<Booking> activeHotelBookings = bookingRepository.findByUserOrderByCreatedAtDesc(user).stream()
                     .filter(b -> b.getTripOrder() == null)
@@ -455,50 +492,58 @@ public class ChatbotService {
                 SuggestedDayToursForBookingResponse suggested =
                         tourLinkService.getSuggestedDayToursForBooking(latest.getId(), user);
                 if (!suggested.suggestedTours().isEmpty()) {
-                    sb.append("<p>💡 Bạn đang có đơn phòng <strong>")
+                    sb.append(en ? "<p>You have stay booking <strong>" : "<p>💡 Bạn đang có đơn phòng <strong>")
                       .append(esc(latest.getBookingCode()))
-                      .append("</strong> tại <strong>")
-                      .append(esc(suggested.accommodationName()))
-                      .append("</strong> — có thể ghép thêm Tour trong ngày:</p><ul>");
+                      .append(en ? "</strong> at <strong>" : "</strong> tại <strong>")
+                      .append(esc(en ? CustomerLocalizationService.translate(suggested.accommodationName()) : suggested.accommodationName()))
+                      .append(en ? "</strong> — add a day tour:</p><ul>" : "</strong> — có thể ghép thêm Tour trong ngày:</p><ul>");
                     suggested.suggestedTours().stream().limit(2).forEach(st ->
-                            sb.append("<li>🎒 <strong>").append(esc(st.name())).append("</strong> (")
+                            sb.append("<li><strong>").append(esc(en ? CustomerLocalizationService.translate(st.name()) : st.name())).append("</strong> (")
                               .append(esc(st.tourCode())).append(") — <a href='/tours/")
-                              .append(st.tourId()).append("' class='bot-link'>Xem tour</a></li>"));
+                              .append(st.tourId()).append("' class='bot-link'>").append(en ? "View tour" : "Xem tour").append("</a></li>"));
                     sb.append("</ul>");
                 }
             }
-            sb.append("<p>Khám phá <a href='/tours' class='bot-link'>Tour &amp; Combo TravelMate →</a></p></div>");
+            sb.append(en ? "<p>Explore <a href='/tours' class='bot-link'>TravelMate Tours &amp; Combos →</a></p></div>"
+                         : "<p>Khám phá <a href='/tours' class='bot-link'>Tour &amp; Combo TravelMate →</a></p></div>");
             return new ChatbotResponse(I_MY_TOUR_BOOKING, sb.toString(),
-                    List.of("Tìm tour Đà Lạt", "Tìm combo Phú Quốc", "Đặt phòng của tôi"));
+                    en ? List.of("Find Dalat tours", "Find Phu Quoc combos", "My orders")
+                       : List.of("Tìm tour Đà Lạt", "Tìm combo Phú Quốc", "Đặt phòng của tôi"));
         }
 
-        sb.append("<p>🎒 <strong>Đơn Tour &amp; Combo gần đây của bạn:</strong></p>");
+        sb.append(en ? "<p><strong>Your recent Tour &amp; Combo orders:</strong></p>"
+                     : "<p>🎒 <strong>Đơn Tour &amp; Combo gần đây của bạn:</strong></p>");
         for (TourBooking tb : tourBookings.stream().limit(3).toList()) {
             sb.append("<div class='bot-booking-card'>");
             sb.append("<div class='bot-bk-row'><span class='bot-bk-code'>")
               .append(esc(tb.getTripOrder() != null ? tb.getTripOrder().getTripCode() : tb.getTourBookingCode()))
               .append("</span> <span class='bot-badge'>").append(esc(tb.getStatus().name())).append("</span></div>");
             if (tb.getTour() != null) {
-                sb.append("<p class='bot-bk-hotel'>🗺️ ").append(esc(tb.getTour().getName())).append("</p>");
+                String tName = en ? CustomerLocalizationService.translate(tb.getTour().getName()) : tb.getTour().getName();
+                sb.append("<p class='bot-bk-hotel'>").append(esc(tName)).append("</p>");
             }
-            sb.append("<p class='bot-bk-dates'>📅 Khởi hành: ").append(tb.getDepartureDate().format(DATE_FMT))
+            sb.append("<p class='bot-bk-dates'>").append(en ? "Departure: " : "📅 Khởi hành: ")
+              .append(tb.getDepartureDate().format(DATE_FMT))
               .append(" → ").append(tb.getReturnDate().format(DATE_FMT)).append("</p>");
-            sb.append("<p class='bot-bk-amount'>💰 <strong>")
+            sb.append("<p class='bot-bk-amount'><strong>")
               .append(fmtPrice(tb.getTripOrder() != null
                       ? tb.getTripOrder().getTotalAmount().doubleValue()
                       : tb.getTourAmount().doubleValue()))
               .append("</strong></p>");
-            sb.append("<a href='/my-bookings?tab=TRIPS' class='bot-link' style='font-size:.75rem'>Xem chi tiết →</a></div>");
+            sb.append("<a href='/my-bookings?tab=TRIPS' class='bot-link' style='font-size:.75rem'>")
+              .append(en ? "View details →" : "Xem chi tiết →").append("</a></div>");
         }
         sb.append("</div>");
         return new ChatbotResponse(I_MY_TOUR_BOOKING, sb.toString(),
-                List.of("Tìm tour Đà Lạt", "Đặt phòng của tôi", "Chính sách cọc 30%"));
+                en ? List.of("Find Dalat tours", "My orders", "30% deposit policy")
+                   : List.of("Tìm tour Đà Lạt", "Đặt phòng của tôi", "Chính sách cọc 30%"));
     }
 
     private ChatbotResponse findToursOrCombos(String message, String norm, String username) {
         if (tourService == null) {
             return fallback();
         }
+        boolean en = CustomerLocalizationService.isEnLocale();
 
         // Trường hợp khách hỏi ghép tour trong ngày cho phòng đã đặt
         boolean askForExistingRoom = matches(norm, "da dat phong", "co phong", "ket hop", "ghep tour");
@@ -516,32 +561,39 @@ public class ChatbotService {
                     SuggestedDayToursForBookingResponse suggested =
                             tourLinkService.getSuggestedDayToursForBooking(booking.getId(), user);
                     StringBuilder sb = new StringBuilder("<div>");
-                    sb.append("<p>🏨 Bạn đang có đơn phòng <strong>")
-                      .append(esc(booking.getBookingCode())).append("</strong> tại <strong>")
-                      .append(esc(suggested.accommodationName())).append("</strong> (")
+                    sb.append(en ? "<p>You have stay booking <strong>" : "<p>🏨 Bạn đang có đơn phòng <strong>")
+                      .append(esc(booking.getBookingCode()))
+                      .append(en ? "</strong> at <strong>" : "</strong> tại <strong>")
+                      .append(esc(en ? CustomerLocalizationService.translate(suggested.accommodationName()) : suggested.accommodationName())).append("</strong> (")
                       .append(suggested.checkIn().format(DATE_FMT)).append(" → ")
                       .append(suggested.checkOut().format(DATE_FMT)).append(").</p>");
                     if (suggested.suggestedTours().isEmpty()) {
-                        sb.append("<p>Hiện chưa có tour trong ngày còn chỗ trùng với khoảng ngày lưu trú của bạn tại ")
-                          .append(esc(suggested.city())).append(".</p>");
+                        sb.append(en
+                                ? "<p>No matching available day tours found for your stay dates in " + esc(CustomerLocalizationService.translate(suggested.city())) + ".</p>"
+                                : "<p>Hiện chưa có tour trong ngày còn chỗ trùng với khoảng ngày lưu trú của bạn tại " + esc(suggested.city()) + ".</p>");
                     } else {
-                        sb.append("<p>🎒 <strong>Tour trong ngày gợi ý ghép cùng kỳ nghỉ:</strong></p><ul>");
+                        sb.append(en ? "<p><strong>Suggested day tours for your stay:</strong></p><ul>"
+                                     : "<p>🎒 <strong>Tour trong ngày gợi ý ghép cùng kỳ nghỉ:</strong></p><ul>");
                         for (SuggestedDayTourItemDto item : suggested.suggestedTours().stream().limit(3).toList()) {
                             sb.append("<li><strong>").append(esc(item.name())).append("</strong> (")
                               .append(esc(item.tourCode())).append(", ").append(esc(item.durationLabel())).append(")");
                             if (!item.matchingDepartures().isEmpty()) {
                                 var dep = item.matchingDepartures().get(0);
-                                sb.append(" · Khởi hành ").append(dep.departureDate().format(DATE_FMT))
-                                  .append(" · <strong>").append(fmtPrice(dep.adultPrice().doubleValue())).append("</strong>/người lớn")
-                                  .append(" (còn ").append(dep.remainingSlots()).append(" suất)");
+                                sb.append(en ? " · Departure " : " · Khởi hành ").append(dep.departureDate().format(DATE_FMT))
+                                  .append(" · <strong>").append(fmtPrice(dep.adultPrice().doubleValue())).append("</strong>")
+                                  .append(en ? "/adult (" + dep.remainingSlots() + " spots left)"
+                                             : "/người lớn (còn " + dep.remainingSlots() + " suất)");
                             }
-                            sb.append(" · <a href='/tours/").append(item.tourId()).append("' class='bot-link'>Xem chi tiết</a></li>");
+                            sb.append(" · <a href='/tours/").append(item.tourId()).append("' class='bot-link'>")
+                              .append(en ? "View details" : "Xem chi tiết").append("</a></li>");
                         }
                         sb.append("</ul>");
                     }
-                    sb.append("<p style='font-size:.78rem;color:#475569'>Hệ thống chỉ giữ suất sau khi bạn xác nhận thông tin và thanh toán.</p></div>");
+                    sb.append("<p style='font-size:.78rem;color:#475569'>")
+                      .append(en ? "Slots are reserved only after you confirm and pay." : "Hệ thống chỉ giữ suất sau khi bạn xác nhận thông tin và thanh toán.")
+                      .append("</p></div>");
                     return new ChatbotResponse(I_FIND_TOUR, sb.toString(),
-                            List.of("Tour của tôi", "Xem voucher", "Tìm khách sạn"));
+                            en ? List.of("My tours", "Vouchers", "Find hotel") : List.of("Tour của tôi", "Xem voucher", "Tìm khách sạn"));
                 }
             }
         }
@@ -551,9 +603,9 @@ public class ChatbotService {
         TourType typeFilter = null;
         if (matches(norm, "combo")) {
             typeFilter = TourType.COMBO_TOUR_STAY;
-        } else if (matches(norm, "trong ngay", "1 ngay", "nua ngay")) {
+        } else if (matches(norm, "trong ngay", "1 ngay", "nua ngay", "day tour")) {
             typeFilter = TourType.DAY_TOUR;
-        } else if (matches(norm, "nhieu ngay", "co luu tru", "kem khach san")) {
+        } else if (matches(norm, "nhieu ngay", "co luu tru", "kem khach san", "multi-day", "multiday")) {
             typeFilter = TourType.MULTI_DAY_STAY;
         }
 
@@ -564,20 +616,24 @@ public class ChatbotService {
                     null, null, destDisplay, null, null, null, null, null, null, null, true, true, null, "FEATURED"));
         }
 
+        String shownDest = (en && destDisplay != null) ? CustomerLocalizationService.translate(destDisplay) : destDisplay;
         StringBuilder sb = new StringBuilder("<div>");
         if (results.isEmpty()) {
-            sb.append("<p>😔 Hiện TravelMate chưa tìm thấy tour hoặc combo đang mở bán");
-            if (destDisplay != null) {
-                sb.append(" cho điểm đến <strong>").append(esc(destDisplay)).append("</strong>");
+            sb.append(en ? "<p>No open tours or combos match right now" : "<p>😔 Hiện TravelMate chưa tìm thấy tour hoặc combo đang mở bán");
+            if (shownDest != null) {
+                sb.append(en ? " for <strong>" : " cho điểm đến <strong>").append(esc(shownDest)).append("</strong>");
             }
-            sb.append(".</p><p>Bạn có thể xem <a href='/tours' class='bot-link'>tất cả Tour &amp; Combo</a> hoặc hỏi điểm đến khác (Đà Lạt, Nha Trang, Phú Quốc).</p></div>");
+            sb.append(en
+                    ? ".</p><p>Browse <a href='/tours' class='bot-link'>all Tours &amp; Combos</a> or try Da Lat, Nha Trang, Phu Quoc.</p></div>"
+                    : ".</p><p>Bạn có thể xem <a href='/tours' class='bot-link'>tất cả Tour &amp; Combo</a> hoặc hỏi điểm đến khác (Đà Lạt, Nha Trang, Phú Quốc).</p></div>");
             return new ChatbotResponse(I_FIND_TOUR, sb.toString(),
-                    List.of("Tìm tour Đà Lạt", "Tìm combo Phú Quốc", "Tìm khách sạn"));
+                    en ? List.of("Dalat tours", "Phu Quoc combos", "Find hotel")
+                       : List.of("Tìm tour Đà Lạt", "Tìm combo Phú Quốc", "Tìm khách sạn"));
         }
 
-        sb.append("<p>🎒 <strong>Tour &amp; Combo phù hợp");
-        if (destDisplay != null) {
-            sb.append(" tại ").append(esc(destDisplay));
+        sb.append(en ? "<p><strong>Recommended Tours &amp; Combos" : "<p>🎒 <strong>Tour &amp; Combo phù hợp");
+        if (shownDest != null) {
+            sb.append(en ? " in " : " tại ").append(esc(shownDest));
         }
         sb.append(":</strong></p>");
 
@@ -585,12 +641,14 @@ public class ChatbotService {
             sb.append("<div class='bot-hotel-card'>")
               .append("<p><strong>").append(esc(t.name())).append("</strong> (")
               .append(esc(t.tourCode())).append(" · ").append(esc(t.tourTypeLabel())).append(")</p>")
-              .append("<p>⏱️ ").append(esc(t.durationLabel()))
-              .append(" · 💵 Từ <strong>").append(fmtPrice(t.startingAdultPrice().doubleValue())).append("</strong>/người lớn");
+              .append("<p>").append(esc(t.durationLabel()))
+              .append(en ? " · From <strong>" : " · 💵 Từ <strong>").append(fmtPrice(t.startingAdultPrice().doubleValue()))
+              .append(en ? "</strong>/adult" : "</strong>/người lớn");
             if (t.nextDepartureDate() != null) {
-                sb.append(" · 📅 ").append(t.nextDepartureDate().format(DATE_FMT));
+                sb.append(" · ").append(t.nextDepartureDate().format(DATE_FMT));
             }
-            sb.append(" · Còn ").append(t.totalRemainingSlots()).append(" suất</p>");
+            sb.append(en ? " · " + t.totalRemainingSlots() + " spots left</p>"
+                         : " · Còn " + t.totalRemainingSlots() + " suất</p>");
 
             if (t.requiresAccommodation() && tourLinkService != null) {
                 TourStayOptionsResponse stayOpts = tourLinkService.getStayOptionsForTour(t.id(), null);
@@ -601,72 +659,92 @@ public class ChatbotService {
                         .limit(2)
                         .toList();
                 if (!hotelNames.isEmpty()) {
-                    sb.append("<p style='font-size:.8rem'>🏨 Lưu trú liên kết: <strong>")
+                    sb.append("<p style='font-size:.8rem'>").append(en ? "Linked stays: <strong>" : "🏨 Lưu trú liên kết: <strong>")
                       .append(esc(String.join(", ", hotelNames))).append("</strong></p>");
                 }
             }
-            sb.append("<a href='/tours/").append(t.id()).append("' class='bot-link'>Xem lịch trình &amp; chọn phòng →</a></div>");
+            sb.append("<a href='/tours/").append(t.id()).append("' class='bot-link'>")
+              .append(en ? "View itinerary &amp; pick rooms →" : "Xem lịch trình &amp; chọn phòng →")
+              .append("</a></div>");
         }
-        sb.append("<p style='font-size:.78rem;color:#475569'>TravelMate chỉ giữ suất và tạo đơn khi bạn xác nhận thông tin đặt tour.</p></div>");
+        sb.append("<p style='font-size:.78rem;color:#475569'>")
+          .append(en ? "TravelMate reserves spots once you confirm booking details." : "TravelMate chỉ giữ suất và tạo đơn khi bạn xác nhận thông tin đặt tour.")
+          .append("</p></div>");
 
         return new ChatbotResponse(I_FIND_TOUR, sb.toString(),
-                List.of("Tour của tôi", "Voucher TOUR10 & COMBO15", "Chính sách cọc 30%"));
+                en ? List.of("My tours", "Vouchers", "30% deposit policy")
+                   : List.of("Tour của tôi", "Voucher TOUR10 & COMBO15", "Chính sách cọc 30%"));
     }
 
     private ChatbotResponse bookingGuide() {
-        String reply = "<div>"
-                + "<p>📋 <strong>Hướng dẫn đặt phòng TravelMate:</strong></p>"
-                + "<ol>"
+        boolean en = CustomerLocalizationService.isEnLocale();
+        String reply = en
+                ? "<div><p><strong>TravelMate Booking Guide:</strong></p><ol>"
+                + "<li>Enter your destination and check-in/out dates on the home search bar</li>"
+                + "<li>Select a matching hotel, villa, homestay, or resort</li>"
+                + "<li>Choose room type, quantity, and enter guest details</li>"
+                + "<li>Log in or register if needed</li>"
+                + "<li>Choose <strong>30% deposit</strong> or <strong>100% full payment</strong> via VNPAY</li>"
+                + "<li>Track your booking code &amp; status in <strong>My Orders</strong></li>"
+                + "</ol></div>"
+                : "<div><p>📋 <strong>Hướng dẫn đặt phòng TravelMate:</strong></p><ol>"
                 + "<li>🔍 Nhập điểm đến, ngày check-in/out vào thanh tìm kiếm trang chủ</li>"
                 + "<li>🏨 Chọn khách sạn phù hợp từ danh sách kết quả</li>"
                 + "<li>🛏 Chọn loại phòng và số lượng phòng cần đặt</li>"
                 + "<li>👤 Đăng nhập hoặc tạo tài khoản (nếu chưa có)</li>"
                 + "<li>💳 Chọn <strong>đặt cọc 30%</strong> hoặc <strong>thanh toán 100%</strong> qua VNPAY</li>"
                 + "<li>✅ Nhận mã đặt phòng và theo dõi trạng thái trong mục <strong>Đặt phòng của tôi</strong></li>"
-                + "</ol>"
-                + "<p>💡 <em>Xem lại đặt phòng tại mục \"Đặt phòng của tôi\" sau khi đăng nhập.</em></p>"
-                + "</div>";
+                + "</ol><p>💡 <em>Xem lại đặt phòng tại mục \"Đặt phòng của tôi\" sau khi đăng nhập.</em></p></div>";
         return new ChatbotResponse(I_BOOKING_GUIDE, reply,
-                List.of("Chính sách cọc 30%", "Thông tin thanh toán", "Liên hệ hỗ trợ"));
+                en ? List.of("30% deposit policy", "Payment info", "Contact support")
+                   : List.of("Chính sách cọc 30%", "Thông tin thanh toán", "Liên hệ hỗ trợ"));
     }
 
     private ChatbotResponse bookingPolicy() {
-        String reply = "<div>"
-                + "<p>📋 <strong>Chính sách đặt phòng TravelMate:</strong></p>"
-                + "<p><strong>💳 Hình thức thanh toán:</strong></p>"
+        boolean en = CustomerLocalizationService.isEnLocale();
+        String reply = en
+                ? "<div><p><strong>TravelMate Booking &amp; Deposit Policy:</strong></p>"
                 + "<ul>"
+                + "<li><strong>30% deposit</strong> via VNPAY: reserves your rooms immediately; pay the remaining <strong>70%</strong> at check-in.</li>"
+                + "<li><strong>100% full payment</strong> online: fast confirmation and eligible for partial refund before check-in.</li>"
+                + "<li><strong>Cancellation</strong>: 30% deposits are non-refundable; 100% pre-paid orders cancelled before check-in receive a 70% refund request (30% cancellation fee).</li>"
+                + "</ul><p>Need help? <a href='/contact' class='bot-link'>Contact support</a></p></div>"
+                : "<div><p>📋 <strong>Chính sách đặt phòng TravelMate:</strong></p>"
+                + "<p><strong>💳 Hình thức thanh toán:</strong></p><ul>"
                 + "<li><strong>Đặt cọc 30%</strong> qua VNPAY → đơn được ghi nhận và TravelMate giữ phòng/căn trên hệ thống</li>"
                 + "<li>Thanh toán <strong>70% còn lại</strong> trực tiếp tại cơ sở khi nhận phòng</li>"
                 + "<li>Hoặc <strong>thanh toán 100%</strong> trực tuyến để được ưu tiên xác nhận nhanh</li>"
-                + "</ul>"
-                + "<p><strong>🚫 Chính sách hủy &amp; no-show:</strong></p>"
-                + "<ul>"
+                + "</ul><p><strong>🚫 Chính sách hủy &amp; no-show:</strong></p><ul>"
                 + "<li><strong>Cọc 30%</strong>: nếu hủy hoặc không đến nhận phòng, tiền cọc không được hoàn lại</li>"
                 + "<li><strong>Thanh toán 100%</strong>: hủy trước ngày check-in sẽ gửi yêu cầu hoàn dự kiến 70%; phí hủy 30%</li>"
                 + "<li>Phòng/căn được mở lại sau khi ghi nhận hủy để khách khác có thể đặt</li>"
-                + "</ul>"
-                + "<p>📞 Cần hỗ trợ hủy đơn? <a href='/contact' class='bot-link'>Liên hệ ngay</a></p>"
-                + "</div>";
+                + "</ul><p>📞 Cần hỗ trợ hủy đơn? <a href='/contact' class='bot-link'>Liên hệ ngay</a></p></div>";
         return new ChatbotResponse(I_BOOKING_POLICY, reply,
-                List.of("Thông tin thanh toán", "Hướng dẫn đặt phòng", "Liên hệ hỗ trợ"));
+                en ? List.of("Payment info", "Booking guide", "Contact support")
+                   : List.of("Thông tin thanh toán", "Hướng dẫn đặt phòng", "Liên hệ hỗ trợ"));
     }
 
     private ChatbotResponse paymentInfo() {
-        String reply = "<div>"
-                + "<p>💳 <strong>Thanh toán TravelMate:</strong></p>"
-                + "<ul>"
+        boolean en = CustomerLocalizationService.isEnLocale();
+        String reply = en
+                ? "<div><p><strong>TravelMate Payments:</strong></p><ul>"
+                + "<li>Online checkout powered by <strong>VNPAY</strong></li>"
+                + "<li>Supports VNPAY Sandbox test cards in demo mode</li>"
+                + "<li>Automatic order confirmation upon VNPAY payment callback</li>"
+                + "</ul><p>Need assistance? <a href='/contact' class='bot-link'>Contact us</a>.</p></div>"
+                : "<div><p>💳 <strong>Thanh toán TravelMate:</strong></p><ul>"
                 + "<li>✅ Thanh toán trực tuyến qua <strong>VNPAY Sandbox</strong> trong bản demo</li>"
                 + "<li>🏦 Hỗ trợ mô phỏng thanh toán bằng thẻ test do VNPAY cung cấp</li>"
                 + "<li>🔒 Mã hóa SSL — bảo mật tuyệt đối</li>"
                 + "<li>⏱ Sau khi thanh toán/cọc thành công, TravelMate tự xác nhận kết quả VNPAY và giữ phòng/căn trên hệ thống</li>"
-                + "</ul>"
-                + "<p>⚠️ Gặp sự cố? <a href='/contact' class='bot-link'>Liên hệ hỗ trợ ngay</a>.</p>"
-                + "</div>";
+                + "</ul><p>⚠️ Gặp sự cố? <a href='/contact' class='bot-link'>Liên hệ hỗ trợ ngay</a>.</p></div>";
         return new ChatbotResponse(I_PAYMENT, reply,
-                List.of("Chính sách cọc 30%", "Hướng dẫn đặt phòng", "Liên hệ hỗ trợ"));
+                en ? List.of("30% deposit policy", "Booking guide", "Contact support")
+                   : List.of("Chính sách cọc 30%", "Hướng dẫn đặt phòng", "Liên hệ hỗ trợ"));
     }
 
     private ChatbotResponse voucherInfo() {
+        boolean en = CustomerLocalizationService.isEnLocale();
         List<Voucher> active = voucherRepository
                 .findByVoucherScopeOrderByCreatedAtDesc(VoucherScope.USER_GLOBAL)
                 .stream()
@@ -675,30 +753,32 @@ public class ChatbotService {
                 .collect(Collectors.toList());
 
         StringBuilder sb = new StringBuilder("<div>");
-        sb.append("<p>🎫 <strong>Voucher ưu đãi đang hoạt động:</strong></p>");
+        sb.append(en ? "<p><strong>Active TravelMate Vouchers:</strong></p>"
+                     : "<p>🎫 <strong>Voucher ưu đãi đang hoạt động:</strong></p>");
 
         if (active.isEmpty()) {
-            sb.append("<p>Hiện chưa có voucher toàn sàn nào đang hoạt động.</p>")
-              .append("<p>Kiểm tra lại sau hoặc hỏi đối tác về voucher riêng của cơ sở.</p>");
+            sb.append(en ? "<p>No global vouchers are currently active.</p>"
+                         : "<p>Hiện chưa có voucher toàn sàn nào đang hoạt động.</p><p>Kiểm tra lại sau hoặc hỏi đối tác về voucher riêng của cơ sở.</p>");
         } else {
             sb.append("<div class='bot-voucher-list'>");
             for (Voucher v : active) {
                 String discountStr = (v.getDiscountType() == DiscountType.PERCENT)
-                        ? "Giảm " + v.getDiscountValue().stripTrailingZeros().toPlainString() + "%"
+                        ? (en ? "Save " : "Giảm ") + v.getDiscountValue().stripTrailingZeros().toPlainString() + "%"
                         + (v.getMaxDiscountAmount() != null
-                                ? " (tối đa " + fmtPrice(v.getMaxDiscountAmount().doubleValue()) + ")"
+                                ? (en ? " (up to " : " (tối đa ") + fmtPrice(v.getMaxDiscountAmount().doubleValue()) + ")"
                                 : "")
-                        : "Giảm " + fmtPrice(v.getDiscountValue().doubleValue());
+                        : (en ? "Save " : "Giảm ") + fmtPrice(v.getDiscountValue().doubleValue());
                 String expireStr = (v.getEndDate() != null)
-                        ? "HSD: " + v.getEndDate().format(DATE_FMT) : "Không giới hạn";
+                        ? (en ? "Expires: " : "HSD: ") + v.getEndDate().format(DATE_FMT)
+                        : (en ? "No expiry" : "Không giới hạn");
                 String minStr = (v.getMinOrderAmount() != null
                         && v.getMinOrderAmount().compareTo(java.math.BigDecimal.ZERO) > 0)
-                        ? "Đơn tối thiểu: " + fmtPrice(v.getMinOrderAmount().doubleValue())
+                        ? (en ? "Min order: " : "Đơn tối thiểu: ") + fmtPrice(v.getMinOrderAmount().doubleValue())
                         : null;
                 sb.append("<div class='bot-voucher-item'>")
                   .append("<span class='bot-v-code'>").append(esc(v.getCode())).append("</span>");
                 if (v.getName() != null && !v.getName().isBlank()) {
-                    sb.append("<span class='bot-v-name'>").append(esc(v.getName())).append("</span>");
+                    sb.append("<span class='bot-v-name'>").append(esc(en ? CustomerLocalizationService.translate(v.getName()) : v.getName())).append("</span>");
                 }
                 sb.append("<span class='bot-v-discount'>").append(esc(discountStr)).append("</span>");
                 if (minStr != null) {
@@ -708,54 +788,64 @@ public class ChatbotService {
                   .append("</div>");
             }
             sb.append("</div>");
-            sb.append("<p style='font-size:.78rem;color:#475569;margin-top:6px'>"
-                    + "💡 Nhập mã tại bước xác nhận đặt phòng để được giảm giá.</p>");
+            sb.append("<p style='font-size:.78rem;color:#475569;margin-top:6px'>")
+              .append(en ? "Enter the promo code at checkout to apply savings."
+                         : "💡 Nhập mã tại bước xác nhận đặt phòng để được giảm giá.")
+              .append("</p>");
         }
-        sb.append("<a href='/vouchers' class='bot-link' style='font-size:.78rem'>Xem tất cả voucher →</a>")
-          .append("</div>");
+        sb.append("<a href='/vouchers' class='bot-link' style='font-size:.78rem'>")
+          .append(en ? "View all vouchers →" : "Xem tất cả voucher →").append("</a></div>");
 
         return new ChatbotResponse(I_VOUCHER, sb.toString(),
-                List.of("Tìm khách sạn", "Hướng dẫn đặt phòng", "Liên hệ hỗ trợ"));
+                en ? List.of("Find hotel", "Booking guide", "Contact support")
+                   : List.of("Tìm khách sạn", "Hướng dẫn đặt phòng", "Liên hệ hỗ trợ"));
     }
 
     private ChatbotResponse contactInfo() {
-        String reply = "<div>"
-                + "<p>📞 <strong>Liên hệ &amp; Hỗ trợ TravelMate:</strong></p>"
-                + "<ul>"
+        boolean en = CustomerLocalizationService.isEnLocale();
+        String reply = en
+                ? "<div><p><strong>TravelMate Contact &amp; Support:</strong></p><ul>"
+                + "<li>Email: <strong>support@travelmate.vn</strong></li>"
+                + "<li>Hotline: <strong>1800 6868</strong> (08:00–22:00 daily)</li>"
+                + "<li>Submit support inquiry: <a href='/contact' class='bot-link'>Contact page</a></li>"
+                + "</ul><p>Responses within <strong>2 hours</strong> during support hours.</p></div>"
+                : "<div><p>📞 <strong>Liên hệ &amp; Hỗ trợ TravelMate:</strong></p><ul>"
                 + "<li>📧 Email: <strong>support@travelmate.vn</strong></li>"
                 + "<li>☎️ Hotline: <strong>1800 6868</strong> (8:00–22:00 hằng ngày)</li>"
                 + "<li>📝 Gửi yêu cầu / báo cáo cơ sở: <a href='/contact' class='bot-link'>Trang Liên hệ</a></li>"
-                + "</ul>"
-                + "<p>🕐 Phản hồi trong vòng <strong>2 giờ</strong> trong giờ làm việc.</p>"
-                + "</div>";
+                + "</ul><p>🕐 Phản hồi trong vòng <strong>2 giờ</strong> trong giờ làm việc.</p></div>";
         return new ChatbotResponse(I_CONTACT, reply,
-                List.of("Tìm khách sạn", "Hướng dẫn đặt phòng", "Chính sách cọc 30%"));
+                en ? List.of("Find hotel", "Booking guide", "30% deposit policy")
+                   : List.of("Tìm khách sạn", "Hướng dẫn đặt phòng", "Chính sách cọc 30%"));
     }
 
     private ChatbotResponse allHotels() {
-        String reply = "<p>🏨 Xem toàn bộ danh sách nơi lưu trú trên TravelMate:</p>"
+        boolean en = CustomerLocalizationService.isEnLocale();
+        String reply = en
+                ? "<p>Browse all stays available on TravelMate:</p>"
+                + "<p><a href='/accommodations' class='bot-link'>All hotels, villas &amp; resorts →</a></p>"
+                + "<p>Or type a destination name (e.g., Da Lat, Nha Trang, Phu Quoc) for instant recommendations!</p>"
+                : "<p>🏨 Xem toàn bộ danh sách nơi lưu trú trên TravelMate:</p>"
                 + "<p><a href='/accommodations' class='bot-link'>→ Danh sách khách sạn &amp; villa</a></p>"
                 + "<p>Hoặc nhập tên điểm đến để tôi tìm nhanh cho bạn!</p>";
-        return new ChatbotResponse(I_FIND, reply,
-                currentDestinationQuickReplies());
+        return new ChatbotResponse(I_FIND, reply, currentDestinationQuickReplies());
     }
 
     private ChatbotResponse travelDestinations() {
+        boolean en = CustomerLocalizationService.isEnLocale();
         List<String> destinations = currentDestinationNames(10);
         String chips = destinations.isEmpty()
-                ? "<span class='bot-dest-chip'>Chưa có điểm đến đang mở bán</span>"
+                ? "<span class='bot-dest-chip'>" + (en ? "No active destinations" : "Chưa có điểm đến đang mở bán") + "</span>"
                 : destinations.stream()
-                        .map(destination -> "<span class='bot-dest-chip'>📍 " + esc(destination) + "</span>")
+                        .map(destination -> "<span class='bot-dest-chip'>"
+                                + esc(en ? CustomerLocalizationService.translate(destination) : destination) + "</span>")
                         .collect(Collectors.joining());
-        String reply = "<div>"
-                + "<p>🗺️ <strong>Điểm đến đang mở bán trên TravelMate:</strong></p>"
-                + "<div class='bot-dest-grid'>"
-                + chips
-                + "</div>"
-                + "<p>Gõ tên điểm đến để tôi tìm khách sạn phù hợp!</p>"
-                + "</div>";
-        return new ChatbotResponse(I_TRAVEL, reply,
-                currentDestinationQuickReplies());
+        String reply = en
+                ? "<div><p><strong>Available destinations on TravelMate:</strong></p><div class='bot-dest-grid'>" + chips
+                + "</div><p>Type a destination to find stays and tours!</p></div>"
+                : "<div><p>🗺️ <strong>Điểm đến đang mở bán trên TravelMate:</strong></p><div class='bot-dest-grid'>" + chips
+                + "</div><p>Gõ tên điểm đến để tôi tìm khách sạn phù hợp!</p></div>";
+        return new ChatbotResponse(I_TRAVEL, reply, currentDestinationQuickReplies());
     }
 
     private ChatbotResponse travelSuggestionForDest(String destination) {
@@ -848,7 +938,9 @@ public class ChatbotService {
     }
 
     private ChatbotResponse searchAccommodations(String destination, PropertyType propertyType, String queryText) {
+        boolean en = CustomerLocalizationService.isEnLocale();
         String displayName = resolveDisplayName(destination);
+        String shownDest = en ? CustomerLocalizationService.translate(displayName) : displayName;
         String typeLabel = typeLabel(propertyType);
         String typeParam = (propertyType != null) ? "&type=" + propertyType.name() : "";
         String norm = DestinationAliasUtil.normalizeText(queryText);
@@ -868,81 +960,111 @@ public class ChatbotService {
                 .collect(Collectors.toList());
 
         if (matching.isEmpty()) {
-            String reply = "<p>😔 Chưa có <strong>" + esc(typeLabel) + "</strong> nào ở <strong>"
+            String reply = en
+                    ? "<p>No <strong>" + esc(typeLabel) + "</strong> properties found in <strong>" + esc(shownDest) + "</strong>.</p>"
+                    + "<p><a href='/accommodations?keyword=" + encUrl(displayName) + typeParam
+                    + "' class='bot-link'>Search all stays</a> or choose another destination.</p>"
+                    : "<p>😔 Chưa có <strong>" + esc(typeLabel) + "</strong> nào ở <strong>"
                     + esc(displayName) + "</strong> trong hệ thống.</p>"
                     + "<p><a href='/accommodations?keyword=" + encUrl(displayName) + typeParam
                     + "' class='bot-link'>Tìm kiếm trên trang danh sách</a> hoặc chọn điểm đến khác.</p>";
-            return new ChatbotResponse(I_FIND, reply,
-                    destinationFallbackQuickReplies());
+            return new ChatbotResponse(I_FIND, reply, destinationFallbackQuickReplies());
         }
 
         List<AvailableRoomSuggestion> available = findAvailableRooms(
                 matching, dates, rooms, guests, 0L).stream().limit(5).toList();
         if (available.isEmpty()) {
-            String reply = "<p>Hiện chưa còn <strong>" + esc(typeLabel) + "</strong> phù hợp tại <strong>"
+            String reply = en
+                    ? "<p>No matching <strong>" + esc(typeLabel) + "</strong> rooms available in <strong>" + esc(shownDest)
+                    + "</strong> for " + dates.checkIn() + " to " + dates.checkOut() + ".</p>"
+                    + "<p><a href='/accommodations?keyword=" + encUrl(displayName) + typeParam
+                    + "' class='bot-link'>View more stays</a> or change check-in/out dates.</p>"
+                    : "<p>Hiện chưa còn <strong>" + esc(typeLabel) + "</strong> phù hợp tại <strong>"
                     + esc(displayName) + "</strong> cho kỳ " + dates.checkIn() + " đến " + dates.checkOut() + ".</p>"
                     + "<p><a href='/accommodations?keyword=" + encUrl(displayName) + typeParam
                     + "' class='bot-link'>Xem thêm lựa chọn</a> hoặc đổi ngày lưu trú.</p>";
-            return new ChatbotResponse(I_FIND, reply,
-                    destinationFallbackQuickReplies());
+            return new ChatbotResponse(I_FIND, reply, destinationFallbackQuickReplies());
         }
 
         StringBuilder sb = new StringBuilder("<div class='bot-hotel-results'>");
-        sb.append("<p>🏨 Phòng/căn đang còn trống tại <strong>").append(esc(displayName)).append("</strong>:</p>")
-          .append("<p class='bot-budget-note'>Kiểm tra cho <strong>")
+        sb.append(en
+                ? "<p>Available stays in <strong>" + esc(shownDest) + "</strong>:</p>"
+                : "<p>🏨 Phòng/căn đang còn trống tại <strong>" + esc(displayName) + "</strong>:</p>")
+          .append("<p class='bot-budget-note'>").append(en ? "Checked for <strong>" : "Kiểm tra cho <strong>")
           .append(dates.checkIn()).append(" - ").append(dates.checkOut())
-          .append("</strong>, ").append(guests).append(" khách, ").append(rooms).append(" phòng")
-          .append(dates.suppliedByUser() ? ".</p>" : " (ngày mặc định gần nhất; bạn có thể nhập ngày cụ thể).</p>");
+          .append("</strong>, ").append(guests).append(en ? " guest(s), " : " khách, ")
+          .append(rooms).append(en ? " room(s)" : " phòng")
+          .append(dates.suppliedByUser() ? ".</p>"
+                  : (en ? " (default nearest dates; you can specify custom dates).</p>" : " (ngày mặc định gần nhất; bạn có thể nhập ngày cụ thể).</p>"));
 
         for (AvailableRoomSuggestion suggestion : available) {
             sb.append(roomCard(suggestion, dates, guests, rooms));
         }
 
         sb.append("<a href='/accommodations?keyword=").append(encUrl(displayName)).append(typeParam)
-          .append("' class='bot-see-all'>Xem tất cả ").append(esc(typeLabel)).append(" →</a>")
-          .append("</div>");
+          .append("' class='bot-see-all'>")
+          .append(en ? "View all " + esc(typeLabel) + " →" : "Xem tất cả " + esc(typeLabel) + " →")
+          .append("</a></div>");
 
         return new ChatbotResponse(I_FIND, sb.toString(),
-                List.of("Đặt phòng " + displayName, "Gợi ý du lịch " + displayName, "Hướng dẫn đặt phòng"));
+                en ? List.of("Book hotel " + shownDest, "Travel ideas " + shownDest, "Booking guide")
+                   : List.of("Đặt phòng " + displayName, "Gợi ý du lịch " + displayName, "Hướng dẫn đặt phòng"));
     }
 
     private ChatbotResponse askDestination() {
-        String reply = "<p>🏨 Bạn muốn tìm <strong>khách sạn</strong> ở đâu?</p>"
+        boolean en = CustomerLocalizationService.isEnLocale();
+        String reply = en
+                ? "<p>Where would you like to find a <strong>hotel</strong>?</p><p>Type a city or destination name!</p>"
+                : "<p>🏨 Bạn muốn tìm <strong>khách sạn</strong> ở đâu?</p>"
                 + "<p>Nhập tên thành phố hoặc điểm đến bạn muốn đặt phòng nhé!</p>";
-        return new ChatbotResponse(I_FIND, reply,
-                currentDestinationQuickReplies());
+        return new ChatbotResponse(I_FIND, reply, currentDestinationQuickReplies());
     }
 
     private ChatbotResponse askDestinationForType(String typeDisplay) {
-        String reply = "<p>🏡 Bạn muốn tìm <strong>" + esc(typeDisplay) + "</strong> ở đâu?</p>"
+        boolean en = CustomerLocalizationService.isEnLocale();
+        String reply = en
+                ? "<p>Where would you like to find a <strong>" + esc(typeDisplay) + "</strong>?</p><p>Type a city or destination name!</p>"
+                : "<p>🏡 Bạn muốn tìm <strong>" + esc(typeDisplay) + "</strong> ở đâu?</p>"
                 + "<p>Nhập tên thành phố hoặc điểm đến nhé!</p>";
-        return new ChatbotResponse(I_FIND, reply,
-                currentDestinationQuickReplies());
+        return new ChatbotResponse(I_FIND, reply, currentDestinationQuickReplies());
     }
 
     private ChatbotResponse outOfScope() {
+        boolean en = CustomerLocalizationService.isEnLocale();
         String suggest = currentPrimaryDestination();
+        String shownSuggest = en ? CustomerLocalizationService.translate(suggest) : suggest;
         String destinationText = currentDestinationText(4);
-        String reply = "<div>"
-                + "<p>🤖 Câu này nằm ngoài phạm vi đồ án, nên mình sẽ kéo về <strong>du lịch và đặt phòng trên TravelMate</strong>.</p>"
+        String shownDestinations = en ? CustomerLocalizationService.translate(destinationText) : destinationText;
+        String reply = en
+                ? "<div><p>I focus on <strong>Vietnam travel, tours, and accommodation bookings on TravelMate</strong>.</p>"
+                + "<p>Explore trending destinations available right now: <strong>" + esc(shownDestinations) + "</strong>.</p>"
+                + botActionRow(suggest) + "</div>"
+                : "<div><p>🤖 Câu này nằm ngoài phạm vi đồ án, nên mình sẽ kéo về <strong>du lịch và đặt phòng trên TravelMate</strong>.</p>"
                 + "<p>Nếu bạn muốn đổi không khí, mình có thể gợi ý theo các điểm đến đang mở bán: "
                 + "<strong>" + esc(destinationText) + "</strong>.</p>"
-                + botActionRow(suggest)
-                + "</div>";
+                + botActionRow(suggest) + "</div>";
         return new ChatbotResponse(I_OUT_OF_SCOPE, reply,
-                List.of("Tôi có 3 triệu", "Gợi ý " + suggest, "Tìm homestay yên tĩnh", "Liên hệ hỗ trợ"));
+                en ? List.of("Find hotel", "Travel ideas " + shownSuggest, "Vouchers", "Contact support")
+                   : List.of("Tôi có 3 triệu", "Gợi ý " + suggest, "Tìm homestay yên tĩnh", "Liên hệ hỗ trợ"));
     }
 
     private ChatbotResponse fallback() {
+        boolean en = CustomerLocalizationService.isEnLocale();
         List<String> examples = currentDestinationQuickReplies();
         String exampleText = examples.stream()
-                .filter(q -> !q.equalsIgnoreCase("Xem tất cả"))
+                .filter(q -> !q.equalsIgnoreCase("Xem tất cả") && !q.equalsIgnoreCase("See all"))
                 .limit(2)
+                .map(q -> en ? CustomerLocalizationService.translate(q) : q)
                 .collect(Collectors.joining("\", \""));
         if (!exampleText.isBlank()) {
-            exampleText = " (VD: \"" + exampleText + "\")";
+            exampleText = (en ? " (e.g., \"" : " (VD: \"") + exampleText + "\")";
         }
-        String reply = "<p>🤔 Tôi chưa hiểu câu hỏi của bạn. Bạn có thể:</p><ul>"
+        String reply = en
+                ? "<p>I didn't quite catch that. You can:</p><ul>"
+                + "<li>Type a <strong>destination name</strong>" + esc(exampleText) + "</li>"
+                + "<li>Ask about <strong>bookings</strong>, <strong>policies</strong>, or <strong>vouchers</strong></li>"
+                + "<li>Tap one of the quick-suggestion buttons below</li></ul>"
+                : "<p>🤔 Tôi chưa hiểu câu hỏi của bạn. Bạn có thể:</p><ul>"
                 + "<li>Nhập tên <strong>điểm đến</strong>" + esc(exampleText) + "</li>"
                 + "<li>Hỏi về <strong>đặt phòng</strong>, <strong>chính sách</strong>, <strong>voucher</strong></li>"
                 + "<li>Nhấn các nút gợi ý bên dưới</li>"
@@ -1032,6 +1154,17 @@ public class ChatbotService {
     }
 
     private String groqSystemPrompt() {
+        if (CustomerLocalizationService.isEnLocale()) {
+            return """
+                    You are TravelBot for TravelMate.
+                    Mandatory rules:
+                    - Always reply in clear, natural English, maximum 80 words.
+                    - Only use facts from the provided "TravelMate Business Data" context.
+                    - Never invent prices, policies, locations, vouchers, hotlines, links, or booking statuses.
+                    - If in-scope TravelMate data is missing, concisely state: "I don't have enough TravelMate data to answer that yet."
+                    - No markdown formatting and no HTML tags.
+                    """;
+        }
         return """
                 Bạn là TravelBot của TravelMate.
                 Quy tắc bắt buộc:
@@ -1598,24 +1731,31 @@ public class ChatbotService {
     }
 
     private List<String> currentDestinationQuickReplies() {
+        boolean en = CustomerLocalizationService.isEnLocale();
         List<String> currentCities = currentDestinationNames(4);
         if (!currentCities.isEmpty()) {
-            return currentCities;
+            return en ? currentCities.stream().map(CustomerLocalizationService::translate).toList() : currentCities;
         }
-        return List.of("Xem tất cả", "Hướng dẫn đặt phòng", "Voucher", "Liên hệ hỗ trợ");
+        return en ? List.of("All hotels", "Booking guide", "Vouchers", "Contact support")
+                  : List.of("Xem tất cả", "Hướng dẫn đặt phòng", "Voucher", "Liên hệ hỗ trợ");
     }
 
     private List<String> destinationFallbackQuickReplies() {
-        return Stream.concat(currentDestinationQuickReplies().stream(), Stream.of("Xem tất cả"))
+        boolean en = CustomerLocalizationService.isEnLocale();
+        return Stream.concat(currentDestinationQuickReplies().stream(), Stream.of(en ? "All hotels" : "Xem tất cả"))
                 .distinct()
                 .limit(4)
                 .toList();
     }
 
     private List<String> budgetQuickReplies(String destination) {
-        if (destination != null && !destination.isBlank() && !"Xem tất cả".equalsIgnoreCase(destination)) {
-            return List.of("Tìm khách sạn " + destination, "Gợi ý lịch trình " + destination,
-                    "Xem voucher", "Chính sách cọc 30%");
+        boolean en = CustomerLocalizationService.isEnLocale();
+        if (destination != null && !destination.isBlank()
+                && !"Xem tất cả".equalsIgnoreCase(destination) && !"All hotels".equalsIgnoreCase(destination)) {
+            String d = en ? CustomerLocalizationService.translate(destination) : destination;
+            return en ? List.of("Find hotel " + d, "Itinerary " + d, "Vouchers", "30% deposit policy")
+                      : List.of("Tìm khách sạn " + destination, "Gợi ý lịch trình " + destination,
+                              "Xem voucher", "Chính sách cọc 30%");
         }
         return destinationFallbackQuickReplies();
     }
@@ -1633,36 +1773,49 @@ public class ChatbotService {
     }
 
     private String typeLabel(PropertyType type) {
-        if (type == null) return "nơi lưu trú";
+        boolean en = CustomerLocalizationService.isEnLocale();
+        if (type == null) return en ? "stays" : "nơi lưu trú";
         return switch (type) {
-            case HOTEL    -> "khách sạn";
-            case VILLA    -> "villa";
-            case HOMESTAY -> "homestay";
-            case RESORT   -> "resort";
+            case HOTEL    -> en ? "hotel" : "khách sạn";
+            case VILLA    -> en ? "villa" : "villa";
+            case HOMESTAY -> en ? "homestay" : "homestay";
+            case RESORT   -> en ? "resort" : "resort";
         };
     }
 
     private String statusBadge(BookingStatus status) {
+        boolean en = CustomerLocalizationService.isEnLocale();
         return switch (status) {
             case PENDING_PAYMENT ->
-                "<span style='background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:700'>⏳ Chờ thanh toán</span>";
+                "<span style='background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:700'>"
+                        + (en ? "Pending payment" : "⏳ Chờ thanh toán") + "</span>";
             case PENDING_ADMIN_APPROVAL ->
-                "<span style='background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:700'>⚠ Cần đối soát</span>";
+                "<span style='background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:700'>"
+                        + (en ? "Pending reconciliation" : "⚠ Cần đối soát") + "</span>";
             case CONFIRMED ->
-                "<span style='background:#dcfce7;color:#166534;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:700'>✅ VNPAY đã ghi nhận</span>";
+                "<span style='background:#dcfce7;color:#166534;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:700'>"
+                        + (en ? "Confirmed" : "✅ VNPAY đã ghi nhận") + "</span>";
             case CHECKED_IN ->
-                "<span style='background:#ccfbf1;color:#065f46;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:700'>🏨 Đang ở</span>";
+                "<span style='background:#ccfbf1;color:#065f46;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:700'>"
+                        + (en ? "Checked in" : "🏨 Đang ở") + "</span>";
             case COMPLETED ->
-                "<span style='background:#f1f5f9;color:#475569;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:700'>✔ Hoàn thành</span>";
+                "<span style='background:#f1f5f9;color:#475569;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:700'>"
+                        + (en ? "Completed" : "✔ Hoàn thành") + "</span>";
             case CANCELLED ->
-                "<span style='background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:700'>✗ Đã hủy</span>";
+                "<span style='background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:700'>"
+                        + (en ? "Cancelled" : "✗ Đã hủy") + "</span>";
             case NO_SHOW ->
-                "<span style='background:#ffedd5;color:#9a3412;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:700'>🚫 No-show</span>";
+                "<span style='background:#ffedd5;color:#9a3412;padding:2px 8px;border-radius:999px;font-size:.7rem;font-weight:700'>"
+                        + (en ? "No-show" : "🚫 No-show") + "</span>";
         };
     }
 
     private String fmtPrice(Double price) {
-        return VND_FORMAT.format(Math.round(price)) + "đ";
+        java.math.BigDecimal bd = price != null ? java.math.BigDecimal.valueOf(price) : java.math.BigDecimal.ZERO;
+        if (CustomerLocalizationService.isEnLocale()) {
+            return CustomerLocalizationService.formatVndStatic(bd);
+        }
+        return String.format(java.util.Locale.forLanguageTag("vi-VN"), "%,.0fđ", bd);
     }
 
     private String esc(String s) {
@@ -1709,6 +1862,7 @@ public class ChatbotService {
     }
 
     private String roomCard(AvailableRoomSuggestion suggestion, StayDates dates, int guests, int rooms) {
+        boolean en = CustomerLocalizationService.isEnLocale();
         Accommodation accommodation = suggestion.accommodation();
         RoomAvailabilityDto room = suggestion.room();
         Room matchedRoom = findRoom(accommodation, room.getRoomId()).orElse(null);
@@ -1720,20 +1874,25 @@ public class ChatbotService {
         } else {
             sb.append("<div class='bot-hotel-img-ph'><i class='fas fa-hotel'></i></div>");
         }
+        String hotelName = en ? CustomerLocalizationService.translate(accommodation.getName()) : accommodation.getName();
+        String roomName = en ? CustomerLocalizationService.translate(room.getRoomName()) : room.getRoomName();
+        String city = en ? CustomerLocalizationService.translate(accommodation.getCity()) : accommodation.getCity();
         sb.append("<div class='bot-hotel-info'>")
-          .append("<p class='bot-hotel-name'>").append(esc(accommodation.getName())).append("</p>")
-          .append("<p>").append(esc(room.getRoomName())).append("</p>")
-          .append("<p class='bot-hotel-city'>📍 ").append(esc(accommodation.getCity())).append("</p>")
+          .append("<p class='bot-hotel-name'>").append(esc(hotelName)).append("</p>")
+          .append("<p>").append(esc(roomName)).append("</p>")
+          .append("<p class='bot-hotel-city'>").append(en ? "" : "📍 ").append(esc(city)).append("</p>")
           .append("<p class='bot-hotel-price'><strong>")
-          .append(fmtPrice(room.getPricePerNight().doubleValue())).append("</strong>/đêm · còn ")
-          .append(room.getAvailableQuantity()).append(" phòng</p>")
+          .append(fmtPrice(room.getPricePerNight().doubleValue())).append("</strong>")
+          .append(en ? "/night · " + room.getAvailableQuantity() + " left</p>"
+                     : "/đêm · còn " + room.getAvailableQuantity() + " phòng</p>")
           .append("<a href='/accommodations/").append(accommodation.getId())
           .append("?checkIn=").append(dates.checkIn())
           .append("&amp;checkOut=").append(dates.checkOut())
           .append("&amp;adults=").append(guests)
           .append("&amp;children=0&amp;rooms=").append(rooms)
           .append("#room-").append(room.getRoomId())
-          .append("' class='bot-hotel-btn' target='_blank'>Xem phòng này</a>")
+          .append("' class='bot-hotel-btn' target='_blank'>")
+          .append(en ? "View room" : "Xem phòng này").append("</a>")
           .append("</div></div>");
         return sb.toString();
     }
@@ -1790,13 +1949,15 @@ public class ChatbotService {
     }
 
     private String botActionRow(String destination) {
-        String keyword = (destination == null || destination.isBlank() || "Xem tất cả".equalsIgnoreCase(destination))
+        boolean en = CustomerLocalizationService.isEnLocale();
+        String keyword = (destination == null || destination.isBlank()
+                || "Xem tất cả".equalsIgnoreCase(destination) || "All hotels".equalsIgnoreCase(destination))
                 ? ""
                 : "?keyword=" + encUrl(destination);
         return "<div class='bot-action-row'>"
-                + "<a href='/accommodations" + keyword + "' class='bot-action-btn'>Xem nơi lưu trú</a>"
-                + "<a href='/travel' class='bot-action-btn secondary'>Xem gợi ý du lịch</a>"
-                + "<a href='/vouchers' class='bot-action-btn ghost'>Xem voucher</a>"
+                + "<a href='/accommodations" + keyword + "' class='bot-action-btn'>" + (en ? "Browse stays" : "Xem nơi lưu trú") + "</a>"
+                + "<a href='/travel' class='bot-action-btn secondary'>" + (en ? "Travel ideas" : "Xem gợi ý du lịch") + "</a>"
+                + "<a href='/vouchers' class='bot-action-btn ghost'>" + (en ? "Vouchers" : "Xem voucher") + "</a>"
                 + "</div>";
     }
 

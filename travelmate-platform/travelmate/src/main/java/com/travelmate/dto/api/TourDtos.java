@@ -7,6 +7,7 @@ import com.travelmate.entity.enums.ChildPricingType;
 import com.travelmate.entity.enums.TourDepartureStatus;
 import com.travelmate.entity.enums.TourStatus;
 import com.travelmate.entity.enums.TourType;
+import com.travelmate.service.CustomerLocalizationService;
 import com.travelmate.service.pricing.PricingDtos.TourChildPolicyDto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -39,9 +40,9 @@ public final class TourDtos {
             return new TourCategoryDto(
                     c.getId(),
                     c.getCode(),
-                    c.getName(),
+                    CustomerLocalizationService.translate(c.getName()),
                     c.getSlug(),
-                    c.getDescription(),
+                    CustomerLocalizationService.translate(c.getDescription()),
                     c.getDisplayOrder(),
                     Boolean.TRUE.equals(c.getActive()),
                     tourCount
@@ -69,7 +70,7 @@ public final class TourDtos {
         public static TourDestinationStopDto from(com.travelmate.entity.TravelDestination d) {
             return new TourDestinationStopDto(
                     d.getId(),
-                    d.getName(),
+                    CustomerLocalizationService.translate(d.getName()),
                     d.getSlug(),
                     d.getRegion() != null ? d.getRegion().name() : null);
         }
@@ -89,12 +90,12 @@ public final class TourDtos {
             return new TourItineraryDayDto(
                     d.getId(),
                     d.getDayNumber(),
-                    d.getTitle(),
-                    d.getDestinationCity(),
-                    d.getAttractions(),
-                    d.getMeals(),
-                    d.getStayCity(),
-                    d.getDescription()
+                    CustomerLocalizationService.translate(d.getTitle()),
+                    CustomerLocalizationService.translate(d.getDestinationCity()),
+                    CustomerLocalizationService.translate(d.getAttractions()),
+                    CustomerLocalizationService.translate(d.getMeals()),
+                    CustomerLocalizationService.translate(d.getStayCity()),
+                    CustomerLocalizationService.translate(d.getDescription())
             );
         }
     }
@@ -220,6 +221,16 @@ public final class TourDtos {
             TourDepartureStatus st = dep.getStatus();
             Tour tour = dep.getTour();
             TourDeparture.AvailabilityEvaluation eval = dep.evaluateAvailability(null, 1, referenceNow);
+            boolean en = CustomerLocalizationService.isEnLocale();
+            String depStatusLabel = null;
+            if (st != null) {
+                depStatusLabel = en ? switch (st) {
+                    case OPEN -> "Open";
+                    case FULL -> "Sold out";
+                    case CLOSED -> "Closed";
+                    case CANCELLED -> "Cancelled";
+                } : st.getDisplayName();
+            }
             return new TourDepartureDto(
                     dep.getId(),
                     tour != null ? tour.getId() : null,
@@ -227,15 +238,15 @@ public final class TourDtos {
                     dep.getDepartureDate(),
                     dep.getReturnDate(),
                     dep.getDepartureTime(),
-                    dep.getMeetingPoint(),
+                    CustomerLocalizationService.translate(dep.getMeetingPoint()),
                     dep.resolveEffectiveAdultPrice(tour),
                     dep.resolveEffectiveChildPrice(tour),
                     dep.getMaxCapacity(),
                     dep.getBookedGuests(),
                     dep.getRemainingSlots(),
                     st != null ? st.name() : null,
-                    st != null ? st.getDisplayName() : null,
-                    dep.getNote(),
+                    depStatusLabel,
+                    CustomerLocalizationService.translate(dep.getNote()),
                     dep.getMeetingLatitude(),
                     dep.getMeetingLongitude(),
                     dep.hasUsableMeetingCoordinates(),
@@ -407,22 +418,22 @@ public final class TourDtos {
             return new TourSummaryDto(
                     t.getId(),
                     t.getTourCode(),
-                    t.getName(),
+                    CustomerLocalizationService.translate(t.getName()),
                     t.getSlug(),
                     t.getTourType() != null ? t.getTourType().name() : null,
-                    t.getTourType() != null ? t.getTourType().getDisplayName() : null,
-                    t.getDepartureLocation(),
-                    t.getDestinationSummary(),
+                    t.getTourType() != null ? CustomerLocalizationService.translate(t.getTourType().getDisplayName()) : null,
+                    CustomerLocalizationService.translate(t.getDepartureLocation()),
+                    CustomerLocalizationService.translate(t.getDestinationSummary()),
                     t.getPrimaryDestination() != null ? t.getPrimaryDestination().getId() : null,
-                    t.getPrimaryDestination() != null ? t.getPrimaryDestination().getName() : null,
+                    t.getPrimaryDestination() != null ? CustomerLocalizationService.translate(t.getPrimaryDestination().getName()) : null,
                     t.getPrimaryDestination() != null ? t.getPrimaryDestination().getSlug() : null,
-                    t.getShortDescription(),
+                    CustomerLocalizationService.translate(t.getShortDescription()),
                     t.getThumbnailUrl(),
-                    t.getDurationLabel(),
+                    CustomerLocalizationService.translate(t.getDurationLabel()),
                     t.getDays(),
                     t.getNights(),
                     Boolean.TRUE.equals(t.getRequiresAccommodation()),
-                    t.getTransportMode(),
+                    CustomerLocalizationService.translate(t.getTransportMode()),
                     t.getOrganizerName(),
                     minAdult,
                     t.getBaseAdultPrice(),
@@ -436,7 +447,7 @@ public final class TourDtos {
                     Boolean.TRUE.equals(t.getFeatured()),
                     t.getCategory() != null ? t.getCategory().getId() : null,
                     t.getCategory() != null ? t.getCategory().getCode() : null,
-                    t.getCategory() != null ? t.getCategory().getName() : null,
+                    t.getCategory() != null ? CustomerLocalizationService.translate(t.getCategory().getName()) : null,
                     t.getBaseInfantPrice(),
                     TourChildPolicyDto.from(t, null)
             );
@@ -627,34 +638,34 @@ public final class TourDtos {
             return new TourDetailDto(
                     t.getId(),
                     t.getTourCode(),
-                    t.getName(),
+                    CustomerLocalizationService.translate(t.getName()),
                     t.getSlug(),
                     t.getTourType() != null ? t.getTourType().name() : null,
-                    t.getTourType() != null ? t.getTourType().getDisplayName() : null,
-                    t.getDepartureLocation(),
-                    t.getDestinationSummary(),
+                    t.getTourType() != null ? CustomerLocalizationService.translate(t.getTourType().getDisplayName()) : null,
+                    CustomerLocalizationService.translate(t.getDepartureLocation()),
+                    CustomerLocalizationService.translate(t.getDestinationSummary()),
                     t.getPrimaryDestination() != null ? t.getPrimaryDestination().getId() : null,
-                    t.getPrimaryDestination() != null ? t.getPrimaryDestination().getName() : null,
+                    t.getPrimaryDestination() != null ? CustomerLocalizationService.translate(t.getPrimaryDestination().getName()) : null,
                     t.getPrimaryDestination() != null ? t.getPrimaryDestination().getSlug() : null,
-                    t.getDestinationsText(),
-                    t.getShortDescription(),
-                    t.getDescription(),
+                    CustomerLocalizationService.translate(t.getDestinationsText()),
+                    CustomerLocalizationService.translate(t.getShortDescription()),
+                    CustomerLocalizationService.translate(t.getDescription()),
                     t.getThumbnailUrl(),
                     t.resolveGalleryList(),
-                    t.getDurationLabel(),
+                    CustomerLocalizationService.translate(t.getDurationLabel()),
                     t.getDays(),
                     t.getNights(),
                     Boolean.TRUE.equals(t.getRequiresAccommodation()),
-                    t.getHighlights(),
-                    t.getTransportMode(),
+                    CustomerLocalizationService.translate(t.getHighlights()),
+                    CustomerLocalizationService.translate(t.getTransportMode()),
                     t.getOrganizerName(),
-                    t.getIncludedServices(),
-                    t.getExcludedServices(),
+                    CustomerLocalizationService.translate(t.getIncludedServices()),
+                    CustomerLocalizationService.translate(t.getExcludedServices()),
                     minAdult,
                     t.getBaseAdultPrice(),
                     t.getBaseChildPrice(),
                     t.getDefaultMaxGuests(),
-                    t.getCancellationPolicy(),
+                    CustomerLocalizationService.translate(t.getCancellationPolicy()),
                     t.getFreeCancelHoursBefore(),
                     t.getRating(),
                     t.getReviewCount(),
@@ -666,7 +677,7 @@ public final class TourDtos {
                     staySegments != null ? staySegments : List.of(),
                     t.getCategory() != null ? t.getCategory().getId() : null,
                     t.getCategory() != null ? t.getCategory().getCode() : null,
-                    t.getCategory() != null ? t.getCategory().getName() : null,
+                    t.getCategory() != null ? CustomerLocalizationService.translate(t.getCategory().getName()) : null,
                     destStops,
                     t.getBaseInfantPrice(),
                     TourChildPolicyDto.from(t, null)

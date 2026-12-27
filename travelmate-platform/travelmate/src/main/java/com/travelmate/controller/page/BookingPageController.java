@@ -15,6 +15,7 @@ import com.travelmate.repository.UserRepository;
 import com.travelmate.service.AccommodationService;
 import com.travelmate.service.AvailabilityService;
 import com.travelmate.service.BookingService;
+import com.travelmate.service.CustomerLocalizationService;
 import com.travelmate.service.ReviewService;
 import com.travelmate.service.RoomImageService;
 import com.travelmate.service.VoucherService;
@@ -199,8 +200,9 @@ public class BookingPageController {
         if (!applicableVouchers.isEmpty()) {
             Voucher bestVoucher = applicableVouchers.get(0);
             BigDecimal bestSavings = voucherService.calculateDiscount(bestVoucher, totalAmount);
-            model.addAttribute("recommendedVoucherSummary",
-                    "Tốt nhất: " + bestVoucher.getCode() + " · Tiết kiệm " + formatMoneyVnd(bestSavings) + "đ");
+            model.addAttribute("recommendedVoucherSummary", CustomerLocalizationService.isEnLocale()
+                    ? "Best pick: " + bestVoucher.getCode() + " · Save " + CustomerLocalizationService.formatVndStatic(bestSavings)
+                    : "Tốt nhất: " + bestVoucher.getCode() + " · Tiết kiệm " + formatMoneyVnd(bestSavings) + "đ");
         }
 
         // isVilla dùng cả trong <main> lẫn modal QR (ngoài <main>) nên cần thêm vào model
@@ -449,15 +451,19 @@ public class BookingPageController {
             // Gọi service hủy booking (service validate quyền + trạng thái, trả về booking đã hủy)
             com.travelmate.entity.Booking cancelled = bookingService.cancelBooking(id, user);
 
+            boolean en = CustomerLocalizationService.isEnLocale();
             if (cancelled.getPaymentStatus() == com.travelmate.entity.enums.PaymentStatus.DEPOSIT_FORFEITED) {
-                redirectAttributes.addFlashAttribute("successMessage",
-                        "Đã hủy đặt chỗ và mở lại phòng/căn. Theo chính sách cọc 30%, khoản cọc đã thanh toán không được hoàn lại.");
+                redirectAttributes.addFlashAttribute("successMessage", en
+                        ? "Booking cancelled and room inventory released. Per the 30% deposit policy, the paid deposit is non-refundable."
+                        : "Đã hủy đặt chỗ và mở lại phòng/căn. Theo chính sách cọc 30%, khoản cọc đã thanh toán không được hoàn lại.");
             } else if (cancelled.getPaymentStatus() == com.travelmate.entity.enums.PaymentStatus.REFUND_PENDING) {
-                redirectAttributes.addFlashAttribute("successMessage",
-                        "Đã gửi yêu cầu hủy. Số tiền dự kiến hoàn là 70% tổng đơn; phí hủy là 30%. TravelMate sẽ xử lý hoàn tiền theo quy trình đối soát.");
+                redirectAttributes.addFlashAttribute("successMessage", en
+                        ? "Cancellation submitted. 70% of the paid total will be refunded (30% cancellation fee applies) once reconciled by TravelMate."
+                        : "Đã gửi yêu cầu hủy. Số tiền dự kiến hoàn là 70% tổng đơn; phí hủy là 30%. TravelMate sẽ xử lý hoàn tiền theo quy trình đối soát.");
             } else {
-                redirectAttributes.addFlashAttribute("successMessage",
-                        "Đã hủy đặt phòng thành công. Phòng/căn đã được mở lại.");
+                redirectAttributes.addFlashAttribute("successMessage", en
+                        ? "Booking cancelled successfully and rooms released."
+                        : "Đã hủy đặt phòng thành công. Phòng/căn đã được mở lại.");
             }
 
         } catch (Exception e) {
@@ -533,8 +539,9 @@ public class BookingPageController {
 
             reviewService.createReview(user, bookingId, rating, comment);
 
-            redirectAttributes.addFlashAttribute("successMessage",
-                    "⭐ Cảm ơn bạn đã đánh giá! Nhận xét của bạn đã được ghi nhận.");
+            redirectAttributes.addFlashAttribute("successMessage", CustomerLocalizationService.isEnLocale()
+                    ? "Thank you for your review! Your feedback has been recorded."
+                    : "⭐ Cảm ơn bạn đã đánh giá! Nhận xét của bạn đã được ghi nhận.");
 
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("errorMessage",

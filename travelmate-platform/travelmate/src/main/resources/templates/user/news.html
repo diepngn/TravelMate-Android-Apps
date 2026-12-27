@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html th:lang="${@tmI18n.lang()}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tin tức du lịch - TravelMate</title>
+    <title th:text="#{news.pageTitle}">Tin tức du lịch - TravelMate</title>
     <meta name="description"
         content="Cập nhật cẩm nang, gợi ý lịch trình và nguồn tham khảo du lịch Việt Nam từ TravelMate." />
 
@@ -26,11 +26,11 @@
         <div class="news-hero-bg" style="background-image: url('/media/destinations/demo/miennam-tiengiang.jpg');"></div>
         <div class="news-hero-overlay"></div>
         <div class="container news-hero-content">
-            <h1 class="hero-title-left">TIN TỨC &</h1>
+            <h1 class="hero-title-left" th:text="#{news.heroTitleLeft}">TIN TỨC &</h1>
             <h1 class="hero-title-right">
-                <span class="text-gradient">CẬP NHẬT DU LỊCH</span>
+                <span class="text-gradient" th:text="#{news.heroTitleRight}">CẬP NHẬT DU LỊCH</span>
             </h1>
-            <p>Cẩm nang điểm đến, lịch trình và trải nghiệm được lấy từ dữ liệu bài viết TravelMate, kèm nguồn tham khảo thật để bạn đọc thêm.</p>
+            <p th:text="#{news.heroDesc}">Cẩm nang điểm đến, lịch trình và trải nghiệm được lấy từ dữ liệu bài viết TravelMate, kèm nguồn tham khảo thật để bạn đọc thêm.</p>
         </div>
         <div class="news-hero-bottom"></div>
     </section>
@@ -41,7 +41,7 @@
                 <div class="filter-left">
                     <div class="filter-input-wrap" id="filterInputWrap">
                         <i class="fa-solid fa-location-dot"></i>
-                        <input type="text" id="locationFilterInput" placeholder="Lọc tin tức theo địa điểm du lịch..."
+                        <input type="text" id="locationFilterInput" th:placeholder="#{news.filterPlaceholder}" placeholder="Lọc tin tức theo địa điểm du lịch..."
                             autocomplete="off" th:value="${newsFilterLabel}" />
                         <button type="button" class="filter-clear-btn" id="filterClearBtn" style="display:none;">
                             <i class="fa-solid fa-xmark"></i>
@@ -51,13 +51,13 @@
                 </div>
                 <div class="filter-tags" id="filterTags">
                     <a th:href="@{/news}" class="filter-tag" th:classappend="${!newsFiltered} ? ' active' : ''" data-location="all">
-                        <i class="fa-solid fa-fire"></i> Tất cả
+                        <i class="fa-solid fa-fire"></i> <span th:text="#{news.all}">Tất cả</span>
                     </a>
                     <a th:href="@{/news(keyword=${location})}" class="filter-tag" th:each="location : ${newsLocations}"
                             th:classappend="${newsFiltered and location == newsFilterLabel} ? ' active' : ''"
                             th:attr="data-location=${location}">
                         <i class="fa-solid fa-hashtag"></i>
-                        <span th:text="${location}">Đà Nẵng</span>
+                        <span th:text="${@tmI18n.city(location)}">Đà Nẵng</span>
                     </a>
                 </div>
             </div>
@@ -70,10 +70,10 @@
                 <div class="add-card-header" style="cursor:default;">
                     <div class="add-card-title">
                         <i class="fa-solid fa-pen-to-square"></i>
-                        <span>Quản lý bài viết du lịch</span>
+                        <span th:text="#{news.adminBar}">Quản lý bài viết du lịch</span>
                     </div>
                     <a th:href="@{/admin/travel-posts}" class="add-link-btn" style="text-decoration:none;">
-                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Mở CMS
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> <span th:text="#{news.openCms}">Mở CMS</span>
                     </a>
                 </div>
             </div>
@@ -89,26 +89,26 @@
                        th:attr="data-location=${featuredPost.destination}">
                         <div class="featured-img-wrap">
                             <img th:if="${featuredPost.thumbnailUrl != null and !#strings.isEmpty(featuredPost.thumbnailUrl)}"
-                                 th:src="${featuredPost.thumbnailUrl}" th:alt="${featuredPost.destination}" />
+                                 th:src="${featuredPost.thumbnailUrl}" th:alt="${@tmI18n.city(featuredPost.destination)}" />
                             <div th:unless="${featuredPost.thumbnailUrl != null and !#strings.isEmpty(featuredPost.thumbnailUrl)}"
                                  class="grid-card-placeholder"><i class="fa-solid fa-newspaper"></i></div>
                             <div class="featured-img-overlay"></div>
-                            <span class="featured-badge"><i class="fa-solid fa-bolt"></i> Nổi bật</span>
+                            <span class="featured-badge"><i class="fa-solid fa-bolt"></i> <span th:text="#{news.featured}">Nổi bật</span></span>
                             <span class="featured-location">
                                 <i class="fa-solid fa-location-dot"></i>
-                                <span th:text="${featuredPost.destination}">Đà Nẵng</span>
+                                <span th:text="${@tmI18n.city(featuredPost.destination)}">Đà Nẵng</span>
                             </span>
                         </div>
                         <div class="featured-body">
-                            <h2 th:text="${featuredPost.title}">Cẩm nang du lịch</h2>
-                            <p class="featured-excerpt" th:text="${featuredPost.summary}">Tóm tắt bài viết</p>
+                            <h2 th:text="${@tmI18n.text(featuredPost.title)}">Cẩm nang du lịch</h2>
+                            <p class="featured-excerpt" th:text="${@tmI18n.text(featuredPost.summary)}">Tóm tắt bài viết</p>
                             <div class="featured-meta">
                                 <span class="meta-source">
                                     <i class="fa-solid fa-link"></i>
                                     <span th:text="${featuredPost.sourceName != null ? featuredPost.sourceName : 'Vietnam.travel'}">Vietnam.travel</span>
                                 </span>
-                                <span class="meta-time"><i class="fa-regular fa-clock"></i> Nguồn tham khảo</span>
-                                <span class="meta-views"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở tab mới</span>
+                                <span class="meta-time"><i class="fa-regular fa-clock"></i> <span th:text="#{news.refSource}">Nguồn tham khảo</span></span>
+                                <span class="meta-views"><i class="fa-solid fa-arrow-up-right-from-square"></i> <span th:text="#{news.openNewTab}">Mở tab mới</span></span>
                             </div>
                         </div>
                     </a>
@@ -121,19 +121,19 @@
                        th:attr="data-location=${post.destination}">
                         <div class="side-img-wrap">
                             <img th:if="${post.thumbnailUrl != null and !#strings.isEmpty(post.thumbnailUrl)}"
-                                 th:src="${post.thumbnailUrl}" th:alt="${post.destination}" />
+                                 th:src="${post.thumbnailUrl}" th:alt="${@tmI18n.city(post.destination)}" />
                             <div th:unless="${post.thumbnailUrl != null and !#strings.isEmpty(post.thumbnailUrl)}"
                                  class="grid-card-placeholder"><i class="fa-solid fa-link"></i></div>
                         </div>
                         <div class="side-body">
-                            <h3 th:text="${post.title}">Tiêu đề bài viết</h3>
+                            <h3 th:text="${@tmI18n.text(post.title)}">Tiêu đề bài viết</h3>
                             <div class="side-meta">
                                 <span class="meta-source" th:text="${post.sourceName != null ? post.sourceName : 'Vietnam.travel'}">Vietnam.travel</span>
                                 <span class="meta-dot">·</span>
-                                <span class="meta-time" th:text="${post.category.displayName}">Cẩm nang</span>
+                                <span class="meta-time" th:text="${@tmI18n.text(post.category.displayName)}">Cẩm nang</span>
                                 <span class="meta-location">
                                     <i class="fa-solid fa-location-dot"></i>
-                                    <span th:text="${post.destination}">Đà Nẵng</span>
+                                    <span th:text="${@tmI18n.city(post.destination)}">Đà Nẵng</span>
                                 </span>
                             </div>
                         </div>
@@ -143,7 +143,7 @@
 
             <div class="news-more-section" id="newsMoreSection" th:if="${gridPosts != null and !#lists.isEmpty(gridPosts)}">
                 <div class="news-more-header">
-                    <h2><i class="fa-solid fa-newspaper"></i> Tin tức mới nhất</h2>
+                    <h2><i class="fa-solid fa-newspaper"></i> <span th:text="#{news.latestHeading}">Tin tức mới nhất</span></h2>
                 </div>
                 <div class="news-grid" id="newsGrid">
                     <a th:each="post : ${gridPosts}"
@@ -152,14 +152,14 @@
                        th:attr="data-location=${post.destination}">
                         <div class="grid-card-img">
                             <img th:if="${post.thumbnailUrl != null and !#strings.isEmpty(post.thumbnailUrl)}"
-                                 th:src="${post.thumbnailUrl}" th:alt="${post.destination}" />
+                                 th:src="${post.thumbnailUrl}" th:alt="${@tmI18n.city(post.destination)}" />
                             <div th:unless="${post.thumbnailUrl != null and !#strings.isEmpty(post.thumbnailUrl)}"
                                  class="grid-card-placeholder"><i class="fa-solid fa-link"></i></div>
                         </div>
                         <div class="grid-card-body">
-                            <span class="grid-card-tag" th:text="${post.destination}">Đà Nẵng</span>
-                            <h3 th:text="${post.title}">Tiêu đề bài viết</h3>
-                            <p th:text="${post.summary}">Tóm tắt bài viết</p>
+                            <span class="grid-card-tag" th:text="${@tmI18n.city(post.destination)}">Đà Nẵng</span>
+                            <h3 th:text="${@tmI18n.text(post.title)}">Tiêu đề bài viết</h3>
+                            <p th:text="${@tmI18n.text(post.summary)}">Tóm tắt bài viết</p>
                             <div class="grid-card-meta">
                                 <span>
                                     <i class="fa-solid fa-link"></i>
@@ -175,7 +175,7 @@
                  th:style="${newsFiltered} ? '' : 'display:none;'"
                  th:if="${newsFiltered and newsPosts != null and !#lists.isEmpty(newsPosts)}">
                 <div class="news-more-header">
-                    <h2><i class="fa-solid fa-location-dot"></i> Kết quả theo địa điểm: <span id="filterResultLabel" th:text="${newsFilterLabel}"></span></h2>
+                    <h2><i class="fa-solid fa-location-dot"></i> <span th:text="#{news.filteredHeading}">Kết quả theo địa điểm:</span> <span id="filterResultLabel" th:text="${@tmI18n.city(newsFilterLabel)}"></span></h2>
                 </div>
                 <div class="news-grid">
                     <a th:each="post : ${newsPosts}"
@@ -184,14 +184,14 @@
                        th:attr="data-location=${post.destination}">
                         <div class="grid-card-img">
                             <img th:if="${post.thumbnailUrl != null and !#strings.isEmpty(post.thumbnailUrl)}"
-                                 th:src="${post.thumbnailUrl}" th:alt="${post.destination}" />
+                                 th:src="${post.thumbnailUrl}" th:alt="${@tmI18n.city(post.destination)}" />
                             <div th:unless="${post.thumbnailUrl != null and !#strings.isEmpty(post.thumbnailUrl)}"
                                  class="grid-card-placeholder"><i class="fa-solid fa-link"></i></div>
                         </div>
                         <div class="grid-card-body">
-                            <span class="grid-card-tag" th:text="${post.destination}">Đà Lạt</span>
-                            <h3 th:text="${post.title}">Tiêu đề bài viết</h3>
-                            <p th:text="${post.summary}">Tóm tắt bài viết</p>
+                            <span class="grid-card-tag" th:text="${@tmI18n.city(post.destination)}">Đà Lạt</span>
+                            <h3 th:text="${@tmI18n.text(post.title)}">Tiêu đề bài viết</h3>
+                            <p th:text="${@tmI18n.text(post.summary)}">Tóm tắt bài viết</p>
                             <div class="grid-card-meta">
                                 <span><i class="fa-solid fa-link"></i> <span th:text="${post.sourceName != null ? post.sourceName : 'Vietnam.travel'}">Nguồn</span></span>
                             </div>
@@ -202,17 +202,18 @@
 
             <div class="news-no-result" id="newsEmptyState" th:if="${!newsFiltered and featuredPost == null}">
                 <i class="fa-solid fa-newspaper"></i>
-                <h3>Chưa có bài viết du lịch</h3>
-                <p>Admin có thể bổ sung nội dung tại trang quản lý bài viết du lịch.</p>
+                <h3 th:text="#{news.emptyTitle}">Chưa có bài viết du lịch</h3>
+                <p th:text="#{news.emptyDesc}">Admin có thể bổ sung nội dung tại trang quản lý bài viết du lịch.</p>
             </div>
 
             <div class="news-no-result" id="newsNoResult"
                  th:style="${newsFiltered and (newsPosts == null or #lists.isEmpty(newsPosts))} ? 'display:flex;' : 'display:none;'">
                 <i class="fa-solid fa-magnifying-glass"></i>
-                <h3>Chưa có bài viết cho chủ đề này</h3>
-                <p>TravelMate chưa có tin phù hợp với tag bạn chọn. Bạn có thể quay lại tất cả bài viết để xem gợi ý khác.</p>
+                <h3 th:text="#{news.noTagTitle}">Chưa có bài viết cho chủ đề này</h3>
+                <p th:text="#{news.noTagDesc}">TravelMate chưa có tin phù hợp với tag bạn chọn. Bạn có thể quay lại tất cả bài viết để xem gợi ý khác.</p>
                 <button type="button" id="backAllNewsBtn"
-                        style="margin-top:12px;border:0;border-radius:999px;background:#2563eb;color:#fff;padding:10px 18px;font-weight:700;cursor:pointer;">
+                        style="margin-top:12px;border:0;border-radius:999px;background:#2563eb;color:#fff;padding:10px 18px;font-weight:700;cursor:pointer;"
+                        th:text="#{news.viewAllBtn}">
                     Xem tất cả tin tức
                 </button>
             </div>

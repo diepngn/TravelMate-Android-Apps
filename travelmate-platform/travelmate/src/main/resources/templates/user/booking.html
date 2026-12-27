@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html th:lang="${@tmI18n.lang()}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title th:text="${isVilla ? 'TravelMate – Đặt căn' : 'TravelMate – Đặt phòng'}">TravelMate – Đặt phòng</title>
+    <title th:text="${isVilla ? #messages.msg('booking.pageTitleVilla') : #messages.msg('booking.pageTitleRoom')}">TravelMate – Đặt phòng</title>
 
     <!-- Font Google -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -206,8 +206,8 @@
         <!-- LEFT SIDE -->
         <div class="bk-left">
             <!-- Error message -->
-            <div class="bk-alert bk-alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
-            <div class="bk-alert bk-alert-info" th:if="${rebookNotice}" th:text="${rebookNotice}"></div>
+            <div class="bk-alert bk-alert-error" th:if="${errorMessage}" th:text="${@tmI18n.text(errorMessage)}"></div>
+            <div class="bk-alert bk-alert-info" th:if="${rebookNotice}" th:text="${@tmI18n.text(rebookNotice)}"></div>
 
             <!-- ── Availability status banner ── -->
             <!-- FULL: phòng đã hết chỗ cho ngày đã chọn -->
@@ -215,15 +215,15 @@
                  style="background:#fef2f2;border:2px solid #fca5a5;border-radius:12px;padding:16px 20px;display:flex;align-items:flex-start;gap:14px;">
                 <i class="fa-solid fa-ban" style="font-size:1.5rem;color:#dc2626;flex-shrink:0;margin-top:2px;"></i>
                 <div>
-                    <div style="font-weight:800;font-size:1rem;color:#b91c1c;margin-bottom:4px;" th:text="${isVilla ? 'Căn đã hết chỗ cho ngày bạn chọn' : 'Phòng đã hết chỗ cho ngày bạn chọn'}">Phòng đã hết chỗ cho ngày bạn chọn</div>
+                    <div style="font-weight:800;font-size:1rem;color:#b91c1c;margin-bottom:4px;" th:text="${isVilla ? #messages.msg('booking.fullTitleVilla') : #messages.msg('booking.fullTitleRoom')}">Phòng đã hết chỗ cho ngày bạn chọn</div>
                     <div style="font-size:0.875rem;color:#7f1d1d;">
-                        <th:block th:text="${isVilla ? 'Căn' : 'Phòng'}"></th:block> <strong th:text="${room.roomName}"></strong> không còn chỗ trống trong khoảng
+                        <th:block th:text="${isVilla ? #messages.msg('booking.unitCapVilla') : #messages.msg('booking.unitCapRoom')}"></th:block> <strong th:text="${@tmI18n.text(room.roomName)}"></strong> <span th:text="#{booking.fullNotAvailMiddle}">không còn chỗ trống trong khoảng</span>
                         <strong th:text="${checkInFormatted}"></strong> → <strong th:text="${checkOutFormatted}"></strong>.
-                        <span th:text="${isVilla ? 'Vui lòng quay lại và chọn ngày khác hoặc căn khác.' : 'Vui lòng quay lại và chọn ngày khác hoặc phòng khác.'}">Vui lòng quay lại và chọn ngày khác hoặc phòng khác.</span>
+                        <span th:text="${isVilla ? #messages.msg('booking.fullHintVilla') : #messages.msg('booking.fullHintRoom')}">Vui lòng quay lại và chọn ngày khác hoặc phòng khác.</span>
                     </div>
                     <a th:href="@{/accommodations/{id}(id=${hotel.id})}"
                        style="display:inline-block;margin-top:10px;padding:8px 18px;background:#dc2626;color:#fff;border-radius:8px;font-weight:700;font-size:0.875rem;text-decoration:none;">
-                        <i class="fa-solid fa-arrow-left"></i> <span th:text="${isVilla ? 'Chọn căn khác' : 'Chọn phòng khác'}">Chọn phòng khác</span>
+                        <i class="fa-solid fa-arrow-left"></i> <span th:text="${isVilla ? #messages.msg('booking.pickOtherVilla') : #messages.msg('booking.pickOtherRoom')}">Chọn phòng khác</span>
                     </a>
                 </div>
             </div>
@@ -234,11 +234,11 @@
                 <i class="fa-solid fa-fire-flame-curved" style="font-size:1.3rem;color:#d97706;flex-shrink:0;"></i>
                 <div>
                     <div style="font-weight:700;font-size:0.9375rem;color:#92400e;">
-                        <th:block th:text="${isVilla ? 'Sắp hết căn! Chỉ còn' : 'Sắp hết phòng! Chỉ còn'}"></th:block>
+                        <th:block th:text="${isVilla ? #messages.msg('booking.limitedPrefixVilla') : #messages.msg('booking.limitedPrefixRoom')}"></th:block>
                         <strong th:text="${roomAvailability.availableQuantity}"></strong>
-                        <th:block th:text="${isVilla ? 'căn trống cho ngày này' : 'phòng trống cho ngày này'}"></th:block>
+                        <th:block th:text="${isVilla ? #messages.msg('booking.limitedSuffixVilla') : #messages.msg('booking.limitedSuffixRoom')}"></th:block>
                     </div>
-                    <div style="font-size:0.8125rem;color:#78350f;margin-top:2px;">Đặt ngay để không bỏ lỡ!</div>
+                    <div style="font-size:0.8125rem;color:#78350f;margin-top:2px;" th:text="#{booking.bookNowUrgent}">Đặt ngay để không bỏ lỡ!</div>
                 </div>
             </div>
 
@@ -247,35 +247,37 @@
                  style="background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:12px 18px;display:flex;align-items:center;gap:10px;">
                 <i class="fa-solid fa-circle-check" style="font-size:1.2rem;color:#16a34a;flex-shrink:0;"></i>
                 <div style="font-size:0.875rem;font-weight:600;color:#166534;">
-                    Còn <strong th:text="${roomAvailability.availableQuantity}"></strong> <th:block th:text="${isVilla ? 'căn trống cho khoảng ngày bạn chọn' : 'phòng trống cho khoảng ngày bạn chọn'}"></th:block>
+                    <span th:text="#{booking.availPrefix}">Còn</span> <strong th:text="${roomAvailability.availableQuantity}"></strong> <th:block th:text="${isVilla ? #messages.msg('booking.availSuffixVilla') : #messages.msg('booking.availSuffixRoom')}"></th:block>
                 </div>
             </div>
 
-            <div class="bk-card">
-                <h2 class="bk-card-title"><i class="fa-solid fa-image"></i> <span th:text="${isVilla ? 'Căn bạn đã chọn' : 'Phòng bạn đã chọn'}">Phòng bạn đã chọn</span></h2>
+            <div class="bk-card" th:with="roomDisplay=${@tmI18n.text(room.roomName)}, hotelDisplay=${@tmI18n.text(hotel.name)}">
+                <h2 class="bk-card-title"><i class="fa-solid fa-image"></i> <span th:text="${isVilla ? #messages.msg('booking.selectedVilla') : #messages.msg('booking.selectedRoom')}">Phòng bạn đã chọn</span></h2>
                 <div class="booking-preview">
                     <div>
                         <img class="booking-preview-main tm-previewable-image"
                              th:src="${roomImages != null and !#lists.isEmpty(roomImages) ? roomImages[0].imageUrl : (room.imageUrl != null ? room.imageUrl : '/media/accommodations/demo/homestay-o-da-lat.jpg')}"
-                             th:alt="${room.roomName}"
-                             th:attr="data-tm-preview-caption=${room.roomName}"
+                             th:alt="${roomDisplay}"
+                             th:data-tm-preview-caption="${roomDisplay}"
                              onerror="this.onerror=null;this.src='/media/accommodations/demo/homestay-o-da-lat.jpg'" />
                         <div class="booking-preview-thumbs" th:if="${roomImages != null and roomImages.size() > 1}">
-                            <img class="booking-preview-thumb tm-previewable-image" th:each="photo : ${roomImages}" th:src="${photo.imageUrl}"
-                                 th:attr="data-tm-preview-caption=${photo.caption != null ? photo.caption : room.roomName}"
-                                 th:alt="${photo.caption != null ? photo.caption : room.roomName}" />
+                            <img class="booking-preview-thumb tm-previewable-image" th:each="photo : ${roomImages}"
+                                 th:with="photoCaption=${photo.caption != null ? @tmI18n.text(photo.caption) : roomDisplay}"
+                                 th:src="${photo.imageUrl}"
+                                 th:data-tm-preview-caption="${photoCaption}"
+                                 th:alt="${photoCaption}" />
                         </div>
                     </div>
                     <div>
-                        <div class="bk-hotel-name" th:text="${hotel.name}">Nơi lưu trú</div>
-                        <div style="font-size:1rem;font-weight:750;color:#0f172a;" th:text="${room.roomName}">Loại phòng</div>
+                        <div class="bk-hotel-name" th:text="${hotelDisplay}">Nơi lưu trú</div>
+                        <div style="font-size:1rem;font-weight:750;color:#0f172a;" th:text="${roomDisplay}">Loại phòng</div>
                         <div class="booking-preview-tags">
-                            <span class="booking-preview-tag"><i class="fa-solid fa-user-group"></i> <span th:text="${room.capacity} + ' khách'">2 khách</span></span>
-                            <span class="booking-preview-tag" th:if="${room.bedType != null}"><i class="fa-solid fa-bed"></i> <span th:text="${room.bedType}">Giường</span></span>
-                            <span class="booking-preview-tag"><i class="fa-solid fa-camera"></i> Ảnh đã duyệt</span>
+                            <span class="booking-preview-tag"><i class="fa-solid fa-user-group"></i> <span th:text="${room.capacity + ' ' + #messages.msg('booking.guestUnit')}">2 khách</span></span>
+                            <span class="booking-preview-tag" th:if="${room.bedType != null}"><i class="fa-solid fa-bed"></i> <span th:text="${@tmI18n.bed(room.bedType)}">Giường</span></span>
+                            <span class="booking-preview-tag"><i class="fa-solid fa-camera"></i> <span th:text="#{booking.verifiedPhotos}">Ảnh đã duyệt</span></span>
                         </div>
                         <div style="font-size:.82rem;color:#64748b;line-height:1.55;"
-                             th:text="${room.description != null ? room.description : 'Thông tin và ảnh phòng/căn được TravelMate kiểm duyệt trước khi hiển thị.'}">
+                             th:text="${room.description != null ? @tmI18n.text(room.description) : #messages.msg('booking.roomDescFallback')}">
                             Chi tiết phòng
                         </div>
                     </div>
@@ -284,22 +286,23 @@
 
             <!-- Thông tin liên hệ -->
             <div class="bk-card">
-                <h2 class="bk-card-title"><i class="fa-regular fa-envelope"></i> Liên hệ đặt chỗ</h2>
+                <h2 class="bk-card-title"><i class="fa-regular fa-envelope"></i> <span th:text="#{booking.contactTitle}">Liên hệ đặt chỗ</span></h2>
                 <div class="bk-form-group">
-                    <label class="bk-label">Họ tên <span>*</span></label>
+                    <label class="bk-label"><span th:text="#{booking.contactNameLabel}">Họ tên</span> <span>*</span></label>
                     <input type="text" class="bk-input" id="customerName" th:value="${userName}" readonly />
-                    <div class="bk-note">Tên lấy từ tài khoản đăng nhập</div>
+                    <div class="bk-note" th:text="#{booking.contactNameHint}">Tên lấy từ tài khoản đăng nhập</div>
                 </div>
                 <div class="bk-row">
                     <div class="bk-col bk-form-group">
-                        <label class="bk-label">Điện thoại di động <span>*</span></label>
+                        <label class="bk-label"><span th:text="#{booking.contactPhoneLabel}">Điện thoại di động</span> <span>*</span></label>
                         <input type="text" class="bk-input" id="customerPhone"
                                th:value="${userPhone}"
+                               th:placeholder="#{booking.contactPhonePh}"
                                placeholder="VD: 0901234567"
                                maxlength="15"
                                style="border-color:#cbd5e1;"
                                oninput="this.style.borderColor='#2563eb'; clearBkError('bk-phone-error');" />
-                        <div class="bk-note"><i class="fa-solid fa-pen-to-square" style="color:#2563eb;"></i> Có thể chỉnh sửa nếu số điện thoại chưa đúng</div>
+                        <div class="bk-note"><i class="fa-solid fa-pen-to-square" style="color:#2563eb;"></i> <span th:text="#{booking.contactPhoneHint}">Có thể chỉnh sửa nếu số điện thoại chưa đúng</span></div>
                     </div>
                     <div class="bk-col bk-form-group">
                         <label class="bk-label">Email <span>*</span></label>
@@ -310,22 +313,22 @@
 
             <!-- Tuổi trẻ em & Giường phụ -->
             <div class="bk-card" th:if="${children gt 0 or (quote != null and quote.childPolicy() != null and (quote.childPolicy().extraBedAvailable() or quote.childPolicy().policySummary() != null))}">
-                <h2 class="bk-card-title"><i class="fa-solid fa-children"></i> Chi tiết khách trẻ em &amp; Giường phụ</h2>
+                <h2 class="bk-card-title"><i class="fa-solid fa-children"></i> <span th:text="#{booking.childCardTitle}">Chi tiết khách trẻ em &amp; Giường phụ</span></h2>
                 <div th:if="${quote != null and quote.pricingPolicySummary() != null}"
                      style="background:#EAF4FF;border:1px solid #BFDBFE;border-radius:10px;padding:10px 14px;font-size:0.84rem;color:#0F3D75;line-height:1.45;margin-bottom:14px;"
-                     th:text="${quote.pricingPolicySummary()}">Chính sách trẻ em phòng</div>
+                     th:text="${@tmI18n.text(quote.pricingPolicySummary())}">Chính sách trẻ em phòng</div>
                 <div id="bkQuoteAlertBanner"
                      th:style="${quote != null and !quote.bookable()} ? 'display:block;background:#FEF2F2;border:1px solid #FECACA;color:#DC2626;padding:10px 14px;border-radius:10px;font-size:0.84rem;font-weight:700;margin-bottom:14px;' : 'display:none;background:#FEF2F2;border:1px solid #FECACA;color:#DC2626;padding:10px 14px;border-radius:10px;font-size:0.84rem;font-weight:700;margin-bottom:14px;'"
-                     th:text="${quote != null ? quote.rejectionReason() : ''}"></div>
+                     th:text="${quote != null ? @tmI18n.text(quote.rejectionReason()) : ''}"></div>
 
                 <div th:if="${children gt 0}" style="margin-bottom:14px;font-size:0.84rem;color:#0F3D75;font-weight:600;"
-                     th:text="${children + ' trẻ em (dưới 16 tuổi — áp dụng đồng nhất chính sách trẻ em)'}">1 trẻ em (dưới 16 tuổi)</div>
+                     th:text="#{booking.childrenUnder16Fmt(${children})}">1 trẻ em (dưới 16 tuổi)</div>
 
                 <div th:if="${quote != null and quote.childPolicy() != null and quote.childPolicy().extraBedAvailable()}" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:8px;border-top:1px dashed #E2E8F0;">
                     <div>
-                        <div style="font-size:0.86rem;font-weight:700;color:#142438;">Yêu cầu thêm giường phụ (Extra bed)</div>
+                        <div style="font-size:0.86rem;font-weight:700;color:#142438;" th:text="#{booking.extraBedReq}">Yêu cầu thêm giường phụ (Extra bed)</div>
                         <div style="font-size:0.78rem;color:#64748B;"
-                             th:text="${'Phụ phí ' + #numbers.formatDecimal(quote.childPolicy().extraBedFee(), 0, 'POINT', 0, 'COMMA') + ' đ/giường/đêm'}">0 đ</div>
+                             th:text="#{booking.extraBedFeeFmt(${@tmI18n.formatMoney(quote.childPolicy().extraBedFee())})}">0 đ</div>
                     </div>
                     <input type="number" id="extraBedInput" class="bk-input" min="0" th:max="${rooms * 2}" th:value="${extraBedCount ?: 0}"
                            style="width:96px;text-align:center;font-weight:700;" onchange="refreshLiveBookingQuote()" />
@@ -334,20 +337,20 @@
 
             <!-- Chọn hình thức thanh toán -->
             <div class="bk-card">
-                <h2 class="bk-card-title"><i class="fa-solid fa-credit-card"></i> Hình thức thanh toán</h2>
+                <h2 class="bk-card-title"><i class="fa-solid fa-credit-card"></i> <span th:text="#{booking.payMethodTitle}">Hình thức thanh toán</span></h2>
                 <div class="payment-options">
                     <label class="payment-opt selected" id="opt-full" onclick="selectPayment('FULL_PAYMENT')">
                         <input type="radio" name="paymentOptionUI" value="FULL_PAYMENT" checked />
                         <div class="payment-opt-info">
-                            <div class="payment-opt-title">Thanh toán toàn bộ</div>
-                            <div class="payment-opt-desc">Sau khi VNPAY thành công: Đã thanh toán 100% qua VNPAY, không cần thu thêm tại cơ sở.</div>
+                            <div class="payment-opt-title" th:text="#{booking.payFullTitle}">Thanh toán toàn bộ</div>
+                            <div class="payment-opt-desc" th:text="#{booking.payFullDesc}">Sau khi VNPAY thành công: Đã thanh toán 100% qua VNPAY, không cần thu thêm tại cơ sở.</div>
                         </div>
                     </label>
                     <label class="payment-opt" id="opt-deposit" onclick="selectPayment('DEPOSIT_30')">
                         <input type="radio" name="paymentOptionUI" value="DEPOSIT_30" />
                         <div class="payment-opt-info">
-                            <div class="payment-opt-title">Cọc thanh toán</div>
-                            <div class="payment-opt-desc">Sau khi VNPAY thành công: Đã cọc 30% qua VNPAY, 70% còn lại thanh toán tại cơ sở.</div>
+                            <div class="payment-opt-title" th:text="#{booking.payDepositTitle}">Cọc thanh toán</div>
+                            <div class="payment-opt-desc" th:text="#{booking.payDepositDesc}">Sau khi VNPAY thành công: Đã cọc 30% qua VNPAY, 70% còn lại thanh toán tại cơ sở.</div>
                         </div>
                     </label>
                 </div>
@@ -360,7 +363,7 @@
                         <div class="voucher-panel-header">
                             <div class="voucher-panel-title">
                                 <i class="fa-solid fa-ticket"></i>
-                                <span>Mã Giảm Giá (Tuỳ chọn)</span>
+                                <span th:text="#{booking.voucherTitle}">Mã Giảm Giá (Tuỳ chọn)</span>
                             </div>
                             <div class="voucher-panel-subtitle"
                                  th:if="${recommendedVoucherSummary != null}"
@@ -368,7 +371,8 @@
                                 Tốt nhất: SUMMER10 · Tiết kiệm 130.000đ
                             </div>
                             <div class="voucher-panel-subtitle"
-                                 th:unless="${recommendedVoucherSummary != null}">
+                                 th:unless="${recommendedVoucherSummary != null}"
+                                 th:text="#{booking.voucherSubtitleDefault}">
                                 Mở để xem danh sách voucher phù hợp cho phòng/căn này.
                             </div>
                         </div>
@@ -377,7 +381,7 @@
 
                     <div class="voucher-panel-body">
                         <div class="voucher-catalog" th:if="${applicableVouchers != null and !#lists.isEmpty(applicableVouchers)}">
-                            <div class="voucher-catalog-title">
+                            <div class="voucher-catalog-title" th:text="#{booking.voucherApplicableTitle}">
                                 Voucher đang áp dụng cho phòng/căn này
                             </div>
                             <div class="voucher-catalog-scroll">
@@ -387,29 +391,31 @@
                                         onclick="chooseVoucher(this.dataset.code)">
                                     <span class="voucher-suggestion-main">
                                         <span class="voucher-suggestion-badge" th:if="${stat.first}">
-                                            <i class="fa-solid fa-star"></i> Lựa chọn tốt nhất
+                                            <i class="fa-solid fa-star"></i> <span th:text="#{booking.voucherBestChoice}">Lựa chọn tốt nhất</span>
                                         </span>
                                         <strong th:text="${voucher.code}">CODE</strong>
-                                        <span th:text="${voucher.name}">Tên voucher</span>
+                                        <span th:text="${@tmI18n.voucherName(voucher)}">Tên voucher</span>
                                     </span>
-                                    <span class="voucher-use">Dùng mã</span>
+                                    <span class="voucher-use" th:text="#{booking.voucher.useCode}">Dùng mã</span>
                                 </button>
                             </div>
                         </div>
-                        <div class="voucher-empty" th:if="${applicableVouchers == null or #lists.isEmpty(applicableVouchers)}">
+                        <div class="voucher-empty" th:if="${applicableVouchers == null or #lists.isEmpty(applicableVouchers)}" th:text="#{booking.voucherEmpty}">
                             Chưa có voucher phù hợp cho phòng/căn này. Bạn vẫn có thể nhập mã thủ công nếu được cấp riêng.
                         </div>
                         <div>
-                            <label class="bk-label">Nhập mã voucher nếu bạn có</label>
+                            <label class="bk-label" th:text="#{booking.voucherInputLabel}">Nhập mã voucher nếu bạn có</label>
                             <div class="voucher-entry">
                                 <input type="text" class="bk-input" id="voucherCodeInput"
+                                       th:placeholder="#{booking.voucherInputPh}"
                                        placeholder="VD: SUMMER10, WELCOME50..."
                                        th:value="${prefillVoucherCode}"
                                        style="text-transform:uppercase;letter-spacing:1px;"
                                        oninput="this.value=this.value.toUpperCase(); resetVoucherOnInput();"
                                        maxlength="50" />
                                 <button type="button" onclick="applyVoucher()"
-                                        style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:0 16px;font-weight:700;cursor:pointer;white-space:nowrap;">
+                                        style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:0 16px;font-weight:700;cursor:pointer;white-space:nowrap;"
+                                        th:text="#{booking.voucherApplyBtn}">
                                     Áp dụng
                                 </button>
                             </div>
@@ -423,20 +429,20 @@
             <div class="bk-card">
                 <h2 class="bk-card-title">
                     <i class="fa-solid fa-shield-halved"></i>
-                    <span th:text="${isVilla ? 'Chính sách Chỗ ở & Hủy căn' : 'Chính sách Chỗ ở & Hủy phòng'}">Chính sách Chỗ ở & Hủy phòng</span>
+                    <span th:text="${isVilla ? #messages.msg('booking.policyTitleVilla') : #messages.msg('booking.policyTitleRoom')}">Chính sách Chỗ ở & Hủy phòng</span>
                 </h2>
 
                 <!-- Nhận/trả phòng -->
                 <div style="background:#f8fafc;border-radius:10px;padding:14px 18px;margin-bottom:14px;border:1px solid #e2e8f0;">
                     <div style="font-weight:700;font-size:0.875rem;color:#0f172a;margin-bottom:8px;">
-                        <i class="fa-regular fa-clock" style="color:#2563eb;margin-right:6px;"></i> <span th:text="${isVilla ? 'Thời gian nhận/trả căn' : 'Thời gian nhận/trả phòng'}">Thời gian nhận/trả phòng</span>
+                        <i class="fa-regular fa-clock" style="color:#2563eb;margin-right:6px;"></i> <span th:text="${isVilla ? #messages.msg('booking.checkinTimeTitleVilla') : #messages.msg('booking.checkinTimeTitleRoom')}">Thời gian nhận/trả phòng</span>
                     </div>
                     <div style="display:flex;gap:30px;font-size:0.8125rem;color:#475569;">
-                        <span><i class="fa-solid fa-arrow-right-to-bracket" style="color:#16a34a;margin-right:4px;"></i> <span th:text="${isVilla ? 'Nhận căn' : 'Nhận phòng'}">Nhận phòng</span>: <strong>từ 14:00</strong></span>
-                        <span><i class="fa-solid fa-arrow-right-from-bracket" style="color:#dc2626;margin-right:4px;"></i> <span th:text="${isVilla ? 'Trả căn' : 'Trả phòng'}">Trả phòng</span>: <strong>trước 12:00</strong></span>
+                        <span><i class="fa-solid fa-arrow-right-to-bracket" style="color:#16a34a;margin-right:4px;"></i> <span th:text="${isVilla ? #messages.msg('booking.checkInLabelVilla') : #messages.msg('booking.checkInLabelRoom')}">Nhận phòng</span>: <strong th:text="#{booking.checkInFrom}">từ 14:00</strong></span>
+                        <span><i class="fa-solid fa-arrow-right-from-bracket" style="color:#dc2626;margin-right:4px;"></i> <span th:text="${isVilla ? #messages.msg('booking.checkOutLabelVilla') : #messages.msg('booking.checkOutLabelRoom')}">Trả phòng</span>: <strong th:text="#{booking.checkOutBefore}">trước 12:00</strong></span>
                     </div>
                     <div style="margin-top:8px;font-size:0.8rem;color:#64748b;"
-                         th:text="${quote != null and quote.pricingPolicySummary() != null ? quote.pricingPolicySummary() : 'Chính sách trẻ em và phụ thu được áp dụng theo cấu hình của loại phòng đã chọn.'}">
+                         th:text="${quote != null and quote.pricingPolicySummary() != null ? @tmI18n.text(quote.pricingPolicySummary()) : #messages.msg('booking.childPolicyFallback')}">
                         Chính sách trẻ em áp dụng theo loại phòng đã chọn.
                     </div>
                 </div>
@@ -446,21 +452,21 @@
                      style="border-radius:12px;border:2px solid #bfdbfe;overflow:hidden;margin-bottom:12px;">
                     <div style="background:#2563eb;padding:10px 16px;display:flex;align-items:center;gap:8px;">
                         <i class="fa-solid fa-circle-dollar-to-slot" style="color:#fff;font-size:1rem;"></i>
-                        <span style="font-weight:800;font-size:0.875rem;color:#fff;">Chính sách hủy — Thanh toán 100%</span>
+                        <span style="font-weight:800;font-size:0.875rem;color:#fff;" th:text="#{booking.cancelFullBanner}">Chính sách hủy — Thanh toán 100%</span>
                     </div>
                     <div style="background:#eff6ff;padding:14px 16px;">
                         <div style="display:flex;gap:10px;margin-bottom:10px;padding:10px 14px;background:#dcfce7;border-radius:8px;border:1px solid #86efac;">
                             <i class="fa-solid fa-circle-check" style="color:#16a34a;margin-top:2px;flex-shrink:0;"></i>
                             <div style="font-size:0.8125rem;color:#14532d;">
-                                <strong>Trước khi hoàn tất thanh toán VNPAY:</strong><br/>
-                                Bạn có thể dừng giao dịch; phòng/căn tạm giữ sẽ được mở lại tự động và không phát sinh thu tiền.
+                                <strong th:text="#{booking.cancelBeforeVnpayTitle}">Trước khi hoàn tất thanh toán VNPAY:</strong><br/>
+                                <span th:text="#{booking.cancelBeforeVnpayFullBody}">Bạn có thể dừng giao dịch; phòng/căn tạm giữ sẽ được mở lại tự động và không phát sinh thu tiền.</span>
                             </div>
                         </div>
                         <div style="display:flex;gap:10px;padding:10px 14px;background:#fef9c3;border-radius:8px;border:1px solid #fde047;">
                             <i class="fa-solid fa-headset" style="color:#b45309;margin-top:2px;flex-shrink:0;"></i>
                             <div style="font-size:0.8125rem;color:#713f12;">
-                                <strong>Sau khi VNPAY ghi nhận thanh toán:</strong><br/>
-                                TravelMate tự giữ phòng/căn trên hệ thống. Yêu cầu hủy và hoàn tiền sẽ được xử lý qua <a href="/contact" style="color:#b45309;font-weight:700;">liên hệ hỗ trợ</a>.
+                                <strong th:text="#{booking.cancelAfterVnpayFullTitle}">Sau khi VNPAY ghi nhận thanh toán:</strong><br/>
+                                <span th:text="#{booking.cancelAfterVnpayFullPre}">TravelMate tự giữ phòng/căn trên hệ thống. Yêu cầu hủy và hoàn tiền sẽ được xử lý qua</span> <a href="/contact" style="color:#b45309;font-weight:700;" th:text="#{booking.contactSupportLink}">liên hệ hỗ trợ</a>.
                             </div>
                         </div>
                     </div>
@@ -471,35 +477,35 @@
                      style="border-radius:12px;border:2px solid #fcd34d;overflow:hidden;margin-bottom:12px;display:none;">
                     <div style="background:#d97706;padding:10px 16px;display:flex;align-items:center;gap:8px;">
                         <i class="fa-solid fa-hand-holding-dollar" style="color:#fff;font-size:1rem;"></i>
-                        <span style="font-weight:800;font-size:0.875rem;color:#fff;">Chính sách hủy — Cọc thanh toán 30%</span>
+                        <span style="font-weight:800;font-size:0.875rem;color:#fff;" th:text="#{booking.cancelDepBanner}">Chính sách hủy — Cọc thanh toán 30%</span>
                     </div>
                     <div style="background:#fffbeb;padding:14px 16px;">
                         <div style="display:flex;gap:10px;margin-bottom:10px;padding:10px 14px;background:#dcfce7;border-radius:8px;border:1px solid #86efac;">
                             <i class="fa-solid fa-circle-check" style="color:#16a34a;margin-top:2px;flex-shrink:0;"></i>
                             <div style="font-size:0.8125rem;color:#14532d;">
-                                <strong>Trước khi hoàn tất thanh toán VNPAY:</strong><br/>
-                                Bạn có thể dừng giao dịch; phòng/căn tạm giữ sẽ được mở lại tự động và không bị trừ tiền cọc.
+                                <strong th:text="#{booking.cancelBeforeVnpayTitle}">Trước khi hoàn tất thanh toán VNPAY:</strong><br/>
+                                <span th:text="#{booking.cancelBeforeVnpayDepBody}">Bạn có thể dừng giao dịch; phòng/căn tạm giữ sẽ được mở lại tự động và không bị trừ tiền cọc.</span>
                             </div>
                         </div>
                         <div style="display:flex;gap:10px;margin-bottom:10px;padding:10px 14px;background:#dbeafe;border-radius:8px;border:1px solid #93c5fd;">
                             <i class="fa-solid fa-headset" style="color:#2563eb;margin-top:2px;flex-shrink:0;"></i>
                             <div style="font-size:0.8125rem;color:#1e3a8a;">
-                                <strong>Sau khi VNPAY ghi nhận cọc:</strong><br/>
-                                TravelMate tự giữ phòng/căn trên hệ thống; đối tác sẽ tiếp nhận và check-in khi bạn đến. Nếu cần đổi lịch hoặc hủy, hãy <a href="/contact" style="color:#1d4ed8;font-weight:700;">liên hệ hỗ trợ</a> sớm để TravelMate kiểm tra theo tình trạng đơn.
+                                <strong th:text="#{booking.cancelAfterVnpayDepTitle}">Sau khi VNPAY ghi nhận cọc:</strong><br/>
+                                <span th:text="#{booking.cancelAfterVnpayDepPre}">TravelMate tự giữ phòng/căn trên hệ thống; đối tác sẽ tiếp nhận và check-in khi bạn đến. Nếu cần đổi lịch hoặc hủy, hãy</span> <a href="/contact" style="color:#1d4ed8;font-weight:700;" th:text="#{booking.contactSupportLink}">liên hệ hỗ trợ</a> <span th:text="#{booking.cancelAfterVnpayDepPost}">sớm để TravelMate kiểm tra theo tình trạng đơn.</span>
                             </div>
                         </div>
                         <div style="display:flex;gap:10px;margin-bottom:10px;padding:10px 14px;background:#f0fdf4;border-radius:8px;border:1px solid #86efac;">
                             <i class="fa-solid fa-wallet" style="color:#16a34a;margin-top:2px;flex-shrink:0;"></i>
                             <div style="font-size:0.8125rem;color:#14532d;">
-                                <strong>Khi đến nhận phòng/căn:</strong><br/>
-                                <span th:text="${isVilla ? 'Bạn thanh toán 70% còn lại trực tiếp tại cơ sở khi nhận căn. Vui lòng chuẩn bị sẵn tiền mặt hoặc thẻ.' : 'Bạn thanh toán 70% còn lại trực tiếp tại lễ tân khi nhận phòng. Vui lòng chuẩn bị sẵn tiền mặt hoặc thẻ.'}">Bạn thanh toán 70% còn lại trực tiếp tại lễ tân khi nhận phòng. Vui lòng chuẩn bị sẵn tiền mặt hoặc thẻ.</span>
+                                <strong th:text="#{booking.atCheckInTitle}">Khi đến nhận phòng/căn:</strong><br/>
+                                <span th:text="${isVilla ? #messages.msg('booking.atCheckInVilla') : #messages.msg('booking.atCheckInRoom')}">Bạn thanh toán 70% còn lại trực tiếp tại lễ tân khi nhận phòng. Vui lòng chuẩn bị sẵn tiền mặt hoặc thẻ.</span>
                             </div>
                         </div>
                         <div style="display:flex;gap:10px;padding:10px 14px;background:#fff7ed;border-radius:8px;border:1px solid #fdba74;">
                             <i class="fa-solid fa-circle-exclamation" style="color:#ea580c;margin-top:2px;flex-shrink:0;"></i>
                             <div style="font-size:0.8125rem;color:#7c2d12;">
-                                <strong>Nếu không đến nhận phòng/căn:</strong><br/>
-                                Khoản cọc 30% có thể được giữ lại theo chính sách no-show. Nếu kế hoạch thay đổi, bạn nên báo sớm qua <a href="/contact" style="color:#c2410c;font-weight:700;">liên hệ hỗ trợ</a>.
+                                <strong th:text="#{booking.noShowTitle}">Nếu không đến nhận phòng/căn:</strong><br/>
+                                <span th:text="#{booking.noShowBodyPre}">Khoản cọc 30% có thể được giữ lại theo chính sách no-show. Nếu kế hoạch thay đổi, bạn nên báo sớm qua</span> <a href="/contact" style="color:#c2410c;font-weight:700;" th:text="#{booking.contactSupportLink}">liên hệ hỗ trợ</a>.
                             </div>
                         </div>
                     </div>
@@ -511,52 +517,52 @@
         <div class="bk-right">
             <div class="bk-card">
                 <h2 class="bk-summary-title">
-                    <i class="fa-solid fa-tag" style="margin-right: 8px"></i> Chi tiết giá
+                    <i class="fa-solid fa-tag" style="margin-right: 8px"></i> <span th:text="#{booking.summaryTitle}">Chi tiết giá</span>
                 </h2>
 
-                <div class="bk-hotel-name" th:text="${hotel.name}">Khách sạn</div>
-                <div class="bk-room-name" th:text="'(' + ${rooms} + 'x) ' + ${room.roomName}">Phòng</div>
+                <div class="bk-hotel-name" th:text="${@tmI18n.text(hotel.name)}">Khách sạn</div>
+                <div class="bk-room-name" th:text="'(' + ${rooms} + 'x) ' + ${@tmI18n.text(room.roomName)}">Phòng</div>
 
                 <div class="bk-info-grid">
                     <div>
-                        <div class="bk-info-lbl" th:text="${isVilla ? 'Nhận căn' : 'Nhận phòng'}">Nhận phòng</div>
+                        <div class="bk-info-lbl" th:text="${isVilla ? #messages.msg('booking.checkInLabelVilla') : #messages.msg('booking.checkInLabelRoom')}">Nhận phòng</div>
                         <div class="bk-info-val" th:text="${checkInFormatted}">--/--</div>
-                        <div class="bk-info-lbl" style="margin-top: 4px">Từ 14:00</div>
+                        <div class="bk-info-lbl" style="margin-top: 4px" th:text="#{booking.from14}">Từ 14:00</div>
                     </div>
                     <div>
-                        <div class="bk-info-lbl" th:text="${isVilla ? 'Trả căn' : 'Trả phòng'}">Trả phòng</div>
+                        <div class="bk-info-lbl" th:text="${isVilla ? #messages.msg('booking.checkOutLabelVilla') : #messages.msg('booking.checkOutLabelRoom')}">Trả phòng</div>
                         <div class="bk-info-val" th:text="${checkOutFormatted}">--/--</div>
-                        <div class="bk-info-lbl" style="margin-top: 4px">Trước 12:00</div>
+                        <div class="bk-info-lbl" style="margin-top: 4px" th:text="#{booking.before12}">Trước 12:00</div>
                     </div>
                 </div>
 
                 <div class="bk-info-grid" style="grid-template-columns: 1fr">
                     <div>
-                        <div class="bk-info-lbl">Số lượng</div>
-                        <div class="bk-info-val" th:text="${adults + children} + ' Khách, ' + ${rooms} + (${isVilla} ? ' Căn, ' : ' Phòng, ') + ${numberOfNights} + ' Đêm'">0 Khách</div>
+                        <div class="bk-info-lbl" th:text="#{booking.qtyLabel}">Số lượng</div>
+                        <div class="bk-info-val" th:text="${(adults + children) + ' ' + #messages.msg('booking.guestsLabel') + ', ' + rooms + ' ' + (isVilla ? #messages.msg('booking.villaUnitCap') : #messages.msg('booking.roomUnitCap')) + ', ' + numberOfNights + ' ' + #messages.msg('booking.nightsUnitCap')}">0 Khách</div>
                     </div>
                 </div>
 
                 <div style="margin-top: 24px"></div>
 
                 <div class="bk-price-row">
-                    <span th:text="${(isVilla ? 'Giá căn' : 'Giá phòng') + ' (' + rooms + (isVilla ? ' căn × ' : ' phòng × ') + numberOfNights + ' đêm)'}">Giá phòng</span>
-                    <span id="base-price-display" th:text="${#numbers.formatDecimal(quote != null ? quote.roomBaseSubtotal() : totalAmount, 0, 'POINT', 0, 'COMMA')} + ' VND'">0 VND</span>
+                    <span th:text="${(isVilla ? #messages.msg('booking.baseLabelVilla') : #messages.msg('booking.baseLabelRoom')) + ' (' + rooms + ' ' + (isVilla ? #messages.msg('booking.unitCapVilla').toLowerCase() : #messages.msg('booking.unitCapRoom').toLowerCase()) + ' × ' + numberOfNights + ' ' + #messages.msg('booking.nightsLower') + ')'}">Giá phòng</span>
+                    <span id="base-price-display" th:text="${@tmI18n.formatMoney(quote != null ? quote.roomBaseSubtotal() : totalAmount)}">0 VND</span>
                 </div>
                 <div class="bk-price-row" id="extra-adult-row"
                      th:style="${quote != null and quote.extraAdultFeeSubtotal() != null and quote.extraAdultFeeSubtotal().doubleValue() > 0} ? '' : 'display:none;'">
-                    <span>Phụ thu thêm người lớn</span>
-                    <span id="extra-adult-display" th:text="${quote != null ? #numbers.formatDecimal(quote.extraAdultFeeSubtotal(), 0, 'POINT', 0, 'COMMA') : 0} + ' VND'">0 VND</span>
+                    <span th:text="#{booking.extraAdultFee}">Phụ thu thêm người lớn</span>
+                    <span id="extra-adult-display" th:text="${@tmI18n.formatMoney(quote != null ? quote.extraAdultFeeSubtotal() : 0)}">0 VND</span>
                 </div>
                 <div class="bk-price-row" id="child-surcharge-row"
                      th:style="${quote != null and quote.childSurchargeSubtotal() != null and quote.childSurchargeSubtotal().doubleValue() > 0} ? '' : 'display:none;'">
-                    <span>Phụ thu trẻ em</span>
-                    <span id="child-surcharge-display" th:text="${quote != null ? #numbers.formatDecimal(quote.childSurchargeSubtotal(), 0, 'POINT', 0, 'COMMA') : 0} + ' VND'">0 VND</span>
+                    <span th:text="#{booking.childSurcharge}">Phụ thu trẻ em</span>
+                    <span id="child-surcharge-display" th:text="${@tmI18n.formatMoney(quote != null ? quote.childSurchargeSubtotal() : 0)}">0 VND</span>
                 </div>
                 <div class="bk-price-row" id="extra-bed-row"
                      th:style="${quote != null and quote.extraBedFeeSubtotal() != null and quote.extraBedFeeSubtotal().doubleValue() > 0} ? '' : 'display:none;'">
-                    <span>Phụ thu giường phụ</span>
-                    <span id="extra-bed-display" th:text="${quote != null ? #numbers.formatDecimal(quote.extraBedFeeSubtotal(), 0, 'POINT', 0, 'COMMA') : 0} + ' VND'">0 VND</span>
+                    <span th:text="#{booking.extraBedFee}">Phụ thu giường phụ</span>
+                    <span id="extra-bed-display" th:text="${@tmI18n.formatMoney(quote != null ? quote.extraBedFeeSubtotal() : 0)}">0 VND</span>
                 </div>
 
                 <!-- Discount row — hidden until voucher applied -->
@@ -564,9 +570,8 @@
                      style="display:none;color:#16a34a;font-weight:700;background:#f0fdf4;padding:8px 10px;border-radius:8px;margin-top:-4px;flex-wrap:nowrap;align-items:center;">
                     <span style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;">
                         <i class="fa-solid fa-tag" style="font-size:0.75rem;flex-shrink:0;"></i>
-                        <span style="overflow:hidden;text-overflow:ellipsis;">Giảm giá (<span id="discount-code" style="font-weight:800;letter-spacing:0.5px;"></span>)</span>
+                        <span style="overflow:hidden;text-overflow:ellipsis;"><span th:text="#{booking.discountPrefix}">Giảm giá</span> (<span id="discount-code" style="font-weight:800;letter-spacing:0.5px;"></span>)</span>
                         <button type="button" onclick="removeVoucher()"
-                                title="Bỏ voucher"
                                 class="voucher-remove-btn" style="flex-shrink:0;"><i class="fa-solid fa-xmark"></i></button>
                     </span>
                     <span id="discount-amount" style="color:#16a34a;white-space:nowrap;flex-shrink:0;margin-left:8px;">-0 VND</span>
@@ -574,22 +579,25 @@
 
                 <div class="bk-price-total"
                      id="right-panel-total-wrap"
-                     th:attr="data-full=${#numbers.formatDecimal(paidFull, 0, 'POINT', 0, 'COMMA')} + ' VND',data-deposit=${#numbers.formatDecimal(paidDeposit, 0, 'POINT', 0, 'COMMA')} + ' VND',data-remaining-deposit=${#numbers.formatDecimal(totalAmount - paidDeposit, 0, 'POINT', 0, 'COMMA')} + ' VND'">
+                     th:with="amtFull=${@tmI18n.formatMoney(paidFull)},amtDeposit=${@tmI18n.formatMoney(paidDeposit)},amtRem=${@tmI18n.formatMoney(totalAmount - paidDeposit)}"
+                     th:data-full="${amtFull}"
+                     th:data-deposit="${amtDeposit}"
+                     th:data-remaining-deposit="${amtRem}">
                     <div class="bk-price-total-copy">
-                        <span id="right-panel-label">Tổng thanh toán</span>
-                        <span class="bk-price-total-helper" id="right-panel-helper">Bạn thanh toán toàn bộ qua VNPAY hôm nay.</span>
+                        <span id="right-panel-label" th:text="#{booking.totalPayLabel}">Tổng thanh toán</span>
+                        <span class="bk-price-total-helper" id="right-panel-helper" th:text="#{booking.payTodayHelper}">Bạn thanh toán toàn bộ qua VNPAY hôm nay.</span>
                     </div>
                     <span class="bk-price-total-amount" id="right-panel-total"
-                          th:text="${#numbers.formatDecimal(paidFull, 0, 'POINT', 0, 'COMMA')} + ' VND'">0 VND</span>
+                          th:text="${@tmI18n.formatMoney(paidFull)}">0 VND</span>
                 </div>
                 <!-- Còn lại khi check-in (chỉ hiện khi chọn Cọc 30%) -->
                 <div id="remaining-deposit-row" class="deposit-remainder-row">
                     <div class="deposit-remainder-copy">
-                        <span class="deposit-remainder-title"><i class="fa-solid fa-circle-info"></i><th:block th:text="${isVilla ? 'Thanh toán khi nhận căn' : 'Thanh toán khi nhận phòng'}">Thanh toán khi nhận phòng</th:block></span>
-                        <span class="deposit-remainder-note" th:text="${isVilla ? 'Trả trực tiếp tại cơ sở phần còn lại.' : 'Trả trực tiếp tại lễ tân phần còn lại.'}">Trả trực tiếp tại lễ tân phần còn lại.</span>
+                        <span class="deposit-remainder-title"><i class="fa-solid fa-circle-info"></i><th:block th:text="${isVilla ? #messages.msg('booking.payAtCheckInVilla') : #messages.msg('booking.payAtCheckInRoom')}">Thanh toán khi nhận phòng</th:block></span>
+                        <span class="deposit-remainder-note" th:text="${isVilla ? #messages.msg('booking.payAtCheckInNoteVilla') : #messages.msg('booking.payAtCheckInNoteRoom')}">Trả trực tiếp tại lễ tân phần còn lại.</span>
                     </div>
                     <span class="deposit-remainder-amount" id="remaining-deposit-amount"
-                          th:text="${#numbers.formatDecimal(totalAmount - paidDeposit, 0, 'POINT', 0, 'COMMA')} + ' VND'">0 VND</span>
+                          th:text="${@tmI18n.formatMoney(totalAmount - paidDeposit)}">0 VND</span>
                 </div>
 
                 <!-- Checkbox đồng ý điều khoản -->
@@ -599,11 +607,11 @@
                         <input type="checkbox" id="termsCheckbox" onchange="updateSubmitBtn()"
                                style="margin-top:3px;accent-color:#2563eb;width:16px;height:16px;flex-shrink:0;" />
                         <span style="font-size:0.8rem;color:#475569;line-height:1.55;">
-                            Tôi đã đọc và đồng ý với
-                            <a href="#policies" style="color:#2563eb;font-weight:700;text-decoration:underline;">Điều khoản dịch vụ</a>
-                            và
-                            <a href="#cancel-policy-full" id="terms-cancel-link" style="color:#2563eb;font-weight:700;text-decoration:underline;" onclick="scrollToCancelPolicy(event)" th:text="${isVilla ? 'Chính sách hủy căn' : 'Chính sách hủy phòng'}">Chính sách hủy phòng</a>
-                            của TravelMate.
+                            <span th:text="#{booking.termsPre}">Tôi đã đọc và đồng ý với</span>
+                            <a href="#policies" style="color:#2563eb;font-weight:700;text-decoration:underline;" th:text="#{booking.termsLink}">Điều khoản dịch vụ</a>
+                            <span th:text="#{booking.termsAnd}">và</span>
+                            <a href="#cancel-policy-full" id="terms-cancel-link" style="color:#2563eb;font-weight:700;text-decoration:underline;" onclick="scrollToCancelPolicy(event)" th:text="${isVilla ? #messages.msg('booking.termsCancelVilla') : #messages.msg('booking.termsCancelRoom')}">Chính sách hủy phòng</a>
+                            <span th:text="#{booking.termsPost}">của TravelMate.</span>
                         </span>
                     </label>
                 </div>
@@ -616,15 +624,15 @@
                         style="opacity:0.5;cursor:not-allowed;"
                         th:style="${roomAvailability != null and roomAvailability.status == 'LIMITED'} ? 'background:#f59e0b;opacity:0.5;cursor:not-allowed;' : 'opacity:0.5;cursor:not-allowed;'">
                     <th:block th:if="${roomAvailability != null and roomAvailability.status == 'LIMITED'}">
-                        <i class="fa-solid fa-bolt"></i> Đặt ngay (sắp hết)
+                        <i class="fa-solid fa-bolt"></i> <span th:text="#{booking.submitUrgent}">Đặt ngay (sắp hết)</span>
                     </th:block>
                     <th:block th:unless="${roomAvailability != null and roomAvailability.status == 'LIMITED'}">
-                        <i class="fa-solid fa-lock"></i> Xác nhận & Thanh toán
+                        <i class="fa-solid fa-lock"></i> <span th:text="#{booking.submitNormal}">Xác nhận & Thanh toán</span>
                     </th:block>
                 </button>
                 <div th:if="${roomAvailability != null and roomAvailability.status == 'FULL'}"
                      style="width:100%;background:#fee2e2;color:#b91c1c;border:none;padding:14px;border-radius:8px;font-weight:700;font-size:1rem;margin-top:24px;text-align:center;">
-                    <i class="fa-solid fa-ban"></i> <th:block th:text="${isVilla ? 'Hết căn — không thể đặt' : 'Hết phòng — không thể đặt'}"></th:block>
+                    <i class="fa-solid fa-ban"></i> <th:block th:text="${isVilla ? #messages.msg('booking.soldOutStopVilla') : #messages.msg('booking.soldOutStopRoom')}"></th:block>
                 </div>
             </div>
         </div>
@@ -635,71 +643,71 @@
         <div class="modal-box">
             <button class="modal-close" onclick="document.getElementById('qrModal').classList.remove('open')">✕</button>
 
-            <p class="modal-title">Xác nhận chuyển sang cổng thanh toán VNPAY</p>
+            <p class="modal-title" th:text="#{booking.qrTitle}">Xác nhận chuyển sang cổng thanh toán VNPAY</p>
 
             <div style="margin-bottom: 16px">
                 <div aria-label="VNPAY"
                      style="display:inline-flex;align-items:center;height:36px;padding:0 14px;margin-bottom:8px;border-radius:8px;background:#f0f7ff;color:#0064c8;font-size:1.25rem;font-weight:800;letter-spacing:.05em;">
                     VNPAY
                 </div>
-                <p style="margin-top: 8px; font-size: 0.85rem; color: #334155; font-weight: 600;">
+                <p style="margin-top: 8px; font-size: 0.85rem; color: #334155; font-weight: 600;" th:text="#{booking.qrSub}">
                     Thanh toán qua cổng VNPAY
                 </p>
                 <p style="font-size: 0.78rem; color: #64748b;">
-                    Bạn sẽ được chuyển sang cổng thanh toán VNPAY để hoàn tất giao dịch.
-                    <span th:text="${isVilla ? 'Căn sẽ được giữ tạm' : 'Phòng sẽ được giữ tạm'}">Phòng sẽ được giữ tạm</span> <strong>3 phút</strong>.
+                    <span th:text="#{booking.qrHoldPre}">Bạn sẽ được chuyển sang cổng thanh toán VNPAY để hoàn tất giao dịch.</span>
+                    <span th:text="${isVilla ? #messages.msg('booking.qrHoldUnitVilla') : #messages.msg('booking.qrHoldUnitRoom')}">Phòng sẽ được giữ tạm</span> <strong th:text="#{booking.qrHoldMinutes}">3 phút</strong>.
                 </p>
             </div>
 
             <div class="modal-bank-info">
                 <div class="modal-bank-row">
-                    <span class="lbl">CỔNG THANH TOÁN:</span>
+                    <span class="lbl" th:text="#{booking.qrGateway}">CỔNG THANH TOÁN:</span>
                     <span class="val" style="color:#0064c8;font-weight:700;">VNPAY</span>
                 </div>
                 <div class="modal-bank-row">
-                    <span class="lbl" th:text="${hotel.propertyType?.name() == 'VILLA' ? 'VILLA:' : hotel.propertyType?.name() == 'HOMESTAY' ? 'HOMESTAY:' : hotel.propertyType?.name() == 'RESORT' ? 'RESORT:' : 'KHÁCH SẠN:'}">KHÁCH SẠN:</span>
-                    <span class="val" th:text="${hotel.name}">Khách sạn</span>
+                    <span class="lbl" th:text="${@tmI18n.propertyType(hotel.propertyType) + ':'}">KHÁCH SẠN:</span>
+                    <span class="val" th:text="${@tmI18n.text(hotel.name)}">Khách sạn</span>
                 </div>
                 <div class="modal-bank-row">
-                    <span class="lbl" th:text="${isVilla ? 'CĂN:' : 'PHÒNG:'}">PHÒNG:</span>
-                    <span class="val" th:text="${room.roomName}">Phòng</span>
+                    <span class="lbl" th:text="${isVilla ? #messages.msg('booking.qrVillaUpper') : #messages.msg('booking.qrRoomUpper')}">PHÒNG:</span>
+                    <span class="val" th:text="${@tmI18n.text(room.roomName)}">Phòng</span>
                 </div>
                 <div class="modal-bank-row">
-                    <span class="lbl" th:text="${isVilla ? 'SỐ CĂN / SỐ ĐÊM:' : 'SỐ PHÒNG / SỐ ĐÊM:'}">SỐ PHÒNG / SỐ ĐÊM:</span>
-                    <span class="val" th:text="${rooms} + (${isVilla} ? ' căn × ' : ' phòng × ') + ${numberOfNights} + ' đêm'">1 phòng × 1 đêm</span>
+                    <span class="lbl" th:text="${isVilla ? #messages.msg('booking.qrCountVilla') : #messages.msg('booking.qrCountRoom')}">SỐ PHÒNG / SỐ ĐÊM:</span>
+                    <span class="val" th:text="${rooms + ' ' + (isVilla ? #messages.msg('booking.unitCapVilla').toLowerCase() : #messages.msg('booking.unitCapRoom').toLowerCase()) + ' × ' + numberOfNights + ' ' + #messages.msg('booking.nightsLower')}">1 phòng × 1 đêm</span>
                 </div>
                 <div class="modal-bank-row">
-                    <span class="lbl">NGÀY NHẬN / TRẢ:</span>
+                    <span class="lbl" th:text="#{booking.qrDates}">NGÀY NHẬN / TRẢ:</span>
                     <span class="val" th:text="${checkInFormatted} + ' → ' + ${checkOutFormatted}">--</span>
                 </div>
                 <div class="modal-bank-row highlight">
-                    <span class="lbl" style="color: #2563eb">SỐ TIỀN CẦN TRẢ:</span>
+                    <span class="lbl" style="color: #2563eb" th:text="#{booking.qrAmountDue}">SỐ TIỀN CẦN TRẢ:</span>
                     <span class="val" style="color: #2563eb; font-size: 1.2rem" id="modal-amount"
-                          th:text="${#numbers.formatDecimal(paidFull, 0, 'POINT', 0, 'COMMA')} + '₫'">0₫</span>
+                          th:text="${@tmI18n.formatMoney(paidFull)}">0₫</span>
                 </div>
                 <div class="modal-bank-row">
-                    <span class="lbl">HÌNH THỨC:</span>
-                    <span class="val" id="modal-option-label">Thanh toán toàn bộ</span>
+                    <span class="lbl" th:text="#{booking.qrMethod}">HÌNH THỨC:</span>
+                    <span class="val" id="modal-option-label" th:text="#{booking.payFullTitle}">Thanh toán toàn bộ</span>
                 </div>
                 <div class="modal-bank-row" id="modal-remaining-row" style="display:none;">
-                    <span class="lbl" style="color:#dc2626;">CÒN LẠI TẠI LỄ TÂN:</span>
-                    <span class="val" style="color:#dc2626;" id="modal-remaining-amount">0₫</span>
+                    <span class="lbl" style="color:#dc2626;" th:text="#{booking.qrRemaining}">CÒN LẠI TẠI LỄ TÂN:</span>
+                    <span class="val" style="color:#dc2626;" id="modal-remaining-amount" th:text="${@tmI18n.formatMoney(totalAmount - paidDeposit)}">0₫</span>
                 </div>
             </div>
 
-            <div class="modal-note" style="background:#e8f4fd;border-left:3px solid #2563eb;color:#1e3a5f;">
+            <div class="modal-note" style="background:#e8f4fd;border-left:3px solid #2563eb;color:#1e3a5f;" th:text="#{booking.qrNote}">
                 Sau khi xác nhận, bạn sẽ được chuyển sang cổng thanh toán VNPAY.
                 Khi VNPAY báo thành công, hệ thống tự ghi nhận khoản thanh toán và giữ phòng/căn trên TravelMate.
             </div>
 
             <div class="modal-btns">
-                <button class="btn-cancel-modal" onclick="document.getElementById('qrModal').classList.remove('open')">
+                <button class="btn-cancel-modal" onclick="document.getElementById('qrModal').classList.remove('open')" th:text="#{booking.qrCancelBtn}">
                     ✕ HỦY BỎ
                 </button>
                 <button class="btn-confirm-modal" id="btnConfirmModal" onclick="submitBooking()"
                         style="background:linear-gradient(135deg,#0064c8,#003d99);">
                     <i class="fa-solid fa-lock" style="margin-right:6px;"></i>
-                    THANH TOÁN QUA VNPAY
+                    <span th:text="#{booking.qrPayBtn}">THANH TOÁN QUA VNPAY</span>
                 </button>
             </div>
         </div>
@@ -785,14 +793,14 @@
                 BASE_FULL_RAW = Number(q.totalAmount || 0);
                 BASE_DEPOSIT_RAW = Number(q.depositAmount || 0);
 
-                document.getElementById('base-price-display').textContent = formatVnd(q.roomBaseSubtotal || 0) + ' VND';
+                document.getElementById('base-price-display').textContent = formatVnd(q.roomBaseSubtotal || 0);
                 const setRow = (rowId, valId, val) => {
                     const row = document.getElementById(rowId);
                     const el = document.getElementById(valId);
                     if (row && el) {
                         const num = Number(val || 0);
                         row.style.display = num > 0 ? 'flex' : 'none';
-                        el.textContent = formatVnd(num) + ' VND';
+                        el.textContent = formatVnd(num);
                     }
                 };
                 setRow('extra-adult-row', 'extra-adult-display', q.extraAdultFeeSubtotal);
@@ -814,19 +822,19 @@
 
                 const wrap = document.getElementById('right-panel-total-wrap');
                 const remDeposit = Math.max(0, Number(q.totalAmount || 0) - Number(q.depositAmount || 0));
-                wrap.dataset.full = formatVnd(q.totalAmount) + ' VND';
-                wrap.dataset.deposit = formatVnd(q.depositAmount) + ' VND';
-                wrap.dataset.remainingDeposit = formatVnd(remDeposit) + ' VND';
+                wrap.dataset.full = formatVnd(q.totalAmount);
+                wrap.dataset.deposit = formatVnd(q.depositAmount);
+                wrap.dataset.remainingDeposit = formatVnd(remDeposit);
                 selectPayment(paymentOpt);
             } catch (ignored) {}
         }
-        // Format number with dots as thousands separator (Vietnamese style)
         function formatVnd(n) {
-            return Math.round(Number(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+            if (typeof window.tmFmtMoney === 'function') return window.tmFmtMoney(n);
+            return Math.round(Number(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' đ';
         }
 
         function toModalAmount(panelAmount) {
-            return (panelAmount || '0 VND').replace(/\s*VND$/, '₫');
+            return panelAmount || formatVnd(0);
         }
 
         let depositVoucherAllowed = true;
@@ -845,23 +853,23 @@
                 }
                 option = 'FULL_PAYMENT';
             }
+            const unitTxt = IS_VILLA ? window.tmT('bkUnitVilla', 'căn') : window.tmT('bkUnitRoom', 'phòng');
             if (option === 'FULL_PAYMENT') {
                 document.getElementById('opt-full').classList.add('selected');
                 document.getElementById('modal-amount').textContent = toModalAmount(wrap.dataset.full);
-                document.getElementById('modal-option-label').textContent = 'Thanh toán toàn bộ';
+                document.getElementById('modal-option-label').textContent = window.tmT('bkPayFullTitle', 'Thanh toán toàn bộ');
                 document.getElementById('right-panel-total').textContent = wrap.dataset.full;
-                document.getElementById('right-panel-label').textContent = 'Tổng thanh toán';
-                document.getElementById('right-panel-helper').textContent = 'Bạn thanh toán toàn bộ qua VNPAY hôm nay.';
+                document.getElementById('right-panel-label').textContent = window.tmT('bkTotalPayLabel', 'Tổng thanh toán');
+                document.getElementById('right-panel-helper').textContent = window.tmT('bkPayFullHelper', 'Bạn thanh toán toàn bộ qua VNPAY hôm nay.');
                 if (remainingRow) remainingRow.style.display = 'none';
                 if (modalRemRow)  modalRemRow.style.display  = 'none';
             } else {
                 document.getElementById('opt-deposit').classList.add('selected');
                 document.getElementById('modal-amount').textContent = toModalAmount(wrap.dataset.deposit);
-                document.getElementById('modal-option-label').textContent = 'Cọc thanh toán';
+                document.getElementById('modal-option-label').textContent = window.tmT('bkPayDepositTitle', 'Cọc thanh toán');
                 document.getElementById('right-panel-total').textContent = wrap.dataset.deposit;
-                document.getElementById('right-panel-label').textContent = 'Cọc thanh toán';
-                document.getElementById('right-panel-helper').textContent = 'Bạn trả trước 30% qua VNPAY để giữ ' + (IS_VILLA ? 'căn' : 'phòng') + '.';
-                // Show remaining row
+                document.getElementById('right-panel-label').textContent = window.tmT('bkPayDepositTitle', 'Cọc thanh toán');
+                document.getElementById('right-panel-helper').textContent = window.tmT('bkPayDepositHelperUnit', 'Bạn trả trước 30% qua VNPAY để giữ {unit}.', { unit: unitTxt });
                 if (remainingRow) remainingRow.style.display = 'flex';
                 if (modalRemRow) {
                     modalRemRow.style.display = '';
@@ -869,7 +877,6 @@
                 }
             }
             document.getElementById('formPaymentOption').value = option;
-            // Toggle cancellation policy section
             const policyFull    = document.getElementById('cancel-policy-full');
             const policyDeposit = document.getElementById('cancel-policy-deposit');
             if (policyFull)    policyFull.style.display    = (option === 'FULL_PAYMENT') ? '' : 'none';
@@ -892,35 +899,30 @@
             const cb = document.getElementById('termsCheckbox');
             const termsWrap = cb ? cb.closest('div') : null;
 
-            // Reset lỗi cũ
             clearBkError('bk-phone-error');
             clearBkError('bk-name-error');
             if (termsWrap) termsWrap.style.border = '';
 
             let hasError = false;
 
-            // Kiểm tra họ tên không rỗng
             const nameVal = (document.getElementById('customerName')?.value || '').trim();
             if (!nameVal) {
-                showBkFieldError('customerName', 'bk-name-error', '⚠ Họ tên không được để trống. Vui lòng cập nhật hồ sơ.');
+                showBkFieldError('customerName', 'bk-name-error', window.tmT('bkNameEmpty', '⚠ Họ tên không được để trống. Vui lòng cập nhật hồ sơ.'));
                 hasError = true;
             }
 
-            // Kiểm tra số điện thoại hợp lệ — chuẩn hóa trước (bỏ khoảng trắng, dấu gạch)
             const phoneRaw = (document.getElementById('customerPhone')?.value || '');
-            const phoneVal = phoneRaw.replace(/[\s\-\.]/g, ''); // strip spaces, dashes, dots
+            const phoneVal = phoneRaw.replace(/[\s\-\.]/g, '');
             if (!phoneVal) {
-                showBkFieldError('customerPhone', 'bk-phone-error', '⚠ Vui lòng nhập số điện thoại trước khi thanh toán.');
+                showBkFieldError('customerPhone', 'bk-phone-error', window.tmT('bkPhoneEmpty', '⚠ Vui lòng nhập số điện thoại trước khi thanh toán.'));
                 hasError = true;
             } else if (!/^(0|\+84)[0-9]{8,10}$/.test(phoneVal)) {
-                showBkFieldError('customerPhone', 'bk-phone-error', '⚠ Số điện thoại không đúng định dạng. VD: 0901234567 hoặc +84901234567');
+                showBkFieldError('customerPhone', 'bk-phone-error', window.tmT('bkPhoneInvalid', '⚠ Số điện thoại không đúng định dạng. VD: 0901234567 hoặc +84901234567'));
                 hasError = true;
             } else {
-                // Ghi lại giá trị đã chuẩn hóa vào field để form submit đúng
                 document.getElementById('customerPhone').value = phoneVal;
             }
 
-            // Kiểm tra checkbox điều khoản
             if (!cb || !cb.checked) {
                 if (termsWrap) {
                     termsWrap.style.border = '2px solid #ef4444';
@@ -964,14 +966,12 @@
             if (btn) {
                 btn.disabled = true;
                 btn.style.opacity = '0.7';
-                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý...';
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ' + window.tmT('bkProcessing', 'Đang xử lý...');
             }
 
             document.getElementById('formCustomerName').value  = document.getElementById('customerName').value;
             document.getElementById('formCustomerPhone').value = document.getElementById('customerPhone').value;
             document.getElementById('formCustomerEmail').value = document.getElementById('customerEmail').value;
-            // formVoucherCode is already set by applyVoucher() — only use validated code
-            // Do NOT override with raw input value to prevent bypassing validation
             document.getElementById('bookingForm').submit();
         }
 
@@ -982,18 +982,17 @@
             const applyBtn = document.querySelector('[onclick="applyVoucher()"]');
 
             if (!QUOTE_BOOKABLE || Number(BASE_TOTAL_RAW || 0) <= 0) {
-                msg.innerHTML = '<span style="color:#d97706;">⚠ Số khách/phòng hiện tại chưa đủ điều kiện đặt phòng — chưa thể áp dụng voucher.</span>';
+                msg.innerHTML = '<span style="color:#d97706;">' + window.tmT('bkVoucherNotBookable', '⚠ Số khách/phòng hiện tại chưa đủ điều kiện đặt phòng — chưa thể áp dụng voucher.') + '</span>';
                 return;
             }
             if (!code) {
-                msg.innerHTML = '<span style="color:#dc2626;">⚠ Vui lòng nhập mã voucher.</span>';
+                msg.innerHTML = '<span style="color:#dc2626;">' + window.tmT('bkVoucherEmpty', '⚠ Vui lòng nhập mã voucher.') + '</span>';
                 return;
             }
 
-            // Show loading state
             applyBtn.disabled    = true;
             applyBtn.textContent = '...';
-            msg.innerHTML = '<span style="color:#2563eb;">⏳ Đang kiểm tra mã <strong>' + code + '</strong>...</span>';
+            msg.innerHTML = '<span style="color:#2563eb;">' + window.tmT('bkVoucherChecking', '⏳ Đang kiểm tra mã <strong>{code}</strong>...', { code: code }) + '</span>';
 
             try {
                 const url = '/api/voucher/check?code=' + encodeURIComponent(code)
@@ -1003,62 +1002,55 @@
                 const data = await res.json();
 
                 if (data.valid) {
-                    // ── Success ──
                     depositVoucherAllowed = data.depositAllowed !== false;
                     depositVoucherBlockMessage = data.depositBlockMessage || '';
                     const curOpt = document.getElementById('formPaymentOption').value;
                     const depositWarning = curOpt === 'DEPOSIT_30' && !depositVoucherAllowed ?
                         '<br/><span style="color:#dc2626;font-weight:700;">' + depositVoucherBlockMessage + '</span>' : '';
                     msg.innerHTML =
-                        '<span style="color:#16a34a;font-weight:700;">✅ Voucher hợp lệ! ' + data.discountDesc + '</span>' + depositWarning;
+                        '<span style="color:#16a34a;font-weight:700;">' + window.tmT('bkVoucherValidPrefix', '✅ Voucher hợp lệ! ') + data.discountDesc + '</span>' + depositWarning;
 
-                    // Show discount row in summary
                     document.getElementById('discount-row').style.display = 'flex';
                     document.getElementById('discount-code').textContent   = code;
-                    document.getElementById('discount-amount').textContent = '-' + formatVnd(data.discountAmount) + ' VND';
+                    document.getElementById('discount-amount').textContent = '-' + formatVnd(data.discountAmount);
 
-                    // Update right-panel data-* for selectPayment()
                     const wrap = document.getElementById('right-panel-total-wrap');
-                    wrap.dataset.full    = formatVnd(data.newFull)    + ' VND';
-                    wrap.dataset.deposit = formatVnd(data.newDeposit) + ' VND';
-                    // newRemaining = newTotal - newDeposit (remaining after 30% cọc)
+                    wrap.dataset.full    = formatVnd(data.newFull);
+                    wrap.dataset.deposit = formatVnd(data.newDeposit);
                     const newRemaining = data.newRemainingDeposit ?? (data.newTotal - data.newDeposit);
-                    wrap.dataset.remainingDeposit = formatVnd(newRemaining) + ' VND';
+                    wrap.dataset.remainingDeposit = formatVnd(newRemaining);
 
-                    // Refresh displayed total based on current selection
+                    const unitTxt = IS_VILLA ? window.tmT('bkUnitVilla', 'căn') : window.tmT('bkUnitRoom', 'phòng');
                     if (curOpt === 'DEPOSIT_30' && !depositVoucherAllowed) {
                         selectPayment('FULL_PAYMENT');
                     } else if (curOpt === 'FULL_PAYMENT') {
-                        document.getElementById('right-panel-total').textContent = formatVnd(data.newFull)    + ' VND';
-                        document.getElementById('modal-amount').textContent      = formatVnd(data.newFull)    + '₫';
-                        document.getElementById('right-panel-label').textContent = 'Tổng thanh toán';
-                        document.getElementById('right-panel-helper').textContent = 'Bạn thanh toán toàn bộ qua VNPAY hôm nay.';
+                        document.getElementById('right-panel-total').textContent = formatVnd(data.newFull);
+                        document.getElementById('modal-amount').textContent      = formatVnd(data.newFull);
+                        document.getElementById('right-panel-label').textContent = window.tmT('bkTotalPayLabel', 'Tổng thanh toán');
+                        document.getElementById('right-panel-helper').textContent = window.tmT('bkPayFullHelper', 'Bạn thanh toán toàn bộ qua VNPAY hôm nay.');
                     } else {
-                        document.getElementById('right-panel-total').textContent = formatVnd(data.newDeposit) + ' VND';
-                        document.getElementById('modal-amount').textContent      = formatVnd(data.newDeposit) + '₫';
-                        document.getElementById('right-panel-label').textContent = 'Cọc thanh toán';
-                        document.getElementById('right-panel-helper').textContent = 'Bạn trả trước 30% qua VNPAY để giữ ' + (IS_VILLA ? 'căn' : 'phòng') + '.';
-                        // Update remaining row
+                        document.getElementById('right-panel-total').textContent = formatVnd(data.newDeposit);
+                        document.getElementById('modal-amount').textContent      = formatVnd(data.newDeposit);
+                        document.getElementById('right-panel-label').textContent = window.tmT('bkPayDepositTitle', 'Cọc thanh toán');
+                        document.getElementById('right-panel-helper').textContent = window.tmT('bkPayDepositHelperUnit', 'Bạn trả trước 30% qua VNPAY để giữ {unit}.', { unit: unitTxt });
                         const remEl = document.getElementById('remaining-deposit-amount');
-                        if (remEl) remEl.textContent = formatVnd(newRemaining) + ' VND';
+                        if (remEl) remEl.textContent = formatVnd(newRemaining);
                         const modalRemAmt = document.getElementById('modal-remaining-amount');
-                        if (modalRemAmt) modalRemAmt.textContent = formatVnd(newRemaining) + '₫';
+                        if (modalRemAmt) modalRemAmt.textContent = formatVnd(newRemaining);
                     }
 
-                    // Store valid code for form submission
                     document.getElementById('formVoucherCode').value = code;
 
                 } else {
-                    // ── Error ──
-                    msg.innerHTML = '<span style="color:#dc2626;">❌ ' + (data.errorMsg || 'Mã voucher không hợp lệ.') + '</span>';
+                    msg.innerHTML = '<span style="color:#dc2626;">❌ ' + (data.errorMsg || window.tmT('bkVoucherInvalidDefault', 'Mã voucher không hợp lệ.')) + '</span>';
                     resetPrices();
                 }
 
             } catch (err) {
-                msg.innerHTML = '<span style="color:#dc2626;">❌ Lỗi kết nối. Vui lòng thử lại.</span>';
+                msg.innerHTML = '<span style="color:#dc2626;">' + window.tmT('bkVoucherNetError', '❌ Lỗi kết nối. Vui lòng thử lại.') + '</span>';
             } finally {
                 applyBtn.disabled    = false;
-                applyBtn.textContent = 'Áp dụng';
+                applyBtn.textContent = window.tmT('bkApplyBtn', 'Áp dụng');
             }
         }
 
@@ -1069,7 +1061,6 @@
             applyVoucher();
         }
 
-        // === Remove voucher ===
         function removeVoucher() {
             document.getElementById('voucherCodeInput').value    = '';
             document.getElementById('voucherMsg').textContent    = '';
@@ -1080,9 +1071,7 @@
             resetPrices();
         }
 
-        // === Reset voucher state when user modifies input ===
         function resetVoucherOnInput() {
-            // If a voucher was previously validated, clear it when user changes input
             const formCode = document.getElementById('formVoucherCode').value;
             if (formCode) {
                 document.getElementById('formVoucherCode').value = '';
@@ -1094,32 +1083,32 @@
             }
         }
 
-        // === Reset prices back to base (no voucher) ===
         function resetPrices() {
             depositVoucherAllowed = true;
             depositVoucherBlockMessage = '';
 
             const wrap = document.getElementById('right-panel-total-wrap');
             const baseRemaining = BASE_TOTAL_RAW - BASE_DEPOSIT_RAW;
-            wrap.dataset.full    = formatVnd(BASE_FULL_RAW)    + ' VND';
-            wrap.dataset.deposit = formatVnd(BASE_DEPOSIT_RAW) + ' VND';
-            wrap.dataset.remainingDeposit = formatVnd(baseRemaining) + ' VND';
+            wrap.dataset.full    = formatVnd(BASE_FULL_RAW);
+            wrap.dataset.deposit = formatVnd(BASE_DEPOSIT_RAW);
+            wrap.dataset.remainingDeposit = formatVnd(baseRemaining);
 
             const curOpt = document.getElementById('formPaymentOption').value;
+            const unitTxt = IS_VILLA ? window.tmT('bkUnitVilla', 'căn') : window.tmT('bkUnitRoom', 'phòng');
             if (curOpt === 'FULL_PAYMENT') {
-                document.getElementById('right-panel-total').textContent = formatVnd(BASE_FULL_RAW)    + ' VND';
-                document.getElementById('modal-amount').textContent      = formatVnd(BASE_FULL_RAW)    + '₫';
-                document.getElementById('right-panel-label').textContent = 'Tổng thanh toán';
-                document.getElementById('right-panel-helper').textContent = 'Bạn thanh toán toàn bộ qua VNPAY hôm nay.';
+                document.getElementById('right-panel-total').textContent = formatVnd(BASE_FULL_RAW);
+                document.getElementById('modal-amount').textContent      = formatVnd(BASE_FULL_RAW);
+                document.getElementById('right-panel-label').textContent = window.tmT('bkTotalPayLabel', 'Tổng thanh toán');
+                document.getElementById('right-panel-helper').textContent = window.tmT('bkPayFullHelper', 'Bạn thanh toán toàn bộ qua VNPAY hôm nay.');
             } else {
-                document.getElementById('right-panel-total').textContent = formatVnd(BASE_DEPOSIT_RAW) + ' VND';
-                document.getElementById('modal-amount').textContent      = formatVnd(BASE_DEPOSIT_RAW) + '₫';
-                document.getElementById('right-panel-label').textContent = 'Cọc thanh toán';
-                document.getElementById('right-panel-helper').textContent = 'Bạn trả trước 30% qua VNPAY để giữ ' + (IS_VILLA ? 'căn' : 'phòng') + '.';
+                document.getElementById('right-panel-total').textContent = formatVnd(BASE_DEPOSIT_RAW);
+                document.getElementById('modal-amount').textContent      = formatVnd(BASE_DEPOSIT_RAW);
+                document.getElementById('right-panel-label').textContent = window.tmT('bkPayDepositTitle', 'Cọc thanh toán');
+                document.getElementById('right-panel-helper').textContent = window.tmT('bkPayDepositHelperUnit', 'Bạn trả trước 30% qua VNPAY để giữ {unit}.', { unit: unitTxt });
                 const remEl = document.getElementById('remaining-deposit-amount');
-                if (remEl) remEl.textContent = formatVnd(baseRemaining) + ' VND';
+                if (remEl) remEl.textContent = formatVnd(baseRemaining);
                 const modalRemAmt = document.getElementById('modal-remaining-amount');
-                if (modalRemAmt) modalRemAmt.textContent = formatVnd(baseRemaining) + '₫';
+                if (modalRemAmt) modalRemAmt.textContent = formatVnd(baseRemaining);
             }
         }
 

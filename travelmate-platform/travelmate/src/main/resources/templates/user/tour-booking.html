@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html th:lang="${@tmI18n.lang()}" xmlns:th="http://www.thymeleaf.org">
 
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title th:text="${'Đặt Tour: ' + tour.name() + ' — TravelMate'}">Đặt Tour — TravelMate</title>
+    <title th:text="${#messages.msg('tourBooking.pageTitlePrefix') + ' ' + tour.name() + ' — TravelMate'}">Đặt Tour — TravelMate</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
@@ -20,16 +20,16 @@
     <section class="tour-catalog-hero" style="padding: 24px 0 22px;">
         <div class="tm-wrap">
             <nav class="tm-breadcrumb">
-                <a th:href="@{/}">Trang chủ</a>
+                <a th:href="@{/}" th:text="#{tourBooking.breadcrumbHome}">Trang chủ</a>
                 <span>/</span>
-                <a th:href="@{/tours}">Tour du lịch</a>
+                <a th:href="@{/tours}" th:text="#{tourBooking.breadcrumbTours}">Tour du lịch</a>
                 <span>/</span>
                 <a th:href="@{/tours/{id}(id=${tour.id()})}" th:text="${tour.tourCode()}">TOUR</a>
                 <span>/</span>
-                <span>Đặt chỗ</span>
+                <span th:text="#{tourBooking.breadcrumbBooking}">Đặt chỗ</span>
             </nav>
             <h1 style="font-size:clamp(1.25rem, 2.5vw, 1.7rem);" th:text="${tour.name()}">Tên Tour</h1>
-            <p th:text="${tour.durationLabel() + ' — Khởi hành từ ' + tour.departureLocation()}">Thời lượng</p>
+            <p th:text="${@tmI18n.text(tour.durationLabel()) + #messages.msg('tourBooking.durationFrom') + ' ' + @tmI18n.city(tour.departureLocation())}">Thời lượng</p>
         </div>
     </section>
 
@@ -40,22 +40,22 @@
         <div class="tour-steps-bar">
             <button type="button" class="tour-step-pill is-active" data-step="1" onclick="goToStep(1)">
                 <span class="tour-step-num">1</span>
-                <span>Lịch khởi hành &amp; Hành khách</span>
+                <span th:text="#{tourBooking.step1Pill}">Lịch khởi hành &amp; Hành khách</span>
             </button>
             <button type="button" class="tour-step-pill" data-step="2" onclick="goToStep(2)">
                 <span class="tour-step-num">2</span>
-                <span>Lưu trú theo chặng</span>
+                <span th:text="#{tourBooking.step2Pill}">Lưu trú theo chặng</span>
             </button>
             <button type="button" class="tour-step-pill" data-step="3" onclick="goToStep(3)">
                 <span class="tour-step-num">3</span>
-                <span>Xác nhận &amp; Thanh toán</span>
+                <span th:text="#{tourBooking.step3Pill}">Xác nhận &amp; Thanh toán</span>
             </button>
         </div>
 
         <div th:if="${linkedBooking != null}" style="margin-bottom:16px; padding:12px 16px; background:#EAF4FF; border:1px solid #BFDBFE; border-radius:12px; color:#0F3D75; font-size:0.88rem;">
             <i class="fa-solid fa-link"></i>
-            Đang ghép Tour trong ngày với đơn lưu trú:
-            <strong th:text="${linkedBooking.bookingCode + ' — ' + linkedBooking.accommodation.name}">BK</strong>
+            <span th:text="#{tourBooking.dayStayBanner}">Đang ghép Tour trong ngày với đơn lưu trú:</span>
+            <strong th:text="${linkedBooking.bookingCode + ' — ' + @tmI18n.text(linkedBooking.accommodation.name)}">BK</strong>
         </div>
 
         <div class="tour-detail-layout" style="padding-top:0;">
@@ -64,7 +64,7 @@
                 <!-- STEP 1 -->
                 <section class="tb-step-section" data-step="1">
                     <div class="tour-panel">
-                        <h2 class="tour-panel__title"><i class="fa-regular fa-calendar-check"></i> Bước 1: Chọn lịch khởi hành &amp; số khách</h2>
+                        <h2 class="tour-panel__title"><i class="fa-regular fa-calendar-check"></i> <span th:text="#{tourBooking.step1Title}">Bước 1: Chọn lịch khởi hành &amp; số khách</span></h2>
                         <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:18px;">
                             <div th:each="dep : ${openDepartures}"
                                  class="dep-option-card tb-dep-card"
@@ -79,13 +79,13 @@
                                  onclick="selectBookingDeparture(this)">
                                 <div class="tb-dep-row">
                                     <div class="tb-dep-meta">
-                                        <strong th:text="${'Khởi hành ' + #temporals.format(dep.departureDate(), 'dd/MM/yyyy') + (dep.departureTime() != null ? ' · ' + dep.departureTime() : '')}">Ngày</strong>
-                                        <div style="font-size:0.8rem; color:#64748B; word-break:break-word;" th:text="${'Mã: ' + dep.departureCode() + (dep.meetingPoint() != null ? ' — Đón: ' + dep.meetingPoint() : '')}">Mã</div>
+                                        <strong th:text="${#messages.msg('tourBooking.depDatePrefix') + ' ' + #temporals.format(dep.departureDate(), 'dd/MM/yyyy') + (dep.departureTime() != null ? ' · ' + dep.departureTime() : '')}">Ngày</strong>
+                                        <div style="font-size:0.8rem; color:#64748B; word-break:break-word;" th:text="${#messages.msg('tourBooking.depCodePrefix') + ' ' + dep.departureCode() + (dep.meetingPoint() != null ? ' ' + #messages.msg('tourBooking.depPickupPrefix') + ' ' + @tmI18n.text(dep.meetingPoint()) : '')}">Mã</div>
                                     </div>
                                     <div class="tb-dep-price">
-                                        <span class="tm-badge tm-badge--success" th:text="${'Còn ' + dep.remainingSlots() + ' suất'}">Còn</span>
+                                        <span class="tm-badge tm-badge--success" th:text="#{tourDetail.sidebar.slotsLeft(${dep.remainingSlots()})}">Còn</span>
                                         <div style="font-weight:800; color:#C76508; margin-top:4px;" class="tm-vnd"
-                                             th:text="${#numbers.formatDecimal(dep.adultPrice(), 1, 'POINT', 0, 'COMMA') + ' đ / người lớn'}">0 đ</div>
+                                             th:text="${@tmI18n.formatMoney(dep.adultPrice()) + ' ' + #messages.msg('tourBooking.perAdultUnit')}">0 đ</div>
                                     </div>
                                 </div>
                             </div>
@@ -94,9 +94,9 @@
                         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px;">
                             <div style="border:1px solid #E2E8F0; border-radius:12px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center;">
                                 <div>
-                                    <div style="font-weight:700; font-size:0.92rem;">Người lớn</div>
+                                    <div style="font-weight:700; font-size:0.92rem;" th:text="#{tourBooking.adultsShort}">Người lớn</div>
                                     <div style="font-size:0.78rem; color:#64748B;"
-                                         th:text="${'Từ ' + (tour.childPolicy != null and tour.childPolicy.adultMinAge > 0 ? tour.childPolicy.adultMinAge : 16) + ' tuổi trở lên'}">Từ 16 tuổi trở lên</div>
+                                         th:text="${#messages.msg('tourBooking.adultAgeRangePrefix') + ' ' + (tour.childPolicy != null and tour.childPolicy.adultMinAge > 0 ? tour.childPolicy.adultMinAge : 16) + (#messages.msg('tourBooking.adultAgeRangeSuffix').startsWith('+') ? '' : ' ') + #messages.msg('tourBooking.adultAgeRangeSuffix')}">Từ 16 tuổi trở lên</div>
                                 </div>
                                 <div style="display:flex; align-items:center; gap:10px;">
                                     <button type="button" class="tm-btn tm-btn--outline tm-btn--sm" onclick="adjustBookingGuests('adults', -1)">-</button>
@@ -107,9 +107,9 @@
 
                             <div style="border:1px solid #E2E8F0; border-radius:12px; padding:12px 14px; display:flex; justify-content:space-between; align-items:center;">
                                 <div>
-                                    <div style="font-weight:700; font-size:0.92rem;">Trẻ em</div>
+                                    <div style="font-weight:700; font-size:0.92rem;" th:text="#{tourBooking.childrenShort}">Trẻ em</div>
                                     <div style="font-size:0.78rem; color:#64748B;"
-                                         th:text="${'Dưới ' + (tour.childPolicy != null and tour.childPolicy.adultMinAge > 0 ? tour.childPolicy.adultMinAge : 16) + ' tuổi'}">Dưới 16 tuổi</div>
+                                         th:text="${#messages.msg('tourBooking.childAgeRangePrefix') + ' ' + (tour.childPolicy != null and tour.childPolicy.adultMinAge > 0 ? tour.childPolicy.adultMinAge : 16) + ' ' + #messages.msg('tourBooking.childAgeRangeSuffix')}">Dưới 16 tuổi</div>
                                 </div>
                                 <div style="display:flex; align-items:center; gap:10px;">
                                     <button type="button" class="tm-btn tm-btn--outline tm-btn--sm" onclick="adjustBookingGuests('children', -1)">-</button>
@@ -121,7 +121,7 @@
 
                         <div style="display:flex; justify-content:flex-end; margin-top:20px;">
                             <button type="button" class="tm-btn tm-btn--primary" onclick="goToStep(2)">
-                                Tiếp tục <i class="fa-solid fa-arrow-right"></i>
+                                <span th:text="#{tourBooking.continueBtn}">Tiếp tục</span> <i class="fa-solid fa-arrow-right"></i>
                             </button>
                         </div>
                     </div>
@@ -132,10 +132,10 @@
                     <div id="tbStaySegmentsContainer"></div>
                     <div style="display:flex; justify-content:space-between; gap:12px;">
                         <button type="button" class="tm-btn tm-btn--outline" onclick="goToStep(1)">
-                            <i class="fa-solid fa-arrow-left"></i> Quay lại bước 1
+                            <i class="fa-solid fa-arrow-left"></i> <span th:text="#{tourBooking.backStep1Btn}">Quay lại bước 1</span>
                         </button>
                         <button type="button" class="tm-btn tm-btn--primary" onclick="goToStep(3)">
-                            Tiếp tục xác nhận <i class="fa-solid fa-arrow-right"></i>
+                            <span th:text="#{tourBooking.continueConfirmBtn}">Tiếp tục xác nhận</span> <i class="fa-solid fa-arrow-right"></i>
                         </button>
                     </div>
                 </section>
@@ -143,44 +143,44 @@
                 <!-- STEP 3 -->
                 <section class="tb-step-section" data-step="3" style="display:none;">
                     <div class="tour-panel">
-                        <h2 class="tour-panel__title"><i class="fa-regular fa-id-card"></i> Thông tin người đặt &amp; Hành khách</h2>
+                        <h2 class="tour-panel__title"><i class="fa-regular fa-id-card"></i> <span th:text="#{tourBooking.step3CardTitle}">Thông tin người đặt &amp; Hành khách</span></h2>
                         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:14px;">
                             <div>
-                                <label for="tbCustomerName" style="display:block; font-size:0.78rem; font-weight:700; margin-bottom:5px;">Họ tên liên hệ *</label>
+                                <label for="tbCustomerName" style="display:block; font-size:0.78rem; font-weight:700; margin-bottom:5px;" th:text="#{tourBooking.contactName}">Họ tên liên hệ *</label>
                                 <input type="text" id="tbCustomerName" th:value="${customerName}" required
                                        style="width:100%; height:44px; border:1px solid #E2E8F0; border-radius:10px; padding:0 12px; box-sizing:border-box;" />
                             </div>
                             <div>
-                                <label for="tbCustomerPhone" style="display:block; font-size:0.78rem; font-weight:700; margin-bottom:5px;">Số điện thoại *</label>
+                                <label for="tbCustomerPhone" style="display:block; font-size:0.78rem; font-weight:700; margin-bottom:5px;" th:text="#{tourBooking.contactPhone}">Số điện thoại *</label>
                                 <input type="text" id="tbCustomerPhone" th:value="${customerPhone}" required
                                        style="width:100%; height:44px; border:1px solid #E2E8F0; border-radius:10px; padding:0 12px; box-sizing:border-box;" />
                             </div>
                             <div>
-                                <label for="tbCustomerEmail" style="display:block; font-size:0.78rem; font-weight:700; margin-bottom:5px;">Email nhận xác nhận *</label>
+                                <label for="tbCustomerEmail" style="display:block; font-size:0.78rem; font-weight:700; margin-bottom:5px;" th:text="#{tourBooking.contactEmail}">Email nhận xác nhận *</label>
                                 <input type="email" id="tbCustomerEmail" th:value="${customerEmail}" required
                                        style="width:100%; height:44px; border:1px solid #E2E8F0; border-radius:10px; padding:0 12px; box-sizing:border-box;" />
                             </div>
                         </div>
 
                         <div style="margin-bottom:14px;">
-                            <div style="font-weight:700; font-size:0.86rem; margin-bottom:8px;">Danh sách hành khách tham gia Tour</div>
+                            <div style="font-weight:700; font-size:0.86rem; margin-bottom:8px;" th:text="#{tourBooking.passengerListTitle}">Danh sách hành khách tham gia Tour</div>
                             <div id="tbPassengersContainer"></div>
                         </div>
 
                         <div>
-                            <label for="tbNote" style="display:block; font-size:0.78rem; font-weight:700; margin-bottom:5px;">Ghi chú (tùy chọn)</label>
-                            <textarea id="tbNote" rows="2" placeholder="Yêu cầu ăn chay, đón tại sảnh khách sạn..."
+                            <label for="tbNote" style="display:block; font-size:0.78rem; font-weight:700; margin-bottom:5px;" th:text="#{tourBooking.specialNotes}">Ghi chú (tùy chọn)</label>
+                            <textarea id="tbNote" rows="2" th:placeholder="#{tourBooking.specialNotesPlaceholder}" placeholder="Yêu cầu ăn chay, đón tại sảnh khách sạn..."
                                       style="width:100%; border:1px solid #E2E8F0; border-radius:10px; padding:10px 12px; font-family:inherit; box-sizing:border-box;"></textarea>
                         </div>
                     </div>
 
                     <div class="tour-panel">
-                        <h2 class="tour-panel__title"><i class="fa-solid fa-ticket"></i> Ưu đãi &amp; Hình thức thanh toán</h2>
+                        <h2 class="tour-panel__title"><i class="fa-solid fa-ticket"></i> <span th:text="#{tourBooking.payCardTitle}">Ưu đãi &amp; Hình thức thanh toán</span></h2>
                         <div style="margin-bottom:14px;">
-                            <label for="tbVoucherSelect" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:6px;">Chọn Voucher khả dụng</label>
+                            <label for="tbVoucherSelect" style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:6px;" th:text="#{tourBooking.voucherLabel}">Chọn Voucher khả dụng</label>
                             <select id="tbVoucherSelect" onchange="onVoucherSelectChange(this.value)"
                                     style="width:100%; height:44px; border:1px solid #E2E8F0; border-radius:10px; padding:0 12px; background:#fff;">
-                                <option value="">-- Không áp dụng mã giảm giá --</option>
+                                <option value="" th:text="#{tourBooking.voucherDefault}">-- Không áp dụng mã giảm giá --</option>
                             </select>
                         </div>
 
@@ -188,15 +188,15 @@
                             <label style="border:1.5px solid #E2E8F0; border-radius:12px; padding:12px; cursor:pointer; display:flex; align-items:flex-start; gap:10px;">
                                 <input type="radio" name="tbPayOpt" value="FULL_PAYMENT" checked onchange="onPaymentOptionChange(this.value)" />
                                 <span>
-                                    <strong style="display:block; font-size:0.9rem;">Thanh toán 100% VNPAY</strong>
-                                    <span style="font-size:0.78rem; color:#64748B;">Hoàn tất toàn bộ giá trị đơn ngay</span>
+                                    <strong style="display:block; font-size:0.9rem;" th:text="#{tourBooking.payFullTitle}">Thanh toán 100% VNPAY</strong>
+                                    <span style="font-size:0.78rem; color:#64748B;" th:text="#{tourBooking.payFullDesc}">Hoàn tất toàn bộ giá trị đơn ngay</span>
                                 </span>
                             </label>
                             <label style="border:1.5px solid #E2E8F0; border-radius:12px; padding:12px; cursor:pointer; display:flex; align-items:flex-start; gap:10px;">
                                 <input type="radio" name="tbPayOpt" value="DEPOSIT_30" onchange="onPaymentOptionChange(this.value)" />
                                 <span>
-                                    <strong style="display:block; font-size:0.9rem;">Đặt cọc 30% VNPAY</strong>
-                                    <span style="font-size:0.78rem; color:#64748B;">Giữ suất và thanh toán 70% còn lại</span>
+                                    <strong style="display:block; font-size:0.9rem;" th:text="#{tourBooking.payDepositTitle}">Đặt cọc 30% VNPAY</strong>
+                                    <span style="font-size:0.78rem; color:#64748B;" th:text="#{tourBooking.payDepositDesc}">Giữ suất và thanh toán 70% còn lại</span>
                                 </span>
                             </label>
                         </div>
@@ -204,11 +204,11 @@
 
                     <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;">
                         <button type="button" class="tm-btn tm-btn--outline" onclick="goToStep(2)">
-                            <i class="fa-solid fa-arrow-left"></i> Quay lại bước trước
+                            <i class="fa-solid fa-arrow-left"></i> <span th:text="#{tourBooking.backPrevBtn}">Quay lại bước trước</span>
                         </button>
                         <button type="button" id="btnConfirmCreateTripOrder" class="tm-btn tm-btn--primary"
                                 style="min-height:48px; padding:0 24px;" onclick="submitTripOrderBooking()">
-                            <i class="fa-solid fa-credit-card"></i> Xác nhận &amp; Thanh toán VNPAY
+                            <i class="fa-solid fa-credit-card"></i> <span th:text="#{tourBooking.submitBtn}">Xác nhận &amp; Thanh toán VNPAY</span>
                         </button>
                     </div>
                 </section>
@@ -217,31 +217,31 @@
             <!-- Sticky Quote Summary Sidebar -->
             <aside class="tour-sticky-sidebar">
                 <div class="tour-panel">
-                    <h3 class="tour-panel__title"><i class="fa-solid fa-receipt"></i> Tóm tắt đơn &amp; Báo giá</h3>
+                    <h3 class="tour-panel__title"><i class="fa-solid fa-receipt"></i> <span th:text="#{tourBooking.summaryTitle}">Tóm tắt đơn &amp; Báo giá</span></h3>
                     <div class="price-row-split">
-                        <span>Tiền vé Tour</span>
-                        <strong class="tm-vnd" id="sumTourSubtotal">0 đ</strong>
+                        <span th:text="#{tourBooking.summary.tourSubtotal}">Tiền vé Tour</span>
+                        <strong class="tm-vnd" id="sumTourSubtotal" th:text="'0' + ${@tmI18n.currencyUnit()}">0 đ</strong>
                     </div>
                     <div id="sumPricingBreakdownBox" style="font-size:0.78rem;color:#64748B;margin:-4px 0 8px;display:flex;flex-direction:column;gap:4px;"></div>
                     <div class="price-row-split">
-                        <span>Phụ thu lưu trú</span>
-                        <strong class="tm-vnd" id="sumStaySubtotal">0 đ</strong>
+                        <span th:text="#{tourBooking.summary.staySubtotal}">Phụ thu lưu trú</span>
+                        <strong class="tm-vnd" id="sumStaySubtotal" th:text="'0' + ${@tmI18n.currencyUnit()}">0 đ</strong>
                     </div>
                     <div class="price-row-split">
-                        <span>Giảm giá Voucher</span>
-                        <strong class="tm-vnd" style="color:#168447;" id="sumDiscount">-0 đ</strong>
+                        <span th:text="#{tourBooking.summary.discount}">Giảm giá Voucher</span>
+                        <strong class="tm-vnd" style="color:#168447;" id="sumDiscount" th:text="'-0' + ${@tmI18n.currencyUnit()}">-0 đ</strong>
                     </div>
                     <div class="price-row-split" style="font-size:1rem; font-weight:800;">
-                        <span>Tổng cộng</span>
-                        <span class="tm-vnd" id="sumTotalAmount" style="color:#142438;">0 đ</span>
+                        <span th:text="#{tourBooking.summary.total}">Tổng cộng</span>
+                        <span class="tm-vnd" id="sumTotalAmount" style="color:#142438;" th:text="'0' + ${@tmI18n.currencyUnit()}">0 đ</span>
                     </div>
                     <div class="price-row-split" style="font-size:1.02rem; font-weight:800;">
-                        <span style="white-space:nowrap;">Thanh toán hôm nay</span>
-                        <span class="tm-vnd" id="sumPaidToday" style="color:#C76508;">0 đ</span>
+                        <span style="white-space:nowrap;" th:text="#{tourBooking.payAmountLabel}">Thanh toán hôm nay</span>
+                        <span class="tm-vnd" id="sumPaidToday" style="color:#C76508;" th:text="'0' + ${@tmI18n.currencyUnit()}">0 đ</span>
                     </div>
                     <div class="price-row-split" id="sumRemainRow" style="display:none;">
-                        <span style="color:#64748B;">Còn lại</span>
-                        <strong class="tm-vnd" id="sumRemainAmount">0 đ</strong>
+                        <span style="color:#64748B;" th:text="#{tourBooking.summary.remaining}">Còn lại</span>
+                        <strong class="tm-vnd" id="sumRemainAmount" th:text="'0' + ${@tmI18n.currencyUnit()}">0 đ</strong>
                     </div>
 
                     <div id="sumQuoteStatus" style="display:none; margin-top:12px; padding:10px 12px; background:#FEF2F2; border-radius:10px; color:#DC2626; font-size:0.84rem; font-weight:600;"></div>

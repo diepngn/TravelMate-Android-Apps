@@ -248,29 +248,38 @@ public class TripBookingService {
         TourDeparture.AvailabilityEvaluation eval = departure.evaluateAvailability(
                 tour, Math.max(1, slotsNeeded), LocalDateTime.now(TourDeparture.VIETNAM_ZONE));
         boolean hasStaySelections = request.staySelections() != null && !request.staySelections().isEmpty();
+        boolean skipStayForTicketPreview = Boolean.TRUE.equals(request.ticketOnly()) && !hasStaySelections;
         List<Integer> resolvedChildAges = request.childrenAges() != null ? request.childrenAges() : List.of();
-        List<ResolvedSegmentSelection> resolvedStays = (eval.bookable() || hasStaySelections)
+        List<ResolvedSegmentSelection> resolvedStays = (!skipStayForTicketPreview && (eval.bookable() || hasStaySelections))
                 ? resolveStaySelections(tour, departure, request.adults(), request.children(), resolvedChildAges,
                         request.staySelections(), false)
                 : List.of();
 
         boolean slotsOk = eval.bookable();
+        boolean en = CustomerLocalizationService.isEnLocale();
         String availabilityMessage = slotsOk ? null : eval.message();
         if (slotsOk) {
             for (ResolvedSegmentSelection stay : resolvedStays) {
                 if (stay.availableInRange < stay.roomQuantity) {
                     slotsOk = false;
-                    availabilityMessage = "Phòng " + stay.room.getRoomName() + " tại "
-                            + stay.accommodation.getName() + " chỉ còn " + stay.availableInRange
-                            + " phòng trống từ " + stay.checkIn + " đến " + stay.checkOut + ".";
+                    availabilityMessage = en
+                            ? "Room '" + CustomerLocalizationService.translate(stay.room.getRoomName()) + "' at "
+                                + stay.accommodation.getName() + " only has " + stay.availableInRange
+                                + " available from " + stay.checkIn + " to " + stay.checkOut + "."
+                            : "Phòng " + stay.room.getRoomName() + " tại "
+                                + stay.accommodation.getName() + " chỉ còn " + stay.availableInRange
+                                + " phòng trống từ " + stay.checkIn + " đến " + stay.checkOut + ".";
                     break;
                 }
                 if (!stay.capacitySufficient) {
                     slotsOk = false;
                     availabilityMessage = stay.rejectionReason != null && !stay.rejectionReason().isBlank()
                             ? stay.rejectionReason
-                            : "Số phòng đã chọn tại " + stay.accommodation.getName()
-                                + " không đủ sức chứa cho " + totalGuests + " khách.";
+                            : (en
+                                ? "Selected rooms at " + stay.accommodation.getName()
+                                    + " cannot accommodate " + totalGuests + " guests."
+                                : "Số phòng đã chọn tại " + stay.accommodation.getName()
+                                    + " không đủ sức chứa cho " + totalGuests + " khách.");
                     break;
                 }
             }
@@ -284,15 +293,15 @@ public class TripBookingService {
                 .map(s -> new SegmentStayQuoteDto(
                         s.segment != null ? s.segment.getId() : null,
                         s.segment != null ? s.segment.getSegmentOrder() : 1,
-                        s.segment != null ? s.segment.getTitle() : "Lưu trú kết hợp cùng tour",
-                        s.accommodation.getCity(),
+                        CustomerLocalizationService.translate(s.segment != null ? s.segment.getTitle() : "Lưu trú kết hợp cùng tour"),
+                        CustomerLocalizationService.translate(s.accommodation.getCity()),
                         s.checkIn,
                         s.checkOut,
                         s.nights,
                         s.accommodation.getId(),
                         s.accommodation.getName(),
                         s.room.getId(),
-                        s.room.getRoomName(),
+                        CustomerLocalizationService.translate(s.room.getRoomName()),
                         s.roomQuantity,
                         s.room.getPricePerNight(),
                         s.comboDiscountPercent,
@@ -332,7 +341,7 @@ public class TripBookingService {
         return new TripOrderQuoteResponse(
                 tour.getId(),
                 tour.getTourCode(),
-                tour.getName(),
+                CustomerLocalizationService.translate(tour.getName()),
                 tour.getTourType().name(),
                 departure.getId(),
                 departure.getDepartureCode(),
@@ -356,7 +365,10 @@ public class TripBookingService {
                 stayDtos,
                 slotsOk,
                 availabilityMessage != null ? availabilityMessage
-                        : (linkedExisting != null ? "Kết hợp với đơn phòng " + linkedExisting.getBookingCode() : "Đủ suất và phòng trống"),
+                        : (linkedExisting != null
+                            ? (en ? "Combined with stay booking " + linkedExisting.getBookingCode()
+                                  : "Kết hợp với đơn phòng " + linkedExisting.getBookingCode())
+                            : (en ? "Tour slots & rooms available" : "Đủ suất và phòng trống")),
                 tourClass.effectiveAdults(),
                 tourClass.effectiveChildren(),
                 tourClass.effectiveInfants(),
@@ -1295,25 +1307,27 @@ public class TripBookingService {
         }
         BigDecimal safeAmount = orderAmount != null ? orderAmount : BigDecimal.ZERO;
         TripOrderType resolvedType = orderType != null ? orderType : TripOrderType.TOUR_ONLY;
+        boolean en = CustomerLocalizationService.isEnLocale();
         return voucherService.getPublicVouchers().stream()
                 .filter(v -> v.resolveTargetType().supportsTripOrder(resolvedType))
                 .map(v -> {
                     BigDecimal minOrder = v.getMinOrderAmount() != null ? v.getMinOrderAmount() : BigDecimal.ZERO;
                     boolean eligible = safeAmount.compareTo(minOrder) >= 0;
                     String reason = eligible ? null
-                            : "Đơn tối thiểu " + String.format("%,.0fđ", minOrder);
+                            : (en ? "Min. spend " + CustomerLocalizationService.formatVndStatic(minOrder)
+                                  : "Đơn tối thiểu " + String.format("%,.0fđ", minOrder));
                     long estDiscount = eligible ? voucherService.calculateDiscount(v, safeAmount).longValue() : 0L;
                     return new TripOrderVoucherOptionDto(
                             v.getId(),
                             v.getCode(),
-                            v.getName(),
-                            v.getDescription(),
+                            CustomerLocalizationService.translate(v.getName()),
+                            CustomerLocalizationService.translate(v.getDescription()),
                             v.getDiscountType() != null ? v.getDiscountType().name() : null,
                             v.getDiscountValue(),
                             v.getMaxDiscountAmount(),
                             minOrder,
                             v.resolveTargetType().name(),
-                            v.resolveTargetType().getDisplayName(),
+                            en ? CustomerLocalizationService.translate(v.resolveTargetType().getDisplayName()) : v.resolveTargetType().getDisplayName(),
                             v.getStartDate(),
                             v.getEndDate(),
                             estDiscount,
@@ -1370,7 +1384,7 @@ public class TripBookingService {
                 order.getTotalAmount(),
                 order.getPaidAmount(),
                 order.getRemainingAmount(),
-                tourName,
+                CustomerLocalizationService.translate(tourName),
                 primaryTb != null ? primaryTb.getDepartureDate() : null,
                 primaryTb != null ? primaryTb.getReturnDate() : null,
                 rooms.size(),
@@ -1385,8 +1399,8 @@ public class TripBookingService {
                 canCancel,
                 canReview,
                 tourImageUrl,
-                tourDuration,
-                tourDest,
+                CustomerLocalizationService.translate(tourDuration),
+                CustomerLocalizationService.translate(tourDest),
                 order.getAdults() != null ? order.getAdults() : (primaryTb != null ? primaryTb.getAdults() : null),
                 order.getChildren() != null ? order.getChildren() : (primaryTb != null ? primaryTb.getChildren() : null),
                 order.getInfants() != null ? order.getInfants() : (primaryTb != null && primaryTb.getInfants() != null ? primaryTb.getInfants() : 0),
@@ -1552,7 +1566,7 @@ public class TripBookingService {
                 tbDtos,
                 roomDtos,
                 vnpayUrl,
-                cancelPolicy,
+                CustomerLocalizationService.translate(cancelPolicy),
                 freeHours,
                 order.getConfirmedAt(),
                 order.getCompletedAt(),

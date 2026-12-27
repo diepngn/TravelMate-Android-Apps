@@ -3,6 +3,7 @@ package com.travelmate.entity;
 import com.travelmate.entity.enums.ChildPricingType;
 import com.travelmate.entity.enums.TourDepartureStatus;
 import com.travelmate.entity.enums.TourStatus;
+import com.travelmate.service.CustomerLocalizationService;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -164,6 +165,7 @@ public class TourDeparture {
         LocalDateTime effectiveDeadline = resolveEffectiveBookingDeadline();
         String depCode = departureCode != null && !departureCode.isBlank() ? departureCode : ("#" + id);
 
+        boolean en = CustomerLocalizationService.isEnLocale();
         if (targetTour != null) {
             String tourCode = targetTour.getTourCode() != null && !targetTour.getTourCode().isBlank()
                     ? targetTour.getTourCode()
@@ -172,7 +174,7 @@ public class TourDeparture {
                 return new AvailabilityEvaluation(
                         false,
                         AvailabilityCode.TOUR_INACTIVE,
-                        "Tour " + tourCode + " đã ngừng kinh doanh.",
+                        en ? "Tour " + tourCode + " is no longer available." : "Tour " + tourCode + " đã ngừng kinh doanh.",
                         remaining,
                         effectiveDeadline
                 );
@@ -181,7 +183,7 @@ public class TourDeparture {
                 return new AvailabilityEvaluation(
                         false,
                         AvailabilityCode.TOUR_NOT_PUBLISHED,
-                        "Tour " + tourCode + " chưa mở bán.",
+                        en ? "Tour " + tourCode + " is not yet published." : "Tour " + tourCode + " chưa mở bán.",
                         remaining,
                         effectiveDeadline
                 );
@@ -192,7 +194,7 @@ public class TourDeparture {
             return new AvailabilityEvaluation(
                     false,
                     AvailabilityCode.CANCELLED,
-                    "Lịch khởi hành " + depCode + " đã bị hủy.",
+                    en ? "Departure " + depCode + " has been cancelled." : "Lịch khởi hành " + depCode + " đã bị hủy.",
                     remaining,
                     effectiveDeadline
             );
@@ -203,7 +205,8 @@ public class TourDeparture {
             return new AvailabilityEvaluation(
                     false,
                     AvailabilityCode.ENDED,
-                    "Lịch khởi hành " + depCode + " đã kết thúc (quá hạn ngày khởi hành " + departureDate + ").",
+                    en ? "Departure " + depCode + " has ended (" + departureDate + ")."
+                       : "Lịch khởi hành " + depCode + " đã kết thúc (quá hạn ngày khởi hành " + departureDate + ").",
                     remaining,
                     effectiveDeadline
             );
@@ -213,7 +216,8 @@ public class TourDeparture {
             return new AvailabilityEvaluation(
                     false,
                     AvailabilityCode.BOOKING_DEADLINE_PASSED,
-                    "Đã hết thời hạn nhận đặt Tour cho lịch khởi hành " + depCode
+                    en ? "Booking deadline for departure " + depCode + " has passed (" + effectiveDeadline.format(DEADLINE_FMT) + ")."
+                       : "Đã hết thời hạn nhận đặt Tour cho lịch khởi hành " + depCode
                             + " (hạn nhận khách: " + effectiveDeadline.format(DEADLINE_FMT) + ").",
                     remaining,
                     effectiveDeadline
@@ -224,7 +228,7 @@ public class TourDeparture {
             return new AvailabilityEvaluation(
                     false,
                     AvailabilityCode.CLOSED,
-                    "Lịch khởi hành " + depCode + " chưa mở bán hoặc đã đóng bán.",
+                    en ? "Departure " + depCode + " is closed for booking." : "Lịch khởi hành " + depCode + " chưa mở bán hoặc đã đóng bán.",
                     remaining,
                     effectiveDeadline
             );
@@ -234,7 +238,7 @@ public class TourDeparture {
             return new AvailabilityEvaluation(
                     false,
                     AvailabilityCode.SOLD_OUT,
-                    "Tour đã hết suất cho lịch khởi hành " + depCode + " (còn 0 suất).",
+                    en ? "Sold out for departure " + depCode + " (0 spots left)." : "Tour đã hết suất cho lịch khởi hành " + depCode + " (còn 0 suất).",
                     remaining,
                     effectiveDeadline
             );
@@ -244,7 +248,7 @@ public class TourDeparture {
             return new AvailabilityEvaluation(
                     false,
                     AvailabilityCode.INSUFFICIENT_SLOTS,
-                    "Số lượng hành khách không hợp lệ.",
+                    en ? "Invalid passenger count." : "Số lượng hành khách không hợp lệ.",
                     remaining,
                     effectiveDeadline
             );
@@ -254,7 +258,8 @@ public class TourDeparture {
             return new AvailabilityEvaluation(
                     false,
                     AvailabilityCode.INSUFFICIENT_SLOTS,
-                    "Lịch khởi hành " + depCode + " chỉ còn " + remaining + " suất, không đủ cho " + guests + " khách.",
+                    en ? "Departure " + depCode + " has only " + remaining + " spots left (need " + guests + ")."
+                       : "Lịch khởi hành " + depCode + " chỉ còn " + remaining + " suất, không đủ cho " + guests + " khách.",
                     remaining,
                     effectiveDeadline
             );
@@ -263,7 +268,7 @@ public class TourDeparture {
         return new AvailabilityEvaluation(
                 true,
                 AvailabilityCode.BOOKABLE,
-                "Còn " + remaining + " suất",
+                en ? remaining + " spots left" : "Còn " + remaining + " suất",
                 remaining,
                 effectiveDeadline
         );

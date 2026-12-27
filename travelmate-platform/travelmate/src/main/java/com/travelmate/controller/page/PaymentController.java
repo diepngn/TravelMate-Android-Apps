@@ -7,6 +7,7 @@ import com.travelmate.entity.enums.PaymentStatus;
 import com.travelmate.repository.BookingRepository;
 import com.travelmate.repository.PaymentRepository;
 import com.travelmate.security.CustomUserDetails;
+import com.travelmate.service.CustomerLocalizationService;
 import com.travelmate.service.PaymentService;
 import com.travelmate.service.TravelPostService;
 import com.travelmate.service.VnpayService;
@@ -223,11 +224,15 @@ public class PaymentController {
         String responseCode      = params.get("vnp_ResponseCode");
         String transactionStatus = params.get("vnp_TransactionStatus");
 
+        boolean en = CustomerLocalizationService.isEnLocale();
+
         // 1. Xác minh chữ ký — quan trọng nhất, chống giả mạo
         if (!vnpayService.verifySignature(params)) {
             log.warn("VNPAY Return: Chữ ký không hợp lệ! txnRef={}", vnpTxnRef);
             model.addAttribute("isSuccess", false);
-            model.addAttribute("message", "Không thể xác thực kết quả thanh toán VNPAY. Vui lòng liên hệ TravelMate để được hỗ trợ.");
+            model.addAttribute("message", en
+                    ? "Unable to verify VNPay payment signature. Please contact TravelMate support."
+                    : "Không thể xác thực kết quả thanh toán VNPAY. Vui lòng liên hệ TravelMate để được hỗ trợ.");
             model.addAttribute("txnRef", vnpTxnRef);
             model.addAttribute("errorCode", "INVALID_SIGNATURE");
             attachAndroidDeepLink(model, vnpTxnRef, "FAILED", null, null);
@@ -242,7 +247,9 @@ public class PaymentController {
             if (optPay.isEmpty()) {
                 log.warn("VNPAY Return: Không tìm thấy payment với txnRef={}", vnpTxnRef);
                 model.addAttribute("isSuccess", false);
-                model.addAttribute("message", "Không tìm thấy đơn thanh toán trong hệ thống. Vui lòng liên hệ TravelMate để được hỗ trợ đối soát.");
+                model.addAttribute("message", en
+                        ? "Payment order not found in our system. Please contact TravelMate support."
+                        : "Không tìm thấy đơn thanh toán trong hệ thống. Vui lòng liên hệ TravelMate để được hỗ trợ đối soát.");
                 model.addAttribute("txnRef", vnpTxnRef);
                 model.addAttribute("errorCode", "ORDER_NOT_FOUND");
                 attachAndroidDeepLink(model, vnpTxnRef, "FAILED", null, null);
@@ -264,7 +271,9 @@ public class PaymentController {
             if (!vnpayService.validateAmount(vnpAmount, currentPayment.getAmount().longValue())) {
                 log.warn("VNPAY Return: Số tiền không khớp! txnRef={}", vnpTxnRef);
                 model.addAttribute("isSuccess", false);
-                model.addAttribute("message", "Số tiền thanh toán không khớp. Vui lòng liên hệ TravelMate để được hỗ trợ.");
+                model.addAttribute("message", en
+                        ? "Payment amount mismatch. Please contact TravelMate support."
+                        : "Số tiền thanh toán không khớp. Vui lòng liên hệ TravelMate để được hỗ trợ.");
                 model.addAttribute("txnRef", vnpTxnRef);
                 model.addAttribute("errorCode", "AMOUNT_MISMATCH");
                 attachAndroidDeepLink(model, vnpTxnRef, "FAILED", null, null);
@@ -291,14 +300,26 @@ public class PaymentController {
                     : (tripOrder != null ? tripOrder.getPaymentOption() : pay.map(Payment::getPaymentOption).orElse(null));
             if (resolvedOpt != null && "DEPOSIT_30".equals(resolvedOpt.name())) {
                 paymentType = "DEPOSIT_30";
-                msg = tripOrder != null
-                        ? "Đã cọc 30% qua VNPAY. TravelMate đã giữ suất tour và phòng liên kết cho đơn " + tripOrder.getTripCode() + "."
-                        : "Đã cọc 30% qua VNPAY. TravelMate đã giữ phòng/căn; 70% còn lại thanh toán tại cơ sở khi check-in.";
+                if (en) {
+                    msg = tripOrder != null
+                            ? "30% deposit paid via VNPay. Tour slots and linked stays are reserved for " + tripOrder.getTripCode() + "."
+                            : "30% deposit paid via VNPay. Room reserved; the remaining 70% is payable on arrival.";
+                } else {
+                    msg = tripOrder != null
+                            ? "Đã cọc 30% qua VNPAY. TravelMate đã giữ suất tour và phòng liên kết cho đơn " + tripOrder.getTripCode() + "."
+                            : "Đã cọc 30% qua VNPAY. TravelMate đã giữ phòng/căn; 70% còn lại thanh toán tại cơ sở khi check-in.";
+                }
             } else {
                 paymentType = "FULL_PAYMENT";
-                msg = tripOrder != null
-                        ? "Đã thanh toán 100% qua VNPAY cho đơn tổng hợp " + tripOrder.getTripCode() + "."
-                        : "Đã thanh toán 100% qua VNPAY. TravelMate đã giữ phòng/căn cho bạn.";
+                if (en) {
+                    msg = tripOrder != null
+                            ? "100% paid via VNPay for TripOrder " + tripOrder.getTripCode() + "."
+                            : "100% paid via VNPay. Your reservation is confirmed.";
+                } else {
+                    msg = tripOrder != null
+                            ? "Đã thanh toán 100% qua VNPAY cho đơn tổng hợp " + tripOrder.getTripCode() + "."
+                            : "Đã thanh toán 100% qua VNPAY. TravelMate đã giữ phòng/căn cho bạn.";
+                }
             }
 
             model.addAttribute("isSuccess", true);
@@ -313,7 +334,7 @@ public class PaymentController {
                 if (booking.getAccommodation() != null) {
                     String city = booking.getAccommodation().getCity();
                     model.addAttribute("travelDestination", city);
-                    model.addAttribute("travelDestinationLabel", travelPostService.getDestinationDisplayName(city));
+                    model.addAttribute("travelDestinationLabel", CustomerLocalizationService.translate(travelPostService.getDestinationDisplayName(city)));
                     model.addAttribute("travelDestinationSlug", travelPostService.normalizeDestination(city));
                     model.addAttribute("checkIn", booking.getCheckIn() != null ? booking.getCheckIn().toString() : "");
                     model.addAttribute("checkOut", booking.getCheckOut() != null ? booking.getCheckOut().toString() : "");
@@ -326,11 +347,12 @@ public class PaymentController {
             } else if (tripOrder != null) {
                 model.addAttribute("bookingCode", tripOrder.getTripCode());
                 model.addAttribute("tripOrderId", tripOrder.getId());
-                model.addAttribute("accName", "Đơn Tour & Lưu trú TravelMate (" + tripOrder.getOrderType().getDisplayName() + ")");
+                model.addAttribute("accName", en
+                        ? "TravelMate Tour & Stay (" + CustomerLocalizationService.translate(tripOrder.getOrderType().getDisplayName()) + ")"
+                        : "Đơn Tour & Lưu trú TravelMate (" + tripOrder.getOrderType().getDisplayName() + ")");
             }
             if (pay.isPresent()) {
-                java.text.NumberFormat nf = java.text.NumberFormat.getInstance(Locale.of("vi", "VN"));
-                model.addAttribute("amount", nf.format(pay.get().getAmount()) + "đ");
+                model.addAttribute("amount", CustomerLocalizationService.formatVndStatic(pay.get().getAmount()));
             }
             String resolvedCode = booking != null ? booking.getBookingCode() : (tripOrder != null ? tripOrder.getTripCode() : "");
             String resolvedType = tripOrder != null ? "TRIP_ORDER" : "BOOKING";
@@ -342,13 +364,24 @@ public class PaymentController {
             // Xử lý thất bại (idempotent)
             paymentService.markGatewayFailed(vnpTxnRef, responseCode, params);
 
-            String msg = switch (responseCode) {
-                case "24" -> "Bạn đã hủy giao dịch VNPAY. Đơn đặt phòng đã được hủy và phòng đã được mở lại.";
-                case "11" -> "Giao dịch VNPAY đã hết hạn. Vui lòng đặt phòng lại.";
-                case "09" -> "Thẻ/Tài khoản không đủ số dư. Vui lòng kiểm tra và thử lại.";
-                case "10" -> "Xác thực thẻ không thành công quá 3 lần. Tài khoản tạm thời bị khóa.";
-                default   -> "Thanh toán VNPAY không thành công (mã: " + responseCode + "). Vui lòng thử lại.";
-            };
+            String msg;
+            if (en) {
+                msg = switch (responseCode) {
+                    case "24" -> "You cancelled the VNPay transaction. The reservation has been cancelled and room inventory released.";
+                    case "11" -> "VNPay session expired. Please place a new booking.";
+                    case "09" -> "Insufficient card/account balance. Please check and try again.";
+                    case "10" -> "Card verification failed more than 3 times. Card temporarily locked.";
+                    default   -> "VNPay payment unsuccessful (code: " + responseCode + "). Please try again.";
+                };
+            } else {
+                msg = switch (responseCode) {
+                    case "24" -> "Bạn đã hủy giao dịch VNPAY. Đơn đặt phòng đã được hủy và phòng đã được mở lại.";
+                    case "11" -> "Giao dịch VNPAY đã hết hạn. Vui lòng đặt phòng lại.";
+                    case "09" -> "Thẻ/Tài khoản không đủ số dư. Vui lòng kiểm tra và thử lại.";
+                    case "10" -> "Xác thực thẻ không thành công quá 3 lần. Tài khoản tạm thời bị khóa.";
+                    default   -> "Thanh toán VNPAY không thành công (mã: " + responseCode + "). Vui lòng thử lại.";
+                };
+            }
 
             model.addAttribute("isSuccess", false);
             model.addAttribute("message", msg);
@@ -470,7 +503,15 @@ public class PaymentController {
     private void addStalePaymentResult(org.springframework.ui.Model model,
                                        String vnpTxnRef,
                                        PaymentStatus currentStatus) {
-        String message = switch (currentStatus) {
+        boolean en = CustomerLocalizationService.isEnLocale();
+        String message = en ? switch (currentStatus) {
+            case null -> "Payment status missing in system. Please contact TravelMate support.";
+            case CANCELLED -> "This transaction was previously cancelled. Please book again if you still want the room.";
+            case EXPIRED -> "The payment session expired and the reservation was cancelled. Please place a new booking.";
+            case REFUND_PENDING -> "Payment arrived after expiration/cancellation. Inventory was released and refund reconciliation is queued.";
+            case FAILED -> "This payment previously failed. Please create a new booking or contact TravelMate support.";
+            default -> "Transaction already processed in status " + currentStatus.name() + ". No duplicate update applied.";
+        } : switch (currentStatus) {
             case null -> "Giao dịch thiếu trạng thái thanh toán trong hệ thống. Vui lòng liên hệ TravelMate để đối soát.";
             case CANCELLED -> "Giao dịch này đã bị hủy trước đó. Vui lòng đặt phòng lại nếu bạn vẫn muốn giữ phòng.";
             case EXPIRED -> "Phiên thanh toán đã hết hạn và đơn đặt phòng đã được hủy. Vui lòng đặt phòng lại.";

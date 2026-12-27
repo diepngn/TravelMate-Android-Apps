@@ -4,13 +4,13 @@
 <th:block th:fragment="header(staticHeader, activeMenu)">
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-    <aside class="sidebar-menu" id="sidebarMenu" role="dialog" aria-label="Menu điều hướng">
+    <aside class="sidebar-menu" id="sidebarMenu" role="dialog" th:attr="aria-label=#{nav.menuDialogAria}" aria-label="Menu điều hướng">
         <div class="sidebar-header">
             <div class="sidebar-logo">
                 <div class="s-logo-icon"><i class="fa-solid fa-building"></i></div>
                 <span class="s-logo-text">TRAVEL<span>MATE</span></span>
             </div>
-            <button class="sidebar-close-btn" id="sidebarCloseBtn" type="button" aria-label="Đóng menu">
+            <button class="sidebar-close-btn" id="sidebarCloseBtn" type="button" th:attr="aria-label=#{nav.closeMenuAria}" aria-label="Đóng menu">
                 <i class="fa-solid fa-xmark"></i>
             </button>
         </div>
@@ -47,7 +47,7 @@
             </a>
             <a th:if="${isAdmin}" th:href="@{/admin/dashboard}">
                 <span class="s-icon"><i class="fa-solid fa-gauge-high"></i></span>
-                <span>Quay về Admin</span>
+                <span th:text="#{nav.backAdminShort}">Quay về Admin</span>
             </a>
         </nav>
 
@@ -77,14 +77,14 @@
                         <span class="logo-blue">TRAVEL</span><span class="logo-yellow">MATE</span>
                     </span>
                 </a>
-                <button class="hamburger-btn" id="hamburgerBtn" type="button" aria-label="Mở menu" aria-expanded="false">
+                <button class="hamburger-btn" id="hamburgerBtn" type="button" th:attr="aria-label=#{nav.openMenuAria}" aria-label="Mở menu" aria-expanded="false">
                     <span class="bar"></span>
                     <span class="bar"></span>
                     <span class="bar"></span>
                 </button>
             </div>
 
-            <nav class="menu" aria-label="Điều hướng chính">
+            <nav class="menu" th:attr="aria-label=#{nav.mainNavAria}" aria-label="Điều hướng chính">
                 <ul class="menu-list">
                     <li><a th:href="@{/}" th:classappend="${activeMenu == 'home'} ? 'active-menu' : ''"><span th:text="#{nav.home}">TRANG CHỦ</span></a></li>
                     <li><a th:href="@{/accommodations}" th:classappend="${activeMenu == 'hotels'} ? 'active-menu' : ''"><span th:text="#{nav.book}">ĐẶT PHÒNG</span></a></li>
@@ -97,7 +97,7 @@
                     </li>
                     <li th:if="${isAdmin}">
                         <a th:href="@{/admin/dashboard}" class="my-booking">
-                            <i class="fa-solid fa-gauge-high"></i> <span>QUAY VỀ ADMIN</span>
+                            <i class="fa-solid fa-gauge-high"></i> <span th:text="#{nav.backAdmin}">QUAY VỀ ADMIN</span>
                         </a>
                     </li>
                 </ul>
@@ -116,7 +116,7 @@
                    th:text="#{auth.login}">ĐĂNG NHẬP</a>
 
                 <div class="notif-wrap" id="notifWrap" sec:authorize="isAuthenticated()">
-                    <button class="notif-btn" id="notifBtn" type="button" aria-label="Thông báo">
+                    <button class="notif-btn" id="notifBtn" type="button" th:attr="aria-label=#{nav.notifications}" aria-label="Thông báo">
                         <i class="fa-solid fa-bell"></i>
                         <span class="notif-badge" id="notifBadge" style="display:none;"></span>
                     </button>
@@ -158,13 +158,13 @@
                             <i class="fa-solid fa-bed"></i> <span th:text="#{nav.myBookings}">Đặt phòng của tôi</span>
                         </a>
                         <a th:if="${isAdmin}" th:href="@{/admin/dashboard}" class="dropdown-item">
-                            <i class="fa-solid fa-gauge-high"></i> <span>Admin Dashboard</span>
+                            <i class="fa-solid fa-gauge-high"></i> <span th:text="#{nav.adminDashboard}">Admin Dashboard</span>
                         </a>
                         <a th:if="${isAdmin}" th:href="@{/admin/bookings}" class="dropdown-item">
-                            <i class="fa-solid fa-calendar-check"></i> <span>Quản lý booking</span>
+                            <i class="fa-solid fa-calendar-check"></i> <span th:text="#{nav.adminBookings}">Quản lý booking</span>
                         </a>
                         <a th:if="${isAdmin}" th:href="@{/admin/vouchers}" class="dropdown-item">
-                            <i class="fa-solid fa-ticket"></i> <span>Quản lý voucher</span>
+                            <i class="fa-solid fa-ticket"></i> <span th:text="#{nav.adminVouchers}">Quản lý voucher</span>
                         </a>
                         <div class="dropdown-divider"></div>
                         <form method="post" th:action="@{/auth/logout}">
@@ -177,6 +177,39 @@
             </div>
         </div>
     </header>
+    <script th:inline="javascript">
+        window.TM_LANG = /*[[${@tmI18n.lang()}]]*/ 'vi';
+        window.TM_I18N = /*[[${@tmI18n.jsI18nMap()}]]*/ {};
+        window.tmT = function (key, fallback, vars) {
+            var dict = window.TM_I18N || {};
+            var text = (dict[key] !== undefined && dict[key] !== null) ? String(dict[key]) : (fallback || '');
+            if (vars && typeof vars === 'object') {
+                Object.keys(vars).forEach(function (k) {
+                    text = text.split('{' + k + '}').join(vars[k] !== undefined && vars[k] !== null ? String(vars[k]) : '');
+                });
+            }
+            return text;
+        };
+        window.tmFmtMoney = function (val) {
+            var num = Math.round(Number(val || 0));
+            return window.TM_LANG === 'en'
+                ? num.toLocaleString('en-US') + ' VND'
+                : num.toLocaleString('vi-VN') + ' đ';
+        };
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.language-switch a[href*="lang="]').forEach(function (link) {
+                link.addEventListener('click', function (e) {
+                    var href = link.getAttribute('href') || '';
+                    var m = href.match(/lang=([a-zA-Z_-]+)/);
+                    if (!m) return;
+                    e.preventDefault();
+                    var u = new URL(window.location.href);
+                    u.searchParams.set('lang', m[1]);
+                    window.location.href = u.toString();
+                });
+            });
+        });
+    </script>
 </th:block>
 </body>
 </html>

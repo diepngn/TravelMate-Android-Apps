@@ -312,22 +312,22 @@ body.chatbot-open .ai-chat-widget {
             </div>
             <div>
                 <div class="acp-name">TravelBot</div>
-                <div class="acp-status"><span class="acp-dot"></span> Luôn trực tuyến</div>
+                <div class="acp-status"><span class="acp-dot"></span> <span th:text="#{chatbot.alwaysOnline}">Luôn trực tuyến</span></div>
             </div>
         </div>
-        <button class="acp-close" id="aiChatClose" aria-label="Đóng"><i class="fas fa-times"></i></button>
+        <button class="acp-close" id="aiChatClose" th:attr="aria-label=#{chatbot.close}" aria-label="Đóng"><i class="fas fa-times"></i></button>
     </div>
     <div class="acp-messages" id="aiChatMessages"></div>
     <div class="acp-qr"       id="aiChatQR"></div>
     <div class="acp-input">
-        <input type="text" id="aiChatInput" placeholder="Nhập tin nhắn..." autocomplete="off"/>
-        <button id="aiChatSend" aria-label="Gửi"><i class="fas fa-paper-plane"></i></button>
+        <input type="text" id="aiChatInput" th:placeholder="#{chatbot.placeholder}" placeholder="Nhập tin nhắn..." autocomplete="off"/>
+        <button id="aiChatSend" th:attr="aria-label=#{chatbot.send}" aria-label="Gửi"><i class="fas fa-paper-plane"></i></button>
     </div>
 </div>
 
 <!-- ── FLOATING BUTTON ── -->
 <div class="ai-chat-widget">
-    <button class="ai-chat-btn" id="aiChatBtn" aria-label="Mở trợ lý AI">
+    <button class="ai-chat-btn" id="aiChatBtn" th:attr="aria-label=#{chatbot.open}" aria-label="Mở trợ lý AI">
         <span class="ai-ring ring-1"></span>
         <span class="ai-ring ring-2"></span>
         <span class="ai-ring ring-3"></span>
@@ -339,7 +339,7 @@ body.chatbot-open .ai-chat-widget {
 </div>
 
 <!-- ── SCROLL TO TOP ── -->
-<button id="scrollTopBtn" class="scroll-top-btn" aria-label="Lên đầu trang">
+<button id="scrollTopBtn" class="scroll-top-btn" th:attr="aria-label=#{chatbot.scrollTop}" aria-label="Lên đầu trang">
     <span class="double-arrow-up">
         <span class="chevron chevron-1"></span>
         <span class="chevron chevron-2"></span>
@@ -493,11 +493,15 @@ body.chatbot-open .ai-chat-widget {
             setInputBusy(false);
             setTimeout(function(){ addBot(d.reply, d.quickReplies); }, 120);
         })
-        .catch(function(){
+        .catch(function () {
             hideTyping();
             setInputBusy(false);
-            addBot('<p>😔 Hiện trợ lý TravelMate chưa phản hồi được. Vui lòng thử lại sau.</p>',
-                   ['Thử lại', 'Liên hệ hỗ trợ']);
+            var errMsg = (typeof window.tmT === 'function')
+                ? window.tmT('botError', 'Hiện trợ lý TravelMate chưa phản hồi được. Vui lòng thử lại sau.')
+                : 'Hiện trợ lý TravelMate chưa phản hồi được. Vui lòng thử lại sau.';
+            var retryLbl = (typeof window.tmT === 'function') ? window.tmT('botRetry', 'Thử lại') : 'Thử lại';
+            var supportLbl = (typeof window.tmT === 'function') ? window.tmT('botSupport', 'Liên hệ hỗ trợ') : 'Liên hệ hỗ trợ';
+            addBot('<p>' + errMsg + '</p>', [retryLbl, supportLbl]);
         });
     }
 

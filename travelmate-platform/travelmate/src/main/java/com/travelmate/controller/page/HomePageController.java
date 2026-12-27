@@ -10,6 +10,7 @@ import com.travelmate.entity.Voucher;
 import com.travelmate.repository.UserRepository;
 import com.travelmate.security.CustomUserDetails;
 import com.travelmate.service.AccommodationService;
+import com.travelmate.service.CustomerLocalizationService;
 import com.travelmate.service.SupportTicketService;
 import com.travelmate.service.TourService;
 import com.travelmate.service.TravelDestinationService;
@@ -105,7 +106,7 @@ public class HomePageController {
         List<TravelPost> destinationPosts = destinationMode
                 ? travelPostService.getVisibleByDestination(requestedDestination)
                 : List.of();
-        String destinationLabel = travelPostService.getDestinationDisplayName(requestedDestination);
+        String destinationLabel = CustomerLocalizationService.translate(travelPostService.getDestinationDisplayName(requestedDestination));
 
         model.addAttribute("isAdmin", isAdmin);
         model.addAttribute("destinationMode", destinationMode);
@@ -149,7 +150,7 @@ public class HomePageController {
         List<TravelPost> newsPosts = filtered
                 ? travelPostService.getVisibleByDestination(requestedFilter)
                 : allVisiblePosts;
-        String filterLabel = filtered ? travelPostService.getDestinationDisplayName(requestedFilter) : "";
+        String filterLabel = filtered ? CustomerLocalizationService.translate(travelPostService.getDestinationDisplayName(requestedFilter)) : "";
 
         model.addAttribute("isAdmin", isAdmin);
         model.addAttribute("newsPosts", newsPosts);
@@ -223,7 +224,9 @@ public class HomePageController {
             }
             ra.addFlashAttribute("contactSuccess", true);
         } catch (Exception e) {
-            ra.addFlashAttribute("contactError", "Có lỗi xảy ra. Vui lòng thử lại.");
+            ra.addFlashAttribute("contactError", CustomerLocalizationService.isEnLocale()
+                    ? "An error occurred. Please try again."
+                    : "Có lỗi xảy ra. Vui lòng thử lại.");
         }
         return "redirect:/contact";
     }
@@ -270,7 +273,9 @@ public class HomePageController {
             }
             ra.addFlashAttribute("reportSuccess", true);
         } catch (Exception e) {
-            ra.addFlashAttribute("reportError", "Có lỗi xảy ra khi gửi báo cáo. Vui lòng thử lại.");
+            ra.addFlashAttribute("reportError", CustomerLocalizationService.isEnLocale()
+                    ? "Could not submit report. Please try again."
+                    : "Có lỗi xảy ra khi gửi báo cáo. Vui lòng thử lại.");
         }
         return "redirect:/contact#reportSection";
     }
@@ -283,10 +288,12 @@ public class HomePageController {
     }
 
     private void addSupportContactInfo(Model model) {
+        boolean en = CustomerLocalizationService.isEnLocale();
         model.addAttribute("supportHotline", "+84 123 456 789");
         model.addAttribute("supportEmail", "travelmatek23@gmail.com");
-        model.addAttribute("supportWorkingTime", "08:00 - 22:00 hằng ngày");
-        model.addAttribute("supportAddress",
-                "123 Võ Văn Ngân, Phường Linh Chiểu, TP. Thủ Đức, TP. Hồ Chí Minh");
+        model.addAttribute("supportWorkingTime", en ? "08:00 - 22:00 daily" : "08:00 - 22:00 hằng ngày");
+        model.addAttribute("supportAddress", en
+                ? "123 Vo Van Ngan, Linh Chieu Ward, Thu Duc City, Ho Chi Minh City"
+                : "123 Võ Văn Ngân, Phường Linh Chiểu, TP. Thủ Đức, TP. Hồ Chí Minh");
     }
 }

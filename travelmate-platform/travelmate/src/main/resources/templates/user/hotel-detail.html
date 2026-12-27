@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html th:lang="${@tmI18n.lang()}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title th:text="${'TravelMate – ' + hotel.name + ' | ' + (hotel.propertyType?.name() == 'VILLA' ? 'Villa' : (hotel.propertyType?.name() == 'HOMESTAY' ? 'Homestay' : (hotel.propertyType?.name() == 'RESORT' ? 'Resort' : 'Khách sạn')))}">TravelMate – Chi tiết khách sạn</title>
+    <title th:text="${'TravelMate – ' + @tmI18n.text(hotel.name) + ' | ' + @tmI18n.propertyType(hotel.propertyType)}">TravelMate – Chi tiết khách sạn</title>
 
     <!-- Font Google -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1267,8 +1267,8 @@
                     <!-- Keyword -->
                     <div class="msb-field" style="flex: 1.4">
                         <i class="fa-solid fa-location-dot"></i>
-                        <input type="text" name="keyword" id="msbKeyword" th:value="${hotel.city}"
-                               placeholder="Điểm đến..." autocomplete="off" />
+                        <input type="text" name="keyword" id="msbKeyword" th:value="${@tmI18n.city(hotel.city)}"
+                               th:placeholder="#{hotels.destPlaceholder}" placeholder="Điểm đến..." autocomplete="off" />
                     </div>
                     <div class="msb-divider"></div>
 
@@ -1278,26 +1278,26 @@
                         <input type="text" id="msbDateDisplay" readonly
                                th:value="${!#strings.isEmpty(checkInDisplay) and !#strings.isEmpty(checkOutDisplay) ?
                                    (checkInDisplay + ' → ' + checkOutDisplay) :
-                                   'Chọn ngày'}"
-                               placeholder="Chọn ngày" style="cursor:pointer;" />
+                                   #messages.msg('hotelDetail.pickDateBtn')}"
+                               th:placeholder="#{hotelDetail.pickDateBtn}" placeholder="Chọn ngày" style="cursor:pointer;" />
                         <!-- Date popup -->
                         <div class="msb-date-popup" id="msbDatePopup" style="display:none;position:absolute;top:calc(100% + 8px);left:0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.12);padding:16px 18px;z-index:2000;min-width:300px;">
-                            <div style="font-size:0.8rem;font-weight:700;color:#334155;margin-bottom:12px;">Chọn ngày lưu trú</div>
+                            <div style="font-size:0.8rem;font-weight:700;color:#334155;margin-bottom:12px;" th:text="#{hotels.selectDates}">Chọn ngày lưu trú</div>
                             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
                                 <div>
                                     <label style="display:block;font-size:0.7rem;font-weight:600;color:#64748b;margin-bottom:4px;text-transform:uppercase;"
-                                           th:text="${hotel.propertyType?.name() == 'VILLA' ? 'Nhận căn' : 'Nhận phòng'}">Nhận phòng</label>
+                                           th:text="${hotel.propertyType?.name() == 'VILLA'} ? #{hotelDetail.checkInVilla} : #{hotelDetail.checkInRoom}">Nhận phòng</label>
                                     <input type="date" id="msbCheckInPicker" style="width:100%;padding:8px 10px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:0.8125rem;font-family:inherit;box-sizing:border-box;" />
                                 </div>
                                 <div>
                                     <label style="display:block;font-size:0.7rem;font-weight:600;color:#64748b;margin-bottom:4px;text-transform:uppercase;"
-                                           th:text="${hotel.propertyType?.name() == 'VILLA' ? 'Trả căn' : 'Trả phòng'}">Trả phòng</label>
+                                           th:text="${hotel.propertyType?.name() == 'VILLA'} ? #{hotelDetail.checkOutVilla} : #{hotelDetail.checkOutRoom}">Trả phòng</label>
                                     <input type="date" id="msbCheckOutPicker" style="width:100%;padding:8px 10px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:0.8125rem;font-family:inherit;box-sizing:border-box;" />
                                 </div>
                             </div>
                             <div style="display:flex;gap:8px;justify-content:flex-end;">
-                                <button type="button" id="msbDateClose" style="padding:7px 16px;border:1.5px solid #e2e8f0;background:#fff;color:#475569;border-radius:8px;font-size:0.8rem;font-weight:700;cursor:pointer;font-family:inherit;">Đóng</button>
-                                <button type="button" id="msbDateApply" style="padding:7px 16px;background:#2563eb;color:#fff;border:none;border-radius:8px;font-size:0.8rem;font-weight:700;cursor:pointer;font-family:inherit;">Áp dụng</button>
+                                <button type="button" id="msbDateClose" style="padding:7px 16px;border:1.5px solid #e2e8f0;background:#fff;color:#475569;border-radius:8px;font-size:0.8rem;font-weight:700;cursor:pointer;font-family:inherit;" th:text="#{common.close}">Đóng</button>
+                                <button type="button" id="msbDateApply" style="padding:7px 16px;background:#2563eb;color:#fff;border:none;border-radius:8px;font-size:0.8rem;font-weight:700;cursor:pointer;font-family:inherit;" th:text="#{common.apply}">Áp dụng</button>
                             </div>
                         </div>
                     </div>
@@ -1307,13 +1307,13 @@
                     <div class="msb-field msb-guest-wrap" id="msbGuestField" style="flex: 1; position: relative; cursor: pointer;">
                         <i class="fa-solid fa-user"></i>
                         <input type="text" id="msbGuestDisplay" readonly style="cursor:pointer;"
-                               th:value="${adults != null ? (adults + children) + ' khách, ' + rooms + (hotel.propertyType?.name() == 'VILLA' ? ' căn' : ' phòng') : (hotel.propertyType?.name() == 'VILLA' ? '1 khách, 1 căn' : '1 khách, 1 phòng')}"
-                               th:placeholder="${hotel.propertyType?.name() == 'VILLA' ? 'Khách & Căn' : 'Khách & Phòng'}"
+                               th:value="${@tmI18n.isEn()} ? |${(adults ?: 1) + (children ?: 0)} guests, ${rooms ?: 1} ${@tmI18n.propertyUnit(hotel.propertyType)}| : |${(adults ?: 1) + (children ?: 0)} khách, ${rooms ?: 1} ${@tmI18n.propertyUnit(hotel.propertyType)}|"
+                               th:placeholder="${hotel.propertyType?.name() == 'VILLA'} ? #{hotelDetail.guestsAndVilla} : #{hotelDetail.guestsAndRoom}"
                                placeholder="Khách & Phòng" />
                         <!-- Guest popup -->
                         <div class="msb-guest-popup" id="msbGuestPopup" style="display:none;position:absolute;top:calc(100% + 8px);left:0;background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.12);padding:16px 18px;z-index:2000;min-width:240px;">
                             <div class="msb-guest-row" style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;">
-                                <div><div style="font-size:0.85rem;font-weight:600;color:#0f172a;">Người lớn</div></div>
+                                <div><div style="font-size:0.85rem;font-weight:600;color:#0f172a;" th:text="#{home.adults}">Người lớn</div></div>
                                 <div style="display:flex;align-items:center;gap:10px;">
                                     <button type="button" data-msb-target="adults" data-msb-op="dec" style="width:28px;height:28px;border:1.5px solid #e2e8f0;background:#fff;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;color:#475569;">−</button>
                                     <span id="msbCountAdults" style="font-weight:700;min-width:20px;text-align:center;">1</span>
@@ -1321,7 +1321,7 @@
                                 </div>
                             </div>
                             <div class="msb-guest-row" style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f1f5f9;">
-                                <div><div style="font-size:0.85rem;font-weight:600;color:#0f172a;">Trẻ em</div></div>
+                                <div><div style="font-size:0.85rem;font-weight:600;color:#0f172a;" th:text="#{home.children}">Trẻ em</div></div>
                                 <div style="display:flex;align-items:center;gap:10px;">
                                     <button type="button" data-msb-target="children" data-msb-op="dec" style="width:28px;height:28px;border:1.5px solid #e2e8f0;background:#fff;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;color:#475569;">−</button>
                                     <span id="msbCountChildren" style="font-weight:700;min-width:20px;text-align:center;">0</span>
@@ -1330,24 +1330,20 @@
                             </div>
                             <div class="msb-guest-row" style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;">
                                 <div><div style="font-size:0.85rem;font-weight:600;color:#0f172a;"
-                                          th:text="${hotel.propertyType?.name() == 'VILLA' ? 'Số căn' : 'Số phòng'}">Số phòng</div></div>
+                                          th:text="${hotel.propertyType?.name() == 'VILLA'} ? #{hotelDetail.villaCountLabel} : #{hotelDetail.roomCountLabel}">Số phòng</div></div>
                                 <div style="display:flex;align-items:center;gap:10px;">
                                     <button type="button" data-msb-target="rooms" data-msb-op="dec" style="width:28px;height:28px;border:1.5px solid #e2e8f0;background:#fff;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;color:#475569;">−</button>
                                     <span id="msbCountRooms" style="font-weight:700;min-width:20px;text-align:center;">1</span>
                                     <button type="button" data-msb-target="rooms" data-msb-op="inc" style="width:28px;height:28px;border:1.5px solid #2563eb;background:#eff6ff;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;color:#2563eb;">+</button>
                                 </div>
                             </div>
-                            <button type="button" id="msbGuestDone" style="margin-top:12px;width:100%;padding:9px;background:#2563eb;color:#fff;border:none;border-radius:8px;font-size:0.85rem;font-weight:700;cursor:pointer;font-family:inherit;">Xong</button>
+                            <button type="button" id="msbGuestDone" style="margin-top:12px;width:100%;padding:9px;background:#2563eb;color:#fff;border:none;border-radius:8px;font-size:0.85rem;font-weight:700;cursor:pointer;font-family:inherit;" th:text="#{home.done}">Xong</button>
                         </div>
                     </div>
 
                     <button type="submit" class="msb-submit">
                         <i class="fa-solid fa-magnifying-glass"></i>
-                        <span th:text="${hotel.propertyType != null ?
-                            (hotel.propertyType.name() == 'VILLA'    ? 'Tìm villa'    :
-                            (hotel.propertyType.name() == 'HOMESTAY' ? 'Tìm homestay' :
-                            (hotel.propertyType.name() == 'RESORT'   ? 'Tìm resort'   : 'Tìm khách sạn')))
-                            : 'Tìm khách sạn'}">Tìm khách sạn</span>
+                        <span th:text="${hotel.propertyType?.name() == 'VILLA'} ? #{hotels.findVilla} : (${hotel.propertyType?.name() == 'HOMESTAY'} ? #{hotels.findHomestay} : (${hotel.propertyType?.name() == 'RESORT'} ? #{hotels.findResort} : #{hotels.findHotel}))">Tìm khách sạn</span>
                     </button>
                 </div>
             </form>
@@ -1355,7 +1351,7 @@
     </div>
     <script th:inline="javascript">
     (function () {
-        var msbUnitLabel = /*[[${hotel.propertyType?.name() == 'VILLA' ? 'căn' : 'phòng'}]]*/ 'phòng';
+        var msbUnitLabel = /*[[${@tmI18n.propertyUnit(hotel.propertyType)}]]*/ 'phòng';
 
         // ── Helpers ──
         function fmtISO(d) {
@@ -1430,7 +1426,13 @@
             document.getElementById('msbCountAdults').textContent   = msbState.adults;
             document.getElementById('msbCountChildren').textContent = msbState.children;
             document.getElementById('msbCountRooms').textContent    = msbState.rooms;
-            guestDisplay.value = (msbState.adults + msbState.children) + ' khách, ' + msbState.rooms + ' ' + msbUnitLabel;
+            guestDisplay.value = (typeof window.tmT === 'function')
+                ? window.tmT('hdGuestsFmt', '{guests} khách, {rooms} {unit}', {
+                    guests: (msbState.adults + msbState.children),
+                    rooms: msbState.rooms,
+                    unit: msbUnitLabel
+                })
+                : ((msbState.adults + msbState.children) + ' khách, ' + msbState.rooms + ' ' + msbUnitLabel);
             hidAdults.value   = msbState.adults;
             hidChildren.value = msbState.children;
             hidRooms.value    = msbState.rooms;
@@ -1477,13 +1479,13 @@
     <div class="hd-tabs-nav">
         <div class="hd-tabs-container">
             <div class="hd-tabs">
-                <a href="#overview" class="hd-tab active">Tổng quan</a>
-                <a href="#rooms" class="hd-tab" th:text="${hotel.propertyType?.name() == 'VILLA' ? 'Căn villa' : 'Phòng'}">Phòng</a>
-                <a href="#availability" class="hd-tab">📅 Lịch trống</a>
-                <a href="#amenities" class="hd-tab">Tiện ích</a>
-                <a href="#policies" class="hd-tab">Chính sách</a>
-                <a th:if="${travelSuggestions != null and !#lists.isEmpty(travelSuggestions)}" href="#travel-guide" class="hd-tab">Gợi ý du lịch</a>
-                <a href="#reviews" class="hd-tab">Đánh giá</a>
+                <a href="#overview" class="hd-tab active" th:text="#{hotelDetail.tabOverview}">Tổng quan</a>
+                <a href="#rooms" class="hd-tab" th:text="${hotel.propertyType?.name() == 'VILLA'} ? #{hotelDetail.tabVilla} : #{hotelDetail.tabRoom}">Phòng</a>
+                <a href="#availability" class="hd-tab" th:text="#{hotelDetail.tabAvailability}">Lịch trống</a>
+                <a href="#amenities" class="hd-tab" th:text="#{hotelDetail.tabAmenities}">Tiện ích</a>
+                <a href="#policies" class="hd-tab" th:text="#{hotelDetail.tabPolicies}">Chính sách</a>
+                <a th:if="${travelSuggestions != null and !#lists.isEmpty(travelSuggestions)}" href="#travel-guide" class="hd-tab" th:text="#{hotelDetail.tabTravel}">Gợi ý du lịch</a>
+                <a href="#reviews" class="hd-tab" th:text="#{hotelDetail.tabReviews}">Đánh giá</a>
             </div>
         </div>
     </div>
@@ -1522,7 +1524,7 @@
                         <div class="gallery-see-all"
                              th:if="${stat.index == 4}">
                             <i class="fa-solid fa-images"></i>
-                            <span>Xem tất cả hình ảnh</span>
+                            <span th:text="#{hotelDetail.seeAllPhotos}">Xem tất cả hình ảnh</span>
                         </div>
                     </div>
                 </div>
@@ -1540,19 +1542,19 @@
                 <!-- Header -->
                 <div class="gallery-modal-header">
                     <span class="gallery-modal-title" id="galleryModalTitle"></span>
-                    <button class="gallery-modal-close" onclick="closeGallery()" aria-label="Đóng">
+                    <button class="gallery-modal-close" onclick="closeGallery()" th:attr="aria-label=#{common.close}" aria-label="Đóng">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
                 <!-- Ảnh chính -->
                 <div class="gallery-modal-stage">
-                    <button class="gallery-nav gallery-nav-prev" onclick="galleryNav(-1)" aria-label="Trước">
+                    <button class="gallery-nav gallery-nav-prev" onclick="galleryNav(-1)" th:attr="aria-label=#{hotelDetail.prevPhoto}" aria-label="Trước">
                         <i class="fa-solid fa-chevron-left"></i>
                     </button>
                     <div class="gallery-modal-img-wrap">
                         <img id="galleryModalImg" src="" alt="" onerror="this.onerror=null;this.src='/media/accommodations/demo/resort.jpg'" />
                     </div>
-                    <button class="gallery-nav gallery-nav-next" onclick="galleryNav(1)" aria-label="Tiếp">
+                    <button class="gallery-nav gallery-nav-next" onclick="galleryNav(1)" th:attr="aria-label=#{hotelDetail.nextPhoto}" aria-label="Tiếp">
                         <i class="fa-solid fa-chevron-right"></i>
                     </button>
                 </div>
@@ -1564,34 +1566,28 @@
         <!-- Info / Price -->
         <div class="hd-info">
             <div>
-                <h1 class="hd-title" th:text="${hotel.name}">Khách sạn</h1>
+                <h1 class="hd-title" th:text="${@tmI18n.text(hotel.name)}">Khách sạn</h1>
                 <div class="hd-meta">
-                    <span class="hd-type"
-                          th:text="${hotel.propertyType != null ?
-                              (hotel.propertyType.name() == 'HOTEL'    ? 'Khách sạn'  :
-                              (hotel.propertyType.name() == 'VILLA'    ? 'Villa'      :
-                              (hotel.propertyType.name() == 'HOMESTAY' ? 'Homestay'   :
-                              (hotel.propertyType.name() == 'RESORT'   ? 'Resort'     : hotel.propertyType.name()))))
-                              : 'Lưu trú'}">Khách sạn</span>
+                    <span class="hd-type" th:text="${@tmI18n.propertyType(hotel.propertyType)}">Khách sạn</span>
                     <span class="hd-stars">
                         <span th:if="${reviewCount != null and reviewCount > 0}"
-                              th:text="${reviewCount + ' đánh giá'}">Đã có đánh giá</span>
-                        <span th:if="${reviewCount == null or reviewCount == 0}">Chưa có đánh giá</span>
+                              th:text="|${reviewCount} #{hotels.reviewsSuffix}|">Đã có đánh giá</span>
+                        <span th:if="${reviewCount == null or reviewCount == 0}" th:text="#{hotelDetail.noReviewsYet}">Chưa có đánh giá</span>
                     </span>
                 </div>
                 <div style="margin-top: 12px; font-size: 0.875rem; color: #475569">
                     <i class="fa-solid fa-location-dot" style="color: #64748b; margin-right: 6px"></i>
-                    <span th:text="${(hotel.address != null and !#strings.isEmpty(hotel.address) ? hotel.address + ', ' : '') + hotel.city}">Đà Lạt</span>
+                    <span th:text="${(hotel.address != null and !#strings.isEmpty(hotel.address) ? @tmI18n.address(hotel.address) + ', ' : '') + @tmI18n.city(hotel.city)}">Đà Lạt</span>
                 </div>
             </div>
             <div class="hd-price-box">
-                <div class="hp-label">Tổng giá từ</div>
+                <div class="hp-label" th:text="#{hotelDetail.totalPriceFrom}">Tổng giá từ</div>
                 <div class="hp-price" th:if="${availableRooms != null and !#lists.isEmpty(availableRooms)}"
-                     th:text="${#numbers.formatDecimal(availableRooms[0].pricePerNight, 0, 'POINT', 0, 'COMMA')} + ' VND'">0 VND</div>
+                     th:text="${@tmI18n.formatMoney(availableRooms[0].pricePerNight)}">0 VND</div>
                 <button class="btn-choose-big"
-                    onclick="document.getElementById('rooms').scrollIntoView({ behavior: 'smooth' })"
-                    th:text="${isVilla ? 'Chọn căn' : 'Chọn phòng'}">
-                    Chọn phòng
+                    onclick="document.getElementById('rooms').scrollIntoView({ behavior: 'smooth' })">
+                    <span th:if="${isVilla}" th:text="#{hotels.chooseVilla}">Chọn căn</span>
+                    <span th:unless="${isVilla}" th:text="#{hotels.chooseRoom}">Chọn phòng</span>
                 </button>
             </div>
         </div>
@@ -1599,25 +1595,25 @@
         <!-- ROOMS SECTION -->
         <div class="hd-card" id="rooms">
             <h2 class="section-title"
-                th:text="${(hotel.propertyType?.name() == 'VILLA' ? 'Căn villa tại ' : (hotel.propertyType?.name() == 'HOMESTAY' ? 'Phòng homestay tại ' : (hotel.propertyType?.name() == 'RESORT' ? 'Phòng resort tại ' : 'Phòng tại '))) + hotel.name}">Phòng tại khách sạn</h2>
+                th:text="|${hotel.propertyType?.name() == 'VILLA' ? #messages.msg('hotelDetail.roomsAtVilla') : (hotel.propertyType?.name() == 'HOMESTAY' ? #messages.msg('hotelDetail.roomsAtHomestay') : (hotel.propertyType?.name() == 'RESORT' ? #messages.msg('hotelDetail.roomsAtResort') : #messages.msg('hotelDetail.roomsAtHotel')))} ${@tmI18n.text(hotel.name)}|">Phòng tại khách sạn</h2>
 
             <!-- ── Date picker inline ── -->
             <div style="background:linear-gradient(135deg,#eff6ff,#f0fdf4);border:1px solid #bfdbfe;border-radius:14px;padding:20px 24px;margin-bottom:20px;">
                 <div style="font-size:0.875rem;font-weight:700;color:#1e40af;margin-bottom:12px;">
                     <i class="fa-regular fa-calendar-days" style="margin-right:6px;"></i>
-                    <th:block th:text="${isVilla ? 'Chọn ngày để xem tình trạng căn chính xác' : 'Chọn ngày để xem tình trạng phòng chính xác'}"></th:block>
+                    <span th:text="${isVilla} ? #{hotelDetail.checkAvailVilla} : #{hotelDetail.checkAvailRoom}">Chọn ngày để xem tình trạng phòng</span>
                 </div>
                 <form th:action="@{/accommodations/{id}(id=${hotel.id})}" method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;">
                     <div style="display:flex;flex-direction:column;gap:4px;">
                         <label style="font-size:0.75rem;color:#64748b;font-weight:600;"
-                               th:text="${isVilla ? 'Ngày nhận căn' : 'Ngày nhận phòng'}">Ngày nhận phòng</label>
+                               th:text="${isVilla} ? #{hotelDetail.checkInLabelVilla} : #{hotelDetail.checkInLabelRoom}">Ngày nhận phòng</label>
                         <input type="date" name="checkIn" th:value="${checkIn}"
                                style="padding:9px 14px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:0.875rem;font-weight:600;color:#0f172a;outline:none;cursor:pointer;"
                                th:min="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}" />
                     </div>
                     <div style="display:flex;flex-direction:column;gap:4px;">
                         <label style="font-size:0.75rem;color:#64748b;font-weight:600;"
-                               th:text="${isVilla ? 'Ngày trả căn' : 'Ngày trả phòng'}">Ngày trả phòng</label>
+                               th:text="${isVilla} ? #{hotelDetail.checkOutLabelVilla} : #{hotelDetail.checkOutLabelRoom}">Ngày trả phòng</label>
                         <input type="date" name="checkOut" th:value="${checkOut}"
                                style="padding:9px 14px;border:1.5px solid #cbd5e1;border-radius:9px;font-size:0.875rem;font-weight:600;color:#0f172a;outline:none;cursor:pointer;"
                                th:min="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}" />
@@ -1628,7 +1624,7 @@
                     <input type="hidden" name="voucherCode" th:value="${voucherCode}" />
                     <button type="submit"
                             style="padding:9px 22px;background:#2563eb;color:#fff;border:none;border-radius:9px;font-weight:700;font-size:0.875rem;cursor:pointer;display:flex;align-items:center;gap:7px;">
-                        <i class="fa-solid fa-magnifying-glass"></i> <th:block th:text="${isVilla ? 'Kiểm tra căn' : 'Kiểm tra phòng'}"></th:block>
+                        <i class="fa-solid fa-magnifying-glass"></i> <span th:text="${isVilla} ? #{hotelDetail.checkBtnVilla} : #{hotelDetail.checkBtnRoom}">Kiểm tra phòng</span>
                     </button>
                 </form>
             </div>
@@ -1637,14 +1633,14 @@
             <div th:if="${datesSelected}"
                  style="display:flex;align-items:center;gap:10px;padding:10px 16px;background:#f0fdf4;border:1px solid #86efac;border-radius:10px;margin-bottom:16px;font-size:0.8125rem;font-weight:600;color:#166534;">
                 <i class="fa-solid fa-circle-check"></i>
-                <span th:text="${isVilla ? 'Hiển thị tình trạng căn cho ngày' : 'Hiển thị tình trạng phòng cho ngày'}">Hiển thị tình trạng phòng cho ngày</span>
+                <span th:text="${isVilla} ? #{hotelDetail.showingStatusVilla} : #{hotelDetail.showingStatusRoom}">Hiển thị tình trạng phòng cho ngày</span>
                 <strong th:text="${checkInDisplay}">dd/mm/yyyy</strong>
                 →
                 <strong th:text="${checkOutDisplay}">dd/mm/yyyy</strong>
                 <span style="margin-left:8px;display:inline-flex;gap:8px;">
-                    <span style="padding:2px 8px;border-radius:5px;background:#dcfce7;color:#15803d;font-size:0.75rem;">● Còn trống</span>
-                    <span style="padding:2px 8px;border-radius:5px;background:#fef3c7;color:#b45309;font-size:0.75rem;">● Sắp hết</span>
-                    <span style="padding:2px 8px;border-radius:5px;background:#fee2e2;color:#b91c1c;font-size:0.75rem;" th:text="${isVilla ? '● Hết căn' : '● Hết phòng'}">● Hết phòng</span>
+                    <span style="padding:2px 8px;border-radius:5px;background:#dcfce7;color:#15803d;font-size:0.75rem;" th:text="|● #{hotelDetail.legendAvailable}|">● Còn trống</span>
+                    <span style="padding:2px 8px;border-radius:5px;background:#fef3c7;color:#b45309;font-size:0.75rem;" th:text="|● #{hotelDetail.legendLimited}|">● Sắp hết</span>
+                    <span style="padding:2px 8px;border-radius:5px;background:#fee2e2;color:#b91c1c;font-size:0.75rem;" th:text="${isVilla} ? |● #{hotelDetail.legendFullVilla}| : |● #{hotelDetail.legendFullRoom}|">● Hết phòng</span>
                 </span>
             </div>
 
@@ -1652,14 +1648,14 @@
             <div th:if="${!datesSelected}"
                  style="background:#fef9c3;border:1px solid #fde047;border-radius:10px;padding:12px 18px;margin-bottom:20px;display:flex;align-items:center;gap:10px;font-size:0.875rem;color:#854d0e;">
                 <i class="fa-solid fa-triangle-exclamation" style="font-size:1.1rem;flex-shrink:0"></i>
-                <span th:text="${isVilla ? 'Hãy chọn ngày để xem số căn còn trống chính xác cho khoảng thời gian bạn muốn đặt.' : 'Hãy chọn ngày nhận/trả phòng ở trên để xem số phòng còn trống chính xác cho khoảng thời gian bạn muốn đặt.'}"></span>
+                <span th:text="${isVilla} ? #{hotelDetail.pickDatesWarningVilla} : #{hotelDetail.pickDatesWarningRoom}"></span>
             </div>
 
             <!-- Empty state nếu không có phòng -->
             <div th:if="${availableRooms == null or #lists.isEmpty(availableRooms)}"
                 style="text-align:center; padding:40px; color:#64748b;">
                 <i class="fa-solid fa-door-closed" style="font-size:2rem; margin-bottom:12px; display:block;"></i>
-                <span th:text="${isVilla ? 'Hiện tại không có căn trống. Vui lòng thử lại sau.' : 'Hiện tại không có phòng trống. Vui lòng thử lại sau.'}"></span>
+                <span th:text="${isVilla} ? #{hotelDetail.emptyVilla} : #{hotelDetail.emptyRoom}"></span>
             </div>
 
             <!-- Danh sách phòng động -->
@@ -1676,20 +1672,25 @@
 
                 <!-- Header với badge tình trạng -->
                 <div class="rt-header" style="display:flex;align-items:center;justify-content:space-between;">
-                    <span th:text="${room.roomName}">Tên phòng</span>
+                    <span th:text="${@tmI18n.text(room.roomName)}">Tên phòng</span>
                     <!-- Badge hiện khi có ngày được chọn -->
                     <th:block th:if="${avail != null}">
                         <span th:if="${isFull}"
                               style="padding:4px 12px;border-radius:20px;font-size:0.75rem;font-weight:700;background:#fee2e2;color:#b91c1c;letter-spacing:.3px;">
-                            🔴 <th:block th:text="${isVilla ? 'HẾT CĂN' : 'HẾT PHÒNG'}"></th:block>
+                            <span th:if="${isVilla}" th:text="#{hotelDetail.badgeFullVilla}">HẾT CĂN</span>
+                            <span th:unless="${isVilla}" th:text="#{hotelDetail.badgeFullRoom}">HẾT PHÒNG</span>
                         </span>
                         <span th:if="${isLimited}"
                               style="padding:4px 12px;border-radius:20px;font-size:0.75rem;font-weight:700;background:#fef3c7;color:#b45309;letter-spacing:.3px;">
-                            🟡 GẦN ĐẦY &nbsp;—&nbsp; còn <th:block th:text="${avail.availableQuantity}">1</th:block> <th:block th:text="${isVilla ? 'căn' : 'phòng'}"></th:block>
+                            <span th:text="#{hotelDetail.badgeLimitedPrefix}">GẦN ĐẦY — còn</span>
+                            <th:block th:text="${avail.availableQuantity}">1</th:block>
+                            <th:block th:text="${@tmI18n.propertyUnit(hotel.propertyType)}">phòng</th:block>
                         </span>
                         <span th:if="${!isFull and !isLimited}"
                               style="padding:4px 12px;border-radius:20px;font-size:0.75rem;font-weight:700;background:#dcfce7;color:#15803d;letter-spacing:.3px;">
-                            🟢 CÒN TRỐNG &nbsp;—&nbsp; còn <th:block th:text="${avail.availableQuantity}">5</th:block> <th:block th:text="${isVilla ? 'căn' : 'phòng'}"></th:block>
+                            <span th:text="#{hotelDetail.badgeAvailPrefix}">CÒN TRỐNG — còn</span>
+                            <th:block th:text="${avail.availableQuantity}">5</th:block>
+                            <th:block th:text="${@tmI18n.propertyUnit(hotel.propertyType)}">phòng</th:block>
                         </span>
                     </th:block>
                 </div>
@@ -1697,20 +1698,21 @@
                 <div class="rt-body">
                     <div class="rt-img-col">
                         <img th:src="${primaryPhoto != null ? primaryPhoto : '/media/accommodations/demo/homestay-o-da-lat.jpg'}"
-                            th:alt="${room.roomName}"
+                            th:alt="${@tmI18n.text(room.roomName)}"
                             onerror="this.onerror=null; this.src='/media/accommodations/demo/homestay-o-da-lat.jpg'"
                             th:style="${isFull ? 'filter:grayscale(40%);' : ''}" />
                         <button type="button" class="room-detail-trigger"
                                 th:onclick="'openRoomDetailModal(' + ${room.id} + ')'">
                             <i class="fa-solid fa-image"></i>
-                            <th:block th:text="${isVilla ? 'Xem chi tiết căn' : 'Xem chi tiết phòng'}"></th:block>
+                            <span th:if="${isVilla}" th:text="#{hotelDetail.viewDetailVilla}">Xem chi tiết căn</span>
+                            <span th:unless="${isVilla}" th:text="#{hotelDetail.viewDetailRoom}">Xem chi tiết phòng</span>
                         </button>
 
                         <!-- Progress bar tình trạng khi đã chọn ngày -->
                         <div th:if="${avail != null}" style="margin-top:12px;">
                             <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:#64748b;margin-bottom:4px;">
-                                <span>Đã đặt: <strong th:text="${avail.occupiedQuantity}">0</strong></span>
-                                <span>Tổng: <strong th:text="${avail.totalQuantity}">0</strong></span>
+                                <span><span th:text="#{hotelDetail.bookedCount}">Đã đặt:</span> <strong th:text="${avail.occupiedQuantity}">0</strong></span>
+                                <span><span th:text="#{hotelDetail.totalCount}">Tổng:</span> <strong th:text="${avail.totalQuantity}">0</strong></span>
                             </div>
                             <div style="height:6px;border-radius:3px;background:#e2e8f0;overflow:hidden;">
                                 <div th:style="${'width:' + avail.availablePercent + '%;height:100%;border-radius:3px;background:' +
@@ -1724,9 +1726,12 @@
                         <div th:if="${isFull}"
                              style="background:#fff5f5;border:1.5px dashed #fca5a5;border-radius:10px;margin:16px;padding:20px;text-align:center;color:#b91c1c;">
                             <i class="fa-solid fa-ban" style="font-size:2rem;margin-bottom:8px;display:block;opacity:0.6;"></i>
-                            <div style="font-weight:800;font-size:1rem;margin-bottom:4px;" th:text="${isVilla ? 'Hết căn' : 'Hết phòng'}">Hết phòng</div>
-                            <div style="font-size:0.8125rem;color:#64748b;" th:text="${isVilla ? 'Không còn căn trống cho ngày bạn đã chọn' : 'Không còn phòng trống cho ngày bạn đã chọn'}">Không còn phòng trống</div>
-                            <div style="margin-top:12px;font-size:0.8rem;color:#475569;">
+                            <div style="font-weight:800;font-size:1rem;margin-bottom:4px;">
+                                <span th:if="${isVilla}" th:text="#{hotels.soldOutVilla}">Hết căn</span>
+                                <span th:unless="${isVilla}" th:text="#{hotels.soldOutRoom}">Hết phòng</span>
+                            </div>
+                            <div style="font-size:0.8125rem;color:#64748b;" th:text="${isVilla} ? #{hotelDetail.fullDescVilla} : #{hotelDetail.fullDescRoom}">Không còn phòng trống</div>
+                            <div style="margin-top:12px;font-size:0.8rem;color:#475569;" th:text="#{hotelDetail.fullHint}">
                                 Thử chọn ngày khác hoặc xem các nơi lưu trú tương tự
                             </div>
                         </div>
@@ -1735,23 +1740,23 @@
                         <table class="rt-table" th:if="${!isFull}">
                             <thead>
                                 <tr>
-                                    <th th:text="${isVilla ? 'Lựa chọn căn villa' : 'Lựa chọn phòng'}">Lựa chọn phòng</th>
-                                    <th class="text-center">Khách</th>
-                                    <th class="text-right" th:text="${isVilla ? 'Giá / căn / đêm' : 'Giá / đêm'}">Giá / đêm</th>
-                                    <th class="text-center">Còn trống</th>
+                                    <th th:text="${isVilla} ? #{hotelDetail.colOptionVilla} : #{hotelDetail.colOptionRoom}">Lựa chọn phòng</th>
+                                    <th class="text-center" th:text="#{hotelDetail.colGuests}">Khách</th>
+                                    <th class="text-right" th:text="${isVilla} ? #{hotelDetail.colPriceVilla} : #{hotelDetail.colPriceRoom}">Giá / đêm</th>
+                                    <th class="text-center" th:text="#{hotelDetail.colAvailable}">Còn trống</th>
                                     <th></th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
                                     <td>
-                                        <div class="rt-opt-title" th:text="${room.roomName}">Loại phòng</div>
+                                        <div class="rt-opt-title" th:text="${@tmI18n.text(room.roomName)}">Loại phòng</div>
                                         <div class="rt-bed" th:if="${room.bedType != null}">
                                             <i class="fa-solid fa-bed"></i>
-                                            <span th:text="${room.bedType}">Loại giường</span>
+                                            <span th:text="${@tmI18n.bed(room.bedType)}">Loại giường</span>
                                         </div>
                                         <div style="font-size: 0.8125rem; color: #475569; margin-top: 8px"
-                                            th:text="${room.description != null ? room.description : 'Không gồm bữa sáng'}">
+                                            th:text="${room.description != null and !#strings.isEmpty(room.description) ? @tmI18n.text(room.description) : #messages.msg('hotelDetail.noBreakfastFallback')}">
                                         </div>
                                         <!-- Tiện nghi phòng -->
                                         <div th:if="${room.amenities != null and !#lists.isEmpty(room.amenities)}"
@@ -1759,41 +1764,43 @@
                                             <span th:each="a : ${room.amenities}"
                                                   style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:12px;font-size:0.75rem;font-weight:600;background:#f0f9ff;color:#0369a1;border:1px solid #bae6fd;white-space:nowrap;">
                                                 <span th:text="${a.icon}">🔧</span>
-                                                <span th:text="${a.name}">Tiện nghi</span>
+                                                <span th:text="${@tmI18n.amenity(a.name)}">Tiện nghi</span>
                                             </span>
                                         </div>
                                         <!-- Chip LIMITED -->
                                         <div th:if="${isLimited}"
                                              style="margin-top:8px;display:inline-flex;align-items:center;gap:5px;padding:3px 10px;background:#fef3c7;border-radius:5px;font-size:0.75rem;font-weight:700;color:#92400e;">
-                                            <i class="fa-solid fa-fire-flame-curved"></i> Sắp hết — đặt ngay!
+                                            <i class="fa-solid fa-fire-flame-curved"></i> <span th:text="#{hotelDetail.limitedChip}">Sắp hết — đặt ngay!</span>
                                         </div>
                                     </td>
                                     <td class="text-center guest-col" style="color: #64748b">
                                         <span class="guest-inline">
                                             <i class="fa-solid fa-user-group"></i>
                                             <span th:text="${room.capacity}">2</span>
-                                            <span>khách</span>
+                                            <span th:text="#{common.guests}">khách</span>
                                         </span>
                                     </td>
                                     <td class="price-col">
                                         <div class="price-new"
                                             style="color: #0f172a; font-size: 1.1rem; margin-top: 10px"
-                                            th:text="${#numbers.formatDecimal(room.pricePerNight, 1, 'POINT', 0, 'COMMA')} + ' VND'">
+                                            th:text="${@tmI18n.formatMoney(room.pricePerNight)}">
                                             0 VND
                                         </div>
-                                        <div class="price-tax" th:text="${isVilla ? '/ căn / đêm' : '/ đêm'}">/ đêm</div>
+                                        <div class="price-tax" th:text="${isVilla} ? #{hotelDetail.unitPriceVilla} : #{hotelDetail.unitPriceRoom}">/ đêm</div>
                                     </td>
-                                    <td class="text-center" style="font-weight: 700;">
+                                    <td class="text-center" style="font-weight: 700;"
+                                        th:with="roomDisplayAvail=${avail != null ? avail.availableQuantity : (roomTotalQtyMap != null and roomTotalQtyMap[room.id] != null ? roomTotalQtyMap[room.id] : (room.availableQuantity != null and room.availableQuantity > 0 ? room.availableQuantity : 0))}">
                                         <!-- Khi có ngày: hiện số phòng từ AvailabilityDto -->
                                         <span th:if="${avail != null}"
-                                              th:text="${'x' + avail.availableQuantity}"
+                                              th:text="${'x' + roomDisplayAvail}"
                                               th:style="${isLimited} ? 'color:#b45309;' : 'color:#15803d;'">x5</span>
-                                        <!-- Khi chưa chọn ngày: hiện availableQuantity từ entity -->
+                                        <!-- Khi chưa chọn ngày: hiện tổng số phòng thực tế của cơ sở -->
                                         <span th:if="${avail == null}"
-                                              th:text="${'x' + room.availableQuantity}"
+                                              th:text="${'x' + roomDisplayAvail}"
                                               style="color:#475569;">x0</span>
                                     </td>
-                                    <td class="action-col">
+                                    <td class="action-col"
+                                        th:with="roomMaxQty=${avail != null ? avail.availableQuantity : (roomTotalQtyMap != null and roomTotalQtyMap[room.id] != null ? roomTotalQtyMap[room.id] : (room.availableQuantity != null and room.availableQuantity > 0 ? room.availableQuantity : 1))}">
                                         <!-- Bộ chọn số phòng -->
                                         <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;">
                                             <button type="button"
@@ -1807,14 +1814,14 @@
                                                   style="font-size:1rem;font-weight:800;color:#0f172a;min-width:22px;text-align:center;">1</span>
                                             <button type="button"
                                                     th:id="'inc-' + ${room.id}"
-                                                    th:attr="data-room-id=${room.id},data-max=${avail != null ? avail.availableQuantity : room.availableQuantity}"
+                                                    th:attr="data-room-id=${room.id},data-max=${roomMaxQty}"
                                                     onclick="changeRoomQty(this.dataset.roomId, 1)"
                                                     style="width:30px;height:30px;border:1.5px solid #cbd5e1;border-radius:8px;background:#fff;font-weight:700;font-size:1.1rem;cursor:pointer;color:#334155;display:flex;align-items:center;justify-content:center;">
                                                 +
                                             </button>
                                         </div>
                                         <div style="font-size:0.7rem;color:#94a3b8;text-align:center;margin-bottom:8px;"
-                                             th:text="${isVilla ? 'Số căn muốn đặt' : 'Số phòng muốn đặt'}">Số phòng muốn đặt</div>
+                                             th:text="${isVilla} ? #{hotelDetail.wantVillaQty} : #{hotelDetail.wantRoomQty}">Số phòng muốn đặt</div>
                                         <!-- Nút Đặt phòng -->
                                         <a th:if="${!isAdmin}"
                                            th:id="'book-btn-' + ${room.id}"
@@ -1824,16 +1831,19 @@
                                            onclick="bookRoomWithQty(this, event)"
                                            style="text-decoration:none;display:inline-block;"
                                            th:style="${isLimited} ? 'text-decoration:none;display:inline-block;background:#f59e0b;' : 'text-decoration:none;display:inline-block;'">
-                                            <th:block th:if="${isLimited}"><i class="fa-solid fa-bolt"></i> Đặt ngay</th:block>
-                                            <th:block th:if="${!isLimited}" th:text="${isVilla ? 'Đặt căn' : 'Đặt phòng'}"></th:block>
+                                            <th:block th:if="${isLimited}"><i class="fa-solid fa-bolt"></i> <span th:text="#{hotels.bookNow}">Đặt ngay</span></th:block>
+                                            <th:block th:if="${!isLimited}">
+                                                <span th:if="${isVilla}" th:text="#{hotelDetail.bookVilla}">Đặt căn</span>
+                                                <span th:unless="${isVilla}" th:text="#{hotelDetail.bookRoom}">Đặt phòng</span>
+                                            </th:block>
                                         </a>
                                         <span th:if="${isAdmin}"
                                               class="btn-choose btn-choose--disabled"
                                               style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">
                                             <i class="fa-solid fa-eye" style="margin-right:6px;"></i>
-                                            Đang xem trước
+                                            <span th:text="#{hotelDetail.adminPreview}">Đang xem trước</span>
                                         </span>
-                                        <div th:if="${isAdmin}" class="admin-booking-note">
+                                        <div th:if="${isAdmin}" class="admin-booking-note" th:text="#{hotelDetail.adminNote}">
                                             Dùng tài khoản User để đặt phòng thử.
                                         </div>
                                     </td>
@@ -1858,78 +1868,78 @@
                             th:onclick="'closeRoomDetailModal(' + ${room.id} + ')'">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
-                    <h3 class="room-detail-title" th:text="${room.roomName}">Tên phòng</h3>
+                    <h3 class="room-detail-title" th:text="${@tmI18n.text(room.roomName)}">Tên phòng</h3>
                     <div class="room-detail-sub">
                         <i class="fa-solid fa-building"></i>
-                        <span th:text="${hotel.name}">Nơi lưu trú</span>
-                        <span> • Ảnh hiển thị đã được duyệt bởi TravelMate</span>
+                        <span th:text="${@tmI18n.text(hotel.name)}">Nơi lưu trú</span>
+                        <span> • <span th:text="#{hotelDetail.modalVerified}">Ảnh hiển thị đã được duyệt bởi TravelMate</span></span>
                     </div>
                     <div class="room-detail-grid">
                         <div>
                             <img class="room-modal-main-img"
                                  th:id="'room-modal-main-' + ${room.id}"
                                  th:src="${primaryPhoto != null ? primaryPhoto : '/media/accommodations/demo/homestay-o-da-lat.jpg'}"
-                                 th:alt="${room.roomName}"
+                                 th:alt="${@tmI18n.text(room.roomName)}"
                                  onerror="this.onerror=null;this.src='/media/accommodations/demo/homestay-o-da-lat.jpg'" />
                             <div class="room-modal-thumbs" th:if="${photos != null and !#lists.isEmpty(photos)}">
                                 <button th:each="photo, photoStat : ${photos}" th:if="${photoStat.index lt 3}" type="button"
                                         th:class="${photoStat.first ? 'room-modal-thumb active' : 'room-modal-thumb'}"
                                         th:attr="data-photo-src=${photo.imageUrl}"
                                         th:onclick="'selectRoomPhoto(' + ${room.id} + ', this)'">
-                                    <img th:src="${photo.imageUrl}" th:alt="${photo.caption != null ? photo.caption : room.roomName}" />
+                                    <img th:src="${photo.imageUrl}" th:alt="${photo.caption != null ? @tmI18n.text(photo.caption) : @tmI18n.text(room.roomName)}" />
                                 </button>
                             </div>
                         </div>
                         <div>
                             <div class="room-detail-badges">
                                 <span class="room-detail-chip" th:if="${room.bedType != null}">
-                                    <i class="fa-solid fa-bed"></i><span th:text="${room.bedType}">Giường</span>
+                                    <i class="fa-solid fa-bed"></i><span th:text="${@tmI18n.bed(room.bedType)}">Giường</span>
                                 </span>
                                 <span class="room-detail-chip">
-                                    <i class="fa-solid fa-user-group"></i><span th:text="${room.capacity} + ' khách'">2 khách</span>
+                                    <i class="fa-solid fa-user-group"></i><span th:text="|${room.capacity} #{common.guests}|">2 khách</span>
                                 </span>
                                 <span class="room-detail-chip" th:if="${avail != null and !isFull}" style="background:#dcfce7;color:#15803d;">
                                     <i class="fa-solid fa-circle-check"></i>
-                                    Còn <span th:text="${avail.availableQuantity}">1</span> <span th:text="${isVilla ? 'căn' : 'phòng'}">phòng</span>
+                                    <span th:text="#{hotels.statusAvailPrefix}">Còn</span> <span th:text="${avail.availableQuantity}">1</span> <span th:text="${@tmI18n.propertyUnit(hotel.propertyType)}">phòng</span>
                                 </span>
                                 <span class="room-detail-chip" th:if="${isFull}" style="background:#fee2e2;color:#b91c1c;">
-                                    <i class="fa-solid fa-ban"></i><span th:text="${isVilla ? 'Hết căn' : 'Hết phòng'}">Hết phòng</span>
+                                    <i class="fa-solid fa-ban"></i><span th:text="${isVilla} ? #{hotels.soldOutVilla} : #{hotels.soldOutRoom}">Hết phòng</span>
                                 </span>
                             </div>
                             <p class="room-detail-description"
-                               th:text="${room.description != null and !#strings.isEmpty(room.description) ? room.description : (isVilla ? 'Căn nghỉ dưỡng được chuẩn bị đầy đủ tiện nghi cho kỳ lưu trú của bạn.' : 'Phòng được chuẩn bị đầy đủ tiện nghi cho kỳ lưu trú của bạn.')}">
+                               th:text="${room.description != null and !#strings.isEmpty(room.description) ? @tmI18n.text(room.description) : (isVilla ? #messages.msg('hotelDetail.modalDescFallbackVilla') : #messages.msg('hotelDetail.modalDescFallbackRoom'))}">
                                 Mô tả phòng
                             </p>
                             <div th:with="cp=${roomChildPoliciesMap != null ? roomChildPoliciesMap[room.id] : null}"
                                  th:if="${cp != null}"
                                  style="margin-top:10px;padding:10px 12px;border-radius:10px;background:#EAF4FF;border:1px solid #BFDBFE;font-size:.82rem;color:#0F3D75;line-height:1.45;">
-                                <strong><i class="fa-solid fa-child-reaching"></i> Chính sách trẻ em &amp; sức chứa:</strong>
+                                <strong><i class="fa-solid fa-child-reaching"></i> <span th:text="#{hotelDetail.modalChildPolicyTitle}">Chính sách trẻ em &amp; sức chứa:</span></strong>
                                 <span th:text="${cp.policySummary()}">Chính sách trẻ em</span>
                             </div>
-                            <div style="font-size:.82rem;font-weight:700;color:#334155;margin-top:14px;">Tiện nghi trong phòng/căn</div>
+                            <div style="font-size:.82rem;font-weight:700;color:#334155;margin-top:14px;" th:text="#{hotelDetail.modalAmenitiesTitle}">Tiện nghi trong phòng/căn</div>
                             <div class="room-detail-amenities" th:if="${room.amenities != null and !#lists.isEmpty(room.amenities)}">
                                 <span class="room-detail-amenity" th:each="amenity : ${room.amenities}">
                                     <span th:text="${amenity.icon}"></span>
-                                    <span th:text="${amenity.name}">Tiện nghi</span>
+                                    <span th:text="${@tmI18n.amenity(amenity.name)}">Tiện nghi</span>
                                 </span>
                             </div>
                             <div class="room-detail-amenities" th:if="${room.amenities == null or #lists.isEmpty(room.amenities)}">
-                                <span class="room-detail-amenity"><i class="fa-solid fa-wifi"></i> WiFi miễn phí</span>
-                                <span class="room-detail-amenity"><i class="fa-solid fa-snowflake"></i> Điều hòa</span>
+                                <span class="room-detail-amenity"><i class="fa-solid fa-wifi"></i> <span th:text="#{hotels.amenWifi}">WiFi miễn phí</span></span>
+                                <span class="room-detail-amenity"><i class="fa-solid fa-snowflake"></i> <span th:text="#{hotelDetail.modalAc}">Điều hòa</span></span>
                             </div>
                             <div class="room-detail-footer">
                                 <div class="room-detail-price">
-                                    <span style="font-size:.78rem;color:#64748b;" th:text="${isVilla ? 'Giá mỗi căn / đêm' : 'Giá mỗi đêm'}">Giá mỗi đêm</span>
-                                    <strong th:text="${#numbers.formatDecimal(room.pricePerNight, 1, 'POINT', 0, 'COMMA')} + ' VND'">0 VND</strong>
+                                    <span style="font-size:.78rem;color:#64748b;" th:text="${isVilla} ? #{hotelDetail.modalRateVilla} : #{hotelDetail.modalRateRoom}">Giá mỗi đêm</span>
+                                    <strong th:text="${@tmI18n.formatMoney(room.pricePerNight)}">0 VND</strong>
                                 </div>
                                 <a th:if="${!isFull and !isAdmin}" class="room-detail-book"
                                    th:href="@{/booking(roomId=${room.id},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},rooms=${rooms},voucherCode=${voucherCode})}"
-                                   th:text="${isVilla ? 'Đặt căn này' : 'Đặt phòng này'}">Đặt phòng này</a>
-                                <span th:if="${!isFull and isAdmin}" class="room-detail-book disabled">
+                                   th:text="${isVilla} ? #{hotelDetail.modalBookThisVilla} : #{hotelDetail.modalBookThisRoom}">Đặt phòng này</a>
+                                <span th:if="${!isFull and isAdmin}" class="room-detail-book disabled" th:text="#{hotelDetail.modalAdminPreview}">
                                     Admin đang xem trước
                                 </span>
                                 <span th:if="${isFull}" class="room-detail-book disabled"
-                                      th:text="${isVilla ? 'Căn đã hết' : 'Phòng đã hết'}">Phòng đã hết</span>
+                                      th:text="${isVilla} ? #{hotelDetail.modalSoldOutVilla} : #{hotelDetail.modalSoldOutRoom}">Phòng đã hết</span>
                             </div>
                         </div>
                     </div>
@@ -1941,36 +1951,35 @@
         <div class="hd-card" id="availability" style="margin-bottom: 30px;">
             <h2 class="section-title">
                 <i class="fa-regular fa-calendar-check" style="color:#2563eb;margin-right:8px;"></i>
-                <th:block th:text="${(isVilla ? 'Lịch đặt căn tại ' : 'Lịch đặt phòng tại ') + hotel.name}"></th:block>
+                <th:block th:text="|${isVilla ? #messages.msg('hotelDetail.calTitleVilla') : #messages.msg('hotelDetail.calTitleRoom')} ${@tmI18n.text(hotel.name)}|"></th:block>
             </h2>
             <!-- Legend 4 trạng thái -->
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-bottom:16px;font-size:0.8125rem;color:#475569;">
-                <span style="font-weight:600;">Trạng thái ngày:</span>
+                <span style="font-weight:600;" th:text="#{hotelDetail.calDayStatus}">Trạng thái ngày:</span>
                 <span style="display:inline-flex;align-items:center;gap:5px;">
                     <span style="width:14px;height:14px;border-radius:3px;background:#d1fae5;border:1px solid #6ee7b7;display:inline-block;"></span>
-                    <span style="color:#166534;font-weight:700;">Còn trống</span>
+                    <span style="color:#166534;font-weight:700;" th:text="#{hotelDetail.legendAvailable}">Còn trống</span>
                 </span>
                 <span style="display:inline-flex;align-items:center;gap:5px;">
                     <span style="width:14px;height:14px;border-radius:3px;background:#fef9c3;border:1px solid #fde047;display:inline-block;"></span>
-                    <span style="color:#854d0e;font-weight:700;">Sắp hết (≤30%)</span>
+                    <span style="color:#854d0e;font-weight:700;" th:text="#{hotelDetail.calLegendLimited}">Sắp hết (≤30%)</span>
                 </span>
                 <span style="display:inline-flex;align-items:center;gap:5px;">
                     <span style="width:14px;height:14px;border-radius:3px;background:#fecaca;border:1px solid #f87171;display:inline-block;"></span>
-                    <span style="color:#b91c1c;font-weight:700;" th:text="${isVilla ? 'Hết căn' : 'Hết phòng'}">Hết phòng</span>
+                    <span style="color:#b91c1c;font-weight:700;" th:text="${isVilla} ? #{hotels.soldOutVilla} : #{hotels.soldOutRoom}">Hết phòng</span>
                 </span>
                 <span style="display:inline-flex;align-items:center;gap:5px;">
                     <span style="width:14px;height:14px;border-radius:3px;background:#f1f5f9;border:1px solid #cbd5e1;display:inline-block;"></span>
-                    <span style="color:#94a3b8;font-weight:700;">Ngày qua / không mở</span>
+                    <span style="color:#94a3b8;font-weight:700;" th:text="#{hotelDetail.calLegendPast}">Ngày qua / không mở</span>
                 </span>
                 <span style="margin-left:auto;display:flex;flex-direction:column;gap:4px;text-align:right;">
                     <span style="font-size:0.75rem;color:#94a3b8;font-style:italic;">
                         <i class="fa-solid fa-circle-info"></i>
-                        <th:block th:text="${isVilla ? 'Hover vào ngày để xem chi tiết số căn' : 'Hover vào ngày để xem chi tiết số phòng'}"></th:block>
+                        <th:block th:text="${isVilla} ? #{hotelDetail.calHoverHintVilla} : #{hotelDetail.calHoverHintRoom}"></th:block>
                     </span>
                     <span style="font-size:0.72rem;color:#f97316;font-weight:600;">
                         <i class="fa-solid fa-triangle-exclamation"></i>
-                        <th:block th:if="${isVilla}">Ngày check-out <u>không</u> tính là ngày giữ căn — khách phải trả căn trước 12:00</th:block>
-                        <th:block th:unless="${isVilla}">Ngày check-out <u>không</u> tính là ngày giữ phòng — khách phải trả phòng trước 12:00</th:block>
+                        <th:block th:text="${isVilla} ? #{hotelDetail.calCheckOutNoteVilla} : #{hotelDetail.calCheckOutNoteRoom}"></th:block>
                     </span>
                 </span>
             </div>
@@ -1980,14 +1989,14 @@
                 /*<![CDATA[*/
                 var BOOKED_RANGES   = /*[[${bookedRanges}]]*/ {};
                 var ROOM_TOTAL_QTY  = /*[[${roomTotalQtyMap}]]*/ {};
-                var CAL_UNIT_LABEL  = /*[[${isVilla ? 'căn' : 'phòng'}]]*/ 'phòng';
+                var CAL_UNIT_LABEL  = /*[[${@tmI18n.propertyUnit(hotel.propertyType)}]]*/ 'phòng';
                 /*]]>*/
             </script>
 
             <!-- Per-room calendar selectors -->
             <div id="room-calendar-tabs" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;" th:if="${availableRooms != null and !#lists.isEmpty(availableRooms)}">
                 <button th:each="room : ${availableRooms}"
-                        th:text="${room.roomName}"
+                        th:text="${@tmI18n.text(room.roomName)}"
                         th:attr="data-room-id=${room.id},onclick='showRoomCalendar(' + ${room.id} + ')'"
                         class="cal-room-btn"
                         style="padding:8px 18px;border-radius:20px;border:1.5px solid #e2e8f0;background:#f8fafc;color:#334155;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;">
@@ -2001,74 +2010,74 @@
             <div th:if="${availableRooms == null or #lists.isEmpty(availableRooms)}"
                  style="text-align:center;padding:30px;color:#94a3b8;">
                 <i class="fa-regular fa-calendar-xmark" style="font-size:2rem;display:block;margin-bottom:10px;"></i>
-                <span th:text="${isVilla ? 'Không có căn để hiển thị lịch.' : 'Không có phòng để hiển thị lịch.'}">Không có phòng để hiển thị lịch.</span>
+                <span th:text="${isVilla} ? #{hotelDetail.calEmptyVilla} : #{hotelDetail.calEmptyRoom}">Không có phòng để hiển thị lịch.</span>
             </div>
         </div>
 
         <!-- AMENITIES SECTION -->
         <div class="hd-card" id="amenities">
-            <h2 class="section-title">Tất cả những tiện ích tại <span th:text="${hotel.name}">Khách sạn</span></h2>
+            <h2 class="section-title"><span th:text="#{hotelDetail.amenitiesHeadingPrefix}">Tất cả những tiện ích tại</span> <span th:text="${@tmI18n.text(hotel.name)}">Khách sạn</span></h2>
 
             <!-- ═══ HOTEL AMENITIES ═══ -->
             <th:block th:if="${hotel.propertyType == null or hotel.propertyType.name() == 'HOTEL'}">
                 <div class="am-gallery" th:if="${hotel.name == 'LATA Hotel & Apartments'}">
-                    <div class="am-img-box"><img src="/media/accommodations/demo/da-lat-mountain-boutique-hotel-cover.jpg" alt="Khu lounge tại LATA Hotel &amp; Apartments"/><div class="am-lbl">Khu lounge</div></div>
-                    <div class="am-img-box"><img src="/media/accommodations/demo/lata-shared-dining-area.jpg" alt="Khu ăn uống tại LATA Hotel &amp; Apartments"/><div class="am-lbl">Khu ăn uống</div></div>
-                    <div class="am-img-box"><img src="/media/accommodations/demo/da-lat-sunrise-guesthouse-cover.jpg" alt="Khu chuẩn bị đồ uống tại LATA Hotel &amp; Apartments"/><div class="am-lbl">Khu chuẩn bị đồ uống</div></div>
-                    <div class="am-img-box"><img src="/media/accommodations/demo/lata-cover-room-hero.jpg" alt="Phòng tắm tại LATA Hotel &amp; Apartments"/><div class="am-lbl">Phòng tắm</div></div>
-                    <div class="am-img-box"><img src="/media/accommodations/demo/lata-cover-room-hero.jpg" alt="Phòng ngủ tại LATA Hotel &amp; Apartments"/><div class="am-lbl">Phòng ngủ</div></div>
+                    <div class="am-img-box"><img src="/media/accommodations/demo/da-lat-mountain-boutique-hotel-cover.jpg" th:alt="#{hdAmen.lata.1}"/><div class="am-lbl" th:text="#{hdAmen.lata.1}">Khu lounge</div></div>
+                    <div class="am-img-box"><img src="/media/accommodations/demo/lata-shared-dining-area.jpg" th:alt="#{hdAmen.lata.2}"/><div class="am-lbl" th:text="#{hdAmen.lata.2}">Khu ăn uống</div></div>
+                    <div class="am-img-box"><img src="/media/accommodations/demo/da-lat-sunrise-guesthouse-cover.jpg" th:alt="#{hdAmen.lata.3}"/><div class="am-lbl" th:text="#{hdAmen.lata.3}">Khu chuẩn bị đồ uống</div></div>
+                    <div class="am-img-box"><img src="/media/accommodations/demo/lata-cover-room-hero.jpg" th:alt="#{hdAmen.lata.4}"/><div class="am-lbl" th:text="#{hdAmen.lata.4}">Phòng tắm</div></div>
+                    <div class="am-img-box"><img src="/media/accommodations/demo/lata-cover-room-hero.jpg" th:alt="#{hdAmen.lata.5}"/><div class="am-lbl" th:text="#{hdAmen.lata.5}">Phòng ngủ</div></div>
                 </div>
                 <div class="am-gallery" th:unless="${hotel.name == 'LATA Hotel & Apartments'}">
-                    <div class="am-img-box"><img src="/media/amenities/demo/hotel-lobby.jpg" alt="Sảnh lễ tân khách sạn"/><div class="am-lbl">Sảnh lễ tân</div></div>
-                    <div class="am-img-box"><img src="/media/amenities/demo/hotel-restaurant.jpg" alt="Nhà hàng khách sạn"/><div class="am-lbl">Nhà hàng</div></div>
-                    <div class="am-img-box"><img src="/media/amenities/demo/hotel-gym.jpg" alt="Phòng gym khách sạn"/><div class="am-lbl">Phòng gym</div></div>
-                    <div class="am-img-box"><img src="/media/amenities/demo/hotel-pool.jpg" alt="Hồ bơi khách sạn"/><div class="am-lbl">Hồ bơi</div></div>
-                    <div class="am-img-box"><img src="/media/amenities/demo/hotel-bedroom.jpg" alt="Phòng ngủ khách sạn"/><div class="am-lbl">Phòng ngủ</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/hotel-lobby.jpg" th:alt="#{hdAmen.hotel.g1}"/><div class="am-lbl" th:text="#{hdAmen.hotel.g1}">Sảnh lễ tân</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/hotel-restaurant.jpg" th:alt="#{hdAmen.hotel.g2}"/><div class="am-lbl" th:text="#{hdAmen.hotel.g2}">Nhà hàng</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/hotel-gym.jpg" th:alt="#{hdAmen.hotel.g3}"/><div class="am-lbl" th:text="#{hdAmen.hotel.g3}">Phòng gym</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/hotel-pool.jpg" th:alt="#{hdAmen.hotel.g4}"/><div class="am-lbl" th:text="#{hdAmen.hotel.g4}">Hồ bơi</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/hotel-bedroom.jpg" th:alt="#{hdAmen.hotel.g5}"/><div class="am-lbl" th:text="#{hdAmen.hotel.g5}">Phòng ngủ</div></div>
                 </div>
                 <div class="am-lists">
                     <div>
-                        <h3 class="am-col-title"><i class="fa-solid fa-bell-concierge"></i> Dịch vụ khách sạn</h3>
+                        <h3 class="am-col-title"><i class="fa-solid fa-bell-concierge"></i> <span th:text="#{hdAmen.hotel.c1}">Dịch vụ khách sạn</span></h3>
                         <ul class="am-list">
-                            <li>Lễ tân 24h</li>
-                            <li>Thức uống chào mừng miễn phí</li>
-                            <li>Dịch vụ concierge hỗ trợ khách</li>
-                            <li>Check-in sớm từ 11:00 (theo yêu cầu)</li>
-                            <li>Nhận & Trả phòng cấp tốc</li>
-                            <li>Dịch vụ hành lý</li>
-                            <li>Đặt vé & Tour địa phương</li>
+                            <li th:text="#{hdAmen.hotel.c1.1}">Lễ tân 24h</li>
+                            <li th:text="#{hdAmen.hotel.c1.2}">Thức uống chào mừng miễn phí</li>
+                            <li th:text="#{hdAmen.hotel.c1.3}">Dịch vụ concierge hỗ trợ khách</li>
+                            <li th:text="#{hdAmen.hotel.c1.4}">Check-in sớm từ 11:00 (theo yêu cầu)</li>
+                            <li th:text="#{hdAmen.hotel.c1.5}">Nhận &amp; Trả phòng cấp tốc</li>
+                            <li th:text="#{hdAmen.hotel.c1.6}">Dịch vụ hành lý</li>
+                            <li th:text="#{hdAmen.hotel.c1.7}">Đặt vé &amp; Tour địa phương</li>
                         </ul>
                     </div>
                     <div>
-                        <h3 class="am-col-title"><i class="fa-solid fa-bed"></i> Tiện nghi phòng</h3>
+                        <h3 class="am-col-title"><i class="fa-solid fa-bed"></i> <span th:text="#{hdAmen.hotel.c2}">Tiện nghi phòng</span></h3>
                         <ul class="am-list">
-                            <li>WiFi tốc độ cao miễn phí</li>
-                            <li>Điều hòa & Máy sưởi</li>
-                            <li>TV cáp màn hình phẳng</li>
-                            <li>Minibar & Tủ lạnh</li>
-                            <li>Bàn làm việc</li>
-                            <li>Két sắt trong phòng</li>
-                            <li>Máy sấy tóc & Đồ vệ sinh cao cấp</li>
+                            <li th:text="#{hdAmen.hotel.c2.1}">WiFi tốc độ cao miễn phí</li>
+                            <li th:text="#{hdAmen.hotel.c2.2}">Điều hòa &amp; Máy sưởi</li>
+                            <li th:text="#{hdAmen.hotel.c2.3}">TV cáp màn hình phẳng</li>
+                            <li th:text="#{hdAmen.hotel.c2.4}">Minibar &amp; Tủ lạnh</li>
+                            <li th:text="#{hdAmen.hotel.c2.5}">Bàn làm việc</li>
+                            <li th:text="#{hdAmen.hotel.c2.6}">Két sắt trong phòng</li>
+                            <li th:text="#{hdAmen.hotel.c2.7}">Máy sấy tóc &amp; Đồ vệ sinh cao cấp</li>
                         </ul>
                     </div>
                     <div>
-                        <h3 class="am-col-title"><i class="fa-solid fa-dumbbell"></i> Tiện ích chung</h3>
+                        <h3 class="am-col-title"><i class="fa-solid fa-dumbbell"></i> <span th:text="#{hdAmen.hotel.c3}">Tiện ích chung</span></h3>
                         <ul class="am-list" th:if="${hotel.name == 'LATA Hotel & Apartments'}">
-                            <li>Khu lounge thư giãn</li>
-                            <li>Khu ăn uống chung</li>
-                            <li>Phòng tắm riêng hiện đại</li>
-                            <li>Không gian sinh hoạt chung</li>
-                            <li>Bàn làm việc trong phòng</li>
-                            <li>Thang máy &amp; hành lang sáng thoáng</li>
-                            <li>Bãi đỗ xe miễn phí</li>
+                            <li th:text="#{hdAmen.hotel.lata.1}">Khu lounge thư giãn</li>
+                            <li th:text="#{hdAmen.hotel.lata.2}">Khu ăn uống chung</li>
+                            <li th:text="#{hdAmen.hotel.lata.3}">Phòng tắm riêng hiện đại</li>
+                            <li th:text="#{hdAmen.hotel.lata.4}">Không gian sinh hoạt chung</li>
+                            <li th:text="#{hdAmen.hotel.lata.5}">Bàn làm việc trong phòng</li>
+                            <li th:text="#{hdAmen.hotel.lata.6}">Thang máy &amp; hành lang sáng thoáng</li>
+                            <li th:text="#{hdAmen.hotel.lata.7}">Bãi đỗ xe miễn phí</li>
                         </ul>
                         <ul class="am-list" th:unless="${hotel.name == 'LATA Hotel & Apartments'}">
-                            <li>Hồ bơi ngoài trời/trong nhà</li>
-                            <li>Phòng gym hiện đại</li>
-                            <li>Nhà hàng & Quầy bar</li>
-                            <li>Bãi đỗ xe miễn phí</li>
-                            <li>Dịch vụ giặt ủi</li>
-                            <li>Phòng họp & Hội nghị</li>
-                            <li>Cửa hàng tiện lợi 24h</li>
+                            <li th:text="#{hdAmen.hotel.c3.1}">Hồ bơi ngoài trời/trong nhà</li>
+                            <li th:text="#{hdAmen.hotel.c3.2}">Phòng gym hiện đại</li>
+                            <li th:text="#{hdAmen.hotel.c3.3}">Nhà hàng &amp; Quầy bar</li>
+                            <li th:text="#{hdAmen.hotel.c3.4}">Bãi đỗ xe miễn phí</li>
+                            <li th:text="#{hdAmen.hotel.c3.5}">Dịch vụ giặt ủi</li>
+                            <li th:text="#{hdAmen.hotel.c3.6}">Phòng họp &amp; Hội nghị</li>
+                            <li th:text="#{hdAmen.hotel.c3.7}">Cửa hàng tiện lợi 24h</li>
                         </ul>
                     </div>
                 </div>
@@ -2077,47 +2086,47 @@
             <!-- ═══ VILLA AMENITIES ═══ -->
             <th:block th:if="${hotel.propertyType != null and hotel.propertyType.name() == 'VILLA'}">
                 <div class="am-gallery">
-                    <div class="am-img-box"><img src="/media/amenities/demo/villa-private-pool.jpg" alt="Hồ bơi riêng của villa"/><div class="am-lbl">Hồ bơi riêng</div></div>
-                    <div class="am-img-box"><img src="/media/amenities/demo/villa-kitchen.jpg" alt="Bếp hiện đại của villa"/><div class="am-lbl">Bếp hiện đại</div></div>
-                    <div class="am-img-box"><img src="/media/amenities/demo/villa-panoramic-view.jpg" alt="View toàn cảnh từ villa"/><div class="am-lbl">View toàn cảnh</div></div>
-                    <div class="am-img-box"><img src="/media/amenities/demo/villa-bbq-area.jpg" alt="Khu BBQ của villa"/><div class="am-lbl">Khu BBQ</div></div>
-                    <div class="am-img-box"><img src="/media/amenities/demo/villa-bedroom.jpg" alt="Phòng ngủ sang trọng của villa"/><div class="am-lbl">Phòng ngủ sang trọng</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/villa-private-pool.jpg" th:alt="#{hdAmen.villa.g1}"/><div class="am-lbl" th:text="#{hdAmen.villa.g1}">Hồ bơi riêng</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/villa-kitchen.jpg" th:alt="#{hdAmen.villa.g2}"/><div class="am-lbl" th:text="#{hdAmen.villa.g2}">Bếp hiện đại</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/villa-panoramic-view.jpg" th:alt="#{hdAmen.villa.g3}"/><div class="am-lbl" th:text="#{hdAmen.villa.g3}">View toàn cảnh</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/villa-bbq-area.jpg" th:alt="#{hdAmen.villa.g4}"/><div class="am-lbl" th:text="#{hdAmen.villa.g4}">Khu BBQ</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/villa-bedroom.jpg" th:alt="#{hdAmen.villa.g5}"/><div class="am-lbl" th:text="#{hdAmen.villa.g5}">Phòng ngủ sang trọng</div></div>
                 </div>
                 <div class="am-lists">
                     <div>
-                        <h3 class="am-col-title"><i class="fa-solid fa-water-ladder"></i> Tiện nghi riêng tư</h3>
+                        <h3 class="am-col-title"><i class="fa-solid fa-water-ladder"></i> <span th:text="#{hdAmen.villa.c1}">Tiện nghi riêng tư</span></h3>
                         <ul class="am-list">
-                            <li>Hồ bơi riêng (heated/unheated)</li>
-                            <li>Vườn riêng & Sân thư giãn</li>
-                            <li>Khu BBQ ngoài trời</li>
-                            <li>Bãi đỗ xe riêng</li>
-                            <li>Xe đưa đón theo yêu cầu</li>
-                            <li>Hệ thống an ninh riêng</li>
-                            <li>Cổng vào riêng biệt</li>
+                            <li th:text="#{hdAmen.villa.c1.1}">Hồ bơi riêng</li>
+                            <li th:text="#{hdAmen.villa.c1.2}">Vườn riêng &amp; Sân thư giãn</li>
+                            <li th:text="#{hdAmen.villa.c1.3}">Khu BBQ ngoài trời</li>
+                            <li th:text="#{hdAmen.villa.c1.4}">Bãi đỗ xe riêng</li>
+                            <li th:text="#{hdAmen.villa.c1.5}">Xe đưa đón theo yêu cầu</li>
+                            <li th:text="#{hdAmen.villa.c1.6}">Hệ thống an ninh riêng</li>
+                            <li th:text="#{hdAmen.villa.c1.7}">Cổng vào riêng biệt</li>
                         </ul>
                     </div>
                     <div>
-                        <h3 class="am-col-title"><i class="fa-solid fa-kitchen-set"></i> Bếp & Ẩm thực</h3>
+                        <h3 class="am-col-title"><i class="fa-solid fa-kitchen-set"></i> <span th:text="#{hdAmen.villa.c2}">Bếp &amp; Ẩm thực</span></h3>
                         <ul class="am-list">
-                            <li>Bếp đầy đủ tiện nghi</li>
-                            <li>Tủ lạnh dung tích lớn</li>
-                            <li>Lò nướng & Máy pha cà phê</li>
-                            <li>Bộ đồ ăn hoàn chỉnh</li>
-                            <li>Bữa sáng theo yêu cầu (+phụ phí)</li>
-                            <li>Dịch vụ đầu bếp riêng (cao cấp)</li>
-                            <li>Minibar được bổ sung mỗi ngày</li>
+                            <li th:text="#{hdAmen.villa.c2.1}">Bếp đầy đủ tiện nghi</li>
+                            <li th:text="#{hdAmen.villa.c2.2}">Tủ lạnh dung tích lớn</li>
+                            <li th:text="#{hdAmen.villa.c2.3}">Lò nướng &amp; Máy pha cà phê</li>
+                            <li th:text="#{hdAmen.villa.c2.4}">Bộ đồ ăn hoàn chỉnh</li>
+                            <li th:text="#{hdAmen.villa.c2.5}">Bữa sáng theo yêu cầu (+phụ phí)</li>
+                            <li th:text="#{hdAmen.villa.c2.6}">Dịch vụ đầu bếp riêng</li>
+                            <li th:text="#{hdAmen.villa.c2.7}">Minibar bổ sung mỗi ngày</li>
                         </ul>
                     </div>
                     <div>
-                        <h3 class="am-col-title"><i class="fa-solid fa-star"></i> Dịch vụ cao cấp</h3>
+                        <h3 class="am-col-title"><i class="fa-solid fa-star"></i> <span th:text="#{hdAmen.villa.c3}">Dịch vụ cao cấp</span></h3>
                         <ul class="am-list">
-                            <li>Dọn phòng hàng ngày</li>
-                            <li>Butler riêng (hạng VIP & Suite)</li>
-                            <li>WiFi tốc độ cao toàn villa</li>
-                            <li>Smart TV & Hệ thống âm thanh</li>
-                            <li>Điều hòa nhiều vùng</li>
-                            <li>Bồn tắm jacuzzi (theo phòng)</li>
-                            <li>Hệ thống chiếu sáng thông minh</li>
+                            <li th:text="#{hdAmen.villa.c3.1}">Dọn phòng hàng ngày</li>
+                            <li th:text="#{hdAmen.villa.c3.2}">Butler riêng</li>
+                            <li th:text="#{hdAmen.villa.c3.3}">WiFi tốc độ cao toàn villa</li>
+                            <li th:text="#{hdAmen.villa.c3.4}">Smart TV &amp; Hệ thống âm thanh</li>
+                            <li th:text="#{hdAmen.villa.c3.5}">Điều hòa nhiều vùng</li>
+                            <li th:text="#{hdAmen.villa.c3.6}">Bồn tắm jacuzzi</li>
+                            <li th:text="#{hdAmen.villa.c3.7}">Hệ thống chiếu sáng thông minh</li>
                         </ul>
                     </div>
                 </div>
@@ -2126,47 +2135,47 @@
             <!-- ═══ HOMESTAY AMENITIES ═══ -->
             <th:block th:if="${hotel.propertyType != null and hotel.propertyType.name() == 'HOMESTAY'}">
                 <div class="am-gallery">
-                    <div class="am-img-box"><img src="/media/amenities/demo/homestay-shared-kitchen.jpg" alt="Bếp chung ấm cúng tại homestay"/><div class="am-lbl">Bếp chung ấm cúng</div></div>
-                    <div class="am-img-box"><img src="/media/amenities/demo/homestay-garden.jpg" alt="Sân vườn homestay"/><div class="am-lbl">Sân vườn</div></div>
-                    <div class="am-img-box"><img src="/media/amenities/demo/homestay-bicycles.jpg" alt="Xe đạp miễn phí tại homestay"/><div class="am-lbl">Xe đạp miễn phí</div></div>
-                    <div class="am-img-box"><img src="/media/amenities/demo/homestay-bedroom.jpg" alt="Phòng ngủ ấm áp tại homestay"/><div class="am-lbl">Phòng ngủ ấm áp</div></div>
-                    <div class="am-img-box"><img src="/media/amenities/demo/homestay-breakfast.jpg" alt="Bữa sáng tự nấu tại homestay"/><div class="am-lbl">Bữa sáng tự nấu</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/homestay-shared-kitchen.jpg" th:alt="#{hdAmen.hs.g1}"/><div class="am-lbl" th:text="#{hdAmen.hs.g1}">Bếp chung ấm cúng</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/homestay-garden.jpg" th:alt="#{hdAmen.hs.g2}"/><div class="am-lbl" th:text="#{hdAmen.hs.g2}">Sân vườn</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/homestay-bicycles.jpg" th:alt="#{hdAmen.hs.g3}"/><div class="am-lbl" th:text="#{hdAmen.hs.g3}">Xe đạp miễn phí</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/homestay-bedroom.jpg" th:alt="#{hdAmen.hs.g4}"/><div class="am-lbl" th:text="#{hdAmen.hs.g4}">Phòng ngủ ấm áp</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/homestay-breakfast.jpg" th:alt="#{hdAmen.hs.g5}"/><div class="am-lbl" th:text="#{hdAmen.hs.g5}">Bữa sáng tự nấu</div></div>
                 </div>
                 <div class="am-lists">
                     <div>
-                        <h3 class="am-col-title"><i class="fa-solid fa-house-chimney"></i> Tiện nghi chung</h3>
+                        <h3 class="am-col-title"><i class="fa-solid fa-house-chimney"></i> <span th:text="#{hdAmen.hs.c1}">Tiện nghi chung</span></h3>
                         <ul class="am-list">
-                            <li>Bếp dùng chung đầy đủ</li>
-                            <li>Phòng khách & Sân vườn</li>
-                            <li>WiFi miễn phí toàn nhà</li>
-                            <li>Máy giặt dùng chung</li>
-                            <li>Tủ lạnh & Lò vi sóng chung</li>
-                            <li>Bình đun nước & Trà/Cà phê miễn phí</li>
-                            <li>Lò sưởi (mùa lạnh)</li>
+                            <li th:text="#{hdAmen.hs.c1.1}">Bếp dùng chung đầy đủ</li>
+                            <li th:text="#{hdAmen.hs.c1.2}">Phòng khách &amp; Sân vườn</li>
+                            <li th:text="#{hdAmen.hs.c1.3}">WiFi miễn phí toàn nhà</li>
+                            <li th:text="#{hdAmen.hs.c1.4}">Máy giặt dùng chung</li>
+                            <li th:text="#{hdAmen.hs.c1.5}">Tủ lạnh &amp; Lò vi sóng chung</li>
+                            <li th:text="#{hdAmen.hs.c1.6}">Bình đun nước &amp; Trà/Cà phê miễn phí</li>
+                            <li th:text="#{hdAmen.hs.c1.7}">Lò sưởi (mùa lạnh)</li>
                         </ul>
                     </div>
                     <div>
-                        <h3 class="am-col-title"><i class="fa-solid fa-bicycle"></i> Khám phá địa phương</h3>
+                        <h3 class="am-col-title"><i class="fa-solid fa-bicycle"></i> <span th:text="#{hdAmen.hs.c2}">Khám phá địa phương</span></h3>
                         <ul class="am-list">
-                            <li>Cho thuê xe đạp miễn phí</li>
-                            <li>Cho thuê xe máy (phụ phí nhỏ)</li>
-                            <li>Bản đồ & Gợi ý địa điểm</li>
-                            <li>Hướng dẫn tour địa phương</li>
-                            <li>Đặt xe & Hỗ trợ di chuyển</li>
-                            <li>Thông tin ẩm thực địa phương</li>
-                            <li>Kinh nghiệm mua sắm bản địa</li>
+                            <li th:text="#{hdAmen.hs.c2.1}">Cho thuê xe đạp miễn phí</li>
+                            <li th:text="#{hdAmen.hs.c2.2}">Cho thuê xe máy</li>
+                            <li th:text="#{hdAmen.hs.c2.3}">Bản đồ &amp; Gợi ý địa điểm</li>
+                            <li th:text="#{hdAmen.hs.c2.4}">Hướng dẫn tour địa phương</li>
+                            <li th:text="#{hdAmen.hs.c2.5}">Đặt xe &amp; Hỗ trợ di chuyển</li>
+                            <li th:text="#{hdAmen.hs.c2.6}">Thông tin ẩm thực địa phương</li>
+                            <li th:text="#{hdAmen.hs.c2.7}">Kinh nghiệm mua sắm bản địa</li>
                         </ul>
                     </div>
                     <div>
-                        <h3 class="am-col-title"><i class="fa-solid fa-bed"></i> Phòng ngủ</h3>
+                        <h3 class="am-col-title"><i class="fa-solid fa-bed"></i> <span th:text="#{hdAmen.hs.c3}">Phòng ngủ</span></h3>
                         <ul class="am-list">
-                            <li>Giường đôi thoải mái</li>
-                            <li>Chăn mền sạch sẽ</li>
-                            <li>Quạt hoặc Điều hòa (theo phòng)</li>
-                            <li>Tủ quần áo & Móc treo đồ</li>
-                            <li>Ổ cắm điện & USB</li>
-                            <li>Gương lớn</li>
-                            <li>Dép đi trong nhà</li>
+                            <li th:text="#{hdAmen.hs.c3.1}">Giường đôi thoải mái</li>
+                            <li th:text="#{hdAmen.hs.c3.2}">Chăn mền sạch sẽ</li>
+                            <li th:text="#{hdAmen.hs.c3.3}">Quạt hoặc Điều hòa</li>
+                            <li th:text="#{hdAmen.hs.c3.4}">Tủ quần áo &amp; Móc treo đồ</li>
+                            <li th:text="#{hdAmen.hs.c3.5}">Ổ cắm điện &amp; USB</li>
+                            <li th:text="#{hdAmen.hs.c3.6}">Gương lớn</li>
+                            <li th:text="#{hdAmen.hs.c3.7}">Dép đi trong nhà</li>
                         </ul>
                     </div>
                 </div>
@@ -2175,47 +2184,47 @@
             <!-- ═══ RESORT AMENITIES ═══ -->
             <th:block th:if="${hotel.propertyType != null and hotel.propertyType.name() == 'RESORT'}">
                 <div class="am-gallery">
-                    <div class="am-img-box"><img src="/media/amenities/demo/resort-private-beach.jpg" alt="Bãi biển riêng của resort"/><div class="am-lbl">Bãi biển riêng</div></div>
-                    <div class="am-img-box"><img src="/media/amenities/demo/resort-spa.jpg" alt="Spa cao cấp tại resort"/><div class="am-lbl">Spa cao cấp</div></div>
-                    <div class="am-img-box"><img src="/media/amenities/demo/resort-infinity-pool.jpg" alt="Hồ bơi vô cực của resort"/><div class="am-lbl">Hồ bơi vô cực</div></div>
-                    <div class="am-img-box"><img src="/media/amenities/demo/resort-fine-dining.jpg" alt="Nhà hàng fine dining tại resort"/><div class="am-lbl">Nhà hàng fine dining</div></div>
-                    <div class="am-img-box"><img src="/media/amenities/demo/resort-sports-center.jpg" alt="Trung tâm thể thao tại resort"/><div class="am-lbl">Trung tâm thể thao</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/resort-private-beach.jpg" th:alt="#{hdAmen.res.g1}"/><div class="am-lbl" th:text="#{hdAmen.res.g1}">Bãi biển riêng</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/resort-spa.jpg" th:alt="#{hdAmen.res.g2}"/><div class="am-lbl" th:text="#{hdAmen.res.g2}">Spa cao cấp</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/resort-infinity-pool.jpg" th:alt="#{hdAmen.res.g3}"/><div class="am-lbl" th:text="#{hdAmen.res.g3}">Hồ bơi vô cực</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/resort-fine-dining.jpg" th:alt="#{hdAmen.res.g4}"/><div class="am-lbl" th:text="#{hdAmen.res.g4}">Nhà hàng fine dining</div></div>
+                    <div class="am-img-box"><img src="/media/amenities/demo/resort-sports-center.jpg" th:alt="#{hdAmen.res.g5}"/><div class="am-lbl" th:text="#{hdAmen.res.g5}">Trung tâm thể thao</div></div>
                 </div>
                 <div class="am-lists">
                     <div>
-                        <h3 class="am-col-title"><i class="fa-solid fa-umbrella-beach"></i> Nghỉ dưỡng & Giải trí</h3>
+                        <h3 class="am-col-title"><i class="fa-solid fa-umbrella-beach"></i> <span th:text="#{hdAmen.res.c1}">Nghỉ dưỡng &amp; Giải trí</span></h3>
                         <ul class="am-list">
-                            <li>Bãi biển riêng (ghế nằm & ô dù)</li>
-                            <li>Hồ bơi ngoài trời & Trong nhà</li>
-                            <li>Spa & Trị liệu cao cấp</li>
-                            <li>Trung tâm thể thao & Yoga</li>
-                            <li>Khu Kids Club chuyên nghiệp</li>
-                            <li>Lặn biển & Thể thao nước</li>
-                            <li>Sân tennis & Golf (theo resort)</li>
+                            <li th:text="#{hdAmen.res.c1.1}">Bãi biển riêng</li>
+                            <li th:text="#{hdAmen.res.c1.2}">Hồ bơi ngoài trời &amp; Trong nhà</li>
+                            <li th:text="#{hdAmen.res.c1.3}">Spa &amp; Trị liệu cao cấp</li>
+                            <li th:text="#{hdAmen.res.c1.4}">Trung tâm thể thao &amp; Yoga</li>
+                            <li th:text="#{hdAmen.res.c1.5}">Khu Kids Club chuyên nghiệp</li>
+                            <li th:text="#{hdAmen.res.c1.6}">Lặn biển &amp; Thể thao nước</li>
+                            <li th:text="#{hdAmen.res.c1.7}">Sân tennis &amp; Golf</li>
                         </ul>
                     </div>
                     <div>
-                        <h3 class="am-col-title"><i class="fa-solid fa-champagne-glasses"></i> Ẩm thực đẳng cấp</h3>
+                        <h3 class="am-col-title"><i class="fa-solid fa-champagne-glasses"></i> <span th:text="#{hdAmen.res.c2}">Ẩm thực đẳng cấp</span></h3>
                         <ul class="am-list">
-                            <li>Nhà hàng fine dining</li>
-                            <li>Buffet sáng phong phú</li>
-                            <li>Pool bar & Beach bar</li>
-                            <li>Dịch vụ ăn uống tại phòng 24h</li>
-                            <li>Minibar miễn phí (hạng cao)</li>
-                            <li>Tiệc BBQ tối trên bãi biển</li>
-                            <li>Rượu vang chào mừng</li>
+                            <li th:text="#{hdAmen.res.c2.1}">Nhà hàng fine dining</li>
+                            <li th:text="#{hdAmen.res.c2.2}">Buffet sáng phong phú</li>
+                            <li th:text="#{hdAmen.res.c2.3}">Pool bar &amp; Beach bar</li>
+                            <li th:text="#{hdAmen.res.c2.4}">Dịch vụ ăn uống tại phòng 24h</li>
+                            <li th:text="#{hdAmen.res.c2.5}">Minibar miễn phí</li>
+                            <li th:text="#{hdAmen.res.c2.6}">Tiệc BBQ tối trên bãi biển</li>
+                            <li th:text="#{hdAmen.res.c2.7}">Rượu vang chào mừng</li>
                         </ul>
                     </div>
                     <div>
-                        <h3 class="am-col-title"><i class="fa-solid fa-concierge-bell"></i> Dịch vụ đặc biệt</h3>
+                        <h3 class="am-col-title"><i class="fa-solid fa-concierge-bell"></i> <span th:text="#{hdAmen.res.c3}">Dịch vụ đặc biệt</span></h3>
                         <ul class="am-list">
-                            <li>Đưa đón sân bay</li>
-                            <li>Concierge cao cấp 24h</li>
-                            <li>Lễ tân & Hành lý</li>
-                            <li>Dịch vụ thuê xe & Tài xế</li>
-                            <li>Tổ chức sự kiện & Tiệc cưới</li>
-                            <li>Dịch vụ trăng mật đặc biệt</li>
-                            <li>Kết nối hội nghị & Họp mặt</li>
+                            <li th:text="#{hdAmen.res.c3.1}">Đưa đón sân bay</li>
+                            <li th:text="#{hdAmen.res.c3.2}">Concierge cao cấp 24h</li>
+                            <li th:text="#{hdAmen.res.c3.3}">Lễ tân &amp; Hành lý</li>
+                            <li th:text="#{hdAmen.res.c3.4}">Dịch vụ thuê xe &amp; Tài xế</li>
+                            <li th:text="#{hdAmen.res.c3.5}">Tổ chức sự kiện &amp; Tiệc cưới</li>
+                            <li th:text="#{hdAmen.res.c3.6}">Dịch vụ trăng mật đặc biệt</li>
+                            <li th:text="#{hdAmen.res.c3.7}">Kết nối hội nghị &amp; Họp mặt</li>
                         </ul>
                     </div>
                 </div>
@@ -2224,164 +2233,168 @@
 
         <!-- POLICIES SECTION -->
         <div class="hd-card" id="policies" style="margin-bottom: 30px">
-            <h2 class="section-title" th:with="pt=${hotel.propertyType != null ? hotel.propertyType.name() : 'HOTEL'}" th:text="${'Chính sách ' + (pt == 'VILLA' ? 'Villa' : (pt == 'HOMESTAY' ? 'Homestay' : (pt == 'RESORT' ? 'Resort' : 'Khách sạn')))}">Chính sách Khách sạn</h2>
+            <h2 class="section-title" th:text="|#{hotelDetail.policiesHeadingPrefix} ${@tmI18n.propertyType(hotel.propertyType != null ? hotel.propertyType : 'HOTEL')}|">Chính sách Khách sạn</h2>
 
             <div class="policy-grid" th:if="${hotel.propertyType == null or hotel.propertyType.name() == 'HOTEL'}">
                 <div class="policy-card is-important">
-                    <p class="policy-title"><i class="fa-regular fa-clock"></i> Nhận và trả phòng</p>
+                    <p class="policy-title"><i class="fa-regular fa-clock"></i> <span th:text="#{hdPol.checkinout}">Nhận và trả phòng</span></p>
                     <ul class="policy-list">
-                        <li><strong>Nhận phòng từ 14:00.</strong></li>
-                        <li><strong>Trả phòng trước 12:00.</strong></li>
-                        <li>Muốn nhận sớm từ 11:00? Hãy báo trước, khách sạn sẽ xác nhận nếu còn phòng trống.</li>
+                        <li><strong th:text="#{hdPol.hotel.ci1}">Nhận phòng từ 14:00.</strong></li>
+                        <li><strong th:text="#{hdPol.hotel.ci2}">Trả phòng trước 12:00.</strong></li>
+                        <li th:text="#{hdPol.hotel.ci3}">Muốn nhận sớm từ 11:00?</li>
                     </ul>
                 </div>
                 <div class="policy-card">
-                    <p class="policy-title"><i class="fa-solid fa-child"></i> Trẻ em và phụ thu theo từng loại phòng</p>
+                    <p class="policy-title"><i class="fa-solid fa-child"></i> <span th:text="#{hdPol.childrenTitle}">Trẻ em và phụ thu theo từng loại phòng</span></p>
                     <div class="policy-list" style="display:flex;flex-direction:column;gap:8px;" th:if="${roomChildPoliciesMap != null and !roomChildPoliciesMap.isEmpty()}">
-                        <div th:each="room : ${availableRooms}" th:with="cp=${roomChildPoliciesMap[room.id]}" th:if="${cp != null}"
-                             style="padding:8px 10px;border-radius:8px;background:#F8FAFC;border:1px solid #E2E8F0;font-size:0.84rem;color:#142438;">
-                            <strong th:text="${room.roomName + ': '}">Phòng: </strong>
-                            <span th:text="${cp.policySummary()}">Chính sách phòng</span>
-                        </div>
+                        <th:block th:each="room : ${availableRooms}" th:with="cp=${roomChildPoliciesMap[room.id]}">
+                            <div th:if="${cp != null}"
+                                 style="padding:8px 10px;border-radius:8px;background:#F8FAFC;border:1px solid #E2E8F0;font-size:0.84rem;color:#142438;">
+                                <strong th:text="${@tmI18n.text(room.roomName) + ': '}">Phòng: </strong>
+                                <span th:text="${cp.policySummary()}">Chính sách phòng</span>
+                            </div>
+                        </th:block>
                     </div>
-                    <p class="policy-list" th:if="${roomChildPoliciesMap == null or roomChildPoliciesMap.isEmpty()}" style="font-size:0.84rem;color:#64748B;">
+                    <p class="policy-list" th:if="${roomChildPoliciesMap == null or roomChildPoliciesMap.isEmpty()}" style="font-size:0.84rem;color:#64748B;" th:text="#{hotelDetail.childPolicyDefaultNote}">
                         Mức phụ thu trẻ em và giường phụ hiển thị chi tiết theo từng hạng phòng ở mục chọn phòng bên trên.
                     </p>
                 </div>
                 <div class="policy-card is-danger">
-                    <p class="policy-title"><i class="fa-solid fa-ban"></i> Vui lòng lưu ý</p>
+                    <p class="policy-title"><i class="fa-solid fa-ban"></i> <span th:text="#{hdPol.pleaseNote}">Vui lòng lưu ý</span></p>
                     <ul class="policy-list">
-                        <li>Không hút thuốc trong phòng, chỉ hút ở khu vực được chỉ định.</li>
-                        <li>Không mang thú cưng vào phòng.</li>
-                        <li>Giữ yên tĩnh sau 22:00 để không ảnh hưởng khách khác.</li>
+                        <li th:text="#{hdPol.hotel.n1}">Không hút thuốc trong phòng</li>
+                        <li th:text="#{hdPol.hotel.n2}">Không mang thú cưng vào phòng.</li>
+                        <li th:text="#{hdPol.hotel.n3}">Giữ yên tĩnh sau 22:00</li>
                     </ul>
                 </div>
                 <div class="policy-card is-warning">
-                    <p class="policy-title"><i class="fa-solid fa-credit-card"></i> Thanh toán và hủy</p>
+                    <p class="policy-title"><i class="fa-solid fa-credit-card"></i> <span th:text="#{hdPol.payCancel}">Thanh toán và hủy</span></p>
                     <ul class="policy-list">
-                        <li><strong>Thanh toán toàn bộ:</strong> trả 100% qua VNPAY ngay khi đặt.</li>
-                        <li><strong>Cọc thanh toán:</strong> trả trước 30%, 70% còn lại trả tại cơ sở khi nhận phòng.</li>
-                        <li>Đã cọc mà hủy hoặc không đến: không hoàn lại tiền cọc.</li>
-                        <li>Đã thanh toán toàn bộ và hủy trước check-in: dự kiến hoàn 70%, phí hủy 30%.</li>
+                        <li th:text="#{hdPol.pay1}">Thanh toán toàn bộ</li>
+                        <li th:text="#{hdPol.pay2}">Cọc thanh toán</li>
+                        <li th:text="#{hdPol.pay3}">Đã cọc mà hủy</li>
+                        <li th:text="#{hdPol.pay4}">Đã thanh toán toàn bộ</li>
                     </ul>
                 </div>
             </div>
 
             <div class="policy-grid" th:if="${hotel.propertyType != null and hotel.propertyType.name() == 'VILLA'}">
                 <div class="policy-card is-important">
-                    <p class="policy-title"><i class="fa-regular fa-clock"></i> Nhận và trả căn</p>
+                    <p class="policy-title"><i class="fa-regular fa-clock"></i> <span th:text="#{hdPol.checkinoutVilla}">Nhận và trả căn</span></p>
                     <ul class="policy-list">
-                        <li><strong>Nhận căn từ 15:00.</strong></li>
-                        <li><strong>Trả căn trước 11:00.</strong></li>
-                        <li>Cần nhận sớm hoặc trả muộn? Hãy báo trước để chủ villa xác nhận và thông báo phụ thu nếu có.</li>
+                        <li><strong th:text="#{hdPol.villa.ci1}">Nhận căn từ 15:00.</strong></li>
+                        <li><strong th:text="#{hdPol.villa.ci2}">Trả căn trước 11:00.</strong></li>
+                        <li th:text="#{hdPol.villa.ci3}">Cần nhận sớm hoặc trả muộn?</li>
                     </ul>
                 </div>
                 <div class="policy-card">
-                    <p class="policy-title"><i class="fa-solid fa-users"></i> Số khách và sinh hoạt</p>
+                    <p class="policy-title"><i class="fa-solid fa-users"></i> <span th:text="#{hdPol.villa.occTitle}">Số khách và sinh hoạt</span></p>
                     <ul class="policy-list">
-                        <li>Không vượt quá sức chứa ghi trong thông tin từng căn.</li>
-                        <li>Tiệc nhỏ hoặc BBQ: được phép khi báo trước và tuân thủ quy định của villa.</li>
-                        <li>Khách ngoài danh sách lưu trú cần đăng ký trước với chủ villa.</li>
+                        <li th:text="#{hdPol.villa.occ1}">Không vượt quá sức chứa</li>
+                        <li th:text="#{hdPol.villa.occ2}">Tiệc nhỏ hoặc BBQ</li>
+                        <li th:text="#{hdPol.villa.occ3}">Khách ngoài danh sách</li>
                     </ul>
                 </div>
                 <div class="policy-card is-danger">
-                    <p class="policy-title"><i class="fa-solid fa-shield-halved"></i> Quy định riêng</p>
+                    <p class="policy-title"><i class="fa-solid fa-shield-halved"></i> <span th:text="#{hdPol.villa.ruleTitle}">Quy định riêng</span></p>
                     <ul class="policy-list">
-                        <li>Hút thuốc chỉ ở khu vực ngoài trời.</li>
-                        <li>Thú cưng tùy từng villa, vui lòng hỏi trước khi đặt.</li>
-                        <li>Giữ trật tự ban đêm, đặc biệt khi có hồ bơi hoặc khu BBQ riêng.</li>
+                        <li th:text="#{hdPol.villa.rule1}">Hút thuốc chỉ ở khu vực ngoài trời.</li>
+                        <li th:text="#{hdPol.villa.rule2}">Thú cưng tùy từng villa</li>
+                        <li th:text="#{hdPol.villa.rule3}">Giữ trật tự ban đêm</li>
                     </ul>
                 </div>
                 <div class="policy-card is-warning">
-                    <p class="policy-title"><i class="fa-solid fa-credit-card"></i> Thanh toán và hủy căn</p>
+                    <p class="policy-title"><i class="fa-solid fa-credit-card"></i> <span th:text="#{hdPol.payCancelVilla}">Thanh toán và hủy căn</span></p>
                     <ul class="policy-list">
-                        <li><strong>Thanh toán toàn bộ:</strong> trả 100% qua VNPAY ngay khi đặt.</li>
-                        <li><strong>Cọc thanh toán:</strong> trả trước 30%, 70% còn lại trả tại cơ sở khi nhận căn.</li>
-                        <li>Đã cọc mà hủy hoặc không đến: không hoàn lại tiền cọc.</li>
-                        <li>Đã thanh toán toàn bộ và hủy trước check-in: dự kiến hoàn 70%, phí hủy 30%.</li>
+                        <li th:text="#{hdPol.pay1}">Thanh toán toàn bộ</li>
+                        <li th:text="#{hdPol.pay2Villa}">Cọc thanh toán</li>
+                        <li th:text="#{hdPol.pay3}">Đã cọc mà hủy</li>
+                        <li th:text="#{hdPol.pay4}">Đã thanh toán toàn bộ</li>
                     </ul>
                 </div>
             </div>
 
             <div class="policy-grid" th:if="${hotel.propertyType != null and hotel.propertyType.name() == 'HOMESTAY'}">
                 <div class="policy-card is-important">
-                    <p class="policy-title"><i class="fa-regular fa-clock"></i> Nhận và trả phòng</p>
+                    <p class="policy-title"><i class="fa-regular fa-clock"></i> <span th:text="#{hdPol.checkinout}">Nhận và trả phòng</span></p>
                     <ul class="policy-list">
-                        <li><strong>Nhận phòng linh hoạt từ 13:00.</strong></li>
-                        <li><strong>Trả phòng trước 12:00.</strong></li>
-                        <li>Sau 22:00 là khung giờ yên lặng, vui lòng hạn chế tiếng ồn.</li>
+                        <li><strong th:text="#{hdPol.hs.ci1}">Nhận phòng linh hoạt từ 13:00.</strong></li>
+                        <li><strong th:text="#{hdPol.hs.ci2}">Trả phòng trước 12:00.</strong></li>
+                        <li th:text="#{hdPol.hs.ci3}">Sau 22:00 là khung giờ yên lặng</li>
                     </ul>
                 </div>
                 <div class="policy-card">
-                    <p class="policy-title"><i class="fa-solid fa-utensils"></i> Không gian chung</p>
+                    <p class="policy-title"><i class="fa-solid fa-utensils"></i> <span th:text="#{hdPol.hs.sharedTitle}">Không gian chung</span></p>
                     <ul class="policy-list">
-                        <li>Có thể dùng bếp chung, vui lòng dọn dẹp sau khi sử dụng.</li>
-                        <li>Một số khu vực có thể dùng chung với chủ nhà hoặc khách khác.</li>
-                        <li>Nếu cần tổ chức ăn uống nhóm, hãy báo trước cho chủ nhà.</li>
+                        <li th:text="#{hdPol.hs.shared1}">Có thể dùng bếp chung</li>
+                        <li th:text="#{hdPol.hs.shared2}">Một số khu vực dùng chung</li>
+                        <li th:text="#{hdPol.hs.shared3}">Tổ chức ăn uống nhóm</li>
                     </ul>
                 </div>
                 <div class="policy-card is-danger">
-                    <p class="policy-title"><i class="fa-solid fa-ban"></i> Vui lòng lưu ý</p>
+                    <p class="policy-title"><i class="fa-solid fa-ban"></i> <span th:text="#{hdPol.pleaseNote}">Vui lòng lưu ý</span></p>
                     <ul class="policy-list">
-                        <li>Hỏi chủ nhà trước khi mang thú cưng.</li>
-                        <li>Khách chịu trách nhiệm nếu làm hư hỏng tài sản trong phòng hoặc khu chung.</li>
-                        <li>Không tụ tập ồn ào sau 22:00.</li>
+                        <li th:text="#{hdPol.hs.n1}">Hỏi chủ nhà trước khi mang thú cưng.</li>
+                        <li th:text="#{hdPol.hs.n2}">Khách chịu trách nhiệm</li>
+                        <li th:text="#{hdPol.hs.n3}">Không tụ tập ồn ào sau 22:00.</li>
                     </ul>
                 </div>
                 <div class="policy-card is-warning">
-                    <p class="policy-title"><i class="fa-solid fa-credit-card"></i> Thanh toán và hủy</p>
+                    <p class="policy-title"><i class="fa-solid fa-credit-card"></i> <span th:text="#{hdPol.payCancel}">Thanh toán và hủy</span></p>
                     <ul class="policy-list">
-                        <li><strong>Thanh toán toàn bộ:</strong> trả 100% qua VNPAY ngay khi đặt.</li>
-                        <li><strong>Cọc thanh toán:</strong> trả trước 30%, 70% còn lại trả tại cơ sở khi nhận phòng.</li>
-                        <li>Đã cọc mà hủy hoặc không đến: không hoàn lại tiền cọc.</li>
-                        <li>Đã thanh toán toàn bộ và hủy trước check-in: dự kiến hoàn 70%, phí hủy 30%.</li>
+                        <li th:text="#{hdPol.pay1}">Thanh toán toàn bộ</li>
+                        <li th:text="#{hdPol.pay2}">Cọc thanh toán</li>
+                        <li th:text="#{hdPol.pay3}">Đã cọc mà hủy</li>
+                        <li th:text="#{hdPol.pay4}">Đã thanh toán toàn bộ</li>
                     </ul>
                 </div>
             </div>
 
             <div class="policy-grid" th:if="${hotel.propertyType != null and hotel.propertyType.name() == 'RESORT'}">
                 <div class="policy-card is-important">
-                    <p class="policy-title"><i class="fa-regular fa-clock"></i> Nhận và trả phòng</p>
+                    <p class="policy-title"><i class="fa-regular fa-clock"></i> <span th:text="#{hdPol.checkinout}">Nhận và trả phòng</span></p>
                     <ul class="policy-list">
-                        <li><strong>Nhận phòng từ 14:00.</strong></li>
-                        <li><strong>Trả phòng trước 12:00.</strong></li>
-                        <li>Nhận sớm hoặc trả muộn có thể phụ thu 50% giá phòng, tùy tình trạng phòng trống.</li>
+                        <li><strong th:text="#{hdPol.res.ci1}">Nhận phòng từ 14:00.</strong></li>
+                        <li><strong th:text="#{hdPol.res.ci2}">Trả phòng trước 12:00.</strong></li>
+                        <li th:text="#{hdPol.res.ci3}">Nhận sớm hoặc trả muộn</li>
                     </ul>
                 </div>
                 <div class="policy-card">
-                    <p class="policy-title"><i class="fa-solid fa-child"></i> Trẻ em và dịch vụ theo từng hạng phòng</p>
+                    <p class="policy-title"><i class="fa-solid fa-child"></i> <span th:text="#{hdPol.childrenResortTitle}">Trẻ em và dịch vụ theo từng hạng phòng</span></p>
                     <div class="policy-list" style="display:flex;flex-direction:column;gap:8px;" th:if="${roomChildPoliciesMap != null and !roomChildPoliciesMap.isEmpty()}">
-                        <div th:each="room : ${availableRooms}" th:with="cp=${roomChildPoliciesMap[room.id]}" th:if="${cp != null}"
-                             style="padding:8px 10px;border-radius:8px;background:#F8FAFC;border:1px solid #E2E8F0;font-size:0.84rem;color:#142438;">
-                            <strong th:text="${room.roomName + ': '}">Phòng: </strong>
-                            <span th:text="${cp.policySummary()}">Chính sách phòng</span>
-                        </div>
+                        <th:block th:each="room : ${availableRooms}" th:with="cp=${roomChildPoliciesMap[room.id]}">
+                            <div th:if="${cp != null}"
+                                 style="padding:8px 10px;border-radius:8px;background:#F8FAFC;border:1px solid #E2E8F0;font-size:0.84rem;color:#142438;">
+                                <strong th:text="${@tmI18n.text(room.roomName) + ': '}">Phòng: </strong>
+                                <span th:text="${cp.policySummary()}">Chính sách phòng</span>
+                            </div>
+                        </th:block>
                     </div>
-                    <p class="policy-list" th:if="${roomChildPoliciesMap == null or roomChildPoliciesMap.isEmpty()}" style="font-size:0.84rem;color:#64748B;">
+                    <p class="policy-list" th:if="${roomChildPoliciesMap == null or roomChildPoliciesMap.isEmpty()}" style="font-size:0.84rem;color:#64748B;" th:text="#{hotelDetail.childPolicyDefaultNote}">
                         Chính sách trẻ em áp dụng theo từng loại phòng thực tế tại bước chọn phòng và báo giá.
                     </p>
                 </div>
                 <div class="policy-card is-danger">
-                    <p class="policy-title"><i class="fa-solid fa-shirt"></i> Khu vực chung</p>
+                    <p class="policy-title"><i class="fa-solid fa-shirt"></i> <span th:text="#{hdPol.res.sharedTitle}">Khu vực chung</span></p>
                     <ul class="policy-list">
-                        <li>Trang phục lịch sự khi vào nhà hàng và khu vực công cộng.</li>
-                        <li>Áo phông, quần đùi phù hợp tại hồ bơi và bãi biển.</li>
-                        <li>Dịch vụ đưa đón sân bay cần đặt trước ít nhất 24 giờ.</li>
+                        <li th:text="#{hdPol.res.shared1}">Trang phục lịch sự</li>
+                        <li th:text="#{hdPol.res.shared2}">Áo phông, quần đùi</li>
+                        <li th:text="#{hdPol.res.shared3}">Dịch vụ đưa đón sân bay</li>
                     </ul>
                 </div>
                 <div class="policy-card is-warning">
-                    <p class="policy-title"><i class="fa-solid fa-credit-card"></i> Thanh toán và hủy</p>
+                    <p class="policy-title"><i class="fa-solid fa-credit-card"></i> <span th:text="#{hdPol.payCancel}">Thanh toán và hủy</span></p>
                     <ul class="policy-list">
-                        <li><strong>Thanh toán toàn bộ:</strong> trả 100% qua VNPAY ngay khi đặt.</li>
-                        <li><strong>Cọc thanh toán:</strong> trả trước 30%, 70% còn lại trả tại cơ sở khi nhận phòng.</li>
-                        <li>Đã cọc mà hủy hoặc không đến: không hoàn lại tiền cọc.</li>
-                        <li>Đã thanh toán toàn bộ và hủy trước check-in: dự kiến hoàn 70%, phí hủy 30%.</li>
+                        <li th:text="#{hdPol.pay1}">Thanh toán toàn bộ</li>
+                        <li th:text="#{hdPol.pay2}">Cọc thanh toán</li>
+                        <li th:text="#{hdPol.pay3}">Đã cọc mà hủy</li>
+                        <li th:text="#{hdPol.pay4}">Đã thanh toán toàn bộ</li>
                     </ul>
                 </div>
             </div>
 
-            <div class="policy-note">
-                Mẹo nhanh: chọn <strong>Thanh toán toàn bộ</strong> nếu muốn hoàn tất một lần; chọn <strong>Cọc thanh toán</strong> nếu chỉ muốn trả trước 30% để giữ chỗ và thanh toán phần còn lại tại cơ sở.
+            <div class="policy-note" th:text="#{hotelDetail.policyQuickTip}">
+                Mẹo nhanh: chọn Thanh toán toàn bộ nếu muốn hoàn tất một lần; chọn Cọc thanh toán nếu chỉ muốn trả trước 30% để giữ chỗ và thanh toán phần còn lại tại cơ sở.
             </div>
         </div>
 
@@ -2391,13 +2404,13 @@
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px;">
                 <div>
                     <h2 class="section-title" style="margin-bottom:6px;"
-                        th:text="${'Tour & Combo gợi ý từ ' + hotel.name}">Tour gợi ý</h2>
-                    <p style="margin:0;color:#64748b;font-size:.9rem;line-height:1.6;">
+                        th:text="|#{hotelDetail.recToursTitlePrefix} ${@tmI18n.text(hotel.name)}|">Tour gợi ý</h2>
+                    <p style="margin:0;color:#64748b;font-size:.9rem;line-height:1.6;" th:text="#{hotelDetail.recToursSub}">
                         Các lịch trình liên kết trực tiếp hoặc khám phá khu vực cùng ưu đãi combo lưu trú.
                     </p>
                 </div>
                 <a th:href="@{/tours(destination=${hotel.city})}" class="tm-btn tm-btn--secondary tm-btn--sm">
-                    <i class="fa-solid fa-compass"></i> Xem tất cả Tour
+                    <i class="fa-solid fa-compass"></i> <span th:text="#{hotelDetail.recToursAll}">Xem tất cả Tour</span>
                 </a>
             </div>
             <div class="tour-grid">
@@ -2410,7 +2423,7 @@
                             <span class="tm-badge tm-badge--dark" th:text="${rt.tourTypeLabel()}">Tour</span>
                             <span class="tm-badge tm-badge--success"
                                   th:if="${rt.comboDiscountPercent() != null and rt.comboDiscountPercent().doubleValue() > 0}"
-                                  th:text="${'Ưu đãi phòng -' + rt.comboDiscountPercent().stripTrailingZeros().toPlainString() + '%'}">Ưu đãi</span>
+                                  th:text="|#{hotelDetail.recToursComboSavePrefix}${rt.comboDiscountPercent().stripTrailingZeros().toPlainString()}%|">Ưu đãi</span>
                         </div>
                     </a>
                     <div class="tour-card__body">
@@ -2424,7 +2437,7 @@
                             </div>
                             <div class="tour-card__fact" th:if="${rt.nextDepartureDate() != null}">
                                 <i class="fa-regular fa-calendar"></i>
-                                <span th:text="${'Khởi hành: ' + #temporals.format(rt.nextDepartureDate(), 'dd/MM/yyyy')}">Ngày</span>
+                                <span th:text="|#{home.tourDepPrefix} ${#temporals.format(rt.nextDepartureDate(), 'dd/MM/yyyy')}|">Ngày</span>
                             </div>
                             <div class="tour-card__fact">
                                 <i class="fa-solid fa-circle-info"></i>
@@ -2433,8 +2446,8 @@
                         </div>
                         <div class="tour-card__footer">
                             <div class="tour-card__price-val tm-vnd"
-                                 th:text="${#numbers.formatDecimal(rt.startingAdultPrice(), 1, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</div>
-                            <a th:href="@{/tours/{id}(id=${rt.tourId()})}" class="tm-btn tm-btn--primary tm-btn--sm">Xem Tour</a>
+                                 th:text="${@tmI18n.formatMoney(rt.startingAdultPrice())}">0 đ</div>
+                            <a th:href="@{/tours/{id}(id=${rt.tourId()})}" class="tm-btn tm-btn--primary tm-btn--sm" th:text="#{hotelDetail.recToursViewTour}">Xem Tour</a>
                         </div>
                     </div>
                 </article>
@@ -2447,19 +2460,19 @@
             <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px;">
                 <div>
                     <h2 class="section-title" style="margin-bottom:6px;"
-                        th:text="${'Gợi ý du lịch tại ' + travelDestinationLabel}">Gợi ý du lịch tại Đà Lạt</h2>
-                    <p style="margin:0;color:#64748b;font-size:.9rem;line-height:1.6;">
+                        th:text="|#{hotels.tsTitlePrefix} ${travelDestinationLabel}|">Gợi ý du lịch tại Đà Lạt</h2>
+                    <p style="margin:0;color:#64748b;font-size:.9rem;line-height:1.6;" th:text="#{hotelDetail.travelSub}">
                         Các cẩm nang và địa điểm tham khảo liên quan đến khu vực lưu trú này.
                     </p>
                 </div>
-                <a th:href="@{/travel(destination=${travelDestinationLabel},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},rooms=${rooms})}"
+                <a th:href="@{/travel(destination=${hotel.city},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},rooms=${rooms})}"
                    style="display:inline-flex;align-items:center;gap:8px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;padding:10px 16px;border-radius:12px;font-weight:800;font-size:.86rem;text-decoration:none;white-space:nowrap;">
-                    <i class="fa-solid fa-map-location-dot"></i> Xem tất cả gợi ý
+                    <i class="fa-solid fa-map-location-dot"></i> <span th:text="#{hotelDetail.travelViewAll}">Xem tất cả gợi ý</span>
                 </a>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;">
                 <a th:each="p : ${travelSuggestions}"
-                   th:href="@{/travel(destination=${travelDestinationLabel},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},rooms=${rooms})}"
+                   th:href="@{/travel(destination=${hotel.city},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},rooms=${rooms})}"
                    style="display:block;text-decoration:none;color:inherit;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;background:#fff;transition:.18s;box-shadow:0 4px 14px rgba(15,23,42,.04);">
                     <div style="height:130px;background:#f1f5f9;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:2rem;">
                         <img th:if="${p.thumbnailUrl != null and !#strings.isEmpty(p.thumbnailUrl)}"
@@ -2470,14 +2483,14 @@
                     </div>
                     <div style="padding:14px;">
                         <div style="display:inline-flex;align-items:center;gap:5px;background:#eff6ff;color:#1d4ed8;border-radius:999px;padding:4px 9px;font-size:.72rem;font-weight:800;margin-bottom:8px;"
-                             th:text="${p.category.displayName}">Cẩm nang</div>
+                             th:text="${@tmI18n.text(p.category.displayName)}">Cẩm nang</div>
                         <h3 style="font-size:.95rem;font-weight:800;color:#0f172a;line-height:1.35;margin:0 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;"
-                            th:text="${p.title}">Tiêu đề bài viết</h3>
+                            th:text="${@tmI18n.text(p.title)}">Tiêu đề bài viết</h3>
                         <p style="font-size:.8rem;line-height:1.55;color:#64748b;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;"
-                           th:text="${p.summary}">Tóm tắt</p>
+                           th:text="${@tmI18n.text(p.summary)}">Tóm tắt</p>
                         <div style="margin-top:10px;font-size:.74rem;color:#94a3b8;font-weight:700;">
                             <i class="fa-solid fa-link"></i>
-                            <span th:text="${p.sourceName != null ? p.sourceName : 'Nguồn tham khảo'}">Vietnam.travel</span>
+                            <span th:text="${p.sourceName != null ? @tmI18n.text(p.sourceName) : #messages.msg('hotels.tsSourceDefault')}">Vietnam.travel</span>
                         </div>
                     </div>
                 </a>
@@ -2486,7 +2499,7 @@
 
         <!-- REVIEWS SECTION -->
         <div class="hd-card" id="reviews" style="margin-bottom: 30px">
-            <h2 class="section-title">Đánh giá của khách hàng</h2>
+            <h2 class="section-title" th:text="#{hotelDetail.reviewsHeading}">Đánh giá của khách hàng</h2>
 
             <!-- Tổng hợp đánh giá -->
             <div th:if="${reviewCount != null and reviewCount > 0}"
@@ -2495,12 +2508,9 @@
                      th:text="${(hotel.rating != null ? #numbers.formatDecimal(hotel.rating, 1, 1) : '0.0') + ' ★'}">0.0 ★</div>
                 <div>
                     <div style="font-weight: 700; font-size: 1.1rem; color: #0f172a"
-                         th:text="${hotel.rating != null and hotel.rating >= 4.5 ? 'Tuyệt vời' :
-                                   (hotel.rating >= 4.0 ? 'Rất tốt' :
-                                   (hotel.rating >= 3.5 ? 'Tốt' :
-                                   (hotel.rating >= 3.0 ? 'Hài lòng' : 'Trung bình')))}">Tốt</div>
+                         th:text="${hotel.rating != null and hotel.rating >= 4.5} ? #{hotels.rateExcellent} : (${hotel.rating != null and hotel.rating >= 4.0} ? #{hotels.rateVeryGood} : (${hotel.rating != null and hotel.rating >= 3.5} ? #{hotels.rateGood} : (${hotel.rating != null and hotel.rating >= 3.0} ? #{hotelDetail.ratingFair} : #{hotelDetail.ratingNormal})))">Tốt</div>
                     <div style="font-size: 0.85rem; color: #64748b"
-                         th:text="${'Dựa trên ' + reviewCount + ' đánh giá'}">Dựa trên 0 đánh giá</div>
+                         th:text="|#{hotelDetail.reviewsBasedOnPrefix} ${@tmI18n.reviewCountLabel(reviewCount)}|">Dựa trên 0 đánh giá</div>
                 </div>
             </div>
 
@@ -2508,8 +2518,8 @@
             <div th:if="${reviewCount == null or reviewCount == 0}"
                  style="text-align: center; padding: 40px 20px; color: #94a3b8;">
                 <i class="fa-regular fa-comment-dots" style="font-size: 2.5rem; margin-bottom: 12px; display: block;"></i>
-                <div style="font-weight: 600; color: #64748b; margin-bottom: 4px;">Chưa có đánh giá nào</div>
-                <div style="font-size: 0.85rem;">Hãy là người đầu tiên đánh giá nơi lưu trú này!</div>
+                <div style="font-weight: 600; color: #64748b; margin-bottom: 4px;" th:text="#{hotelDetail.noReviewsYet}">Chưa có đánh giá nào</div>
+                <div style="font-size: 0.85rem;" th:text="#{hotelDetail.reviewsEmptySub}">Hãy là người đầu tiên đánh giá nơi lưu trú này!</div>
             </div>
 
             <!-- Danh sách review -->
@@ -2525,10 +2535,10 @@
                         </div>
                     </div>
                     <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 8px">
-                        Đánh giá ngày <span th:text="${#temporals.format(review.createdAt, 'dd/MM/yyyy')}">01/01/2026</span>
-                        — <span style="font-weight:600; color:#475569" th:text="${review.booking.accommodation.name}">Khách sạn</span>
+                        <span th:text="#{hotelDetail.reviewedOn}">Đánh giá ngày</span> <span th:text="${#temporals.format(review.createdAt, 'dd/MM/yyyy')}">01/01/2026</span>
+                        — <span style="font-weight:600; color:#475569" th:text="${@tmI18n.text(review.booking.accommodation.name)}">Khách sạn</span>
                     </div>
-                    <div style="font-size: 0.9rem; color: #334155" th:text="${review.comment}">Nội dung đánh giá</div>
+                    <div style="font-size: 0.9rem; color: #334155" th:text="${@tmI18n.text(review.comment)}">Nội dung đánh giá</div>
                 </div>
             </div>
         </div>
@@ -2618,9 +2628,8 @@
         }
 
         function renderMonth(year, month, roomId) {
-            const monthNames = ['Tháng 1','Tháng 2','Tháng 3','Tháng 4','Tháng 5','Tháng 6',
-                                'Tháng 7','Tháng 8','Tháng 9','Tháng 10','Tháng 11','Tháng 12'];
-            const dayNames   = ['T2','T3','T4','T5','T6','T7','CN'];
+            const monthNames = ((typeof window.tmT === 'function' ? window.tmT('hdMonths') : '') || 'Tháng 1,Tháng 2,Tháng 3,Tháng 4,Tháng 5,Tháng 6,Tháng 7,Tháng 8,Tháng 9,Tháng 10,Tháng 11,Tháng 12').split(',');
+            const dayNames   = ((typeof window.tmT === 'function' ? window.tmT('hdWeekdays') : '') || 'T2,T3,T4,T5,T6,T7,CN').split(',');
             const today      = new Date(); today.setHours(0,0,0,0);
 
             const firstDay   = new Date(year, month, 1);
@@ -2639,6 +2648,12 @@
             const firstDow = (firstDay.getDay() + 6) % 7;
             for (let i = 0; i < firstDow; i++) html += `<div></div>`;
 
+            const lblPast = (typeof window.tmT === 'function') ? window.tmT('hdCalPast', 'Quá khứ') : 'Quá khứ';
+            const lblPastDate = (typeof window.tmT === 'function') ? window.tmT('hdCalPastDate', 'Ngày qua') : 'Ngày qua';
+            const lblSoldPrefix = (typeof window.tmT === 'function') ? window.tmT('hdCalSoldOutPrefix', 'Hết ') : 'Hết ';
+            const lblLimited = (typeof window.tmT === 'function') ? window.tmT('hdCalLimited', 'Sắp hết') : 'Sắp hết';
+            const lblAvailable = (typeof window.tmT === 'function') ? window.tmT('hdCalAvailable', 'Còn trống') : 'Còn trống';
+
             for (let d = 1; d <= lastDay.getDate(); d++) {
                 const date     = new Date(year, month, d);
                 const isPast   = date < today;
@@ -2646,22 +2661,22 @@
                 const occ      = !isPast ? getDayOccupancy(date, roomId) : null;
 
                 // Determine color state
-                let bg, color, fw = '500', dotColor = '', statusLabel = '';
+                let bg, color, fw = '500', dotColor = '', statusLabel = '', statusState = '';
                 if (isPast) {
-                    bg = '#f1f5f9'; color = '#cbd5e1'; statusLabel = 'Quá khứ';
+                    bg = '#f1f5f9'; color = '#cbd5e1'; statusLabel = lblPast; statusState = 'past';
                 } else if (occ.pct === 0) {
-                    bg = '#fecaca'; color = '#b91c1c'; fw = '700'; dotColor = '#ef4444'; statusLabel = 'Hết ' + (window.CAL_UNIT_LABEL || 'phòng');
+                    bg = '#fecaca'; color = '#b91c1c'; fw = '700'; dotColor = '#ef4444'; statusLabel = lblSoldPrefix + (window.CAL_UNIT_LABEL || 'phòng'); statusState = 'full';
                 } else if (occ.pct <= 30) {
-                    bg = '#fef9c3'; color = '#854d0e'; fw = '700'; dotColor = '#eab308'; statusLabel = 'Sắp hết';
+                    bg = '#fef9c3'; color = '#854d0e'; fw = '700'; dotColor = '#eab308'; statusLabel = lblLimited; statusState = 'limited';
                 } else {
-                    bg = '#d1fae5'; color = '#166534'; fw = '600'; dotColor = '#22c55e'; statusLabel = 'Còn trống';
+                    bg = '#d1fae5'; color = '#166534'; fw = '600'; dotColor = '#22c55e'; statusLabel = lblAvailable; statusState = 'avail';
                 }
                 const todayBorder = isToday ? 'outline:2px solid #2563eb;outline-offset:-2px;' : '';
 
                 // Encode tooltip data into data-attrs
                 const tipData = isPast
-                    ? `data-tip-label="Ngày qua" data-tip-date="${d}/${month+1}/${year}"`
-                    : `data-tip-label="${statusLabel}" data-tip-date="${d}/${month+1}/${year}" data-tip-total="${occ.total}" data-tip-occ="${occ.occupied}" data-tip-avail="${occ.available}"`;
+                    ? `data-tip-state="past" data-tip-label="${lblPastDate}" data-tip-date="${d}/${month+1}/${year}"`
+                    : `data-tip-state="${statusState}" data-tip-label="${statusLabel}" data-tip-date="${d}/${month+1}/${year}" data-tip-total="${occ.total}" data-tip-occ="${occ.occupied}" data-tip-avail="${occ.available}"`;
 
                 html += `<div class="cal-day" ${tipData}
                     style="text-align:center;padding:7px 2px;font-size:12px;font-weight:${fw};color:${color};background:${bg};border-radius:6px;margin:1px;cursor:${isPast ? 'default' : 'pointer'};${todayBorder};position:relative;transition:filter .1s;"
@@ -2674,24 +2689,29 @@
 
         function showCalTip(event, el) {
             const label = el.dataset.tipLabel || '';
+            const state = el.dataset.tipState || '';
             const date  = el.dataset.tipDate  || '';
             const total = el.dataset.tipTotal;
             const occ   = el.dataset.tipOcc;
             const avail = el.dataset.tipAvail;
 
             let icon = '📅';
-            if (label === 'Hết phòng' || label === 'Hết căn')  icon = '🔴';
-            else if (label === 'Sắp hết') icon = '🟡';
-            else if (label === 'Còn trống') icon = '🟢';
+            if (state === 'full') icon = '🔴';
+            else if (state === 'limited') icon = '🟡';
+            else if (state === 'avail') icon = '🟢';
             else icon = '⬜';
+
+            const lblTotal = (typeof window.tmT === 'function') ? window.tmT('hdCalTotalPrefix', 'Tổng') : 'Tổng';
+            const lblBooked = (typeof window.tmT === 'function') ? window.tmT('hdCalBookedPrefix', 'Đã đặt:') : 'Đã đặt:';
+            const lblAvail = (typeof window.tmT === 'function') ? window.tmT('hdCalAvailPrefix', 'Còn trống:') : 'Còn trống:';
 
             let body = `<div style="font-weight:800;margin-bottom:6px;">${icon} ${date}</div>
                         <div style="color:#94a3b8;font-size:11px;margin-bottom:4px;">${label}</div>`;
             if (total !== undefined) {
                 body += `<div style="border-top:1px solid #334155;padding-top:6px;margin-top:4px;">
-                    <div>Tổng ${window.CAL_UNIT_LABEL || 'phòng'}: <strong style="color:#fff">${total}</strong></div>
-                    <div>Đã đặt:&nbsp;&nbsp;&nbsp;<strong style="color:#f87171">${occ}</strong></div>
-                    <div>Còn trống: <strong style="color:#4ade80">${avail}</strong></div>
+                    <div>${lblTotal} ${window.CAL_UNIT_LABEL || 'phòng'}: <strong style="color:#fff">${total}</strong></div>
+                    <div>${lblBooked}&nbsp;&nbsp;&nbsp;<strong style="color:#f87171">${occ}</strong></div>
+                    <div>${lblAvail} <strong style="color:#4ade80">${avail}</strong></div>
                 </div>`;
             }
             calTip.innerHTML = body;
@@ -2781,7 +2801,9 @@
             }
             const single = parseInt(priceEl.dataset.single) || 0;
             const total = single * qty;
-            priceEl.textContent = total.toLocaleString('vi-VN') + ' VND';
+            priceEl.textContent = (typeof window.tmFmtMoney === 'function')
+                ? window.tmFmtMoney(total)
+                : (total.toLocaleString('vi-VN') + ' VND');
 
             // Cập nhật note số phòng/căn
             let qtyNote = row.querySelector('.qty-note');
@@ -2791,7 +2813,8 @@
                 qtyNote.style.cssText = 'font-size:0.72rem;color:#64748b;margin-top:2px;text-align:center;';
                 priceEl.parentNode.insertBefore(qtyNote, priceEl.nextSibling);
             }
-            qtyNote.textContent = qty > 1 ? '(' + qty + ' ' + (window.CAL_UNIT_LABEL || 'phòng') + ' x ' + single.toLocaleString('vi-VN') + ')' : '';
+            const formattedSingle = (window.TM_LANG === 'en') ? single.toLocaleString('en-US') : single.toLocaleString('vi-VN');
+            qtyNote.textContent = qty > 1 ? '(' + qty + ' ' + (window.CAL_UNIT_LABEL || 'phòng') + ' x ' + formattedSingle + ')' : '';
         }
 
         // Khởi tạo giá đơn và số lượng theo tham số rooms trên URL
@@ -2893,12 +2916,12 @@
                 const today = new Date().toISOString().split('T')[0];
                 if (ciInput.value && ciInput.value < today) {
                     e.preventDefault();
-                    alert('⚠️ Ngày nhận ' + (window.CAL_UNIT_LABEL || 'phòng') + ' không được là ngày trong quá khứ!');
+                    alert((typeof window.tmT === 'function') ? window.tmT('hdCheckInPastErr', 'Ngày nhận không được là ngày trong quá khứ!') : 'Ngày nhận không được là ngày trong quá khứ!');
                     return;
                 }
                 if (ciInput.value && coInput.value && coInput.value <= ciInput.value) {
                     e.preventDefault();
-                    alert('⚠️ Ngày trả ' + (window.CAL_UNIT_LABEL || 'phòng') + ' phải sau ngày nhận ' + (window.CAL_UNIT_LABEL || 'phòng') + '!');
+                    alert((typeof window.tmT === 'function') ? window.tmT('hdCheckOutOrderErr', 'Ngày trả phải sau ngày nhận!') : 'Ngày trả phải sau ngày nhận!');
                 }
             });
         })();

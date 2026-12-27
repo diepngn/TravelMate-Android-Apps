@@ -15,6 +15,7 @@ import com.travelmate.entity.enums.TourType;
 import com.travelmate.repository.BookingRepository;
 import com.travelmate.repository.UserRepository;
 import com.travelmate.security.CustomUserDetails;
+import com.travelmate.service.CustomerLocalizationService;
 import com.travelmate.service.TourLinkService;
 import com.travelmate.service.TourReviewService;
 import com.travelmate.service.TourService;
@@ -199,7 +200,9 @@ public class TourPageController {
         } catch (EntityNotFoundException ex) {
             response.setStatus(HttpStatus.NOT_FOUND.value());
             model.addAttribute("tourUnavailable", true);
-            model.addAttribute("unavailableMessage", "Tour du lịch này hiện không còn mở bán hoặc đã ngừng kinh doanh.");
+            model.addAttribute("unavailableMessage", CustomerLocalizationService.isEnLocale()
+                    ? "This tour is no longer available or has been discontinued."
+                    : "Tour du lịch này hiện không còn mở bán hoặc đã ngừng kinh doanh.");
             model.addAttribute("fallbackTours", tourService.searchActiveTours(
                     new TourSearchCriteria(null, null, null, null, null, null, null, null, null, null, null, true, null, "FEATURED"))
                     .stream().limit(3).toList());
@@ -281,8 +284,9 @@ public class TourPageController {
         boolean isAdmin = currentUser.getAuthorities().stream()
                 .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
         if (isAdmin) {
-            redirectAttributes.addFlashAttribute("errorMessage",
-                    "Tài khoản Admin không thực hiện đặt Tour tại cổng khách hàng.");
+            redirectAttributes.addFlashAttribute("errorMessage", CustomerLocalizationService.isEnLocale()
+                    ? "Admin accounts cannot book tours via the customer portal."
+                    : "Tài khoản Admin không thực hiện đặt Tour tại cổng khách hàng.");
             return "redirect:/tours/" + tourId;
         }
 
@@ -290,7 +294,9 @@ public class TourPageController {
         try {
             tour = tourService.getActiveTourDetail(tourId);
         } catch (EntityNotFoundException ex) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Tour không còn khả dụng để đặt chỗ.");
+            redirectAttributes.addFlashAttribute("errorMessage", CustomerLocalizationService.isEnLocale()
+                    ? "This tour is no longer available for booking."
+                    : "Tour không còn khả dụng để đặt chỗ.");
             return "redirect:/tours";
         }
 
@@ -377,7 +383,18 @@ public class TourPageController {
     }
 
     private String translateOrderStatus(String status) {
-        if (status == null) return "Không xác định";
+        if (status == null) return CustomerLocalizationService.isEnLocale() ? "Unknown" : "Không xác định";
+        if (CustomerLocalizationService.isEnLocale()) {
+            return switch (status) {
+                case "PENDING_PAYMENT" -> "Pending Payment";
+                case "PENDING_CONFIRMATION" -> "Pending Confirmation";
+                case "CONFIRMED" -> "Confirmed";
+                case "COMPLETED" -> "Completed";
+                case "CANCELLED" -> "Cancelled";
+                case "EXPIRED" -> "Payment Expired";
+                default -> status;
+            };
+        }
         return switch (status) {
             case "PENDING_PAYMENT" -> "Chờ thanh toán";
             case "PENDING_CONFIRMATION" -> "Chờ xác nhận";
@@ -390,8 +407,22 @@ public class TourPageController {
     }
 
     private String translatePaymentStatus(String paymentStatus, String paymentOption) {
-        if (paymentStatus == null) return "Không xác định";
+        if (paymentStatus == null) return CustomerLocalizationService.isEnLocale() ? "Unknown" : "Không xác định";
         boolean isDeposit = "DEPOSIT_30".equals(paymentOption);
+        if (CustomerLocalizationService.isEnLocale()) {
+            return switch (paymentStatus) {
+                case "PENDING_PAYMENT" -> isDeposit ? "Awaiting 30% VNPay Deposit" : "Awaiting VNPay Payment";
+                case "PENDING_ADMIN_APPROVAL" -> "Pending Payment Verification";
+                case "APPROVED" -> isDeposit ? "30% Deposit Paid (VNPay)" : "Paid 100% (VNPay)";
+                case "FAILED" -> "Payment Failed";
+                case "CANCELLED" -> "Transaction Cancelled";
+                case "EXPIRED" -> "Payment Expired";
+                case "DEPOSIT_FORFEITED" -> "Deposit Forfeited";
+                case "REFUND_PENDING" -> "Refund Pending";
+                case "REFUNDED" -> "Refunded";
+                default -> paymentStatus;
+            };
+        }
         return switch (paymentStatus) {
             case "PENDING_PAYMENT" -> isDeposit ? "Chờ thanh toán cọc 30% VNPAY" : "Chờ thanh toán VNPAY";
             case "PENDING_ADMIN_APPROVAL" -> "Chờ đối soát thanh toán";

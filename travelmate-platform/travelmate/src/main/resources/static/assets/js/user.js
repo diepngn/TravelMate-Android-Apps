@@ -5,6 +5,8 @@
 
 document.addEventListener('DOMContentLoaded', () => {
 
+  const tUser = (key, fallback) => (typeof window.tmT === 'function' ? window.tmT(key, fallback) : fallback);
+
   // ── Hotel Search Form ────────────────────────
   const searchForm = document.getElementById('hotel-search-form');
   if (searchForm) {
@@ -16,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const guests      = searchForm.querySelector('#search-guests')?.value;
 
       if (!destination) {
-        showFieldError('search-destination', 'Vui lòng nhập điểm đến');
+        showFieldError('search-destination', tUser('enterDestination', 'Vui lòng nhập điểm đến'));
         return;
       }
 
@@ -89,7 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Validate required fields
       bookingForm.querySelectorAll('[required]').forEach(field => {
         if (!field.value.trim()) {
-          showFieldError(field.id, 'Trường này là bắt buộc');
+          showFieldError(field.id, tUser('fieldRequired', 'Trường này là bắt buộc'));
           valid = false;
         } else {
           clearFieldError(field.id);
@@ -101,7 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (phone && phone.value) {
         const phoneRegex = /^(0|\+84)[0-9]{8,10}$/;
         if (!phoneRegex.test(phone.value)) {
-          showFieldError('customer-phone', 'Số điện thoại không hợp lệ');
+          showFieldError('customer-phone', tUser('invalidPhone', 'Số điện thoại không hợp lệ'));
           valid = false;
         }
       }
@@ -110,16 +112,16 @@ document.addEventListener('DOMContentLoaded', () => {
         // Simulate booking submission
         const submitBtn = bookingForm.querySelector('[type="submit"]');
         if (submitBtn) {
-          submitBtn.textContent = 'Đang xử lý...';
+          submitBtn.textContent = tUser('processing', 'Đang xử lý...');
           submitBtn.disabled = true;
         }
 
         setTimeout(() => {
           if (typeof showToast === 'function') {
-            showToast('Đặt phòng thành công! Chúng tôi sẽ xác nhận qua email.', 'success');
+            showToast(tUser('bookingSuccess', 'Đặt phòng thành công! Chúng tôi sẽ xác nhận qua email.'), 'success');
           }
           if (submitBtn) {
-            submitBtn.textContent = 'Xác nhận đặt phòng';
+            submitBtn.textContent = tUser('confirmBookingBtn', 'Xác nhận đặt phòng');
             submitBtn.disabled = false;
           }
         }, 1500);
@@ -145,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function applyFilters() {
     // In static UI, just show toast for demo
     if (typeof showToast === 'function') {
-      showToast('Bộ lọc đã được áp dụng', 'success');
+      showToast(tUser('filtersApplied', 'Bộ lọc đã được áp dụng'), 'success');
     }
   }
 
@@ -161,7 +163,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Add close button to sidebar on mobile
     const closeBtn = document.createElement('button');
     closeBtn.className = 'btn btn--ghost w-full mt-4';
-    closeBtn.textContent = 'Đóng bộ lọc';
+    closeBtn.textContent = tUser('closeFilter', 'Đóng bộ lọc');
     closeBtn.addEventListener('click', () => filterSidebar.classList.remove('open'));
     filterSidebar.appendChild(closeBtn);
   }

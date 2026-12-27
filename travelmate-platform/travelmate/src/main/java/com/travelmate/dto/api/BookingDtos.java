@@ -4,6 +4,7 @@ import com.travelmate.entity.Booking;
 import com.travelmate.entity.Payment;
 import com.travelmate.entity.enums.BookingStatus;
 import com.travelmate.entity.enums.PaymentStatus;
+import com.travelmate.service.CustomerLocalizationService;
 import com.travelmate.service.pricing.PricingDtos.ChildAgeBreakdownDto;
 import com.travelmate.service.pricing.PricingDtos.PriceLineItemDto;
 import com.travelmate.service.pricing.PricingDtos.RoomAllocationInput;
@@ -470,12 +471,12 @@ public final class BookingDtos {
             String accName = hasText(b.getAccommodationNameSnapshot())
                     ? b.getAccommodationNameSnapshot()
                     : (acc != null ? acc.getName() : null);
-            String accCity = hasText(b.getAccommodationCitySnapshot())
+            String accCity = CustomerLocalizationService.translate(hasText(b.getAccommodationCitySnapshot())
                     ? b.getAccommodationCitySnapshot()
-                    : (acc != null ? acc.getCity() : null);
-            String rmName = hasText(b.getRoomNameSnapshot())
+                    : (acc != null ? acc.getCity() : null));
+            String rmName = CustomerLocalizationService.translate(hasText(b.getRoomNameSnapshot())
                     ? b.getRoomNameSnapshot()
-                    : (b.getRoom() != null ? b.getRoom().getRoomName() : null);
+                    : (b.getRoom() != null ? b.getRoom().getRoomName() : null));
 
             BigDecimal fallbackNightly = b.getUnitPricePerNightSnapshot() != null
                     ? b.getUnitPricePerNightSnapshot()
@@ -571,17 +572,26 @@ public final class BookingDtos {
         }
 
         private static String buildCancellationPolicySummary(Booking b, boolean standalone) {
+            boolean en = CustomerLocalizationService.isEnLocale();
             if (!standalone && b.getTripOrder() != null) {
-                return "Đơn lưu trú nằm trong đơn tổng hợp " + b.getTripOrder().getTripCode()
+                return en
+                        ? "This stay is part of TripOrder " + b.getTripOrder().getTripCode() + ". Cancellation and refund rules follow the parent TripOrder."
+                        : "Đơn lưu trú nằm trong đơn tổng hợp " + b.getTripOrder().getTripCode()
                         + ". Chính sách hủy và hoàn tiền áp dụng đồng bộ theo đơn tổng TripOrder.";
             }
             if (b.getBookingStatus() == BookingStatus.PENDING_PAYMENT) {
-                return "Đơn đang chờ thanh toán VNPAY được giữ chỗ tạm theo thời hạn phiên. Hủy trước khi thanh toán không phát sinh phí.";
+                return en
+                        ? "Pending VNPay payment with temporary room hold. Cancelling prior to payment incurs zero fee."
+                        : "Đơn đang chờ thanh toán VNPAY được giữ chỗ tạm theo thời hạn phiên. Hủy trước khi thanh toán không phát sinh phí.";
             }
             if (b.getPaymentOption() != null && "DEPOSIT_30".equals(b.getPaymentOption().name())) {
-                return "Đơn đặt cọc 30%: hủy trước khi check-in hoặc không đến nhận phòng (no-show) sẽ mất toàn bộ khoản cọc 30% theo chính sách; 70% còn lại thanh toán tại cơ sở khi nhận phòng.";
+                return en
+                        ? "30% Deposit: Cancelling before check-in or no-show forfeits the 30% deposit; the remaining 70% is payable on arrival."
+                        : "Đơn đặt cọc 30%: hủy trước khi check-in hoặc không đến nhận phòng (no-show) sẽ mất toàn bộ khoản cọc 30% theo chính sách; 70% còn lại thanh toán tại cơ sở khi nhận phòng.";
             }
-            return "Đơn thanh toán 100%: hủy trước khi nhận phòng được hoàn 70% số tiền đã thanh toán (giữ 30% phí hủy phòng) và xử lý đối soát bởi TravelMate.";
+            return en
+                    ? "100% Prepaid: Cancelling before check-in refunds 70% of paid total (30% cancellation fee applies), processed by TravelMate."
+                    : "Đơn thanh toán 100%: hủy trước khi nhận phòng được hoàn 70% số tiền đã thanh toán (giữ 30% phí hủy phòng) và xử lý đối soát bởi TravelMate.";
         }
     }
 

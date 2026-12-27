@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<html th:lang="${@tmI18n.lang()}" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title th:text="${isSuccess} ? 'Thanh toán thành công – TravelMate' : 'Thanh toán thất bại – TravelMate'">Kết quả thanh toán – TravelMate</title>
+    <title th:text="${isSuccess ? #messages.msg('paymentResult.successTitlePage') : #messages.msg('paymentResult.failTitlePage')}">Kết quả thanh toán – TravelMate</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&subset=vietnamese&display=swap" rel="stylesheet" />
@@ -218,55 +218,55 @@
                 <div class="pr-icon">
                     <i class="fa-solid fa-circle-check"></i>
                 </div>
-                <h1 class="pr-title">Thanh toán thành công!</h1>
-                <p class="pr-subtitle" th:text="${message}">Thanh toán đã được xác nhận, phòng/căn đã được giữ.</p>
+                <h1 class="pr-title" th:text="#{paymentResult.successHeading}">Thanh toán thành công!</h1>
+                <p class="pr-subtitle" th:text="${!#strings.isEmpty(message) ? @tmI18n.text(message) : #messages.msg('paymentResult.defaultSubtitle')}">Thanh toán đã được xác nhận, phòng/căn đã được giữ.</p>
             </div>
 
             <div class="pr-body">
                 <div class="pr-info-grid">
                     <div class="pr-info-item" th:if="${bookingCode != null}">
-                        <div class="pr-info-label">Mã đặt phòng</div>
+                        <div class="pr-info-label" th:text="#{paymentResult.bookingCode}">Mã đặt phòng</div>
                         <div class="pr-info-value" style="font-family:monospace;color:#2563eb;" th:text="${bookingCode}">BK-XXXXX</div>
                     </div>
                     <div class="pr-info-item" th:if="${txnRef != null}">
-                        <div class="pr-info-label">Mã giao dịch</div>
+                        <div class="pr-info-label" th:text="#{paymentResult.txnRef}">Mã giao dịch</div>
                         <div class="pr-info-value" style="font-family:monospace;" th:text="${txnRef}">TM-XXXXX</div>
                     </div>
                     <div class="pr-info-item pr-info-item--full" th:if="${amount != null}">
-                        <div class="pr-info-label">Số tiền thanh toán</div>
+                        <div class="pr-info-label" th:text="#{paymentResult.paidAmount}">Số tiền thanh toán</div>
                         <div class="pr-amount" th:text="${amount}">0đ</div>
                     </div>
                     <div class="pr-info-item" th:if="${paymentType != null}">
-                        <div class="pr-info-label">Hình thức</div>
+                        <div class="pr-info-label" th:text="#{paymentResult.method}">Hình thức</div>
                         <div class="pr-info-value">
-                            <span th:if="${paymentType == 'DEPOSIT_30'}" class="pr-badge pr-badge--deposit"><i class="fa-solid fa-wallet"></i> Cọc 30%</span>
-                            <span th:if="${paymentType != 'DEPOSIT_30'}" class="pr-badge pr-badge--full"><i class="fa-solid fa-wallet"></i> Thanh toán 100%</span>
+                            <span th:if="${paymentType == 'DEPOSIT_30'}" class="pr-badge pr-badge--deposit"><i class="fa-solid fa-wallet"></i> <span th:text="#{paymentResult.deposit30}">Cọc 30%</span></span>
+                            <span th:if="${paymentType != 'DEPOSIT_30'}" class="pr-badge pr-badge--full"><i class="fa-solid fa-wallet"></i> <span th:text="#{paymentResult.full100}">Thanh toán 100%</span></span>
                         </div>
                     </div>
                     <div class="pr-info-item" th:if="${accName != null}">
-                        <div class="pr-info-label">Nơi lưu trú</div>
-                        <div class="pr-info-value" th:text="${accName}">—</div>
+                        <div class="pr-info-label" th:text="#{paymentResult.accommodation}">Nơi lưu trú</div>
+                        <div class="pr-info-value" th:text="${@tmI18n.text(accName)}">—</div>
                     </div>
                     <div class="pr-info-item" th:if="${checkInFormatted != null and !#strings.isEmpty(checkInFormatted)}">
-                        <div class="pr-info-label">Nhận phòng</div>
+                        <div class="pr-info-label" th:text="#{paymentResult.checkIn}">Nhận phòng</div>
                         <div class="pr-info-value" th:text="${checkInFormatted}">19/05/2026</div>
                     </div>
                     <div class="pr-info-item" th:if="${checkOutFormatted != null and !#strings.isEmpty(checkOutFormatted)}">
-                        <div class="pr-info-label">Trả phòng</div>
+                        <div class="pr-info-label" th:text="#{paymentResult.checkOut}">Trả phòng</div>
                         <div class="pr-info-value" th:text="${checkOutFormatted}">20/05/2026</div>
                     </div>
                 </div>
 
                 <div class="pr-note">
                     <i class="fa-solid fa-lightbulb" style="margin-right:6px;"></i>
-                    <strong>Bước tiếp theo:</strong> Thanh toán đã được VNPAY xác minh và TravelMate tự động ghi nhận.
-                    Đơn đã được giữ phòng/căn trên hệ thống; đối tác sẽ tiếp nhận và check-in khi bạn đến. Bạn có thể theo dõi trạng thái tại trang <strong>Đặt phòng của tôi</strong>.
+                    <strong th:text="#{paymentResult.stepNextLabel}">Bước tiếp theo:</strong> <span th:text="#{paymentResult.stepNextDescPre}">Thanh toán đã được VNPAY xác minh và TravelMate tự động ghi nhận.
+                    Đơn đã được giữ phòng/căn trên hệ thống; đối tác sẽ tiếp nhận và check-in khi bạn đến. Bạn có thể theo dõi trạng thái tại trang</span> <strong th:text="#{paymentResult.stepNextDescStrong}">Đặt phòng của tôi</strong>.
                 </div>
 
                 <div class="pr-note" th:if="${travelDestinationLabel != null and !#strings.isEmpty(travelDestinationLabel)}">
                     <i class="fa-solid fa-map-location-dot" style="margin-right:6px;"></i>
-                    Bạn đã đặt phòng tại <strong th:text="${travelDestinationLabel}">Đà Lạt</strong>.
-                    Xem thêm cẩm nang, lịch trình và địa điểm tham quan cho chuyến đi của bạn.
+                    <span th:text="#{paymentResult.bookedAtPre}">Bạn đã đặt phòng tại</span> <strong th:text="${@tmI18n.city(travelDestinationLabel)}">Đà Lạt</strong>.
+                    <span th:text="#{paymentResult.bookedAtPost}">Xem thêm cẩm nang, lịch trình và địa điểm tham quan cho chuyến đi của bạn.</span>
                 </div>
 
                 <div class="pr-divider"></div>
@@ -275,24 +275,24 @@
                     <a th:if="${androidDeepLink != null and !#strings.isEmpty(androidDeepLink)}"
                        th:href="${androidDeepLink}"
                        class="pr-btn pr-btn--primary">
-                        <i class="fa-solid fa-mobile-screen-button"></i> Quay lại ứng dụng TravelMate
+                        <i class="fa-solid fa-mobile-screen-button"></i> <span th:text="#{paymentResult.returnApp}">Quay lại ứng dụng TravelMate</span>
                     </a>
                     <a th:if="${tripOrderId != null}"
                        th:href="@{/trip-orders/{id}(id=${tripOrderId})}"
                        class="pr-btn pr-btn--primary">
-                        <i class="fa-solid fa-route"></i> Xem chi tiết đơn Tour
+                        <i class="fa-solid fa-route"></i> <span th:text="#{paymentResult.viewTourOrder}">Xem chi tiết đơn Tour</span>
                     </a>
                     <a th:href="${tripOrderId != null ? '/my-bookings?tab=tours' : '/my-bookings?tab=CONFIRMED'}" class="pr-btn pr-btn--primary"
                        th:classappend="${tripOrderId != null ? ' pr-btn--ghost' : ''}">
-                        <i class="fa-solid fa-clipboard-list"></i> <span th:text="${tripOrderId != null ? 'Quản lý đơn đặt' : 'Xem đơn đặt phòng'}">Xem đơn đặt</span>
+                        <i class="fa-solid fa-clipboard-list"></i> <span th:text="${tripOrderId != null ? #messages.msg('paymentResult.manageOrders') : #messages.msg('paymentResult.viewRoomOrders')}">Xem đơn đặt</span>
                     </a>
                     <a th:if="${travelDestinationLabel != null and !#strings.isEmpty(travelDestinationLabel)}"
                        th:href="@{/travel(destination=${travelDestinationLabel},checkIn=${checkIn},checkOut=${checkOut},adults=${adults},children=${children},rooms=${rooms})}"
                        class="pr-btn pr-btn--ghost">
-                        <i class="fa-solid fa-map-location-dot"></i> Xem gợi ý du lịch
+                        <i class="fa-solid fa-map-location-dot"></i> <span th:text="#{paymentResult.viewTravelGuides}">Xem gợi ý du lịch</span>
                     </a>
                     <a href="/" class="pr-btn pr-btn--ghost">
-                        <i class="fa-solid fa-house"></i> Về trang chủ
+                        <i class="fa-solid fa-house"></i> <span th:text="#{paymentResult.backHome}">Về trang chủ</span>
                     </a>
                 </div>
             </div>
@@ -304,29 +304,29 @@
                 <div class="pr-icon">
                     <i class="fa-solid fa-circle-xmark"></i>
                 </div>
-                <h1 class="pr-title">Thanh toán không thành công</h1>
-                <p class="pr-subtitle" th:text="${message}">Giao dịch VNPAY không thể hoàn tất.</p>
+                <h1 class="pr-title" th:text="#{paymentResult.failHeading}">Thanh toán không thành công</h1>
+                <p class="pr-subtitle" th:text="${!#strings.isEmpty(message) ? @tmI18n.text(message) : #messages.msg('paymentResult.failDefaultSub')}">Giao dịch VNPAY không thể hoàn tất.</p>
             </div>
 
             <div class="pr-body">
                 <div class="pr-info-grid">
                     <div class="pr-info-item" th:if="${txnRef != null}">
-                        <div class="pr-info-label">Mã giao dịch</div>
+                        <div class="pr-info-label" th:text="#{paymentResult.txnRef}">Mã giao dịch</div>
                         <div class="pr-info-value" style="font-family:monospace;" th:text="${txnRef}">TM-XXXXX</div>
                     </div>
                     <div class="pr-info-item" th:if="${errorCode != null}">
-                        <div class="pr-info-label">Mã lỗi VNPAY</div>
+                        <div class="pr-info-label" th:text="#{paymentResult.vnpayErrorCode}">Mã lỗi VNPAY</div>
                         <div class="pr-info-value">
-                            <span class="pr-badge pr-badge--error" th:text="'Mã: ' + ${errorCode}">Mã: XX</span>
+                            <span class="pr-badge pr-badge--error" th:text="${#messages.msg('paymentResult.errorCodePrefix') + ' ' + errorCode}">Mã: XX</span>
                         </div>
                     </div>
                 </div>
 
                 <div class="pr-note">
                     <i class="fa-solid fa-triangle-exclamation" style="margin-right:6px;"></i>
-                    <strong>Đơn đặt phòng đã bị hủy</strong> và phòng đã được mở lại cho người khác.
+                    <strong th:text="#{paymentResult.failCancelledBold}">Đơn đặt phòng đã bị hủy</strong> <span th:text="#{paymentResult.failCancelledBody}">và phòng đã được mở lại cho người khác.
                     Nếu tài khoản của bạn đã bị trừ tiền nhưng giao dịch thất bại, vui lòng liên hệ ngân hàng/VNPAY hoặc TravelMate để đối soát.
-                    Trong môi trường demo Sandbox, hệ thống chỉ ghi nhận trạng thái giao dịch và không phát sinh hoàn tiền ngân hàng thật.
+                    Trong môi trường demo Sandbox, hệ thống chỉ ghi nhận trạng thái giao dịch và không phát sinh hoàn tiền ngân hàng thật.</span>
                 </div>
 
                 <div class="pr-divider"></div>
@@ -335,16 +335,16 @@
                     <a th:if="${androidDeepLink != null and !#strings.isEmpty(androidDeepLink)}"
                        th:href="${androidDeepLink}"
                        class="pr-btn pr-btn--primary">
-                        <i class="fa-solid fa-mobile-screen-button"></i> Quay lại ứng dụng TravelMate
+                        <i class="fa-solid fa-mobile-screen-button"></i> <span th:text="#{paymentResult.returnApp}">Quay lại ứng dụng TravelMate</span>
                     </a>
                     <a href="/my-bookings" class="pr-btn pr-btn--primary">
-                        <i class="fa-solid fa-clipboard-list"></i> Xem đơn đặt phòng
+                        <i class="fa-solid fa-clipboard-list"></i> <span th:text="#{paymentResult.viewRoomOrders}">Xem đơn đặt phòng</span>
                     </a>
                     <a href="/contact" class="pr-btn pr-btn--ghost">
-                        <i class="fa-solid fa-headset"></i> Liên hệ hỗ trợ
+                        <i class="fa-solid fa-headset"></i> <span th:text="#{paymentResult.contactSupport}">Liên hệ hỗ trợ</span>
                     </a>
                     <a href="/" class="pr-btn pr-btn--ghost">
-                        <i class="fa-solid fa-house"></i> Về trang chủ
+                        <i class="fa-solid fa-house"></i> <span th:text="#{paymentResult.backHome}">Về trang chủ</span>
                     </a>
                 </div>
             </div>

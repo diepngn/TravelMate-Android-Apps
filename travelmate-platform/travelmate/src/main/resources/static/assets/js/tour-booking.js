@@ -37,7 +37,14 @@
         return 'web-' + Date.now() + '-' + Math.random().toString(16).slice(2, 10);
     }
 
+    function tTb(key, fallback, vars) {
+        return (typeof window.tmT === 'function') ? window.tmT(key, fallback, vars) : fallback;
+    }
+
     function fmtVnd(val) {
+        if (typeof window.tmFmtMoney === 'function') {
+            return window.tmFmtMoney(val);
+        }
         return Math.round(Number(val || 0)).toLocaleString('vi-VN') + ' đ';
     }
 
@@ -139,12 +146,15 @@
     function validateStep1() {
         syncSelectedDepartureMeta();
         if (!state.departureId) {
-            showError('Vui lòng chọn ngày khởi hành.');
+            showError(tTb('tbSelectDep', 'Vui lòng chọn ngày khởi hành.'));
             return false;
         }
         const total = state.adults + state.children;
         if (state.departureMeta && total > state.departureMeta.remaining) {
-            showError('Lịch khởi hành ' + state.departureMeta.code + ' chỉ còn ' + state.departureMeta.remaining + ' suất.');
+            showError(tTb('tbDepSlotsLeft', 'Lịch khởi hành ' + state.departureMeta.code + ' chỉ còn ' + state.departureMeta.remaining + ' suất.', {
+                code: state.departureMeta.code,
+                slots: state.departureMeta.remaining
+            }));
             return false;
         }
         return true;
@@ -158,7 +168,7 @@
             if (!seg) continue;
             const chosen = state.selectedStays[String(seg.id)];
             if (seg.requiredStay && (!chosen || !chosen.roomId)) {
-                showError('Vui lòng chọn khách sạn và phòng cho chặng: ' + seg.title);
+                showError(tTb('tbPickSegStay', 'Vui lòng chọn khách sạn và phòng cho chặng: ' + seg.title, { seg: seg.title }));
                 return false;
             }
             if (chosen && chosen.roomId) {
@@ -175,20 +185,24 @@
     function checkChosenCapacity(segWrap, chosen) {
         const totalGuests = state.adults + state.children;
         const acc = (segWrap.accommodations || []).find(a => Number(a.accommodationId) === Number(chosen.accommodationId));
-        if (!acc) return { ok: false, message: 'Cơ sở lưu trú đã chọn không còn khả dụng.' };
+        if (!acc) return { ok: false, message: tTb('tbStayUnavailable', 'Cơ sở lưu trú đã chọn không còn khả dụng.') };
         const room = (acc.availableRooms || []).find(r => Number(r.roomId) === Number(chosen.roomId));
         if (!room || !room.availableForBooking) {
-            return { ok: false, message: 'Loại phòng đã chọn tại ' + acc.accommodationName + ' hiện ngừng bán.' };
+            return { ok: false, message: tTb('tbRoomPaused', 'Loại phòng đã chọn tại ' + acc.accommodationName + ' hiện ngừng bán.', { hotel: acc.accommodationName }) };
         }
         const avail = Number(room.availableQuantity || 0);
         if (avail < chosen.roomQuantity) {
-            return { ok: false, message: 'Phòng "' + room.roomName + '" chỉ còn ' + avail + ' phòng trống trong ngày này.' };
+            return { ok: false, message: tTb('tbRoomLimited', 'Phòng "' + room.roomName + '" chỉ còn ' + avail + ' phòng trống trong ngày này.', { room: room.roomName, avail: avail }) };
         }
         const maxOcc = Number((room.childPolicy && room.childPolicy.maxOccupancy) || room.capacity || 2);
         if (chosen.roomQuantity * maxOcc < totalGuests) {
             return {
                 ok: false,
-                message: 'Cần thêm phòng "' + room.roomName + '" (tối đa ' + maxOcc + ' khách/phòng) để đủ sức chứa ' + totalGuests + ' khách.'
+                message: tTb('tbNeedMoreRooms', 'Cần thêm phòng "' + room.roomName + '" (tối đa ' + maxOcc + ' khách/phòng) để đủ sức chứa ' + totalGuests + ' khách.', {
+                    room: room.roomName,
+                    cap: maxOcc,
+                    total: totalGuests
+                })
             };
         }
         return { ok: true };
@@ -229,7 +243,7 @@
         if (!state.departureId) return;
         const container = document.getElementById('tbStaySegmentsContainer');
         if (container) {
-            container.innerHTML = '<div style="padding:18px; color:#64748B;">Đang kiểm tra tồn kho phòng theo ngày khởi hành...</div>';
+            container.innerHTML = '<div style="padding:18px; color:#64748B;">' + escapeHtml(tTb('tbCheckingInventory', 'Đang kiểm tra tồn kho phòng theo ngày khởi hành...')) + '</div>';
         }
         try {
             const resp = await fetch('/api/v1/tours/' + state.tourId + '/linked-accommodations?departureId=' + state.departureId, {
@@ -245,7 +259,7 @@
             }
         } catch (err) {
             if (container) {
-                container.innerHTML = '<div style="color:#DC2626; font-weight:600;">Không thể tải danh sách phòng liên kết. Vui lòng thử lại.</div>';
+                container.innerHTML = '<div style="color:#DC2626; font-weight:600;">' + escapeHtml(tTb('tbLoadError', 'Không thể tải danh sách phòng liên kết. Vui lòng thử lại.')) + '</div>';
             }
         }
     }
@@ -284,34 +298,38 @@
         if (!container) return;
         const segs = (state.stayOptions && state.stayOptions.segments) || [];
         if (!segs.length) {
-            container.innerHTML = '<div class="tour-panel"><div style="color:#0F3D75; font-weight:700;">Tour trong ngày không yêu cầu đặt thêm chặng lưu trú riêng.</div></div>';
+            container.innerHTML = '<div class="tour-panel"><div style="color:#0F3D75; font-weight:700;">' + escapeHtml(tTb('tbDayTourNoStay', 'Tour trong ngày không yêu cầu đặt thêm chặng lưu trú riêng.')) + '</div></div>';
             return;
         }
 
         const totalGuests = state.adults + state.children;
+        const lblSegPrefix = tTb('tbSegmentPrefix', 'Chặng');
+        const lblCheckIn = tTb('tbCheckIn', 'Nhận phòng');
+        const lblCheckOut = tTb('tbCheckOut', 'Trả phòng');
         let html = '';
         segs.forEach((segWrap, idx) => {
             const seg = segWrap.segment || {};
             const chosen = state.selectedStays[String(seg.id)] || {};
             const isIncluded = Boolean(seg.stayIncludedInTourPrice);
+            const nightsLbl = Number(seg.nights) === 1 ? tTb('tbNight', 'đêm') : tTb('tbNights', 'đêm');
             html += `
                 <div class="tour-panel" data-seg-id="${escapeHtml(seg.id)}">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
                         <div>
-                            <div style="font-size:0.78rem; color:#086BB8; font-weight:700; text-transform:uppercase;">Chặng ${idx + 1}</div>
+                            <div style="font-size:0.78rem; color:#086BB8; font-weight:700; text-transform:uppercase;">${escapeHtml(lblSegPrefix)} ${idx + 1}</div>
                             <h3 style="margin:2px 0 4px; font-size:1.05rem;">${escapeHtml(seg.title)} (${escapeHtml(seg.destinationCity)})</h3>
                             <div style="font-size:0.84rem; color:#64748B;">
-                                Nhận phòng: <strong>${escapeHtml(seg.resolvedCheckIn || '—')}</strong> — Trả phòng: <strong>${escapeHtml(seg.resolvedCheckOut || '—')}</strong> (${escapeHtml(seg.nights)} đêm)
+                                ${escapeHtml(lblCheckIn)}: <strong>${escapeHtml(seg.resolvedCheckIn || '—')}</strong> — ${escapeHtml(lblCheckOut)}: <strong>${escapeHtml(seg.resolvedCheckOut || '—')}</strong> (${escapeHtml(seg.nights)} ${escapeHtml(nightsLbl)})
                             </div>
                         </div>
                         <span class="tm-badge ${isIncluded ? 'tm-badge--success' : 'tm-badge--primary'}">
-                            ${isIncluded ? 'Đã gồm trong giá Tour (0 đ phụ thu)' : 'Tính theo đêm & ưu đãi Combo'}
+                            ${escapeHtml(isIncluded ? tTb('tbIncludedInTour', 'Đã gồm trong giá Tour (0 đ phụ thu)') : tTb('tbNightlyCombo', 'Tính theo đêm & ưu đãi Combo'))}
                         </span>
                     </div>`;
 
             const accs = segWrap.accommodations || [];
             if (!accs.length) {
-                html += `<div style="padding:12px; background:#FEF2F2; border-radius:10px; color:#DC2626; font-size:0.88rem;">Chặng này chưa có khách sạn đối tác liên kết khả dụng.</div>`;
+                html += `<div style="padding:12px; background:#FEF2F2; border-radius:10px; color:#DC2626; font-size:0.88rem;">${escapeHtml(tTb('tbNoLinkedHotels', 'Chặng này chưa có khách sạn đối tác liên kết khả dụng.'))}</div>`;
             } else {
                 accs.forEach(acc => {
                     const isAccSelected = Number(chosen.accommodationId) === Number(acc.accommodationId);
@@ -344,8 +362,8 @@
                         const extraBedFeeVal = Number((room.childPolicy && room.childPolicy.extraBedFee) || 0);
                         const ebQty = isRoomSelected ? Math.max(0, Number(chosen.extraBedCount || 0)) : 0;
                         const priceText = isIncluded
-                            ? '0 đ <span style="font-size:0.75rem; color:#168447;">(Gồm trong Tour)</span>'
-                            : `${fmtVnd(room.effectiveNightlyPrice || room.pricePerNight)} / đêm`;
+                            ? `0 <span style="font-size:0.75rem; color:#168447;">${escapeHtml(tTb('tbIncludedShort', '(Gồm trong Tour)'))}</span>`
+                            : `${fmtVnd(room.effectiveNightlyPrice || room.pricePerNight)} / ${escapeHtml(tTb('tbNight', 'đêm'))}`;
 
                         html += `
                             <div class="stay-room-row ${isRoomSelected ? 'is-selected' : ''} ${!enabled ? 'is-disabled' : ''}"
@@ -356,12 +374,12 @@
                                         ${escapeHtml(room.roomName)}
                                     </div>
                                     <div style="font-size:0.78rem; color:#64748B; margin-top:2px;">
-                                        Tối đa ${cap} khách/phòng · ${enabled ? `<span style="color:#168447; font-weight:700;">Còn ${avail} phòng trống</span>` : `<span style="color:#DC2626; font-weight:700;">Hết phòng</span>`}
+                                        ${escapeHtml(tTb('tbMaxGuestsPerRoom', 'Tối đa ' + cap + ' khách/phòng', { cap: cap }))} · ${enabled ? `<span style="color:#168447; font-weight:700;">${escapeHtml(tTb('tbRoomsLeft', 'Còn ' + avail + ' phòng trống', { avail: avail }))}</span>` : `<span style="color:#DC2626; font-weight:700;">${escapeHtml(tTb('tbSoldOut', 'Hết phòng'))}</span>`}
                                     </div>
                                     ${roomPolicyText ? `<div style="font-size:0.75rem;color:#0F3D75;background:#EAF4FF;padding:4px 8px;border-radius:6px;margin-top:5px;">${escapeHtml(roomPolicyText)}</div>` : ''}
                                     ${(isRoomSelected && extraBedAvail) ? `
                                         <div style="margin-top:6px;display:flex;align-items:center;gap:8px;font-size:0.78rem;color:#142438;" onclick="event.stopPropagation()">
-                                            <span>Giường phụ (${fmtVnd(extraBedFeeVal)}/đêm):</span>
+                                            <span>${escapeHtml(tTb('tbExtraBed', 'Giường phụ (' + fmtVnd(extraBedFeeVal) + '/đêm):', { fee: fmtVnd(extraBedFeeVal) }))}</span>
                                             <button type="button" class="tm-btn tm-btn--outline tm-btn--sm" onclick="window.changeExtraBedQty(${seg.id}, -1, ${qty * 2})">-</button>
                                             <strong>${ebQty}</strong>
                                             <button type="button" class="tm-btn tm-btn--outline tm-btn--sm" onclick="window.changeExtraBedQty(${seg.id}, 1, ${qty * 2})">+</button>
@@ -388,7 +406,7 @@
             if (chosen.roomId) {
                 const capRes = checkChosenCapacity(segWrap, chosen);
                 if (!capRes.ok) {
-                    html += `<div style="margin-top:8px; padding:10px 12px; background:#FEF9C3; border-radius:10px; color:#A16207; font-size:0.84rem; font-weight:700;">${escapeHtml(capRes.message)} (Tổng đoàn: ${totalGuests} khách)</div>`;
+                    html += `<div style="margin-top:8px; padding:10px 12px; background:#FEF9C3; border-radius:10px; color:#A16207; font-size:0.84rem; font-weight:700;">${escapeHtml(capRes.message)}${escapeHtml(tTb('tbTotalGroupSuffix', ' (Tổng đoàn: ' + totalGuests + ' khách)', { total: totalGuests }))}</div>`;
                 }
             }
 
@@ -440,9 +458,9 @@
             html += `
                 <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:10px; margin-bottom:8px;">
                     <input type="text" class="tb-pax-name" data-pax-type="ADULT" value="${escapeHtml(preName)}"
-                           placeholder="Họ tên Người lớn ${i + 1}" required
+                           placeholder="${escapeHtml(tTb('tbAdultNamePh', 'Họ tên Người lớn ' + (i + 1), { n: i + 1 }))}" required
                            style="height:44px; border:1px solid #E2E8F0; border-radius:10px; padding:0 12px;" />
-                    <input type="text" class="tb-pax-phone" placeholder="SĐT / CCCD (tùy chọn)"
+                    <input type="text" class="tb-pax-phone" placeholder="${escapeHtml(tTb('tbPaxPhonePh', 'SĐT / CCCD (tùy chọn)'))}"
                            style="height:44px; border:1px solid #E2E8F0; border-radius:10px; padding:0 12px;" />
                 </div>`;
         }
@@ -450,9 +468,9 @@
             html += `
                 <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap:10px; margin-bottom:8px;">
                     <input type="text" class="tb-pax-name" data-pax-type="CHILD"
-                           placeholder="Họ tên Trẻ em ${j + 1} (dưới 16 tuổi)" required
+                           placeholder="${escapeHtml(tTb('tbChildNamePh', 'Họ tên Trẻ em ' + (j + 1) + ' (dưới 16 tuổi)', { n: j + 1 }))}" required
                            style="height:44px; border:1px solid #E2E8F0; border-radius:10px; padding:0 12px;" />
-                    <input type="text" class="tb-pax-phone" placeholder="Ghi chú trẻ em (nếu có)"
+                    <input type="text" class="tb-pax-phone" placeholder="${escapeHtml(tTb('tbChildNotePh', 'Ghi chú trẻ em (nếu có)'))}"
                            style="height:44px; border:1px solid #E2E8F0; border-radius:10px; padding:0 12px;" />
                 </div>`;
         }
@@ -469,11 +487,11 @@
             const json = await resp.json();
             if (resp.ok && json && Array.isArray(json.data)) {
                 state.vouchers = json.data;
-                let opts = '<option value="">-- Không áp dụng mã giảm giá --</option>';
+                let opts = '<option value="">' + escapeHtml(tTb('tbNoVoucherOpt', '-- Không áp dụng mã giảm giá --')) + '</option>';
                 json.data.forEach(v => {
                     const label = v.eligible
-                        ? `${v.code} — Giảm ${fmtVnd(v.estimatedDiscount)} (${v.name})`
-                        : `${v.code} — Chưa đủ điều kiện (${v.reason || ''})`;
+                        ? `${v.code} — ${tTb('tbVoucherSave', 'Giảm')} ${fmtVnd(v.estimatedDiscount)} (${v.name})`
+                        : `${v.code} — ${tTb('tbVoucherNotEligible', 'Chưa đủ điều kiện')} (${v.reason || ''})`;
                     opts += `<option value="${escapeHtml(v.code)}" ${!v.eligible ? 'disabled' : ''} ${state.voucherCode === v.code ? 'selected' : ''}>${escapeHtml(label)}</option>`;
                 });
                 selectEl.innerHTML = opts;
@@ -518,11 +536,11 @@
                 state.quote = json.data;
                 renderSummary(json.data, null);
             } else {
-                const msg = (json && json.message) || 'Chưa thể báo giá đơn hàng với lựa chọn hiện tại.';
+                const msg = (json && json.message) || tTb('tbQuoteEmpty', 'Chưa thể báo giá đơn hàng với lựa chọn hiện tại.');
                 renderSummary(null, msg);
             }
         } catch (err) {
-            renderSummary(null, 'Lỗi kết nối máy chủ khi tính báo giá.');
+            renderSummary(null, tTb('tbQuoteNetError', 'Lỗi kết nối máy chủ khi tính báo giá.'));
         }
     }
 
@@ -539,7 +557,7 @@
 
         if (!quote) {
             if (elStatus) {
-                elStatus.textContent = errMsg || 'Vui lòng hoàn tất lựa chọn ở các bước trước.';
+                elStatus.textContent = errMsg || tTb('tbCompletePrevSteps', 'Vui lòng hoàn tất lựa chọn ở các bước trước.');
                 elStatus.style.display = errMsg ? 'block' : 'none';
             }
             if (btnSubmit) btnSubmit.disabled = true;
@@ -558,7 +576,7 @@
             bdBox.innerHTML = lines.map(li => `
                 <div style="display:flex;justify-content:space-between;gap:8px;">
                     <span>${escapeHtml(li.label)}</span>
-                    <strong class="tm-vnd" style="color:${li.free ? '#168447' : '#142438'};">${li.free ? 'Miễn phí' : fmtVnd(li.amount)}</strong>
+                    <strong class="tm-vnd" style="color:${li.free ? '#168447' : '#142438'};">${li.free ? escapeHtml(tTb('free', 'Miễn phí')) : fmtVnd(li.amount)}</strong>
                 </div>
             `).join('');
         }
@@ -571,7 +589,7 @@
 
         if (elStatus) {
             if (!quote.bookable) {
-                elStatus.textContent = quote.availabilityMessage || 'Chưa đủ điều kiện đặt chỗ.';
+                elStatus.textContent = quote.availabilityMessage || tTb('tbNotEligibleOrder', 'Chưa đủ điều kiện đặt chỗ.');
                 elStatus.style.display = 'block';
             } else {
                 elStatus.style.display = 'none';
@@ -592,7 +610,7 @@
         const note = (document.getElementById('tbNote')?.value || '').trim();
 
         if (!name || !phone || !email) {
-            showError('Vui lòng điền đầy đủ họ tên, số điện thoại và email liên hệ.');
+            showError(tTb('tbContactRequired', 'Vui lòng điền đầy đủ họ tên, số điện thoại và email liên hệ.'));
             return;
         }
 
@@ -654,7 +672,7 @@
         const btnSubmit = document.getElementById('btnConfirmCreateTripOrder');
         if (btnSubmit) {
             btnSubmit.disabled = true;
-            btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang giữ chỗ &amp; tạo đơn...';
+            btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ' + escapeHtml(tTb('tbSubmittingOrder', 'Đang giữ chỗ & tạo đơn...'));
         }
 
         try {
@@ -671,18 +689,18 @@
                     return;
                 }
             }
-            const errMsg = (json && json.message) || 'Không thể hoàn tất đặt chỗ. Vui lòng kiểm tra lại tồn kho hoặc suất Tour.';
+            const errMsg = (json && json.message) || tTb('tbSubmitFailed', 'Không thể hoàn tất đặt chỗ. Vui lòng kiểm tra lại tồn kho hoặc suất Tour.');
             showError(errMsg);
             state.idempotencyKey = generateUuid();
             loadStayOptions(false);
         } catch (err) {
-            showError('Lỗi kết nối khi tạo đơn đặt Tour. Vui lòng thử lại.');
+            showError(tTb('tbSubmitNetError', 'Lỗi kết nối khi tạo đơn đặt Tour. Vui lòng thử lại.'));
             state.idempotencyKey = generateUuid();
         } finally {
             state.submitting = false;
             if (btnSubmit) {
                 btnSubmit.disabled = false;
-                btnSubmit.innerHTML = '<i class="fa-solid fa-credit-card"></i> Xác nhận &amp; Thanh toán VNPAY';
+                btnSubmit.innerHTML = '<i class="fa-solid fa-credit-card"></i> ' + escapeHtml(tTb('tbConfirmVnpayBtn', 'Xác nhận & Thanh toán VNPAY'));
             }
         }
     };

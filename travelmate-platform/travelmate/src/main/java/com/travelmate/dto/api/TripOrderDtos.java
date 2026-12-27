@@ -1,6 +1,7 @@
 package com.travelmate.dto.api;
 
 import com.travelmate.entity.*;
+import com.travelmate.service.CustomerLocalizationService;
 import com.travelmate.service.pricing.PricingDtos.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -96,7 +97,8 @@ public final class TripOrderDtos {
 
             String voucherCode,
             List<Integer> childrenAges,
-            Boolean requireExplicitAges
+            Boolean requireExplicitAges,
+            Boolean ticketOnly
     ) {
         public TripOrderQuoteRequest(
                 Long tourId,
@@ -109,7 +111,23 @@ public final class TripOrderDtos {
                 String voucherCode
         ) {
             this(tourId, departureId, adults, children, paymentOption, linkedExistingBookingId,
-                    staySelections, voucherCode, null, null);
+                    staySelections, voucherCode, null, null, null);
+        }
+
+        public TripOrderQuoteRequest(
+                Long tourId,
+                Long departureId,
+                int adults,
+                int children,
+                String paymentOption,
+                Long linkedExistingBookingId,
+                List<StaySelectionRequest> staySelections,
+                String voucherCode,
+                List<Integer> childrenAges,
+                Boolean requireExplicitAges
+        ) {
+            this(tourId, departureId, adults, children, paymentOption, linkedExistingBookingId,
+                    staySelections, voucherCode, childrenAges, requireExplicitAges, null);
         }
     }
 
@@ -521,25 +539,20 @@ public final class TripOrderDtos {
 
         public static SegmentStayBookingDto from(Booking b) {
             String ps = b.getPartnerStatus() != null ? b.getPartnerStatus().name() : null;
-            String psLabel = ps == null ? "Chờ xử lý" : switch (ps) {
-                case "PARTNER_CONFIRMED" -> "Đối tác đã giữ phòng";
-                case "PARTNER_COMPLETED" -> "Đã check-out";
-                case "PARTNER_CANCELLED" -> "Đối tác báo hủy";
-                default -> "Chờ đối tác xác nhận";
-            };
-            String segTitle = b.getStaySegmentTitleSnapshot() != null
+            String psLabel = CustomerLocalizationService.partnerStatusLabel(ps);
+            String segTitle = CustomerLocalizationService.translate(b.getStaySegmentTitleSnapshot() != null
                     ? b.getStaySegmentTitleSnapshot()
-                    : (b.getTourStaySegment() != null ? b.getTourStaySegment().getTitle() : null);
+                    : (b.getTourStaySegment() != null ? b.getTourStaySegment().getTitle() : null));
             var acc = b.getAccommodation();
             String accName = b.getAccommodationNameSnapshot() != null
                     ? b.getAccommodationNameSnapshot()
                     : (acc != null ? acc.getName() : null);
-            String accCity = b.getAccommodationCitySnapshot() != null
+            String accCity = CustomerLocalizationService.translate(b.getAccommodationCitySnapshot() != null
                     ? b.getAccommodationCitySnapshot()
-                    : (acc != null ? acc.getCity() : null);
-            String rmName = b.getRoomNameSnapshot() != null
+                    : (acc != null ? acc.getCity() : null));
+            String rmName = CustomerLocalizationService.translate(b.getRoomNameSnapshot() != null
                     ? b.getRoomNameSnapshot()
-                    : (b.getRoom() != null ? b.getRoom().getRoomName() : null);
+                    : (b.getRoom() != null ? b.getRoom().getRoomName() : null));
             int nights = (b.getCheckIn() != null && b.getCheckOut() != null)
                     ? (int) Math.max(1L, java.time.temporal.ChronoUnit.DAYS.between(b.getCheckIn(), b.getCheckOut()))
                     : 1;
@@ -566,7 +579,7 @@ public final class TripOrderDtos {
                     ps,
                     Boolean.TRUE.equals(b.getStayIncludedInTourPrice()),
                     psLabel,
-                    acc != null ? acc.getAddress() : null,
+                    CustomerLocalizationService.translate(acc != null ? acc.getAddress() : null),
                     acc != null ? acc.getThumbnailUrl() : null,
                     acc != null ? acc.getLatitude() : null,
                     acc != null ? acc.getLongitude() : null,
@@ -581,7 +594,7 @@ public final class TripOrderDtos {
                     b.getExtraAdultFeeSnapshot(),
                     b.getChildSurchargeSnapshot(),
                     b.getExtraBedFeeSnapshot(),
-                    b.getPricingPolicySummarySnapshot()
+                    CustomerLocalizationService.translate(b.getPricingPolicySummarySnapshot())
             );
         }
     }
@@ -679,21 +692,21 @@ public final class TripOrderDtos {
             Tour tour = tb.getTour();
             TourDeparture dep = tb.getDeparture();
             String tCode = tb.getTourCodeSnapshot() != null ? tb.getTourCodeSnapshot() : (tour != null ? tour.getTourCode() : null);
-            String tName = tb.getTourNameSnapshot() != null ? tb.getTourNameSnapshot() : (tour != null ? tour.getName() : null);
+            String tName = CustomerLocalizationService.translate(tb.getTourNameSnapshot() != null ? tb.getTourNameSnapshot() : (tour != null ? tour.getName() : null));
             String tType = tb.getTourTypeSnapshot() != null ? tb.getTourTypeSnapshot()
                     : (tour != null && tour.getTourType() != null ? tour.getTourType().name() : null);
-            String dLabel = tb.getDurationLabelSnapshot() != null ? tb.getDurationLabelSnapshot()
-                    : (tour != null ? tour.getDurationLabel() : null);
-            String depLoc = tb.getDepartureLocationSnapshot() != null ? tb.getDepartureLocationSnapshot()
-                    : (tour != null ? tour.getDepartureLocation() : null);
-            String destSum = tb.getDestinationSummarySnapshot() != null ? tb.getDestinationSummarySnapshot()
-                    : (tour != null ? tour.getDestinationSummary() : null);
+            String dLabel = CustomerLocalizationService.translate(tb.getDurationLabelSnapshot() != null ? tb.getDurationLabelSnapshot()
+                    : (tour != null ? tour.getDurationLabel() : null));
+            String depLoc = CustomerLocalizationService.translate(tb.getDepartureLocationSnapshot() != null ? tb.getDepartureLocationSnapshot()
+                    : (tour != null ? tour.getDepartureLocation() : null));
+            String destSum = CustomerLocalizationService.translate(tb.getDestinationSummarySnapshot() != null ? tb.getDestinationSummarySnapshot()
+                    : (tour != null ? tour.getDestinationSummary() : null));
             String depCode = tb.getDepartureCodeSnapshot() != null ? tb.getDepartureCodeSnapshot()
                     : (dep != null ? dep.getDepartureCode() : null);
             String depTime = tb.getDepartureTimeSnapshot() != null ? tb.getDepartureTimeSnapshot()
                     : (dep != null ? dep.getDepartureTime() : null);
-            String mPoint = tb.getMeetingPointSnapshot() != null ? tb.getMeetingPointSnapshot()
-                    : (dep != null ? dep.getMeetingPoint() : null);
+            String mPoint = CustomerLocalizationService.translate(tb.getMeetingPointSnapshot() != null ? tb.getMeetingPointSnapshot()
+                    : (dep != null ? dep.getMeetingPoint() : null));
             Double mLat = tb.getMeetingLatitudeSnapshot() != null ? tb.getMeetingLatitudeSnapshot()
                     : (dep != null ? dep.getMeetingLatitude() : null);
             Double mLng = tb.getMeetingLongitudeSnapshot() != null ? tb.getMeetingLongitudeSnapshot()
@@ -701,8 +714,8 @@ public final class TripOrderDtos {
             boolean mVerified = tb.getMeetingCoordinateVerifiedSnapshot() != null
                     ? Boolean.TRUE.equals(tb.getMeetingCoordinateVerifiedSnapshot())
                     : (dep != null && dep.hasUsableMeetingCoordinates());
-            String cancelPol = tb.getCancellationPolicySnapshot() != null ? tb.getCancellationPolicySnapshot()
-                    : (tour != null ? tour.getCancellationPolicy() : null);
+            String cancelPol = CustomerLocalizationService.translate(tb.getCancellationPolicySnapshot() != null ? tb.getCancellationPolicySnapshot()
+                    : (tour != null ? tour.getCancellationPolicy() : null));
             Integer cancelHrs = tb.getFreeCancelHoursSnapshot() != null ? tb.getFreeCancelHoursSnapshot()
                     : (tour != null ? tour.getFreeCancelHoursBefore() : 72);
 

@@ -3,6 +3,7 @@ package com.travelmate.service.pricing;
 import com.travelmate.dto.api.TripOrderDtos.PassengerInput;
 import com.travelmate.entity.Tour;
 import com.travelmate.entity.TourDeparture;
+import com.travelmate.service.CustomerLocalizationService;
 import com.travelmate.service.pricing.GuestAgeClassifier.TourClassificationResult;
 import com.travelmate.service.pricing.PricingDtos.PriceLineItemDto;
 import org.springframework.stereotype.Service;
@@ -43,12 +44,16 @@ public class TourPricingService {
     }
 
     public List<PriceLineItemDto> buildTourLineItems(TourClassificationResult tc) {
+        boolean en = CustomerLocalizationService.isEnLocale();
         List<PriceLineItemDto> items = new ArrayList<>();
         if (tc.effectiveAdults() > 0) {
             items.add(new PriceLineItemDto(
                     "TOUR_ADULT",
-                    "Vé người lớn (" + tc.effectiveAdults() + " khách"
-                            + (tc.promotedFromChildrenCount() > 0 ? ", gồm " + tc.promotedFromChildrenCount() + " trẻ đủ tuổi NL" : "") + ")",
+                    en
+                            ? "Adult ticket (" + tc.effectiveAdults() + (tc.effectiveAdults() == 1 ? " guest" : " guests")
+                                + (tc.promotedFromChildrenCount() > 0 ? ", incl. " + tc.promotedFromChildrenCount() + " at adult age" : "") + ")"
+                            : "Vé người lớn (" + tc.effectiveAdults() + " khách"
+                                + (tc.promotedFromChildrenCount() > 0 ? ", gồm " + tc.promotedFromChildrenCount() + " trẻ đủ tuổi NL" : "") + ")",
                     tc.effectiveAdults(),
                     tc.unitAdultPrice(),
                     tc.adultSubtotal(),
@@ -60,24 +65,28 @@ public class TourPricingService {
             boolean free = tc.childSubtotal().compareTo(BigDecimal.ZERO) == 0;
             items.add(new PriceLineItemDto(
                     "TOUR_CHILD",
-                    "Vé trẻ em (" + tc.effectiveChildren() + " trẻ)",
+                    en
+                            ? "Child ticket (" + tc.effectiveChildren() + (tc.effectiveChildren() == 1 ? " child)" : " children)")
+                            : "Vé trẻ em (" + tc.effectiveChildren() + " trẻ)",
                     tc.effectiveChildren(),
                     tc.unitChildPrice(),
                     tc.childSubtotal(),
                     free,
-                    free ? "Miễn phí" : null
+                    free ? (en ? "Free" : "Miễn phí") : null
             ));
         }
         if (tc.effectiveInfants() > 0) {
             boolean free = tc.infantSubtotal().compareTo(BigDecimal.ZERO) == 0;
             items.add(new PriceLineItemDto(
                     "TOUR_INFANT",
-                    "Vé trẻ nhỏ (" + tc.effectiveInfants() + " trẻ)",
+                    en
+                            ? "Infant ticket (" + tc.effectiveInfants() + ")"
+                            : "Vé trẻ nhỏ (" + tc.effectiveInfants() + " trẻ)",
                     tc.effectiveInfants(),
                     tc.unitInfantPrice(),
                     tc.infantSubtotal(),
                     free,
-                    free ? "Miễn phí" : null
+                    free ? (en ? "Free" : "Miễn phí") : null
             ));
         }
         return items;

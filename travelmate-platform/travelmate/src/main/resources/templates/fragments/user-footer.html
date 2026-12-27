@@ -8,35 +8,35 @@
                 <div class="logo-icon bg-sky"><i class="fa-solid fa-building"></i></div>
                 <span class="logo-text text-white">TRAVEL<span class="logo-yellow">MATE</span></span>
             </a>
-            <p class="footer-desc">
+            <p class="footer-desc" th:text="#{footer.desc}">
                 TravelMate giúp bạn tìm được nơi nghỉ dưỡng phù hợp, giá minh bạch và trải nghiệm đặt phòng an tâm.
             </p>
         </div>
 
         <div class="footer-links">
-            <h4>Khám phá</h4>
+            <h4 th:text="#{footer.explore}">Khám phá</h4>
             <ul>
-                <li><a th:href="@{/accommodations(type='HOTEL',keyword='Đà Lạt')}">Khách sạn Đà Lạt</a></li>
-                <li><a th:href="@{/accommodations(type='VILLA',keyword='Đà Lạt')}">Villa Đà Lạt</a></li>
-                <li><a th:href="@{/accommodations(type='HOMESTAY',keyword='Đà Lạt')}">Homestay Đà Lạt</a></li>
-                <li><a th:href="@{/accommodations(type='RESORT',keyword='Đà Lạt')}">Resort Đà Lạt</a></li>
-                <li><a th:href="@{/travel}">Cẩm nang du lịch</a></li>
+                <li><a th:href="@{/accommodations(type='HOTEL',keyword='Đà Lạt')}" th:text="#{footer.dalatHotel}">Khách sạn Đà Lạt</a></li>
+                <li><a th:href="@{/accommodations(type='VILLA',keyword='Đà Lạt')}" th:text="#{footer.dalatVilla}">Villa Đà Lạt</a></li>
+                <li><a th:href="@{/accommodations(type='HOMESTAY',keyword='Đà Lạt')}" th:text="#{footer.dalatHomestay}">Homestay Đà Lạt</a></li>
+                <li><a th:href="@{/accommodations(type='RESORT',keyword='Đà Lạt')}" th:text="#{footer.dalatResort}">Resort Đà Lạt</a></li>
+                <li><a th:href="@{/travel}" th:text="#{footer.travelGuide}">Cẩm nang du lịch</a></li>
             </ul>
         </div>
 
         <div class="footer-links">
-            <h4>Hỗ trợ</h4>
+            <h4 th:text="#{footer.support}">Hỗ trợ</h4>
             <ul>
-                <li><a th:href="@{/vouchers}">Kho voucher</a></li>
-                <li th:if="${!isAdmin}"><a th:href="@{/my-bookings}">Đặt phòng của tôi</a></li>
-                <li th:if="${isAdmin}"><a th:href="@{/admin/bookings}">Quản lý booking</a></li>
-                <li><a th:href="@{/contact}">Liên hệ hỗ trợ</a></li>
-                <li><a th:href="@{/news}">Tin tức</a></li>
+                <li><a th:href="@{/vouchers}" th:text="#{footer.vouchers}">Kho voucher</a></li>
+                <li th:if="${!isAdmin}"><a th:href="@{/my-bookings}" th:text="#{footer.myBookings}">Đặt phòng của tôi</a></li>
+                <li th:if="${isAdmin}"><a th:href="@{/admin/bookings}" th:text="#{footer.manageBookings}">Quản lý booking</a></li>
+                <li><a th:href="@{/contact}" th:text="#{footer.contactSupport}">Liên hệ hỗ trợ</a></li>
+                <li><a th:href="@{/news}" th:text="#{footer.news}">Tin tức</a></li>
             </ul>
         </div>
 
         <div class="footer-contact">
-            <h4>Liên hệ</h4>
+            <h4 th:text="#{footer.contact}">Liên hệ</h4>
             <p><i class="fa-solid fa-phone"></i> +84 123 456 789</p>
             <p><i class="fa-solid fa-envelope"></i> travelmatek23@gmail.com</p>
             <div class="social-links">
@@ -61,10 +61,12 @@
          role="dialog"
          aria-modal="true"
          aria-hidden="true"
+         th:attr="aria-label=#{footer.previewLabel}"
          aria-label="Xem ảnh lớn">
         <button id="tmImagePreviewClose"
                 type="button"
                 class="tm-image-preview-close"
+                th:attr="aria-label=#{footer.previewClose}"
                 aria-label="Đóng ảnh">
             <i class="fa-solid fa-xmark"></i>
         </button>
