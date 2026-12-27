@@ -7,21 +7,30 @@
         .user-kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:14px; margin-bottom:22px; }
         .user-kpi-card__label { font-size:12px; margin-bottom:4px; }
         .user-kpi-card__value { font-size:22px; font-weight:700; }
-        .user-table { min-width:1200px; }
+        .user-table { width:100%; }
         .user-avatar { width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;color:#fff; }
-        .badge-role-user    { background:var(--tm-info-bg);color:var(--tm-info);padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600; }
-        .badge-role-partner { background:var(--tm-warning-bg);color:var(--tm-warning);padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600; }
-        .badge-role-admin   { background:#f3e8ff;color:#7c3aed;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600; }
-        .badge-status-active  { background:var(--tm-success-bg);color:var(--tm-success);padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600; }
-        .badge-status-locked  { background:var(--tm-danger-bg);color:var(--tm-danger);padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600; }
-        .badge-status-other   { background:var(--tm-surface-alt);color:var(--tm-muted);padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600; }
-        .btn-lock   { background:#dc2626;color:#fff;border:none;border-radius:6px;padding:4px 11px;font-size:11px;cursor:pointer;white-space:nowrap; }
-        .btn-unlock { background:#16a34a;color:#fff;border:none;border-radius:6px;padding:4px 11px;font-size:11px;cursor:pointer;white-space:nowrap; }
+        .badge-role-user    { background:var(--tm-info-bg);color:var(--tm-info);padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap; }
+        .badge-role-partner { background:var(--tm-warning-bg);color:var(--tm-warning);padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap; }
+        .badge-role-admin   { background:#f3e8ff;color:#7c3aed;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap; }
+        .badge-status-active  { background:var(--tm-success-bg);color:var(--tm-success);padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap; }
+        .badge-status-locked  { background:var(--tm-danger-bg);color:var(--tm-danger);padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap; }
+        .badge-status-other   { background:var(--tm-surface-alt);color:var(--tm-muted);padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700;white-space:nowrap; }
+        .btn-lock   { background:#dc2626;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap; }
+        .btn-unlock { background:#16a34a;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap; }
+        .user-actions { display:flex;gap:6px;flex-wrap:wrap;align-items:center; }
         .table-search { display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center; }
         .table-search input { padding:8px 12px;border:1px solid var(--tm-line);border-radius:8px;background:var(--tm-surface-alt);color:var(--tm-text);font-size:13px;flex:1;min-width:200px; }
         .table-search select { padding:8px 12px;border:1px solid var(--tm-line);border-radius:8px;font-size:13px;background:var(--tm-surface-alt);color:var(--tm-text); }
         .empty-state { text-align:center;padding:40px 20px;color:var(--tm-muted); }
-        .info-banner { background:var(--tm-info-bg);border:1px solid var(--tm-info-border);border-radius:10px;padding:12px 16px;margin-bottom:18px;font-size:13px;color:var(--tm-text); }
+        .modal-overlay { display:none;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;background:var(--tm-scrim);backdrop-filter:blur(4px);padding:16px; }
+        .modal-overlay.active { display:flex; }
+        .modal-box--user { width:min(560px,100%);max-height:90vh;overflow:auto; }
+        .user-detail-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0; }
+        .user-detail-item { border:1px solid var(--tm-line);border-radius:10px;background:var(--tm-surface-alt);padding:10px 12px; }
+        .user-detail-item--full { grid-column:1 / -1; }
+        .user-detail-label { font-size:11px;color:var(--tm-muted);margin-bottom:3px;font-weight:600; }
+        .user-detail-val { font-size:13px;color:var(--tm-text);font-weight:600;line-height:1.45;word-break:break-word; }
+        @media (max-width:600px) { .user-detail-grid { grid-template-columns:1fr; } }
     </style>
 </head>
 <body>
@@ -37,23 +46,12 @@
             <div class="tm-page-head">
                 <div>
                     <h1 class="tm-page-title">Quản lý người dùng</h1>
-                    <p class="tm-page-subtitle">Quản lý tài khoản Khách hàng (USER), Đối tác (PARTNER) và Quản trị viên (ADMIN).</p>
-                </div>
-                <div class="tm-head-actions">
-                    <a href="/" target="_blank" rel="noopener" class="tm-btn tm-btn--sm">Xem trang người dùng</a>
                 </div>
             </div>
 
             <!-- Flash messages -->
             <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
             <div th:if="${errorMessage}"   class="alert alert-error"   th:text="${errorMessage}"></div>
-
-            <!-- Info banner -->
-            <div class="info-banner">
-                <i class="fa-solid fa-circle-info"></i>
-                <strong> Quản lý tài khoản:</strong> Dữ liệu thật từ bảng <code>users</code> trong MySQL.
-                Admin có thể khóa/mở khóa tài khoản USER và PARTNER. Tài khoản bị khóa sẽ không thể đăng nhập.
-            </div>
 
             <!-- KPI Cards -->
             <div class="user-kpi-grid">
@@ -62,38 +60,38 @@
                     <div class="user-kpi-card__value" th:text="${totalUsers + totalPartners + totalAdmins}">0</div>
                 </div>
                 <div class="user-kpi-card">
-                    <div class="user-kpi-card__label">Người dùng (USER)</div>
+                    <div class="user-kpi-card__label">Khách hàng</div>
                     <div class="user-kpi-card__value" style="color:#0284c7;" th:text="${totalUsers}">0</div>
                 </div>
                 <div class="user-kpi-card">
-                    <div class="user-kpi-card__label">Đối tác (PARTNER)</div>
+                    <div class="user-kpi-card__label">Đối tác</div>
                     <div class="user-kpi-card__value" style="color:#b45309;" th:text="${totalPartners}">0</div>
                 </div>
                 <div class="user-kpi-card">
-                    <div class="user-kpi-card__label">Quản trị (ADMIN)</div>
+                    <div class="user-kpi-card__label">Quản trị viên</div>
                     <div class="user-kpi-card__value" style="color:#7c3aed;" th:text="${totalAdmins}">0</div>
                 </div>
             </div>
 
             <!-- Search & filter toolbar -->
             <div class="table-search">
-                <input type="text" id="userSearch" placeholder="🔍 Tìm theo tên, email, số điện thoại..." oninput="filterUsers()" />
+                <input type="text" id="userSearch" placeholder="Tìm theo tên, email, số điện thoại..." oninput="filterUsers()" />
                 <select id="roleFilter" onchange="filterUsers()">
                     <option value="all">Tất cả vai trò</option>
-                    <option value="USER">👤 User</option>
-                    <option value="PARTNER">🏨 Partner</option>
-                    <option value="ADMIN">🛡 Admin</option>
+                    <option value="USER">Khách hàng</option>
+                    <option value="PARTNER">Đối tác</option>
+                    <option value="ADMIN">Quản trị viên</option>
                 </select>
                 <select id="statusFilter" onchange="filterUsers()">
                     <option value="all">Tất cả trạng thái</option>
-                    <option value="ACTIVE">✅ Hoạt động</option>
-                    <option value="LOCKED">🔒 Bị khóa</option>
+                    <option value="ACTIVE">Hoạt động</option>
+                    <option value="LOCKED">Bị khóa</option>
                 </select>
             </div>
 
             <!-- User Table -->
             <div class="admin-section">
-                <div class="section-title"><i class="fa-solid fa-users"></i> Danh Sách Tài Khoản</div>
+                <div class="section-title"><i class="fa-solid fa-users"></i> Danh sách tài khoản</div>
 
                 <div th:if="${#lists.isEmpty(users)}" class="empty-state">
                     <i class="fa-solid fa-users" style="font-size:40px;opacity:.2;margin-bottom:10px;"></i>
@@ -105,77 +103,71 @@
                         <thead>
                             <tr>
                                 <th>#</th>
-                                <th>Họ và tên</th>
-                                <th>Email</th>
-                                <th>Số điện thoại</th>
+                                <th>Tài khoản</th>
                                 <th>Vai trò</th>
-                                <th>Loại hình (Partner)</th>
-                                <th>Ngày đăng ký</th>
                                 <th>Trạng thái</th>
                                 <th>Thao tác</th>
                             </tr>
                         </thead>
                         <tbody id="usersTableBody">
                             <tr th:each="u, stat : ${users}"
-                                th:data-search="${u.name + ' ' + u.email + ' ' + (u.phone != null ? u.phone : '')}"
+                                th:with="roleLabel=${@businessLabelUtil.userRoleVi(u.role)},
+                                         statusLabel=${@businessLabelUtil.userStatusVi(u.status)},
+                                         partnerTypeLabel=${u.partnerPropertyType != null ? @businessLabelUtil.propertyTypeVi(u.partnerPropertyType) : ''}"
+                                th:data-search="${(u.name ?: '') + ' ' + (u.email ?: '') + ' ' + (u.phone ?: '')}"
                                 th:data-role="${u.role.name()}"
                                 th:data-status="${u.status}">
                                 <td style="color:#6b7280;font-size:12px;" th:text="${stat.index + 1}">1</td>
                                 <td>
                                     <div style="display:flex;align-items:center;gap:10px;">
-                                        <!-- Avatar màu theo role -->
                                         <div class="user-avatar"
                                              th:style="${u.role.name() == 'ADMIN'} ? 'background:#7c3aed;' :
                                                         (${u.role.name() == 'PARTNER'} ? 'background:#d97706;' : 'background:#0284c7;')"
-                                             th:text="${u.name != null && u.name.length() >= 2 ? u.name.substring(0,2).toUpperCase() : 'U?'}">NA</div>
-                                        <div>
-                                            <div style="font-weight:600;" th:text="${u.name}">Tên</div>
-                                            <div style="font-size:11px;color:#6b7280;" th:if="${u.partnerPropertyType != null}"
-                                                 th:text="'🏠 ' + ${u.partnerPropertyType.name()}"></div>
-                                        </div>
+                                             th:text="${u.name != null && u.name.length() >= 2 ? u.name.substring(0,2).toUpperCase() : 'U'}">NA</div>
+                                        <div style="font-weight:600;" th:text="${u.name}">Tên</div>
                                     </div>
                                 </td>
-                                <td style="font-size:13px;" th:text="${u.email}">email@example.com</td>
-                                <td style="font-size:13px;" th:text="${u.phone != null ? u.phone : '—'}">0901 234 567</td>
                                 <td>
-                                    <span class="badge-role-admin"   th:if="${u.role.name() == 'ADMIN'}">🛡 Admin</span>
-                                    <span class="badge-role-partner" th:if="${u.role.name() == 'PARTNER'}">🏨 Partner</span>
-                                    <span class="badge-role-user"    th:if="${u.role.name() == 'USER'}">👤 User</span>
+                                    <span th:classappend="${u.role.name() == 'ADMIN' ? 'badge-role-admin' : (u.role.name() == 'PARTNER' ? 'badge-role-partner' : 'badge-role-user')}"
+                                          th:text="${roleLabel}">Khách hàng</span>
                                 </td>
                                 <td>
-                                    <span th:if="${u.partnerPropertyType != null}"
-                                          style="background:#fef9c3;color:#a16207;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;"
-                                          th:text="${u.partnerPropertyType.name()}">HOTEL</span>
-                                    <span th:if="${u.partnerPropertyType == null}" style="color:#d1d5db;">—</span>
-                                </td>
-                                <td style="font-size:12px;color:#6b7280;white-space:nowrap;"
-                                    th:text="${u.createdAt != null ? #temporals.format(u.createdAt, 'dd/MM/yyyy') : '—'}">01/01/2025</td>
-                                <td>
-                                    <span class="badge-status-active"  th:if="${u.status == 'ACTIVE'}">✅ Hoạt động</span>
-                                    <span class="badge-status-locked"  th:if="${u.status == 'LOCKED'}">🔒 Bị khóa</span>
-                                    <span class="badge-status-other"   th:if="${u.status != 'ACTIVE' and u.status != 'LOCKED'}" th:text="${u.status}">—</span>
+                                    <span th:classappend="${u.status == 'ACTIVE' ? 'badge-status-active' : (u.status == 'LOCKED' ? 'badge-status-locked' : 'badge-status-other')}"
+                                          th:text="${statusLabel}">Hoạt động</span>
                                 </td>
                                 <td>
-                                    <!-- Admin: không thể khóa -->
-                                    <span th:if="${u.role.name() == 'ADMIN'}"
-                                          style="font-size:11px;color:#9ca3af;">—</span>
-                                    <!-- Non-admin ACTIVE: hiện nút Khóa -->
-                                    <form th:if="${u.role.name() != 'ADMIN' and u.status == 'ACTIVE'}"
-                                          th:action="@{/admin/users/{id}/lock(id=${u.id})}"
-                                          method="post" style="display:inline;">
-                                        <button type="submit" class="btn-lock"
-                                                onclick="return confirm('Khóa tài khoản này? Người dùng sẽ không thể đăng nhập!')">
-                                            🔒 Khóa
+                                    <div class="user-actions">
+                                        <button type="button" class="btn btn--primary btn--sm"
+                                                onclick="openUserDetailModal(this)"
+                                                th:attr="data-id=${u.id},
+                                                         data-name=${u.name},
+                                                         data-email=${u.email},
+                                                         data-phone=${u.phone ?: ''},
+                                                         data-role-code=${u.role.name()},
+                                                         data-role-label=${roleLabel},
+                                                         data-status-code=${u.status},
+                                                         data-status-label=${statusLabel},
+                                                         data-partner-type=${partnerTypeLabel},
+                                                         data-bank-info=${u.bankName != null or u.bankAccountNumber != null ? ((u.bankName ?: '') + (u.bankAccountNumber != null ? ' · ' + u.bankAccountNumber : '') + (u.bankAccountHolder != null ? ' · ' + u.bankAccountHolder : '')) : ''},
+                                                         data-created=${u.createdAt != null ? #temporals.format(u.createdAt, 'dd/MM/yyyy HH:mm') : '—'}">
+                                            Chi tiết
                                         </button>
-                                    </form>
-                                    <!-- Non-admin LOCKED: hiện nút Mở khóa -->
-                                    <form th:if="${u.role.name() != 'ADMIN' and u.status == 'LOCKED'}"
-                                          th:action="@{/admin/users/{id}/unlock(id=${u.id})}"
-                                          method="post" style="display:inline;">
-                                        <button type="submit" class="btn-unlock">
-                                            🔓 Mở khóa
-                                        </button>
-                                    </form>
+                                        <form th:if="${u.role.name() != 'ADMIN' and u.status == 'ACTIVE'}"
+                                              th:action="@{/admin/users/{id}/lock(id=${u.id})}"
+                                              method="post" style="display:inline;">
+                                            <button type="submit" class="btn-lock"
+                                                    onclick="return confirm('Khóa tài khoản này? Người dùng sẽ không thể đăng nhập!')">
+                                                Khóa
+                                            </button>
+                                        </form>
+                                        <form th:if="${u.role.name() != 'ADMIN' and u.status == 'LOCKED'}"
+                                              th:action="@{/admin/users/{id}/unlock(id=${u.id})}"
+                                              method="post" style="display:inline;">
+                                            <button type="submit" class="btn-unlock">
+                                                Mở khóa
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>
@@ -184,6 +176,54 @@
             </div>
 
         </main>
+    </div>
+</div>
+
+<!-- Modal chi tiết tài khoản -->
+<div id="user-detail-modal" class="modal-overlay">
+    <div class="modal-box modal-box--user">
+        <div class="modal-header">
+            <h4 id="ud-title">Chi tiết tài khoản</h4>
+            <button type="button" onclick="closeUserDetailModal()" class="modal-close-btn"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+                <span id="ud-role-badge"></span>
+                <span id="ud-status-badge"></span>
+            </div>
+            <div class="user-detail-grid">
+                <div class="user-detail-item">
+                    <div class="user-detail-label">Họ và tên</div>
+                    <div class="user-detail-val" id="ud-name">—</div>
+                </div>
+                <div class="user-detail-item">
+                    <div class="user-detail-label">Email</div>
+                    <div class="user-detail-val" id="ud-email">—</div>
+                </div>
+                <div class="user-detail-item">
+                    <div class="user-detail-label">Số điện thoại</div>
+                    <div class="user-detail-val" id="ud-phone">Chưa cập nhật</div>
+                </div>
+                <div class="user-detail-item">
+                    <div class="user-detail-label">Ngày đăng ký</div>
+                    <div class="user-detail-val" id="ud-created">—</div>
+                </div>
+                <div class="user-detail-item" id="ud-partner-type-wrap" style="display:none;">
+                    <div class="user-detail-label">Loại hình lưu trú</div>
+                    <div class="user-detail-val" id="ud-partner-type">—</div>
+                </div>
+                <div class="user-detail-item" id="ud-bank-wrap" style="display:none;">
+                    <div class="user-detail-label">Tài khoản thanh toán</div>
+                    <div class="user-detail-val" id="ud-bank">—</div>
+                </div>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+                <button type="button" onclick="closeUserDetailModal()" class="btn btn--ghost btn--sm">Đóng</button>
+                <form id="ud-lock-form" method="post" style="display:none;">
+                    <button type="submit" id="ud-lock-btn" class="btn btn--sm"></button>
+                </form>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -221,7 +261,64 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
     filterUsers();
+    var modal = document.getElementById('user-detail-modal');
+    if (modal) {
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) closeUserDetailModal();
+        });
+    }
 });
+
+function openUserDetailModal(btn) {
+    var d = btn.dataset;
+    document.getElementById('ud-name').textContent = d.name || '—';
+    document.getElementById('ud-email').textContent = d.email || '—';
+    document.getElementById('ud-phone').textContent = d.phone || 'Chưa cập nhật';
+    document.getElementById('ud-created').textContent = d.created || '—';
+
+    var roleEl = document.getElementById('ud-role-badge');
+    roleEl.textContent = d.roleLabel || '—';
+    roleEl.className = d.roleCode === 'ADMIN' ? 'badge-role-admin' : (d.roleCode === 'PARTNER' ? 'badge-role-partner' : 'badge-role-user');
+
+    var stEl = document.getElementById('ud-status-badge');
+    stEl.textContent = d.statusLabel || '—';
+    stEl.className = d.statusCode === 'ACTIVE' ? 'badge-status-active' : (d.statusCode === 'LOCKED' ? 'badge-status-locked' : 'badge-status-other');
+
+    var ptWrap = document.getElementById('ud-partner-type-wrap');
+    if (d.partnerType) {
+        document.getElementById('ud-partner-type').textContent = d.partnerType;
+        ptWrap.style.display = 'block';
+    } else {
+        ptWrap.style.display = 'none';
+    }
+
+    var bankWrap = document.getElementById('ud-bank-wrap');
+    if (d.bankInfo) {
+        document.getElementById('ud-bank').textContent = d.bankInfo;
+        bankWrap.style.display = 'block';
+    } else {
+        bankWrap.style.display = 'none';
+    }
+
+    var lockForm = document.getElementById('ud-lock-form');
+    var lockBtn = document.getElementById('ud-lock-btn');
+    if (d.roleCode !== 'ADMIN' && (d.statusCode === 'ACTIVE' || d.statusCode === 'LOCKED')) {
+        var isLocked = d.statusCode === 'LOCKED';
+        lockForm.action = '/admin/users/' + d.id + (isLocked ? '/unlock' : '/lock');
+        lockBtn.textContent = isLocked ? 'Mở khóa tài khoản' : 'Khóa tài khoản';
+        lockBtn.className = isLocked ? 'btn-unlock' : 'btn-lock';
+        lockForm.style.display = 'inline';
+    } else {
+        lockForm.style.display = 'none';
+    }
+
+    document.getElementById('user-detail-modal').classList.add('active');
+}
+
+function closeUserDetailModal() {
+    var modal = document.getElementById('user-detail-modal');
+    if (modal) modal.classList.remove('active');
+}
 </script>
 </body>
 </html>

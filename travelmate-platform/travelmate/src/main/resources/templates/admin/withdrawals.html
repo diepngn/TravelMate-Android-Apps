@@ -13,158 +13,64 @@
             margin-bottom: 16px; 
         }
         .withdraw-kpi {
-            background: #fff;
-            border: 1px solid #e2e8f0;
+            background: var(--tm-surface);
+            border: 1px solid var(--tm-line);
             border-radius: 10px;
             padding: 10px 16px;
-            box-shadow: 0 1px 3px rgba(0,0,0,.05);
+            box-shadow: var(--tm-card-shadow);
             display: flex;
             flex-direction: column;
             gap: 2px;
         }
         .withdraw-kpi__label { 
-            color: #64748b; 
+            color: var(--tm-muted); 
             font-size: 11px; 
             font-weight: 700; 
             text-transform: uppercase; 
             letter-spacing: 0.3px;
         }
         .withdraw-kpi__value { 
-            color: #0f172a; 
+            color: var(--tm-text); 
             font-size: 18px; 
             font-weight: 800; 
             margin-top: 0; 
         }
-        .withdraw-info {
-            background: #eff6ff;
-            border: 1px solid #bfdbfe;
-            border-radius: 12px;
-            padding: 10px 16px;
-            margin-bottom: 16px;
-            color: #1e3a8a;
-            font-size: 13px;
-            line-height: 1.6;
-        }
-        .withdraw-info summary::-webkit-details-marker {
-            display: none;
-        }
-        .withdraw-table-wrap { 
-            width: 100%;
-            max-width: 100%;
-            height: calc(100vh - 190px);
-            min-height: 500px;
-            overflow: auto; 
-            margin-top: 12px;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            background: #fff;
-        }
-        /* Thanh cuộn mỏng cao cấp */
-        .withdraw-table-wrap::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        .withdraw-table-wrap::-webkit-scrollbar-track {
-            background: #f1f5f9;
-            border-radius: 3px;
-        }
-        .withdraw-table-wrap::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 3px;
-        }
-        .withdraw-table-wrap::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-
-        .withdraw-table { width: 100%; min-width: 1280px; border-collapse: collapse; font-size: 12.75px; table-layout: fixed; }
+        .withdraw-table-wrap { width: 100%; overflow-x: auto; margin-top: 12px; border: 1px solid var(--tm-line); border-radius: 12px; background: var(--tm-surface); }
+        .withdraw-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         .withdraw-table th {
             position: sticky;
             top: 0;
             z-index: 10;
-            background: #f8fafc !important;
-            color: #475569;
+            background: var(--tm-surface-alt) !important;
+            color: var(--tm-muted);
             text-align: left;
-            padding: 10px 10px;
-            border-bottom: 1px solid #e2e8f0;
-            font-weight: 800;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--tm-line);
+            font-weight: 700;
             white-space: nowrap;
-            box-shadow: inset 0 -1px 0 #e2e8f0;
         }
-        .withdraw-table td { padding: 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
-        .withdraw-table tr:hover td { background: #f8fafc; }
-        .withdraw-status { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 800; white-space: nowrap; }
-        .withdraw-status--pending { background: #fef3c7; color: #92400e; }
-        .withdraw-status--paid { background: #dcfce7; color: #166534; }
-        .withdraw-status--rejected { background: #fee2e2; color: #991b1b; }
-        
-        .bank-info-box {
-            background: #f0f9ff;
-            border: 1px solid #e0f2fe;
-            border-radius: 8px;
-            padding: 6px 10px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            display: block;
-        }
-        .bank-info-box:hover {
-            background: #e0f2fe;
-            border-color: #bae6fd;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 8px rgba(30,58,138,0.06);
-        }
-        @keyframes modalFadeIn {
-            from { opacity: 0; transform: scale(0.95); }
-            to { opacity: 1; transform: scale(1); }
-        }
-
-        .withdraw-action-grid { 
-            display: flex; 
-            flex-direction: column;
-            gap: 8px; 
-            width: 100%;
-        }
-        .withdraw-action-grid form {
-            width: 100%;
-        }
-        .withdraw-action-grid input {
-            width: 100%;
-            box-sizing: border-box;
-            border: 1.5px solid #e2e8f0;
-            border-radius: 9px;
-            padding: 8px 10px;
-            font-size: 12px;
-            transition: all 0.15s ease;
-        }
-        .withdraw-action-grid input:focus {
-            border-color: #3b82f6;
-            outline: none;
-            box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
-        }
-        .withdraw-action-buttons { 
-            display: flex; 
-            width: 100%;
-        }
-        .withdraw-action-buttons button { 
-            width: 100%;
-            border: none; 
-            border-radius: 8px; 
-            padding: 8px 10px; 
-            font-size: 12px; 
-            font-weight: 800; 
-            cursor: pointer; 
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            transition: all 0.15s ease;
-        }
-        .btn-paid { background: #16a34a; color: #fff; }
-        .btn-paid:hover { background: #15803d; transform: translateY(-1px); }
-        .btn-reject { background: #dc2626; color: #fff; }
-        .btn-reject:hover { background: #b91c1c; transform: translateY(-1px); }
-        .empty-withdraw { text-align: center; padding: 42px 18px; color: #64748b; }
+        .withdraw-table td { padding: 10px 12px; border-bottom: 1px solid var(--tm-line); vertical-align: middle; color: var(--tm-text); }
+        .withdraw-table tr:hover td { background: var(--tm-hover); }
+        .withdraw-status { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+        .withdraw-status--pending { background: var(--tm-warning-bg); color: var(--tm-warning); }
+        .withdraw-status--paid { background: var(--tm-success-bg); color: var(--tm-success); }
+        .withdraw-status--rejected { background: var(--tm-danger-bg); color: var(--tm-danger); }
+        .wd-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .btn-paid { background: #16a34a; color: #fff; border: none; border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+        .btn-paid:hover { background: #15803d; }
+        .btn-reject { background: #dc2626; color: #fff; border: none; border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+        .btn-reject:hover { background: #b91c1c; }
+        .wd-modal-overlay { display:none;position:fixed;inset:0;z-index:1005;align-items:center;justify-content:center;background:var(--tm-scrim);backdrop-filter:blur(4px);padding:16px; }
+        .wd-modal-overlay.active { display:flex; }
+        .wd-modal-card { background:var(--tm-surface);color:var(--tm-text);border:1px solid var(--tm-line);border-radius:16px;width:min(540px,100%);max-height:90vh;overflow:auto;box-shadow:var(--tm-overlay-shadow);padding:22px 24px; }
+        .wd-detail-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0; }
+        .wd-detail-item { border:1px solid var(--tm-line);border-radius:10px;background:var(--tm-surface-alt);padding:10px 12px; }
+        .wd-detail-item--full { grid-column:1 / -1; }
+        .wd-detail-label { font-size:11px;color:var(--tm-muted);margin-bottom:3px;font-weight:600; }
+        .wd-detail-val { font-size:13px;color:var(--tm-text);font-weight:600;word-break:break-word; }
+        .empty-withdraw { text-align: center; padding: 42px 18px; color: var(--tm-muted); }
         @media(max-width:960px){ .withdraw-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-        @media(max-width:560px){ .withdraw-kpi-grid { grid-template-columns: 1fr; } }
+        @media(max-width:600px){ .withdraw-kpi-grid, .wd-detail-grid { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
@@ -180,7 +86,6 @@
             <div class="tm-page-head">
                 <div class="tm-head-intro">
                     <h1>Yêu cầu rút tiền đối tác</h1>
-                    <p>Phê duyệt, đối chiếu ngân hàng và theo dõi lịch sử chi trả cho đối tác</p>
                 </div>
                 <div class="tm-head-actions">
                     <a href="/admin/settlements" class="tm-btn tm-btn-ghost">
@@ -194,23 +99,13 @@
             <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
             <div th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></div>
 
-            <details class="withdraw-info">
-                <summary style="cursor:pointer; font-weight:700; outline:none; display:flex; align-items:center; gap:8px; list-style:none;">
-                    <i class="fa-solid fa-circle-info"></i> Quy trình &amp; Luồng xử lý rút tiền Partner (Nhấn để xem chi tiết)
-                </summary>
-                <div style="margin-top:8px; border-top:1px dashed #bfdbfe; padding-top:8px;">
-                    Partner gửi yêu cầu rút tiền từ ví nội bộ, hệ thống tạm giữ số tiền khỏi số dư khả dụng.<br/>
-                    Admin chuyển khoản ngoài hệ thống theo thông tin ngân hàng snapshot, sau đó nhập mã giao dịch/lý do từ chối để cập nhật trạng thái yêu cầu rút tiền.
-                </div>
-            </details>
-
             <div class="withdraw-kpi-grid">
                 <div class="withdraw-kpi">
                     <div class="withdraw-kpi__label">Tổng yêu cầu</div>
                     <div class="withdraw-kpi__value" th:text="${#lists.size(withdrawals)}">0</div>
                 </div>
                 <div class="withdraw-kpi">
-                    <div class="withdraw-kpi__label">Đang chờ xử lý</div>
+                    <div class="withdraw-kpi__label">Chờ xử lý</div>
                     <div class="withdraw-kpi__value" style="color:#b45309;" th:text="${pendingCount}">0</div>
                 </div>
                 <div class="withdraw-kpi">
@@ -218,7 +113,7 @@
                     <div class="withdraw-kpi__value" style="color:#1d4ed8;" th:text="${#numbers.formatDecimal(pendingAmount,0,'COMMA',0,'POINT')} + 'đ'">0đ</div>
                 </div>
                 <div class="withdraw-kpi">
-                    <div class="withdraw-kpi__label">Đã xử lý</div>
+                    <div class="withdraw-kpi__label">Đã xử lý / Từ chối</div>
                     <div class="withdraw-kpi__value">
                         <span style="color:#16a34a;" th:text="${paidCount}">0</span>
                         <span style="color:#94a3b8;font-size:16px;">/</span>
@@ -228,9 +123,8 @@
             </div>
 
             <section class="admin-section">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
-                    <h2 style="font-size:16px;font-weight:800;margin:0;"><i class="fa-solid fa-list-check"></i> Danh sách yêu cầu rút</h2>
-                    <span style="font-size:12px;color:#64748b;">Thông tin tài khoản là snapshot tại thời điểm Partner gửi yêu cầu.</span>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+                    <h2 style="font-size:15px;font-weight:700;margin:0;"><i class="fa-solid fa-list-check"></i> Danh sách yêu cầu rút</h2>
                 </div>
 
                 <div th:if="${#lists.isEmpty(withdrawals)}" class="empty-withdraw">
@@ -242,74 +136,73 @@
                     <table class="withdraw-table">
                         <thead>
                             <tr>
-                                <th style="width: 130px;">Mã yêu cầu</th>
-                                <th style="width: 170px;">Partner</th>
-                                <th style="width: 105px;">Số tiền</th>
-                                <th style="width: 200px;">Ngân hàng nhận</th>
-                                <th style="width: 110px;">Trạng thái</th>
-                                <th style="width: 115px;">Ngày yêu cầu</th>
-                                <th style="width: 115px;">Ngày xử lý</th>
-                                <th style="width: 175px;">Ghi chú Admin</th>
-                                <th style="width: 160px;">Thao tác</th>
+                                <th>Mã yêu cầu</th>
+                                <th>Đối tác</th>
+                                <th>Số tiền</th>
+                                <th>Ngân hàng</th>
+                                <th>Trạng thái</th>
+                                <th>Ngày yêu cầu</th>
+                                <th>Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr th:each="w : ${withdrawals}">
+                            <tr th:each="w : ${withdrawals}"
+                                th:with="statusLabel=${@businessLabelUtil.withdrawalStatusShortVi(w.withdrawalStatus)}">
                                 <td>
-                                    <div style="font-family:monospace;font-weight:800;color:#0f172a;white-space:nowrap;" th:text="${w.requestCode}">WD</div>
-                                    <div style="font-size:11px;color:#64748b;" th:text="'#' + ${w.id}">#1</div>
+                                    <span style="font-family:monospace;font-weight:700;color:var(--tm-text);white-space:nowrap;" th:text="${w.requestCode}">WD</span>
                                 </td>
-                                <td>
-                                    <div style="font-weight:800;" th:text="${w.partner.name}">Partner</div>
-                                    <div style="font-size:12px;color:#64748b;" th:text="${w.partner.email}">email</div>
-                                </td>
-                                <td style="font-size:15px;font-weight:800;color:#dc2626;white-space:nowrap;"
+                                <td style="font-weight:600;" th:text="${w.partner.name}">Đối tác</td>
+                                <td style="font-weight:700;color:#dc2626;white-space:nowrap;"
                                     th:text="${#numbers.formatDecimal(w.amount,0,'COMMA',0,'POINT')} + 'đ'">0đ</td>
                                 <td>
-                                    <div class="bank-info-box"
-                                         th:data-partner="${w.partner.name}"
-                                         th:data-bank="${w.bankName}"
-                                         th:data-account="${w.maskedBankAccountNumber}"
-                                         th:data-holder="${w.bankAccountHolder}"
-                                         onclick="showBankDetailModal(this)"
-                                         title="Nhấn để xem chi tiết & sao chép">
-                                        <div style="font-weight:800;color:#1e3a8a;" th:text="${w.bankName}">Bank</div>
-                                        <div style="font-size:12px;color:#475569;margin-top:2px;">
-                                            <span th:text="${w.maskedBankAccountNumber}">****1234</span>
-                                            <span> - </span>
-                                            <span th:text="${w.bankAccountHolder}">Holder</span>
-                                        </div>
-                                        <div style="font-size:11px;color:#64748b;margin-top:2px;" th:if="${w.bankBranch != null}" th:text="${w.bankBranch}">Branch</div>
-                                    </div>
+                                    <button type="button" class="btn btn--ghost btn--sm"
+                                            th:data-partner="${w.partner.name}"
+                                            th:data-bank="${w.bankName}"
+                                            th:data-account="${w.maskedBankAccountNumber}"
+                                            th:data-holder="${w.bankAccountHolder}"
+                                            onclick="showBankDetailModal(this)">
+                                        <i class="fa-solid fa-building-columns"></i>
+                                        <span th:text="${w.bankName}">Ngân hàng</span>
+                                    </button>
                                 </td>
                                 <td>
                                     <span class="withdraw-status"
                                           th:classappend="${w.withdrawalStatus.name() == 'PENDING'} ? ' withdraw-status--pending' : (${w.withdrawalStatus.name() == 'PAID'} ? ' withdraw-status--paid' : ' withdraw-status--rejected')"
-                                          th:text="${w.withdrawalStatus.displayName}">Status</span>
+                                          th:text="${statusLabel}">Chờ xử lý</span>
                                 </td>
-                                <td style="white-space:nowrap;color:#64748b;"
-                                    th:text="${w.requestedAt != null ? #temporals.format(w.requestedAt,'dd/MM/yyyy HH:mm') : '—'}">—</td>
-                                <td style="white-space:nowrap;color:#64748b;"
-                                    th:text="${w.processedAt != null ? #temporals.format(w.processedAt,'dd/MM/yyyy HH:mm') : '—'}">—</td>
-                                <td style="max-width:220px;color:#475569;" th:text="${w.adminNote != null ? w.adminNote : '—'}">—</td>
+                                <td style="white-space:nowrap;color:#64748b;font-size:12px;"
+                                    th:text="${w.requestedAt != null ? #temporals.format(w.requestedAt,'dd/MM/yyyy') : '—'}">—</td>
                                 <td>
-                                    <div th:if="${w.withdrawalStatus.name() == 'PENDING'}" class="withdraw-action-grid">
-                                        <form th:action="@{/admin/withdrawals/{id}/mark-paid(id=${w.id})}" method="post"
-                                              onsubmit="return confirm('Ghi nhận đã xử lý chuyển khoản ngoài hệ thống cho Partner?')">
-                                            <input name="adminNote" type="text" placeholder="Mã giao dịch / ghi chú" />
-                                            <div class="withdraw-action-buttons" style="margin-top:6px;">
-                                                <button type="submit" class="btn-paid"><i class="fa-solid fa-check"></i> Ghi nhận đã xử lý</button>
-                                            </div>
-                                        </form>
-                                        <form th:action="@{/admin/withdrawals/{id}/reject(id=${w.id})}" method="post"
-                                              onsubmit="return confirm('Từ chối yêu cầu này và hoàn tiền về ví Partner?')">
-                                            <input name="adminNote" type="text" placeholder="Lý do từ chối" />
-                                            <div class="withdraw-action-buttons" style="margin-top:6px;">
-                                                <button type="submit" class="btn-reject"><i class="fa-solid fa-xmark"></i> Từ chối</button>
-                                            </div>
-                                        </form>
+                                    <div class="wd-actions">
+                                        <button type="button" class="btn btn--primary btn--sm"
+                                                onclick="openWithdrawalDetailModal(this)"
+                                                th:attr="data-id=${w.id},
+                                                         data-code=${w.requestCode},
+                                                         data-partner=${w.partner.name},
+                                                         data-email=${w.partner.email ?: ''},
+                                                         data-amount=${#numbers.formatDecimal(w.amount,0,'COMMA',0,'POINT') + 'đ'},
+                                                         data-bank=${w.bankName ?: ''},
+                                                         data-account=${w.maskedBankAccountNumber ?: ''},
+                                                         data-holder=${w.bankAccountHolder ?: ''},
+                                                         data-branch=${w.bankBranch ?: ''},
+                                                         data-status-code=${w.withdrawalStatus.name()},
+                                                         data-status-label=${statusLabel},
+                                                         data-req-at=${w.requestedAt != null ? #temporals.format(w.requestedAt,'dd/MM/yyyy HH:mm') : '—'},
+                                                         data-proc-at=${w.processedAt != null ? #temporals.format(w.processedAt,'dd/MM/yyyy HH:mm') : '—'},
+                                                         data-note=${w.adminNote ?: 'Không có ghi chú.'}">
+                                            Chi tiết
+                                        </button>
+                                        <button th:if="${w.withdrawalStatus.name() == 'PENDING'}"
+                                                type="button" class="btn-paid"
+                                                th:onclick="'openWithdrawalActionModal(' + ${w.id} + ', \'paid\')'">
+                                            Xử lý
+                                        </button>
+                                        <button th:if="${w.withdrawalStatus.name() == 'PENDING'}"
+                                                type="button" class="btn-reject"
+                                                th:onclick="'openWithdrawalActionModal(' + ${w.id} + ', \'reject\')'">
+                                            Từ chối
+                                        </button>
                                     </div>
-                                    <span th:if="${w.withdrawalStatus.name() != 'PENDING'}" style="color:#64748b;font-size:12px;font-weight:700;">Đã xử lý</span>
                                 </td>
                             </tr>
                         </tbody>
@@ -319,29 +212,88 @@
         </main>
     </div>
 </div>
+
+<!-- Modal chi tiết yêu cầu rút tiền -->
+<div id="withdrawal-detail-modal" class="wd-modal-overlay">
+    <div class="wd-modal-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <h3 style="margin:0;font-size:17px;font-weight:800;color:var(--tm-text);" id="wd-title">Chi tiết yêu cầu</h3>
+            <button type="button" onclick="closeWithdrawalDetailModal()" style="background:none;border:none;font-size:18px;cursor:pointer;color:var(--tm-muted);"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+            <span id="wd-status" class="withdraw-status"></span>
+            <span style="margin-left:auto;font-size:14px;font-weight:800;color:#dc2626;" id="wd-amount"></span>
+        </div>
+        <div class="wd-detail-grid">
+            <div class="wd-detail-item">
+                <div class="wd-detail-label">Đối tác</div>
+                <div class="wd-detail-val" id="wd-partner">—</div>
+                <div style="font-size:12px;color:var(--tm-muted);margin-top:2px;" id="wd-email"></div>
+            </div>
+            <div class="wd-detail-item">
+                <div class="wd-detail-label">Thời gian</div>
+                <div class="wd-detail-val">Yêu cầu: <span id="wd-req-at">—</span></div>
+                <div style="font-size:12px;color:var(--tm-muted);margin-top:2px;">Xử lý: <span id="wd-proc-at">—</span></div>
+            </div>
+            <div class="wd-detail-item wd-detail-item--full">
+                <div class="wd-detail-label">Tài khoản nhận tiền</div>
+                <div class="wd-detail-val" id="wd-bank-full">—</div>
+            </div>
+            <div class="wd-detail-item wd-detail-item--full">
+                <div class="wd-detail-label">Ghi chú xử lý</div>
+                <div class="wd-detail-val" style="font-weight:400;" id="wd-note">—</div>
+            </div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+            <button type="button" onclick="closeWithdrawalDetailModal()" class="btn btn--ghost btn--sm">Đóng</button>
+            <button type="button" id="wd-detail-paid-btn" class="btn-paid" style="display:none;">Xử lý chi trả</button>
+            <button type="button" id="wd-detail-reject-btn" class="btn-reject" style="display:none;">Từ chối</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal xử lý / từ chối yêu cầu rút tiền -->
+<div id="withdrawal-action-modal" class="wd-modal-overlay">
+    <div class="wd-modal-card" style="width:min(440px,100%);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <h3 style="margin:0;font-size:17px;font-weight:800;color:var(--tm-text);" id="wda-title">Xử lý yêu cầu</h3>
+            <button type="button" onclick="closeWithdrawalActionModal()" style="background:none;border:none;font-size:18px;cursor:pointer;color:var(--tm-muted);"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form id="wda-form" method="post">
+            <div style="margin-bottom:14px;">
+                <label id="wda-label" style="display:block;font-size:12.5px;font-weight:700;color:var(--tm-text);margin-bottom:6px;">Ghi chú</label>
+                <input name="adminNote" id="wda-note" type="text" class="form-control" style="width:100%;" placeholder="Nhập mã giao dịch hoặc ghi chú..." />
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;">
+                <button type="button" onclick="closeWithdrawalActionModal()" class="btn btn--ghost btn--sm">Hủy</button>
+                <button type="submit" id="wda-submit" class="btn-paid">Xác nhận</button>
+            </div>
+        </form>
+    </div>
+</div>
 <th:block th:replace="~{fragments/admin-layout :: adminOverlaysAndScripts}"></th:block>
 
 <!-- ─── Modal: Chi tiết tài khoản ngân hàng ─── -->
-<div id="modal-bank-detail" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);z-index:1010;align-items:center;justify-content:center;padding:16px;">
-    <div style="background:#fff;border-radius:18px;width:min(440px,100%);box-shadow:0 24px 64px rgba(0,0,0,.22);overflow:hidden;animation: modalFadeIn 0.25s ease;">
-        <div style="padding:22px 28px 16px;border-bottom:1px solid #f1f5f9;background:linear-gradient(135deg,#eff6ff,#dbeafe);">
-            <h3 style="margin:0 0 4px;font-size:17px;font-weight:800;color:#1e3a8a;">🏦 Thông tin tài khoản đối tác</h3>
-            <p style="margin:0;font-size:12.5px;color:#64748b;">Chi tiết tài khoản nhận quyết toán của partner.</p>
+<div id="modal-bank-detail" style="display:none;position:fixed;inset:0;background:var(--tm-scrim);backdrop-filter:blur(4px);z-index:1010;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:var(--tm-surface);color:var(--tm-text);border:1px solid var(--tm-line);border-radius:18px;width:min(440px,100%);box-shadow:var(--tm-overlay-shadow);overflow:hidden;">
+        <div style="padding:22px 28px 16px;border-bottom:1px solid var(--tm-line);background:var(--tm-surface-alt);">
+            <h3 style="margin:0 0 4px;font-size:17px;font-weight:800;color:var(--tm-text);">Tài khoản ngân hàng đối tác</h3>
+            <p style="margin:0;font-size:12.5px;color:var(--tm-muted);">Chi tiết tài khoản nhận tiền của đối tác.</p>
         </div>
         <div style="padding:24px 28px 28px;">
             <div style="display:flex;flex-direction:column;gap:16px;margin-bottom:24px;">
                 <div>
-                    <span style="font-size:12px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Đối tác</span>
-                    <div id="bank-modal-partner" style="font-size:16px;font-weight:700;color:#0f172a;margin-top:2px;">—</div>
+                    <span style="font-size:12px;color:var(--tm-muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Đối tác</span>
+                    <div id="bank-modal-partner" style="font-size:16px;font-weight:700;color:var(--tm-text);margin-top:2px;">—</div>
                 </div>
                 <div>
-                    <span style="font-size:12px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Ngân hàng</span>
-                    <div id="bank-modal-name" style="font-size:15px;font-weight:700;color:#1e3a8a;margin-top:2px;">—</div>
+                    <span style="font-size:12px;color:var(--tm-muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Ngân hàng</span>
+                    <div id="bank-modal-name" style="font-size:15px;font-weight:700;color:var(--tm-primary);margin-top:2px;">—</div>
                 </div>
                 <div>
-                    <span style="font-size:12px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Số tài khoản</span>
-                    <div style="display:flex;align-items:center;justify-content:space-between;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 14px;margin-top:4px;">
-                        <span id="bank-modal-account" style="font-size:18px;font-weight:800;font-family:monospace;color:#0f172a;letter-spacing:0.5px;">—</span>
+                    <span style="font-size:12px;color:var(--tm-muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Số tài khoản</span>
+                    <div style="display:flex;align-items:center;justify-content:space-between;background:var(--tm-surface-alt);border:1px solid var(--tm-line);border-radius:10px;padding:8px 14px;margin-top:4px;">
+                        <span id="bank-modal-account" style="font-size:18px;font-weight:800;font-family:monospace;color:var(--tm-text);letter-spacing:0.5px;">—</span>
                         <button type="button" id="btn-copy-account" onclick="copyBankAccount()"
                                 style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.15s ease;">
                             <i class="fa-solid fa-copy"></i> Sao chép
@@ -349,13 +301,13 @@
                     </div>
                 </div>
                 <div>
-                    <span style="font-size:12px;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Chủ tài khoản</span>
-                    <div id="bank-modal-holder" style="font-size:15px;font-weight:700;color:#475569;margin-top:2px;text-transform:uppercase;">—</div>
+                    <span style="font-size:12px;color:var(--tm-muted);font-weight:600;text-transform:uppercase;letter-spacing:0.5px;">Chủ tài khoản</span>
+                    <div id="bank-modal-holder" style="font-size:15px;font-weight:700;color:var(--tm-text);margin-top:2px;text-transform:uppercase;">—</div>
                 </div>
             </div>
             <div style="display:flex;justify-content:flex-end;">
                 <button type="button" onclick="closeBankModal()"
-                        style="padding:10px 24px;border-radius:10px;border:1.5px solid #e2e8f0;background:#f8fafc;color:#475569;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.15s ease;">
+                        style="padding:10px 24px;border-radius:10px;border:1.5px solid var(--tm-line);background:var(--tm-surface-alt);color:var(--tm-muted);font-size:13px;font-weight:700;cursor:pointer;transition:all 0.15s ease;">
                     Đóng lại
                 </button>
             </div>
@@ -402,6 +354,74 @@
     
     document.getElementById('modal-bank-detail').addEventListener('click', function(e) {
         if (e.target === this) closeBankModal();
+    });
+
+    function openWithdrawalDetailModal(btn) {
+        var d = btn.dataset;
+        document.getElementById('wd-title').textContent = 'Yêu cầu ' + (d.code || '');
+        var stEl = document.getElementById('wd-status');
+        stEl.textContent = d.statusLabel || '';
+        stEl.className = 'withdraw-status ' + (d.statusCode === 'PENDING' ? 'withdraw-status--pending' : (d.statusCode === 'PAID' ? 'withdraw-status--paid' : 'withdraw-status--rejected'));
+        document.getElementById('wd-amount').textContent = d.amount || '0đ';
+        document.getElementById('wd-partner').textContent = d.partner || '—';
+        document.getElementById('wd-email').textContent = d.email || '';
+        document.getElementById('wd-req-at').textContent = d.reqAt || '—';
+        document.getElementById('wd-proc-at').textContent = d.procAt || '—';
+        document.getElementById('wd-bank-full').textContent = [d.bank, d.account, d.holder, d.branch].filter(Boolean).join(' · ') || '—';
+        document.getElementById('wd-note').textContent = d.note || 'Không có ghi chú.';
+
+        var paidBtn = document.getElementById('wd-detail-paid-btn');
+        var rejBtn = document.getElementById('wd-detail-reject-btn');
+        if (d.statusCode === 'PENDING') {
+            paidBtn.style.display = 'inline-block';
+            rejBtn.style.display = 'inline-block';
+            paidBtn.onclick = function() { closeWithdrawalDetailModal(); openWithdrawalActionModal(d.id, 'paid'); };
+            rejBtn.onclick = function() { closeWithdrawalDetailModal(); openWithdrawalActionModal(d.id, 'reject'); };
+        } else {
+            paidBtn.style.display = 'none';
+            rejBtn.style.display = 'none';
+        }
+        document.getElementById('withdrawal-detail-modal').classList.add('active');
+    }
+
+    function closeWithdrawalDetailModal() {
+        document.getElementById('withdrawal-detail-modal').classList.remove('active');
+    }
+
+    function openWithdrawalActionModal(id, action) {
+        var form = document.getElementById('wda-form');
+        var title = document.getElementById('wda-title');
+        var label = document.getElementById('wda-label');
+        var submit = document.getElementById('wda-submit');
+        var note = document.getElementById('wda-note');
+        note.value = '';
+        if (action === 'paid') {
+            form.action = '/admin/withdrawals/' + id + '/mark-paid';
+            title.textContent = 'Xác nhận đã chi trả';
+            label.textContent = 'Mã giao dịch / Ghi chú chi trả';
+            note.placeholder = 'VD: GD2026122601...';
+            submit.textContent = 'Xác nhận chi trả';
+            submit.className = 'btn-paid';
+        } else {
+            form.action = '/admin/withdrawals/' + id + '/reject';
+            title.textContent = 'Từ chối yêu cầu rút tiền';
+            label.textContent = 'Lý do từ chối';
+            note.placeholder = 'Nhập lý do từ chối...';
+            submit.textContent = 'Xác nhận từ chối';
+            submit.className = 'btn-reject';
+        }
+        document.getElementById('withdrawal-action-modal').classList.add('active');
+    }
+
+    function closeWithdrawalActionModal() {
+        document.getElementById('withdrawal-action-modal').classList.remove('active');
+    }
+
+    document.getElementById('withdrawal-detail-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeWithdrawalDetailModal();
+    });
+    document.getElementById('withdrawal-action-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeWithdrawalActionModal();
     });
 </script>
 </body>

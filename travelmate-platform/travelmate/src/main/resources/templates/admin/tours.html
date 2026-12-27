@@ -10,12 +10,18 @@
         .form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; align-items:end; }
         .form-grid .form-group { margin-bottom:0; }
         .form-grid .form-group input:not([type="checkbox"]), .form-grid .form-group select:not([multiple]) { height:38px; }
-        .tm-table { min-width:1050px; }
-        .badge-pill { display:inline-block; padding:2px 9px; border-radius:20px; font-size:11px; font-weight:700; }
+        .cat-form-row { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+        .cat-form-row .form-group { margin-bottom:0; }
+        .cat-form-row .form-group input { height:38px; box-sizing:border-box; }
+        .cat-form-row .cat-submit-btn { height:38px; padding:0 16px; display:inline-flex; align-items:center; justify-content:center; white-space:nowrap; }
+        .tm-table { min-width:980px; }
+        .badge-pill { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; white-space:nowrap; }
         .badge-active { background:var(--tm-success-bg); color:var(--tm-success); }
         .badge-inactive { background:var(--tm-surface-alt); color:var(--tm-muted); }
         .badge-draft { background:var(--tm-warning-bg); color:var(--tm-warning); }
-        .cat-chip { display:inline-flex; align-items:center; gap:6px; background:var(--tm-surface-alt); border:1px solid var(--tm-line); border-radius:999px; padding:5px 12px; font-size:12px; color:var(--tm-text); }
+        .cat-chip { display:inline-flex; align-items:center; gap:8px; background:var(--tm-surface-alt); border:1px solid var(--tm-line); border-radius:999px; padding:5px 12px; font-size:12px; color:var(--tm-text); }
+        .cat-chip__count { color:var(--tm-muted); font-size:11.5px; }
+        .cat-chip__toggle { border:none; background:none; cursor:pointer; font-size:11px; font-weight:700; padding:0; }
     </style>
 </head>
 <body>
@@ -31,11 +37,10 @@
             <div class="tm-page-head">
                 <div>
                     <h1 class="tm-page-title">Quản lý Tour &amp; Lịch khởi hành</h1>
-                    <p class="tm-page-subtitle">Cấu hình danh mục Tour, mức giá trẻ em/người lớn và theo dõi lịch khởi hành trên toàn hệ thống.</p>
                 </div>
                 <div class="tm-head-actions">
-                    <a href="/admin/trip-orders" class="tm-btn tm-btn--primary tm-btn--sm">Xem Đơn Tour &amp; Combo</a>
-                    <a href="/tours" target="_blank" rel="noopener" class="tm-btn tm-btn--sm">Trang Tour Public</a>
+                    <a href="/admin/trip-orders" class="tm-btn tm-btn--primary tm-btn--sm">Đơn Tour &amp; Combo</a>
+                    <a href="/tours" target="_blank" rel="noopener" class="tm-btn tm-btn--sm">Xem trang Tour</a>
                 </div>
             </div>
             <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
@@ -44,7 +49,7 @@
             <!-- KPIs -->
             <div class="tm-grid-4">
                 <div class="tm-kpi"><div class="tm-kpi__label">Tổng Tour</div><div class="tm-kpi__val" th:text="${totalTours}">0</div></div>
-                <div class="tm-kpi"><div class="tm-kpi__label">Đang mở bán (ACTIVE)</div><div class="tm-kpi__val" style="color:#15803d;" th:text="${activeTours}">0</div></div>
+                <div class="tm-kpi"><div class="tm-kpi__label">Đang mở bán</div><div class="tm-kpi__val" style="color:#15803d;" th:text="${activeTours}">0</div></div>
                 <div class="tm-kpi"><div class="tm-kpi__label">Tour nhiều ngày / Combo</div><div class="tm-kpi__val" style="color:#0e7490;" th:text="${comboTours}">0</div></div>
                 <div class="tm-kpi"><div class="tm-kpi__label">Tour trong ngày</div><div class="tm-kpi__val" style="color:#2563eb;" th:text="${dayTours}">0</div></div>
             </div>
@@ -52,33 +57,33 @@
             <!-- Category Management -->
             <div class="tm-card">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-                    <h2 style="font-size:15px;font-weight:700;margin:0;"><i class="fa-solid fa-tags"></i> Danh mục Tour (Categories)</h2>
+                    <h2 style="font-size:15px;font-weight:700;margin:0;"><i class="fa-solid fa-tags"></i> Danh mục Tour</h2>
                 </div>
                 <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
                     <div class="cat-chip" th:each="c : ${categories}">
                         <strong th:text="${c.name}">Danh mục</strong>
-                        <span style="color:#64748b;font-family:monospace;font-size:11px;" th:text="'(' + ${c.code} + ' · ' + ${c.tourCount} + ' tour)'"></span>
+                        <span class="cat-chip__count" th:text="${c.tourCount} + ' tour'">0 tour</span>
                         <form th:action="@{/admin/tour-categories/{cid}/toggle(cid=${c.id})}" method="post" style="display:inline;">
-                            <button type="submit" style="border:none;background:none;cursor:pointer;font-size:11px;font-weight:700;"
+                            <button type="submit" class="cat-chip__toggle"
                                     th:styleappend="${c.active} ? 'color:#15803d;' : 'color:#dc2626;'"
-                                    th:text="${c.active ? 'ACTIVE' : 'OFF'}">ACTIVE</button>
+                                    th:text="${c.active ? 'Đang bật' : 'Đang tắt'}">Đang bật</button>
                         </form>
                     </div>
                 </div>
-                <form th:action="@{/admin/tour-categories/create}" method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
-                    <div class="form-group" style="min-width:150px;"><label>Mã code *</label><input type="text" name="code" placeholder="VD: ECO_ADVENTURE" required /></div>
+                <form th:action="@{/admin/tour-categories/create}" method="post" class="cat-form-row">
+                    <div class="form-group" style="min-width:150px;"><label>Mã danh mục *</label><input type="text" name="code" placeholder="VD: SINH_THAI" required /></div>
                     <div class="form-group" style="min-width:200px;"><label>Tên danh mục *</label><input type="text" name="name" placeholder="VD: Sinh thái & Khám phá" required /></div>
                     <div class="form-group" style="flex:1;min-width:220px;"><label>Mô tả ngắn</label><input type="text" name="description" placeholder="Mô tả danh mục" /></div>
                     <div class="form-group" style="width:90px;"><label>Thứ tự</label><input type="number" name="displayOrder" value="10" min="0" /></div>
-                    <button type="submit" class="btn btn--primary btn--sm" style="height:36px;">+ Thêm danh mục</button>
+                    <button type="submit" class="btn btn--primary btn--sm cat-submit-btn">+ Thêm danh mục</button>
                 </form>
             </div>
 
             <!-- Create Tour Form -->
             <div class="tm-card">
                 <details>
-                    <summary style="cursor:pointer;font-size:15px;font-weight:700;color:#1e293b;">
-                        <i class="fa-solid fa-plus-circle" style="color:#2563eb;"></i> Tạo Tour Du Lịch Mới (mở biểu mẫu)
+                    <summary style="cursor:pointer;font-size:15px;font-weight:700;color:var(--tm-text);">
+                        <i class="fa-solid fa-plus-circle" style="color:#2563eb;"></i> Tạo Tour mới
                     </summary>
                     <form th:action="@{/admin/tours/create}" method="post" style="margin-top:16px;">
                         <div class="form-grid">
@@ -87,9 +92,9 @@
                             <div class="form-group">
                                 <label>Loại hình Tour *</label>
                                 <select name="tourType" required>
-                                    <option value="MULTI_DAY_STAY">Tour dài ngày có lưu trú (MULTI_DAY_STAY)</option>
-                                    <option value="COMBO_TOUR_STAY">Combo Tour &amp; Lưu trú (COMBO_TOUR_STAY)</option>
-                                    <option value="DAY_TOUR">Tour trong ngày (DAY_TOUR)</option>
+                                    <option value="MULTI_DAY_STAY">Tour nhiều ngày có lưu trú</option>
+                                    <option value="COMBO_TOUR_STAY">Combo Tour &amp; Lưu trú</option>
+                                    <option value="DAY_TOUR">Tour trong ngày</option>
                                 </select>
                             </div>
                             <div class="form-group">
@@ -102,7 +107,7 @@
                             <div class="form-group"><label>Điểm khởi hành *</label><input type="text" name="departureLocation" placeholder="VD: TP. Hồ Chí Minh" required /></div>
                             <div class="form-group"><label>Điểm đến tóm tắt *</label><input type="text" name="destinationSummary" placeholder="VD: Đà Lạt - Nha Trang" required /></div>
                             <div class="form-group">
-                                <label>Điểm đến chính (TravelDestination)</label>
+                                <label>Điểm đến chính</label>
                                 <select name="primaryDestinationId">
                                     <option value="">-- Chọn điểm đến --</option>
                                     <option th:each="d : ${destinations}" th:value="${d.id}" th:text="${d.name}">Đà Lạt</option>
@@ -117,7 +122,7 @@
                             <div class="form-group"><label>Số ngày *</label><input type="number" name="days" value="3" min="1" required /></div>
                             <div class="form-group"><label>Số đêm *</label><input type="number" name="nights" value="2" min="0" required /></div>
                             <div class="form-group"><label>Giá người lớn mặc định (đ) *</label><input type="number" name="baseAdultPrice" value="2500000" min="0" required /></div>
-                            <div class="form-group"><label>Cách tính giá trẻ em Tour</label>
+                            <div class="form-group"><label>Cách tính giá trẻ em</label>
                                 <select name="childPricingType">
                                     <option value="FIXED_AMOUNT" selected>Số tiền cố định (VNĐ)</option>
                                     <option value="PERCENTAGE">Theo % vé người lớn</option>
@@ -136,16 +141,16 @@
                             <div class="form-group"><label>Hủy miễn phí trước (giờ)</label><input type="number" name="freeCancelHoursBefore" value="72" min="0" /></div>
                             <div class="form-group"><label>Trạng thái mở bán</label>
                                 <select name="status">
-                                    <option value="ACTIVE">ACTIVE (Công bố ngay)</option>
-                                    <option value="DRAFT">DRAFT (Nháp)</option>
-                                    <option value="INACTIVE">INACTIVE (Tạm ẩn)</option>
+                                    <option value="ACTIVE">Đang mở bán</option>
+                                    <option value="DRAFT">Bản nháp</option>
+                                    <option value="INACTIVE">Tạm ngưng</option>
                                 </select>
                             </div>
                             <div class="form-group"><label>Phương tiện</label><input type="text" name="transportMode" value="Xe du lịch cao cấp" /></div>
                             <div class="form-group"><label>Ngày khởi hành đầu tiên</label><input type="date" name="firstDepartureDate" /></div>
                             <div class="form-group"><label>Giờ tập trung</label><input type="text" name="firstDepartureTime" value="06:30" /></div>
                             <div class="form-group"><label>Điểm tập trung</label><input type="text" name="firstMeetingPoint" placeholder="VD: 234 Phạm Ngũ Lão, Q1" /></div>
-                            <div class="form-group"><label>Thumbnail URL</label><input type="text" name="thumbnailUrl" placeholder="/media/tours/uploads/..." /></div>
+                            <div class="form-group"><label>Ảnh đại diện (URL)</label><input type="text" name="thumbnailUrl" placeholder="/media/tours/uploads/..." /></div>
                         </div>
                         <div class="form-grid" style="margin-top:12px;">
                             <div class="form-group"><label>Mô tả ngắn</label><textarea name="shortDescription" rows="2"></textarea></div>
@@ -163,8 +168,8 @@
             <!-- Tour List -->
             <div class="tm-card" style="padding:18px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-                    <h2 style="font-size:15px;font-weight:700;margin:0;">Danh sách Tour trong hệ thống</h2>
-                    <input type="text" id="tourSearch" placeholder="🔍 Tìm mã tour, tên, điểm đến..." style="padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;width:280px;" />
+                    <h2 style="font-size:15px;font-weight:700;margin:0;">Danh sách Tour</h2>
+                    <input type="text" id="tourSearch" placeholder="Tìm mã tour, tên, điểm đến..." style="padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;width:280px;" />
                 </div>
                 <div class="tm-table-wrap">
                     <table class="tm-table">
@@ -174,8 +179,8 @@
                                 <th>Loại / Danh mục</th>
                                 <th>Thời lượng</th>
                                 <th>Điểm đến</th>
-                                <th>Giá từ (NL/TE)</th>
-                                <th>Lịch mở / Chỗ</th>
+                                <th>Giá vé</th>
+                                <th>Lịch mở</th>
                                 <th>Trạng thái</th>
                                 <th>Hành động</th>
                             </tr>
@@ -186,8 +191,8 @@
                             </tr>
                             <tr th:each="t : ${tours}" th:attr="data-tour-search=${(t.tourCode ?: '') + ' ' + (t.name ?: '') + ' ' + (t.destinationSummary ?: '')}">
                                 <td>
-                                    <div style="font-family:monospace;font-size:11.5px;color:#0e7490;font-weight:700;" th:text="${t.tourCode}">TOUR</div>
-                                    <a th:href="@{/admin/tours/{id}(id=${t.id})}" style="font-weight:700;color:#0f172a;text-decoration:none;" th:text="${t.name}">Tên tour</a>
+                                    <div style="font-family:monospace;font-size:11.5px;color:var(--tm-ocean);font-weight:700;" th:text="${t.tourCode}">TOUR</div>
+                                    <a th:href="@{/admin/tours/{id}(id=${t.id})}" style="font-weight:700;color:var(--tm-text);text-decoration:none;" th:text="${t.name}">Tên tour</a>
                                 </td>
                                 <td>
                                     <div style="font-weight:600;" th:text="${t.tourTypeLabel}">Combo</div>
@@ -199,29 +204,31 @@
                                     <div style="font-weight:700;" th:text="${#numbers.formatInteger(t.startingAdultPrice, 0, 'COMMA')} + 'đ'">0đ</div>
                                     <div style="font-size:11px;color:#64748b;" th:text="'TE: ' + ${#numbers.formatInteger(t.baseChildPrice, 0, 'COMMA')} + 'đ'">TE</div>
                                 </td>
-                                <td>
-                                    <div th:text="${t.availableDeparturesCount} + ' đợt mở'">0</div>
-                                    <div style="font-size:11px;color:#64748b;" th:text="'Còn ' + ${t.totalRemainingSlots} + ' chỗ'">0</div>
+                                <td style="white-space:nowrap;">
+                                    <div th:text="${t.availableDeparturesCount} + ' đợt'">0 đợt</div>
+                                    <div style="font-size:11px;color:#64748b;" th:text="'Còn ' + ${t.totalRemainingSlots} + ' chỗ'">0 chỗ</div>
                                 </td>
                                 <td>
                                     <span class="badge-pill"
                                           th:classappend="${t.status == 'ACTIVE' ? 'badge-active' : (t.status == 'DRAFT' ? 'badge-draft' : 'badge-inactive')}"
-                                          th:text="${t.status}">ACTIVE</span>
+                                          th:text="${@businessLabelUtil.tourStatusLabel(t.status)}">Đang mở bán</span>
                                 </td>
                                 <td style="white-space:nowrap;">
-                                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                                        <a th:href="@{/admin/tours/{id}(id=${t.id})}" class="btn btn--primary btn--sm">⚙️ Chi tiết / Lịch trình / Link KS</a>
+                                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                                        <a th:href="@{/admin/tours/{id}(id=${t.id})}" class="btn btn--primary btn--sm">Chi tiết</a>
                                         <form th:if="${t.status != 'ACTIVE'}" th:action="@{/admin/tours/{id}/status(id=${t.id})}" method="post" style="display:inline;">
                                             <input type="hidden" name="status" value="ACTIVE" />
-                                            <button type="submit" class="btn btn--outline btn--sm">▶ Mở bán</button>
+                                            <button type="submit" class="btn btn--outline btn--sm">Mở bán</button>
                                         </form>
                                         <form th:if="${t.status == 'ACTIVE'}" th:action="@{/admin/tours/{id}/status(id=${t.id})}" method="post" style="display:inline;">
                                             <input type="hidden" name="status" value="INACTIVE" />
-                                            <button type="submit" class="btn btn--ghost btn--sm">⏸ Tạm ngừng</button>
+                                            <button type="submit" class="btn btn--ghost btn--sm">Tạm ngưng</button>
                                         </form>
                                         <form th:action="@{/admin/tours/{id}/delete(id=${t.id})}" method="post" style="display:inline;"
-                                              onsubmit="return confirm('Xóa tour nếu chưa có giao dịch hoặc chuyển sang INACTIVE nếu đã có đơn?');">
-                                            <button type="submit" class="btn btn--ghost btn--sm" style="color:#dc2626;">🗑️</button>
+                                              onsubmit="return confirm('Xóa tour nếu chưa có giao dịch hoặc chuyển sang Tạm ngưng nếu đã có đơn?');">
+                                            <button type="submit" class="btn btn--ghost btn--sm" style="color:#dc2626;" title="Xóa tour" aria-label="Xóa tour">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
                                         </form>
                                     </div>
                                 </td>

@@ -33,7 +33,6 @@
             <div class="tm-page-head">
                 <div>
                     <h1 class="tm-page-title" th:text="${tour.tourCode + ' — ' + tour.name}">Chi tiết Tour</h1>
-                    <p class="tm-page-subtitle">Cấu hình thông tin chung, lịch khởi hành, lịch trình theo ngày và cơ sở lưu trú liên kết.</p>
                 </div>
                 <div class="tm-head-actions">
                     <a href="/admin/tours" class="tm-btn tm-btn--sm">Danh sách Tour</a>
@@ -53,9 +52,9 @@
                         <div class="form-group">
                             <label>Loại Tour *</label>
                             <select name="tourType" required>
-                                <option value="DAY_TOUR" th:selected="${tour.tourType == 'DAY_TOUR'}">Tour trong ngày (DAY_TOUR)</option>
-                                <option value="MULTI_DAY_STAY" th:selected="${tour.tourType == 'MULTI_DAY_STAY'}">Tour nhiều ngày có lưu trú (MULTI_DAY_STAY)</option>
-                                <option value="COMBO_TOUR_STAY" th:selected="${tour.tourType == 'COMBO_TOUR_STAY'}">Combo Tour &amp; Lưu trú (COMBO_TOUR_STAY)</option>
+                                <option value="DAY_TOUR" th:selected="${tour.tourType == 'DAY_TOUR'}">Tour trong ngày</option>
+                                <option value="MULTI_DAY_STAY" th:selected="${tour.tourType == 'MULTI_DAY_STAY'}">Tour nhiều ngày có lưu trú</option>
+                                <option value="COMBO_TOUR_STAY" th:selected="${tour.tourType == 'COMBO_TOUR_STAY'}">Combo Tour &amp; Lưu trú</option>
                             </select>
                         </div>
                         <div class="form-group">
@@ -106,16 +105,16 @@
                         <div class="form-group">
                             <label>Trạng thái</label>
                             <select name="status">
-                                <option value="ACTIVE" th:selected="${tour.status == 'ACTIVE'}">ACTIVE</option>
-                                <option value="INACTIVE" th:selected="${tour.status == 'INACTIVE'}">INACTIVE</option>
-                                <option value="DRAFT" th:selected="${tour.status == 'DRAFT'}">DRAFT</option>
+                                <option value="ACTIVE" th:selected="${tour.status == 'ACTIVE'}">Đang mở bán</option>
+                                <option value="INACTIVE" th:selected="${tour.status == 'INACTIVE'}">Tạm ngưng</option>
+                                <option value="DRAFT" th:selected="${tour.status == 'DRAFT'}">Bản nháp</option>
                             </select>
                         </div>
                         <div class="form-group"><label>Phương tiện</label><input type="text" name="transportMode" th:value="${tour.transportMode}" /></div>
-                        <div class="form-group"><label>Thumbnail URL</label><input type="text" name="thumbnailUrl" th:value="${tour.thumbnailUrl}" /></div>
+                        <div class="form-group"><label>Ảnh đại diện (URL)</label><input type="text" name="thumbnailUrl" th:value="${tour.thumbnailUrl}" /></div>
                         <div class="form-group"><label>Nổi bật</label>
                             <select name="featured">
-                                <option value="true" th:selected="${tour.featured}">Nổi bật (Featured)</option>
+                                <option value="true" th:selected="${tour.featured}">Nổi bật</option>
                                 <option value="false" th:selected="${!tour.featured}">Bình thường</option>
                             </select>
                         </div>
@@ -126,7 +125,7 @@
                         <div class="form-group"><label>Dịch vụ bao gồm</label><textarea name="includedServices" rows="2" th:text="${tour.includedServices}"></textarea></div>
                         <div class="form-group"><label>Dịch vụ không bao gồm</label><textarea name="excludedServices" rows="2" th:text="${tour.excludedServices}"></textarea></div>
                     </div>
-                    <div style="margin-top:12px;"><button type="submit" class="btn btn--primary">💾 Lưu thông tin Tour</button></div>
+                    <div style="margin-top:12px;"><button type="submit" class="btn btn--primary"><i class="fa-solid fa-floppy-disk"></i> Lưu thông tin Tour</button></div>
                 </form>
             </div>
 
@@ -136,7 +135,7 @@
                 <div style="overflow-x:auto;">
                     <table class="tm-table">
                         <thead>
-                            <tr><th>Mã đợt</th><th>Ngày đi → Về</th><th>Giờ &amp; Điểm tập trung (Lat/Lng AR)</th><th>Giá NL / TE</th><th>Đã đặt / Sức chứa</th><th>Trạng thái</th><th>Thao tác</th></tr>
+                            <tr><th>Mã đợt</th><th>Ngày đi - về</th><th>Giờ &amp; Điểm tập trung (Tọa độ AR)</th><th>Giá NL / TE</th><th>Đã đặt / Sức chứa</th><th>Trạng thái</th><th>Thao tác</th></tr>
                         </thead>
                         <tbody>
                             <tr th:each="dep : ${tour.departures}">
@@ -144,14 +143,14 @@
                                     <td><strong th:text="${dep.departureCode}">DEP</strong></td>
                                     <td>
                                         <input type="date" name="departureDate" th:value="${dep.departureDate}" style="padding:4px;font-size:12px;" />
-                                        <div style="font-size:11px;color:#64748b;" th:text="'→ ' + ${dep.returnDate}">→</div>
+                                        <div style="font-size:11px;color:#64748b;" th:text="${dep.returnDate != null ? #temporals.format(dep.returnDate, 'dd/MM/yyyy') : ''}"></div>
                                     </td>
                                     <td>
                                         <input type="text" name="departureTime" th:value="${dep.departureTime}" style="width:62px;padding:4px;font-size:12px;" placeholder="07:00" />
                                         <input type="text" name="meetingPoint" th:value="${dep.meetingPoint}" style="width:210px;padding:4px;font-size:12px;" placeholder="Điểm tập trung" />
                                         <div style="display:flex;gap:4px;margin-top:4px;">
-                                            <input type="number" step="any" name="meetingLatitude" th:value="${dep.meetingLatitude}" style="width:95px;padding:3px;font-size:11px;" placeholder="Lat AR" />
-                                            <input type="number" step="any" name="meetingLongitude" th:value="${dep.meetingLongitude}" style="width:95px;padding:3px;font-size:11px;" placeholder="Lng AR" />
+                                            <input type="number" step="any" name="meetingLatitude" th:value="${dep.meetingLatitude}" style="width:95px;padding:3px;font-size:11px;" placeholder="Vĩ độ" />
+                                            <input type="number" step="any" name="meetingLongitude" th:value="${dep.meetingLongitude}" style="width:95px;padding:3px;font-size:11px;" placeholder="Kinh độ" />
                                         </div>
                                     </td>
                                     <td>
@@ -170,10 +169,10 @@
                                     </td>
                                     <td>
                                         <select name="status" style="padding:4px;font-size:12px;">
-                                            <option value="OPEN" th:selected="${dep.status == 'OPEN'}">OPEN</option>
-                                            <option value="FULL" th:selected="${dep.status == 'FULL'}">FULL</option>
-                                            <option value="CLOSED" th:selected="${dep.status == 'CLOSED'}">CLOSED</option>
-                                            <option value="CANCELLED" th:selected="${dep.status == 'CANCELLED'}">CANCELLED</option>
+                                            <option value="OPEN" th:selected="${dep.status == 'OPEN'}">Còn chỗ</option>
+                                            <option value="FULL" th:selected="${dep.status == 'FULL'}">Hết chỗ</option>
+                                            <option value="CLOSED" th:selected="${dep.status == 'CLOSED'}">Đã đóng</option>
+                                            <option value="CANCELLED" th:selected="${dep.status == 'CANCELLED'}">Đã hủy</option>
                                         </select>
                                     </td>
                                     <td style="white-space:nowrap;">
@@ -188,19 +187,19 @@
                                         <form th:if="${dep.bookedGuests == 0}"
                                               th:action="@{/admin/tours/{tid}/departures/{did}/delete(tid=${tour.id},did=${dep.id})}"
                                               method="post" style="display:inline;">
-                                            <button type="submit" class="btn btn--ghost btn--sm">🗑️</button>
+                                            <button type="submit" class="btn btn--ghost btn--sm" title="Xóa lịch" aria-label="Xóa lịch"><i class="fa-solid fa-trash"></i></button>
                                         </form>
                                     </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
-                <form th:action="@{/admin/tours/{tid}/departures/create(tid=${tour.id})}" method="post" class="form-grid departure-create-grid" style="background:#f8fafc;padding:12px;border-radius:10px;">
+                <form th:action="@{/admin/tours/{tid}/departures/create(tid=${tour.id})}" method="post" class="form-grid departure-create-grid" style="background:var(--tm-surface-alt);border:1px solid var(--tm-line);padding:12px;border-radius:10px;">
                     <div class="form-group"><label>Ngày đi mới *</label><input type="date" name="departureDate" required /></div>
                     <div class="form-group"><label>Giờ đi</label><input type="text" name="departureTime" value="06:30" /></div>
                     <div class="form-group"><label>Điểm tập trung *</label><input type="text" name="meetingPoint" required placeholder="Điểm đón/tập trung" /></div>
-                    <div class="form-group"><label>Lat AR</label><input type="number" step="any" name="meetingLatitude" placeholder="10.77..." /></div>
-                    <div class="form-group"><label>Lng AR</label><input type="number" step="any" name="meetingLongitude" placeholder="106.70..." /></div>
+                    <div class="form-group"><label>Vĩ độ AR</label><input type="number" step="any" name="meetingLatitude" placeholder="10.77..." /></div>
+                    <div class="form-group"><label>Kinh độ AR</label><input type="number" step="any" name="meetingLongitude" placeholder="106.70..." /></div>
                     <div class="form-group"><label>Giá NL *</label><input type="number" name="adultPrice" th:value="${tour.baseAdultPrice}" required /></div>
                     <div class="form-group"><label>Giá TE *</label><input type="number" name="childPrice" th:value="${tour.baseChildPrice}" required /></div>
                     <div class="form-group"><label>Số chỗ *</label><input type="number" name="maxCapacity" th:value="${tour.defaultMaxGuests}" min="1" required /></div>
@@ -214,7 +213,7 @@
                 <h2><i class="fa-solid fa-list-ol"></i> 3. Lịch trình chi tiết theo ngày</h2>
                 <form th:action="@{/admin/tours/{tid}/itinerary(tid=${tour.id})}" method="post" id="itineraryForm">
                     <div id="itineraryRows">
-                        <div class="form-grid" th:each="day : ${tour.itineraryDays}" style="border-bottom:1px solid #f1f5f9;padding-bottom:10px;margin-bottom:10px;">
+                        <div class="form-grid" th:each="day : ${tour.itineraryDays}" style="border-bottom:1px solid var(--tm-line);padding-bottom:10px;margin-bottom:10px;">
                             <div class="form-group" style="max-width:85px;"><label>Ngày số</label><input type="number" name="dayNumber" th:value="${day.dayNumber}" min="1" required /></div>
                             <div class="form-group"><label>Tiêu đề ngày *</label><input type="text" name="title" th:value="${day.title}" required /></div>
                             <div class="form-group"><label>Thành phố tham quan</label><input type="text" name="destinationCity" th:value="${day.destinationCity}" /></div>
@@ -226,7 +225,7 @@
                     </div>
                     <div style="display:flex;gap:8px;margin-top:8px;">
                         <button type="button" class="btn btn--outline btn--sm" onclick="addItineraryRow()">+ Thêm ngày lịch trình</button>
-                        <button type="submit" class="btn btn--primary btn--sm">💾 Lưu lịch trình</button>
+                        <button type="submit" class="btn btn--primary btn--sm"><i class="fa-solid fa-floppy-disk"></i> Lưu lịch trình</button>
                     </div>
                 </form>
             </div>
@@ -236,7 +235,7 @@
                 <h2><i class="fa-solid fa-hotel"></i> 4. Chặng lưu trú &amp; Liên kết cơ sở lưu trú trong hệ thống</h2>
                 <form th:action="@{/admin/tours/{tid}/segments(tid=${tour.id})}" method="post" style="margin-bottom:20px;">
                     <div id="segmentRows">
-                        <div class="form-grid" th:each="segWrap : ${stayOverview.segments}" style="background:#f8fafc;padding:10px;border-radius:8px;margin-bottom:8px;">
+                        <div class="form-grid" th:each="segWrap : ${stayOverview.segments}" style="background:var(--tm-surface-alt);border:1px solid var(--tm-line);padding:10px;border-radius:8px;margin-bottom:8px;">
                             <div class="form-group" style="max-width:80px;"><label>Chặng #</label><input type="number" name="segmentOrder" th:value="${segWrap.segment.segmentOrder}" min="1" required /></div>
                             <div class="form-group"><label>Tiêu đề chặng *</label><input type="text" name="title" th:value="${segWrap.segment.title}" required /></div>
                             <div class="form-group"><label>Thành phố *</label><input type="text" name="destinationCity" th:value="${segWrap.segment.destinationCity}" required /></div>
@@ -259,7 +258,7 @@
                     </div>
                     <div style="display:flex;gap:8px;">
                         <button type="button" class="btn btn--outline btn--sm" onclick="addSegmentRow()">+ Thêm chặng lưu trú</button>
-                        <button type="submit" class="btn btn--primary btn--sm">💾 Lưu cấu hình chặng lưu trú</button>
+                        <button type="submit" class="btn btn--primary btn--sm"><i class="fa-solid fa-floppy-disk"></i> Lưu cấu hình chặng</button>
                     </div>
                 </form>
 
@@ -286,7 +285,7 @@
                             <td>Gợi ý Tour trong ngày</td>
                             <td><strong th:text="${link.accommodationName}">Hotel</strong></td>
                             <td th:text="${link.city}">Đà Lạt</td>
-                            <td th:text="${link.packageRoleLabel}">Day Use</td>
+                            <td th:text="${link.packageRoleLabel}">Trong ngày</td>
                             <td th:text="${link.comboDiscountPercent} + '%'">0%</td>
                             <td>
                                 <form th:action="@{/admin/tours/{tid}/links/{lid}/delete(tid=${tour.id},lid=${link.linkId})}" method="post">
@@ -297,28 +296,28 @@
                     </tbody>
                 </table>
 
-                <form th:action="@{/admin/tours/{tid}/links/add(tid=${tour.id})}" method="post" class="form-grid link-add-grid" style="background:#f8fafc;padding:12px;border-radius:10px;">
+                <form th:action="@{/admin/tours/{tid}/links/add(tid=${tour.id})}" method="post" class="form-grid link-add-grid" style="background:var(--tm-surface-alt);border:1px solid var(--tm-line);padding:12px;border-radius:10px;">
                     <div class="form-group">
                         <label>Thuộc chặng</label>
                         <select name="segmentId" th:required="${not #lists.isEmpty(stayOverview.segments)}">
-                            <option value="" th:if="${#lists.isEmpty(stayOverview.segments)}">-- Gợi ý chung / Day Tour --</option>
+                            <option value="" th:if="${#lists.isEmpty(stayOverview.segments)}">-- Gợi ý chung / Trong ngày --</option>
                             <option th:each="segWrap : ${stayOverview.segments}" th:value="${segWrap.segment.id}" th:text="${segWrap.segment.title + ' (' + segWrap.segment.destinationCity + ')'}"></option>
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>Cơ sở lưu trú (APPROVED) *</label>
+                        <label>Cơ sở lưu trú *</label>
                         <select name="accommodationId" required>
-                            <option th:each="acc : ${approvedAccommodations}" th:value="${acc.id}" th:text="${acc.name + ' (' + acc.city + ' - ' + acc.propertyType + ')'}"></option>
+                            <option th:each="acc : ${approvedAccommodations}" th:value="${acc.id}" th:text="${acc.name + ' (' + acc.city + ' - ' + @businessLabelUtil.propertyTypeVi(acc.propertyType) + ')'}"></option>
                         </select>
                     </div>
                     <div class="form-group">
                         <label>Vai trò gói</label>
                         <select name="packageRole">
-                            <option value="STANDARD">STANDARD</option>
-                            <option value="DELUXE">DELUXE</option>
-                            <option value="LUXURY">LUXURY</option>
-                            <option value="BUDGET">BUDGET</option>
-                            <option value="DAY_USE_SUGGESTION">DAY_USE_SUGGESTION</option>
+                            <option value="STANDARD">Tiêu chuẩn</option>
+                            <option value="DELUXE">Nâng cao (Deluxe)</option>
+                            <option value="LUXURY">Cao cấp</option>
+                            <option value="BUDGET">Tiết kiệm</option>
+                            <option value="DAY_USE_SUGGESTION">Gợi ý trong ngày</option>
                         </select>
                     </div>
                     <div class="form-group"><label>% Giảm giá Combo</label><input type="number" name="comboDiscountPercent" value="5" min="0" max="50" step="0.5" /></div>
@@ -336,7 +335,7 @@ function addItineraryRow() {
     var nextDay = box.querySelectorAll('.form-grid').length + 1;
     var row = document.createElement('div');
     row.className = 'form-grid';
-    row.style = 'border-bottom:1px solid #f1f5f9;padding-bottom:10px;margin-bottom:10px;';
+    row.style = 'border-bottom:1px solid var(--tm-line);padding-bottom:10px;margin-bottom:10px;';
     row.innerHTML = '<div class="form-group" style="max-width:85px;"><label>Ngày số</label><input type="number" name="dayNumber" value="' + nextDay + '" min="1" required /></div>'
         + '<div class="form-group"><label>Tiêu đề ngày *</label><input type="text" name="title" required placeholder="Ngày ' + nextDay + ': ..." /></div>'
         + '<div class="form-group"><label>Thành phố tham quan</label><input type="text" name="destinationCity" /></div>'
@@ -351,7 +350,7 @@ function addSegmentRow() {
     var nextOrd = box.querySelectorAll('.form-grid').length + 1;
     var row = document.createElement('div');
     row.className = 'form-grid';
-    row.style = 'background:#f8fafc;padding:10px;border-radius:8px;margin-bottom:8px;';
+    row.style = 'background:var(--tm-surface-alt);border:1px solid var(--tm-line);padding:10px;border-radius:8px;margin-bottom:8px;';
     row.innerHTML = '<div class="form-group" style="max-width:80px;"><label>Chặng #</label><input type="number" name="segmentOrder" value="' + nextOrd + '" min="1" required /></div>'
         + '<div class="form-group"><label>Tiêu đề chặng *</label><input type="text" name="title" required value="Chặng ' + nextOrd + '" /></div>'
         + '<div class="form-group"><label>Thành phố *</label><input type="text" name="destinationCity" required placeholder="VD: Nha Trang" /></div>'

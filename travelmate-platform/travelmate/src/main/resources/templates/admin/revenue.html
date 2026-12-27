@@ -5,12 +5,9 @@
     <meta name="description" content="Trang quản lý doanh thu admin TravelMate – chiết khấu partner, Dữ liệu hệ thống." />
     <link rel="stylesheet" href="/assets/css/admin-revenue.css" />
     <style>
-        .rev-table th:nth-child(1), .rev-table td:nth-child(1) { width: 30px; max-width: 30px; text-align: center; }
-        .rev-table th:nth-child(2), .rev-table td:nth-child(2) { width: 130px; max-width: 130px; }
-        .rev-table th:nth-child(3), .rev-table td:nth-child(3) { width: 110px; max-width: 110px; }
-        .rev-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .rev-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 24px; }
         .rev-kpi-card { display: flex; gap: 14px; align-items: center; }
-        .rev-kpi-card__icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+        .rev-kpi-card__icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
         .rev-kpi-card--total .rev-kpi-card__icon { background: var(--tm-info-bg); color: var(--tm-info); }
         .rev-kpi-card--commission .rev-kpi-card__icon { background: var(--tm-success-bg); color: var(--tm-success); }
         .rev-kpi-card--payout .rev-kpi-card__icon { background: var(--tm-warning-bg); color: var(--tm-warning); }
@@ -18,28 +15,39 @@
         .rev-kpi-card__label { font-size: 12px; color: var(--tm-muted); margin-bottom: 4px; }
         .rev-kpi-card__value { font-size: 20px; font-weight: 700; color: var(--tm-text); }
         .rev-kpi-card__sub { font-size: 11px; color: var(--tm-muted); margin-top: 2px; }
-        .rev-table-wrap { overflow-x: auto; margin-top: 16px; border: 1px solid var(--tm-line); border-radius: 12px; background: var(--tm-surface); }
-        .rev-table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1280px; }
-        .rev-table th { background: var(--tm-surface-alt); color: var(--tm-muted); font-weight: 600; padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--tm-line); white-space: nowrap; }
-        .rev-table td { padding: 10px 8px; border-bottom: 1px solid var(--tm-line); vertical-align: middle; color: var(--tm-text); }
-        .rev-table td strong { white-space: nowrap; display: inline-block; }
+        .rev-filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+        .rev-table-wrap { overflow-x: auto; margin-top: 8px; border: 1px solid var(--tm-line); border-radius: 12px; background: var(--tm-surface); }
+        .rev-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .rev-table th { background: var(--tm-surface-alt); color: var(--tm-muted); font-weight: 600; padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--tm-line); white-space: nowrap; }
+        .rev-table td { padding: 10px 12px; border-bottom: 1px solid var(--tm-line); vertical-align: middle; color: var(--tm-text); }
         .rev-table tr:last-child td { border-bottom: none; }
         .rev-table tr:hover td { background: var(--tm-hover); }
-        .badge-approved { background: var(--tm-success-bg); color: var(--tm-success); padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
-        .badge-forfeited { background: var(--tm-danger-bg); color: var(--tm-danger); padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; }
-        .badge-voucher { background: var(--tm-info-bg); color: var(--tm-info); padding: 2px 6px; border-radius: 10px; font-size: 11px; }
-        .policy-banner { background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); color: #fff; border-radius: 12px; padding: 16px 20px; display: flex; gap: 12px; align-items: flex-start; margin-bottom: 24px; }
-        .policy-banner__icon { font-size: 20px; margin-top: 2px; }
-        .policy-banner__text { font-size: 13.5px; line-height: 1.6; }
-        .discount-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 24px; }
-        .discount-card { background: var(--tm-surface); border: 1px solid var(--tm-line); border-radius: 10px; padding: 16px; text-align: center; box-shadow: var(--tm-card-shadow); }
-        .discount-card__type { font-size: 13px; color: var(--tm-muted); margin: 6px 0 2px; }
-        .discount-card__rate { font-size: 26px; font-weight: 800; }
+        .badge-approved { background: var(--tm-success-bg); color: var(--tm-success); padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; white-space: nowrap; display: inline-block; }
+        .badge-forfeited { background: var(--tm-danger-bg); color: var(--tm-danger); padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; white-space: nowrap; display: inline-block; }
+        .discount-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; }
+        .discount-card { background: var(--tm-surface); border: 1px solid var(--tm-line); border-radius: 12px; padding: 16px; text-align: center; box-shadow: var(--tm-card-shadow); }
+        .discount-card__icon { width: 38px; height: 38px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; margin-bottom: 6px; }
+        .discount-card--hotel .discount-card__icon { background: #eff6ff; color: #2563eb; }
+        .discount-card--villa .discount-card__icon { background: #f5f3ff; color: #7c3aed; }
+        .discount-card--homestay .discount-card__icon { background: #ecfdf5; color: #059669; }
+        .discount-card--resort .discount-card__icon { background: #fff7ed; color: #ea580c; }
+        .discount-card__type { font-size: 13px; color: var(--tm-text); font-weight: 600; margin-bottom: 2px; }
+        .discount-card__rate { font-size: 24px; font-weight: 800; line-height: 1.2; }
         .discount-card--hotel .discount-card__rate { color: #2563eb; }
         .discount-card--villa .discount-card__rate { color: #7c3aed; }
         .discount-card--homestay .discount-card__rate { color: #059669; }
         .discount-card--resort .discount-card__rate { color: #ea580c; }
+        .discount-card__sub { font-size: 11px; color: var(--tm-muted); margin-top: 4px; }
         .empty-state { text-align: center; padding: 40px 20px; color: var(--tm-muted); }
+        .modal-overlay { display:none;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;background:var(--tm-scrim);backdrop-filter:blur(4px);padding:16px; }
+        .modal-overlay.active { display:flex; }
+        .modal-box--rev { width:min(680px,100%);max-height:90vh;overflow:auto; }
+        .rev-detail-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0; }
+        .rev-detail-item { border:1px solid var(--tm-line);border-radius:10px;background:var(--tm-surface-alt);padding:10px 12px; }
+        .rev-detail-item--full { grid-column:1 / -1; }
+        .rev-detail-label { font-size:11px;color:var(--tm-muted);margin-bottom:3px;font-weight:600; }
+        .rev-detail-val { font-size:13px;color:var(--tm-text);font-weight:600;line-height:1.45;word-break:break-word; }
+        @media (max-width:600px) { .rev-detail-grid { grid-template-columns:1fr; } }
     </style>
 </head>
 <body>
@@ -55,10 +63,17 @@
             <div class="tm-page-head">
                 <div>
                     <h1 class="tm-page-title">Quản lý doanh thu</h1>
-                    <p class="tm-page-subtitle">Theo dõi dòng tiền trực tuyến, chiết khấu đối tác và doanh thu ròng trên toàn hệ sinh thái.</p>
                 </div>
                 <div class="tm-head-actions">
-                    <a href="/" target="_blank" rel="noopener" class="tm-btn tm-btn--sm">Xem trang người dùng</a>
+                    <form th:action="@{/admin/settlements/generate-monthly}" method="post" style="display:inline;">
+                        <button type="submit" class="tm-btn tm-btn--primary tm-btn--sm"
+                                onclick="return confirm('Tạo quyết toán cho tháng trước?')">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Tạo quyết toán tháng trước
+                        </button>
+                    </form>
+                    <a href="/admin/settlements" class="tm-btn tm-btn--sm">
+                        <i class="fa-solid fa-file-invoice-dollar"></i> Quyết toán đối tác
+                    </a>
                 </div>
             </div>
 
@@ -66,74 +81,59 @@
             <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
             <div th:if="${errorMessage}"   class="alert alert-error"   th:text="${errorMessage}"></div>
 
-            <!-- Policy Banner -->
-            <div class="policy-banner">
-                <div class="policy-banner__icon"><i class="fa-solid fa-circle-info"></i></div>
-                <div class="policy-banner__text">
-                    <strong>Quy tắc tài chính TravelMate:</strong>
-                    Màn hình này tách rõ tiền khách đã thanh toán qua TravelMate, phần khách trả trực tiếp tại cơ sở, hoa hồng nền tảng, voucher và khoản chờ quyết toán cho đối tác.
-                    <br/>
-                    <strong>Cơ sở tính hoa hồng:</strong>
-                    mọi booking online dùng tổng đơn gốc trước voucher. Với đơn cọc 30%, TravelMate chỉ thu 30% qua VNPAY; 70% còn lại là khoản khách trả tại cơ sở và được hiển thị riêng để đối soát.
-                    <br/>
-                    <strong>Voucher và quyết toán:</strong>
-                    voucher Partner chịu được trừ riêng trong quyết toán; voucher Admin chịu chỉ ghi nhận là ưu đãi của TravelMate. Booking DIRECT/MANUAL_BLOCK không tạo doanh thu online.
-                </div>
-            </div>
-
             <!-- Commission Table -->
-            <div class="admin-section" style="margin-bottom:24px;">
-                <div class="section-title"><i class="fa-solid fa-percent"></i> Bảng Chiết Khấu Theo Loại Hình</div>
+            <div class="admin-section" style="margin-bottom:20px;">
+                <div class="section-title"><i class="fa-solid fa-percent"></i> Bảng chiết khấu theo loại hình</div>
                 <div class="discount-grid">
                     <div class="discount-card discount-card--hotel">
-                        <div style="font-size:24px;">🏨</div>
-                        <div class="discount-card__type">Hotel</div>
+                        <div class="discount-card__icon"><i class="fa-solid fa-hotel"></i></div>
+                        <div class="discount-card__type">Khách sạn</div>
                         <div class="discount-card__rate">15%</div>
-                        <div style="font-size:11px;color:#6b7280;">Nền tảng 10% + Quảng bá 5%</div>
+                        <div class="discount-card__sub">Nền tảng 10% · Quảng bá 5%</div>
                     </div>
                     <div class="discount-card discount-card--villa">
-                        <div style="font-size:24px;">🏡</div>
+                        <div class="discount-card__icon"><i class="fa-solid fa-tree"></i></div>
                         <div class="discount-card__type">Villa</div>
                         <div class="discount-card__rate">12%</div>
-                        <div style="font-size:11px;color:#6b7280;">Nền tảng 9% + Quảng bá 3%</div>
+                        <div class="discount-card__sub">Nền tảng 9% · Quảng bá 3%</div>
                     </div>
                     <div class="discount-card discount-card--homestay">
-                        <div style="font-size:24px;">🏠</div>
+                        <div class="discount-card__icon"><i class="fa-solid fa-house"></i></div>
                         <div class="discount-card__type">Homestay</div>
                         <div class="discount-card__rate">10%</div>
-                        <div style="font-size:11px;color:#6b7280;">Nền tảng 8% + Quảng bá 2%</div>
+                        <div class="discount-card__sub">Nền tảng 8% · Quảng bá 2%</div>
                     </div>
                     <div class="discount-card discount-card--resort">
-                        <div style="font-size:24px;">🏖</div>
+                        <div class="discount-card__icon"><i class="fa-solid fa-umbrella-beach"></i></div>
                         <div class="discount-card__type">Resort</div>
                         <div class="discount-card__rate">18%</div>
-                        <div style="font-size:11px;color:#6b7280;">Nền tảng 12% + Quảng bá 6%</div>
+                        <div class="discount-card__sub">Nền tảng 12% · Quảng bá 6%</div>
                     </div>
                 </div>
             </div>
 
-            <!-- Ecosystem 3-Stream Revenue Summary (Phòng lẻ / Lưu trú Tour / Vé Tour) -->
-            <div th:if="${ecosystemSummary != null}" class="admin-section" style="margin-bottom:24px;">
-                <div class="section-title"><i class="fa-solid fa-layer-group"></i> Tổng Hợp Hệ Sinh Thái (Phòng Lẻ &bull; Lưu Trú Tour/Combo &bull; Dịch Vụ Tour)</div>
+            <!-- Ecosystem 3-Stream Revenue Summary -->
+            <div th:if="${ecosystemSummary != null}" class="admin-section" style="margin-bottom:20px;">
+                <div class="section-title"><i class="fa-solid fa-layer-group"></i> Tổng hợp doanh thu theo nguồn</div>
                 <div class="rev-kpi-grid" style="margin-bottom:0;">
                     <div class="rev-kpi-card rev-kpi-card--total">
                         <div class="rev-kpi-card__icon"><i class="fa-solid fa-bed"></i></div>
                         <div class="rev-kpi-card__body">
-                            <div class="rev-kpi-card__label">Phòng đặt lẻ (Standalone)</div>
+                            <div class="rev-kpi-card__label">Phòng đặt lẻ</div>
                             <div class="rev-kpi-card__value"
                                  th:text="${#numbers.formatDecimal(ecosystemSummary.standaloneRoomGross, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</div>
                             <div class="rev-kpi-card__sub"
-                                 th:text="${ecosystemSummary.standaloneRoomCount} + ' booking | HH: ' + ${#numbers.formatDecimal(ecosystemSummary.standaloneRoomCommission, 0, 'COMMA', 0, 'POINT')} + 'đ'">0</div>
+                                 th:text="${ecosystemSummary.standaloneRoomCount} + ' đơn · Hoa hồng ' + ${#numbers.formatDecimal(ecosystemSummary.standaloneRoomCommission, 0, 'COMMA', 0, 'POINT')} + 'đ'">0</div>
                         </div>
                     </div>
                     <div class="rev-kpi-card rev-kpi-card--payout">
                         <div class="rev-kpi-card__icon"><i class="fa-solid fa-suitcase-rolling"></i></div>
                         <div class="rev-kpi-card__body">
-                            <div class="rev-kpi-card__label">Lưu trú từ Tour/Combo (Partner)</div>
+                            <div class="rev-kpi-card__label">Lưu trú từ Tour &amp; Combo</div>
                             <div class="rev-kpi-card__value"
                                  th:text="${#numbers.formatDecimal(ecosystemSummary.tourStayGross, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</div>
                             <div class="rev-kpi-card__sub"
-                                 th:text="${ecosystemSummary.tourStayCount} + ' chặng | Trả Partner: ' + ${#numbers.formatDecimal(ecosystemSummary.tourStayPartnerPayout, 0, 'COMMA', 0, 'POINT')} + 'đ'">0</div>
+                                 th:text="${ecosystemSummary.tourStayCount} + ' chặng · Trả đối tác ' + ${#numbers.formatDecimal(ecosystemSummary.tourStayPartnerPayout, 0, 'COMMA', 0, 'POINT')} + 'đ'">0</div>
                         </div>
                     </div>
                     <div class="rev-kpi-card rev-kpi-card--commission">
@@ -143,7 +143,7 @@
                             <div class="rev-kpi-card__value"
                                  th:text="${#numbers.formatDecimal(ecosystemSummary.tourNetRevenue, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</div>
                             <div class="rev-kpi-card__sub"
-                                 th:text="${ecosystemSummary.tourOrderCount} + ' đơn tổng | Không ghi trùng tiền phòng'">0</div>
+                                 th:text="${ecosystemSummary.tourOrderCount} + ' đơn tổng'">0</div>
                         </div>
                     </div>
                 </div>
@@ -154,63 +154,58 @@
                 <div class="rev-kpi-card rev-kpi-card--total">
                     <div class="rev-kpi-card__icon"><i class="fa-solid fa-money-bill-wave"></i></div>
                     <div class="rev-kpi-card__body">
-                        <div class="rev-kpi-card__label">Tiền khách thanh toán qua TravelMate</div>
+                        <div class="rev-kpi-card__label">Tiền thu trực tuyến</div>
                         <div class="rev-kpi-card__value"
                              th:text="${#numbers.formatDecimal(summary.totalGross, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</div>
-                        <div class="rev-kpi-card__sub">Giao dịch APPROVED + cọc bị giữ (DEPOSIT_FORFEITED) — chỉ tính booking Online</div>
+                        <div class="rev-kpi-card__sub">Đơn trực tuyến hợp lệ</div>
                     </div>
                 </div>
                 <div class="rev-kpi-card rev-kpi-card--commission">
                     <div class="rev-kpi-card__icon"><i class="fa-solid fa-percent"></i></div>
                     <div class="rev-kpi-card__body">
-                        <div class="rev-kpi-card__label">Commission nền tảng TravelMate</div>
+                        <div class="rev-kpi-card__label">Hoa hồng nền tảng</div>
                         <div class="rev-kpi-card__value"
                              th:text="${#numbers.formatDecimal(summary.totalCommission, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</div>
                         <div class="rev-kpi-card__sub"
-                             th:text="'Tỷ lệ bình quân: ' + ${summary.avgCommissionRate} + '% | Tính trên tổng đơn gốc trước voucher'">Tỷ lệ TB: 0%</div>
+                             th:text="'Tỷ lệ bình quân: ' + ${summary.avgCommissionRate} + '%'">Tỷ lệ TB: 0%</div>
                     </div>
                 </div>
                 <div class="rev-kpi-card rev-kpi-card--payout">
                     <div class="rev-kpi-card__icon"><i class="fa-solid fa-building-columns"></i></div>
                     <div class="rev-kpi-card__body">
-                        <div class="rev-kpi-card__label">Số tiền chờ quyết toán cho Partner</div>
+                        <div class="rev-kpi-card__label">Chờ quyết toán đối tác</div>
                         <div class="rev-kpi-card__value"
                              th:text="${#numbers.formatDecimal(summary.totalPayout, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</div>
-                        <div class="rev-kpi-card__sub">Khoản còn lại từ tiền TravelMate đã thu sau khi tách hoa hồng nền tảng và voucher Partner chịu</div>
+                        <div class="rev-kpi-card__sub">Sau hoa hồng và ưu đãi</div>
                     </div>
                 </div>
                 <div class="rev-kpi-card rev-kpi-card--bookings">
                     <div class="rev-kpi-card__icon"><i class="fa-solid fa-calendar-check"></i></div>
                     <div class="rev-kpi-card__body">
-                        <div class="rev-kpi-card__label">Booking Online có doanh thu</div>
+                        <div class="rev-kpi-card__label">Đơn có doanh thu</div>
                         <div class="rev-kpi-card__value" th:text="${summary.totalBookings}">0</div>
                         <div class="rev-kpi-card__sub"
-                             th:text="${summary.totalApproved} + ' booking TT đủ • ' + ${summary.totalForfeited} + ' no-show mất cọc'">0 booking</div>
+                             th:text="${summary.totalApproved} + ' thanh toán · ' + ${summary.totalForfeited} + ' giữ cọc'">0 đơn</div>
                     </div>
                 </div>
             </div>
 
-            <!-- Action: Tạo Settlement -->
-            <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
-                <form th:action="@{/admin/settlements/generate-monthly}" method="post">
-                    <button type="submit" class="btn btn--primary btn--sm"
-                            onclick="return confirm('Tạo settlement cho tháng trước? Chỉ booking COMPLETED hoặc NO_SHOW mới được tính. Partner đã có settlement sẽ bị bỏ qua.')">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i> Tạo quyết toán tháng trước
-                    </button>
-                </form>
-                <a href="/admin/settlements" class="btn btn--ghost btn--sm" style="margin-left:8px;">
-                    <i class="fa-solid fa-list"></i> Xem Settlements
-                </a>
-            </div>
-
             <!-- Revenue Detail Table -->
             <div class="admin-section">
-                <div class="section-title"><i class="fa-solid fa-table"></i> Chi Tiết Doanh Thu — Tất Cả Booking</div>
+                <div class="section-title"><i class="fa-solid fa-table"></i> Chi tiết doanh thu</div>
+
+                <div class="rev-filter-bar" th:if="${!#lists.isEmpty(revenueItems)}">
+                    <button type="button" class="filter-tab active" data-rev-filter="all">Tất cả</button>
+                    <button type="button" class="filter-tab" data-rev-filter="APPROVED">Đã thanh toán</button>
+                    <button type="button" class="filter-tab" data-rev-filter="DEPOSIT_FORFEITED">Giữ tiền cọc</button>
+                    <input type="text" id="rev-search" class="form-control" placeholder="Tìm mã đơn, cơ sở, đối tác..." style="width:240px;" />
+                    <span style="margin-left:auto;font-size:12px;color:#64748b;" id="rev-count"></span>
+                </div>
 
                 <!-- Empty state -->
                 <div th:if="${#lists.isEmpty(revenueItems)}" class="empty-state">
-                    <i class="fa-solid fa-chart-line" style="font-size:40px;opacity:.25;margin-bottom:10px;"></i>
-                    <p>Chưa có doanh thu nào. Doanh thu được ghi nhận khi TravelMate/VNPAY ghi nhận thanh toán (APPROVED) hoặc xử lý no-show giữ cọc (DEPOSIT_FORFEITED).</p>
+                    <i class="fa-solid fa-chart-line" style="font-size:36px;opacity:.25;margin-bottom:10px;"></i>
+                    <p>Chưa có dữ liệu doanh thu.</p>
                 </div>
 
                 <div th:if="${!#lists.isEmpty(revenueItems)}" class="rev-table-wrap">
@@ -218,95 +213,69 @@
                         <thead>
                             <tr>
                                 <th>#</th>
-                                <th>Mã Booking</th>
-                                <th>Partner</th>
+                                <th>Mã đơn</th>
                                 <th>Cơ sở lưu trú</th>
-                                <th>Loại hình</th>
-                                <th>Hạng phòng</th>
-                                <th>Trạng thái thanh toán</th>
-                                <th>TravelMate<br/>đã thu (đ)</th>
-                                <th>Cơ sở tính hoa hồng (đ)</th>
-                                <th>TLHH</th>
-                                <th>Nguồn rate</th>
-                                <th>Hoa hồng (đ)</th>
-                                <th>Tiền chờ quyết toán (đ)</th>
-                                <th>Voucher</th>
-                                <th>Thời gian giao dịch</th>
+                                <th>Thanh toán</th>
+                                <th>Đã thu</th>
+                                <th>Hoa hồng</th>
+                                <th>Chờ quyết toán</th>
+                                <th>Ngày</th>
+                                <th>Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr th:each="item, stat : ${revenueItems}">
-                                <td th:text="${stat.index + 1}">1</td>
+                            <tr th:each="item, stat : ${revenueItems}"
+                                th:with="payLabel=${@businessLabelUtil.revenuePaymentStatusShortVi(item.paymentStatus)},
+                                         srcLabel=${@businessLabelUtil.bookingSourceShortVi(item.bookingSource)},
+                                         bearerLabel=${item.voucherCostBearer == 'ADMIN' ? 'TravelMate chịu' : (item.voucherCostBearer == 'PARTNER' ? 'Đối tác chịu' : '')}"
+                                th:attr="data-rev-status=${item.paymentStatus},
+                                         data-rev-search=${(item.bookingCode ?: '') + ' ' + (item.accommodationName ?: '') + ' ' + (item.partnerName ?: '')}">
+                                <td th:text="${stat.index + 1}" style="color:var(--tm-muted);">1</td>
                                 <td>
-                                    <strong th:text="${item.bookingCode}">BK-R101-0001</strong>
-                                    <div style="font-size:11px;color:#6b7280;" th:text="${item.roomName}">Phòng</div>
+                                    <strong style="font-family:monospace;color:var(--tm-primary);" th:text="${item.bookingCode}">BK-001</strong>
                                 </td>
-                                <td th:text="${item.partnerName}">Partner</td>
-                                <td th:text="${item.accommodationName}">LATA Hotel</td>
+                                <td style="font-weight:600;" th:text="${item.accommodationName}">Cơ sở</td>
                                 <td>
-                                    <span th:text="${item.propertyTypeVN}">Hotel</span>
+                                    <span th:class="${item.paymentStatus == 'APPROVED' ? 'badge-approved' : 'badge-forfeited'}"
+                                          th:text="${payLabel}">Đã thanh toán</span>
                                 </td>
-                                <!-- ★ Loại phòng -->
+                                <td style="font-weight:700;white-space:nowrap;"
+                                    th:text="${#numbers.formatDecimal(item.grossAmount ?: 0, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</td>
+                                <td style="white-space:nowrap;"
+                                    th:text="${#numbers.formatDecimal(item.commissionAmount ?: 0, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</td>
+                                <td style="color:#16a34a;font-weight:700;white-space:nowrap;"
+                                    th:text="${#numbers.formatDecimal(item.partnerNetAmount ?: 0, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</td>
+                                <td style="font-size:12px;color:var(--tm-muted);white-space:nowrap;"
+                                    th:text="${item.createdAt != null ? #temporals.format(item.createdAt, 'dd/MM/yyyy') : '—'}">—</td>
                                 <td>
-                                    <span th:text="${item.roomCategoryVN}"
-                                          style="font-size:12px;font-weight:600;">Tiêu chuẩn</span>
+                                    <button type="button" class="btn btn--primary btn--sm"
+                                            onclick="openRevenueDetailModal(this)"
+                                            th:attr="data-code=${item.bookingCode ?: '—'},
+                                                     data-source=${srcLabel},
+                                                     data-trip=${item.tripCode ?: ''},
+                                                     data-partner=${item.partnerName ?: '—'},
+                                                     data-acc=${item.accommodationName ?: '—'},
+                                                     data-type=${item.propertyTypeVN},
+                                                     data-room=${item.roomName ?: '—'},
+                                                     data-cat=${item.roomCategoryVN},
+                                                     data-option=${item.paymentOptionVN},
+                                                     data-status=${item.paymentStatusVN},
+                                                     data-total=${#numbers.formatDecimal(item.totalOrderAmount ?: 0, 0, 'COMMA', 0, 'POINT') + 'đ'},
+                                                     data-gross=${#numbers.formatDecimal(item.grossAmount ?: 0, 0, 'COMMA', 0, 'POINT') + 'đ'},
+                                                     data-onsite=${#numbers.formatDecimal(item.onsiteAmount ?: 0, 0, 'COMMA', 0, 'POINT') + 'đ'},
+                                                     data-base=${item.commissionBase != null ? (#numbers.formatDecimal(item.commissionBase, 0, 'COMMA', 0, 'POINT') + 'đ') : '—'},
+                                                     data-base-label=${item.commissionBaseLabel ?: ''},
+                                                     data-rate=${item.effectiveRateDisplay},
+                                                     data-rate-src=${item.commissionSourceVN},
+                                                     data-commission=${#numbers.formatDecimal(item.commissionAmount ?: 0, 0, 'COMMA', 0, 'POINT') + 'đ'},
+                                                     data-net=${#numbers.formatDecimal(item.partnerNetAmount ?: 0, 0, 'COMMA', 0, 'POINT') + 'đ'},
+                                                     data-voucher=${item.voucherCode ?: ''},
+                                                     data-voucher-bearer=${bearerLabel},
+                                                     data-voucher-deduct=${item.voucherDeductionAmount != null ? (#numbers.formatDecimal(item.voucherDeductionAmount, 0, 'COMMA', 0, 'POINT') + 'đ') : '0đ'},
+                                                     data-created=${item.createdAt != null ? #temporals.format(item.createdAt, 'dd/MM/yyyy HH:mm') : '—'}">
+                                        Chi tiết
+                                    </button>
                                 </td>
-                                <td>
-                                    <span class="badge-approved" th:if="${item.paymentStatus == 'APPROVED'}"
-                                          th:text="${item.paymentStatusVN}">Đã TT</span>
-                                    <span class="badge-forfeited" th:if="${item.paymentStatus == 'DEPOSIT_FORFEITED'}"
-                                          style="display: inline-block; text-align: center; white-space: nowrap;">
-                                        Giữ cọc<br/>(hủy/no-show)
-                                    </span>
-                                    <div style="font-size:10px;color:#6b7280;margin-top:2px;"
-                                         th:text="${item.paymentOptionVN}">100%</div>
-                                </td>
-                                <!-- Tiền thực thu online = payment.amount -->
-                                <td style="font-weight:600;"
-                                    th:text="${#numbers.formatDecimal(item.grossAmount, 0, 'COMMA', 0, 'POINT')}">0</td>
-                                <!-- ★ Cơ sở commission (commissionBase) -->
-                                <td>
-                                    <span th:if="${item.commissionBase != null}"
-                                          style="font-weight:600;color:#1d4ed8;"
-                                          th:text="${#numbers.formatDecimal(item.commissionBase, 0, 'COMMA', 0, 'POINT')}">0</span>
-                                    <div th:if="${item.commissionBaseLabel != null and !#strings.isEmpty(item.commissionBaseLabel)}"
-                                         style="font-size:10px;color:#7c3aed;margin-top:2px;"
-                                         th:text="${item.commissionBaseLabel}"></div>
-                                </td>
-                                <!-- ★ Tỷ lệ commission hiệu lực -->
-                                <td>
-                                    <span style="font-weight:700;"
-                                          th:text="${item.effectiveRateDisplay}">15%</span>
-                                </td>
-                                <!-- ★ Rate áp dụng từ (nguồn commission) -->
-                                <td>
-                                    <span th:if="${item.commissionSource == 'ROOM_OVERRIDE'}"
-                                          style="background:#fef3c7;color:#b45309;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;display:inline-block;text-align:left;white-space:nowrap;">
-                                        🔧 Theo<br/>loại phòng
-                                    </span>
-                                    <span th:if="${item.commissionSource != 'ROOM_OVERRIDE'}"
-                                          style="background:#f0f9ff;color:#0369a1;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;display:inline-block;text-align:left;white-space:nowrap;">
-                                        🏨 Theo<br/>loại lưu trú
-                                    </span>
-                                </td>
-                                <!-- Commission amount -->
-                                <td>
-                                    <span th:text="${#numbers.formatDecimal(item.commissionAmount, 0, 'COMMA', 0, 'POINT')}">0</span>
-                                </td>
-                                <td style="color:#16a34a;font-weight:600;">
-                                    <span th:text="${#numbers.formatDecimal(item.partnerNetAmount, 0, 'COMMA', 0, 'POINT')}">0</span>
-                                    <div th:if="${item.paymentOption == 'DEPOSIT_30' and item.paymentStatus == 'APPROVED'}"
-                                         style="font-size:10px;color:#9ca3af;margin-top:1px;">+70% partner thu tại cơ sở (ngoài TM)</div>
-                                </td>
-                                <td>
-                                    <span th:if="${item.voucherCode != null}">
-                                        <span class="badge-voucher" th:text="${item.voucherCode}">CODE</span>
-                                        <span style="font-size:11px;" th:text="${item.voucherCostBearer == 'ADMIN' ? '(admin)' : '(partner)'}"></span>
-                                    </span>
-                                    <span th:if="${item.voucherCode == null}" style="color:#d1d5db;">—</span>
-                                </td>
-                                <td style="font-size:12px;color:#6b7280;"
-                                    th:text="${item.createdAt != null ? #temporals.format(item.createdAt, 'dd/MM/yyyy HH:mm') : '—'}">—</td>
                             </tr>
                         </tbody>
                     </table>
@@ -316,7 +285,129 @@
         </main>
     </div>
 </div>
+
+<!-- Modal chi tiết doanh thu đơn -->
+<div id="rev-detail-modal" class="modal-overlay">
+    <div class="modal-box modal-box--rev">
+        <div class="modal-header">
+            <h4 id="rv-title">Chi tiết doanh thu</h4>
+            <button type="button" onclick="closeRevenueDetailModal()" class="modal-close-btn"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+                <span id="rv-status" class="badge-approved"></span>
+                <span id="rv-option" class="badge badge--blue"></span>
+                <span id="rv-source" class="badge badge--neutral"></span>
+                <span style="margin-left:auto;font-size:12px;color:var(--tm-muted);" id="rv-created"></span>
+            </div>
+            <div class="rev-detail-grid">
+                <div class="rev-detail-item">
+                    <div class="rev-detail-label">Cơ sở lưu trú</div>
+                    <div class="rev-detail-val" id="rv-acc">—</div>
+                    <div style="font-size:12px;color:var(--tm-muted);margin-top:2px;" id="rv-type"></div>
+                </div>
+                <div class="rev-detail-item">
+                    <div class="rev-detail-label">Đối tác &amp; Phòng</div>
+                    <div class="rev-detail-val" id="rv-partner">—</div>
+                    <div style="font-size:12px;color:var(--tm-muted);margin-top:2px;" id="rv-room"></div>
+                </div>
+                <div class="rev-detail-item">
+                    <div class="rev-detail-label">Tổng giá trị đơn</div>
+                    <div class="rev-detail-val" id="rv-total">—</div>
+                    <div style="font-size:12px;color:var(--tm-muted);margin-top:2px;" id="rv-trip"></div>
+                </div>
+                <div class="rev-detail-item">
+                    <div class="rev-detail-label">TravelMate thu / Tại cơ sở</div>
+                    <div class="rev-detail-val"><span id="rv-gross">0đ</span> · Tại cơ sở: <span id="rv-onsite">0đ</span></div>
+                </div>
+                <div class="rev-detail-item">
+                    <div class="rev-detail-label">Cơ sở tính hoa hồng</div>
+                    <div class="rev-detail-val" id="rv-base">—</div>
+                    <div style="font-size:12px;color:var(--tm-muted);margin-top:2px;" id="rv-base-label"></div>
+                </div>
+                <div class="rev-detail-item">
+                    <div class="rev-detail-label">Chiết khấu &amp; Nguồn áp dụng</div>
+                    <div class="rev-detail-val"><span id="rv-commission">0đ</span> (<span id="rv-rate">0%</span>)</div>
+                    <div style="font-size:12px;color:var(--tm-muted);margin-top:2px;" id="rv-rate-src"></div>
+                </div>
+                <div class="rev-detail-item">
+                    <div class="rev-detail-label">Voucher</div>
+                    <div class="rev-detail-val" id="rv-voucher">Không áp dụng</div>
+                </div>
+                <div class="rev-detail-item">
+                    <div class="rev-detail-label">Chờ quyết toán cho đối tác</div>
+                    <div class="rev-detail-val" style="color:#16a34a;font-size:15px;" id="rv-net">0đ</div>
+                </div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;margin-top:14px;">
+                <button type="button" onclick="closeRevenueDetailModal()" class="btn btn--ghost btn--sm">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
 <th:block th:replace="~{fragments/admin-layout :: adminOverlaysAndScripts}"></th:block>
-<!-- JS mock cũ đã được archive; trang dùng Thymeleaf server-side -->
+<script>
+    var revStatusFilter = 'all';
+    function filterRevenueRows() {
+        var q = ((document.getElementById('rev-search') || {}).value || '').toLowerCase().trim();
+        var visible = 0;
+        document.querySelectorAll('tr[data-rev-status]').forEach(function(row) {
+            var st = row.dataset.revStatus || '';
+            var search = (row.dataset.revSearch || '').toLowerCase();
+            var show = (revStatusFilter === 'all' || st === revStatusFilter) && (!q || search.includes(q));
+            row.style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+        var countEl = document.getElementById('rev-count');
+        if (countEl) countEl.textContent = visible + ' giao dịch';
+    }
+    function openRevenueDetailModal(btn) {
+        var d = btn.dataset;
+        document.getElementById('rv-title').textContent = 'Chi tiết đơn ' + (d.code || '');
+        var stEl = document.getElementById('rv-status');
+        stEl.textContent = d.status || '';
+        stEl.className = d.status && d.status.indexOf('cọc') >= 0 ? 'badge-forfeited' : 'badge-approved';
+        document.getElementById('rv-option').textContent = d.option || '';
+        document.getElementById('rv-source').textContent = d.source || '';
+        document.getElementById('rv-created').textContent = d.created || '';
+        document.getElementById('rv-acc').textContent = d.acc || '—';
+        document.getElementById('rv-type').textContent = d.type || '';
+        document.getElementById('rv-partner').textContent = d.partner || '—';
+        document.getElementById('rv-room').textContent = [d.room, d.cat].filter(Boolean).join(' · ');
+        document.getElementById('rv-total').textContent = d.total || '0đ';
+        document.getElementById('rv-trip').textContent = d.trip ? ('Mã Tour: ' + d.trip) : '';
+        document.getElementById('rv-gross').textContent = d.gross || '0đ';
+        document.getElementById('rv-onsite').textContent = d.onsite || '0đ';
+        document.getElementById('rv-base').textContent = d.base || '—';
+        document.getElementById('rv-base-label').textContent = d.baseLabel || '';
+        document.getElementById('rv-commission').textContent = d.commission || '0đ';
+        document.getElementById('rv-rate').textContent = d.rate || '0%';
+        document.getElementById('rv-rate-src').textContent = d.rateSrc || '';
+        document.getElementById('rv-net').textContent = d.net || '0đ';
+        document.getElementById('rv-voucher').textContent = d.voucher
+            ? (d.voucher + (d.voucherBearer ? (' (' + d.voucherBearer + ')') : '') + (d.voucherDeduct && d.voucherDeduct !== '0đ' ? (' · Trừ ' + d.voucherDeduct) : ''))
+            : 'Không áp dụng';
+        document.getElementById('rev-detail-modal').classList.add('active');
+    }
+    function closeRevenueDetailModal() {
+        var modal = document.getElementById('rev-detail-modal');
+        if (modal) modal.classList.remove('active');
+    }
+    document.addEventListener('DOMContentLoaded', function() {
+        document.querySelectorAll('[data-rev-filter]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('[data-rev-filter]').forEach(function(b) { b.classList.remove('active'); });
+                btn.classList.add('active');
+                revStatusFilter = btn.dataset.revFilter;
+                filterRevenueRows();
+            });
+        });
+        var s = document.getElementById('rev-search');
+        if (s) s.addEventListener('input', filterRevenueRows);
+        var modal = document.getElementById('rev-detail-modal');
+        if (modal) modal.addEventListener('click', function(e) { if (e.target === modal) closeRevenueDetailModal(); });
+        filterRevenueRows();
+    });
+</script>
 </body>
 </html>

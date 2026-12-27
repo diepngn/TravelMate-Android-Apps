@@ -242,7 +242,7 @@
 
 .tm-alert-main {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   min-width: 0;
 }
@@ -827,7 +827,7 @@
 
 .tm-stream-left {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 9px;
   min-width: 0;
 }

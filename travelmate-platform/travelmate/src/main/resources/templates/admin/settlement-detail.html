@@ -32,7 +32,6 @@
             <div class="tm-page-head">
                 <div>
                     <h1 class="tm-page-title">Chi tiết quyết toán đối tác</h1>
-                    <p class="tm-page-subtitle">Bảng kê doanh thu, khấu trừ hoa hồng và số tiền thanh toán thực tế cho đối tác.</p>
                 </div>
                 <div class="tm-head-actions">
                     <a th:href="@{/admin/settlements/{id}/export-excel(id=${settlement.id})}" class="tm-btn tm-btn--primary tm-btn--sm">
@@ -49,7 +48,7 @@
             <!-- Header: kỳ + trạng thái -->
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
                 <div>
-                    <h2 style="font-size:18px;font-weight:800;margin:0;" th:text="'Settlement #' + ${settlement.id}">Settlement #1</h2>
+                    <h2 style="font-size:18px;font-weight:800;margin:0;" th:text="'Quyết toán #' + ${settlement.id}">Quyết toán #1</h2>
                     <p style="color:#6b7280;font-size:13px;margin:4px 0 0;">
                         Kỳ:
                         <span th:text="${#temporals.format(settlement.periodStart,'dd/MM/yyyy')}">01/01</span>
@@ -62,9 +61,8 @@
                     </p>
                 </div>
                 <div style="display:flex;align-items:center;gap:10px;">
-                    <span class="badge-st-pending" th:if="${settlement.settlementStatus.name() == 'PENDING'}">⏳ Chờ ghi nhận chi trả</span>
-                    <span class="badge-st-paid"    th:if="${settlement.settlementStatus.name() == 'PAID'}">✅ Đã ghi nhận chi trả</span>
-                    <!-- Nút Đánh dấu đã TT nếu còn PENDING -->
+                    <span th:class="${settlement.settlementStatus.name() == 'PENDING' ? 'badge-st-pending' : 'badge-st-paid'}"
+                          th:text="${@businessLabelUtil.settlementStatusShortVi(settlement.settlementStatus)}">Chờ chi trả</span>
                     <form th:if="${settlement.settlementStatus.name() == 'PENDING'}"
                           th:action="@{'/admin/settlements/' + ${settlement.id} + '/mark-paid'}"
                           method="post" style="display:inline;">
@@ -72,7 +70,7 @@
                         <button type="submit"
                                 style="background:#2563eb;color:#fff;border:none;border-radius:8px;padding:8px 18px;font-size:13px;font-weight:700;cursor:pointer;"
                                 onclick="return confirm('Ghi nhận đã chi trả ngoài hệ thống cho đối tác này?')">
-                            <i class="fa-solid fa-check"></i> Ghi nhận và cộng ví
+                            <i class="fa-solid fa-check"></i> Ghi nhận chi trả
                         </button>
                     </form>
                 </div>
@@ -83,7 +81,7 @@
 
                 <!-- Thông tin đối tác -->
                 <div class="info-card">
-                    <div class="info-card__title">👤 Thông tin đối tác</div>
+                    <div class="info-card__title"><i class="fa-solid fa-user"></i> Thông tin đối tác</div>
                     <div class="info-row">
                         <span class="info-row__label">Họ tên</span>
                         <span class="info-row__value" th:text="${settlement.partner.name}">—</span>
@@ -98,12 +96,12 @@
                     </div>
                     <div class="info-row">
                         <span class="info-row__label">Loại hình</span>
-                        <span class="info-row__value" th:text="${settlement.partner.partnerPropertyType != null ? settlement.partner.partnerPropertyType.name() : '—'}">—</span>
+                        <span class="info-row__value" th:text="${settlement.partner.partnerPropertyType != null ? @businessLabelUtil.propertyTypeVi(settlement.partner.partnerPropertyType) : '—'}">—</span>
                     </div>
 
                     <!-- Bank info -->
                     <div style="margin-top:14px;">
-                        <div class="info-card__title">🏦 Thông tin chuyển khoản</div>
+                        <div class="info-card__title"><i class="fa-solid fa-building-columns"></i> Thông tin chuyển khoản</div>
                         <div th:if="${settlement.partner.bankName != null}" class="bank-box">
                             <div class="bank-box__row">
                                 <span class="bank-box__label">Ngân hàng:</span>
@@ -124,16 +122,16 @@
                         </div>
                         <div th:if="${settlement.partner.bankName == null}"
                              style="background:#fef9c3;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;font-size:13px;color:#92400e;">
-                            ⚠️ Đối tác chưa cung cấp thông tin ngân hàng.
+                            Đối tác chưa cung cấp thông tin ngân hàng.
                         </div>
                     </div>
                 </div>
 
                 <!-- Financial summary -->
                 <div class="info-card">
-                    <div class="info-card__title">💰 Tổng kết tài chính</div>
+                    <div class="info-card__title"><i class="fa-solid fa-coins"></i> Tổng kết tài chính</div>
                     <div class="info-row">
-                        <span class="info-row__label">TravelMate đã thu (Gross)</span>
+                        <span class="info-row__label">Đã thu trực tuyến</span>
                         <span class="info-row__value amount-positive"
                               th:text="${#numbers.formatDecimal(detailTotals.gross,0,'COMMA',0,'POINT')} + 'đ'">0đ</span>
                     </div>
@@ -143,20 +141,20 @@
                               th:text="'−' + ${#numbers.formatDecimal(detailTotals.commission,0,'COMMA',0,'POINT')} + 'đ'">0đ</span>
                     </div>
                     <div class="info-row">
-                        <span class="info-row__label">Voucher partner chịu</span>
+                        <span class="info-row__label">Voucher đối tác chịu</span>
                         <span class="info-row__value amount-minus"
                               th:text="'−' + ${#numbers.formatDecimal(detailTotals.voucher,0,'COMMA',0,'POINT')} + 'đ'">0đ</span>
                     </div>
                     <div class="info-row" style="border-top:2px solid #bbf7d0;margin-top:4px;padding-top:10px;">
-                        <span class="info-row__label" style="font-weight:700;">Payout cho đối tác</span>
+                        <span class="info-row__label" style="font-weight:700;">Chi trả đối tác</span>
                         <span class="info-row__value amount-payout"
                               th:text="${#numbers.formatDecimal(detailTotals.payout,0,'COMMA',0,'POINT')} + 'đ'">0đ</span>
                     </div>
                     <div class="info-row" style="margin-top:8px;">
                         <span class="info-row__label">Trạng thái</span>
                         <span class="info-row__value">
-                            <span class="badge-st-pending" th:if="${settlement.settlementStatus.name() == 'PENDING'}">⏳ Chờ ghi nhận chi trả</span>
-                            <span class="badge-st-paid"    th:if="${settlement.settlementStatus.name() == 'PAID'}">✅ Đã ghi nhận chi trả</span>
+                            <span th:class="${settlement.settlementStatus.name() == 'PENDING' ? 'badge-st-pending' : 'badge-st-paid'}"
+                                  th:text="${@businessLabelUtil.settlementStatusShortVi(settlement.settlementStatus)}">Chờ chi trả</span>
                         </span>
                     </div>
                     <div class="info-row" th:if="${settlement.settlementDate != null}">
@@ -180,15 +178,15 @@
             <div class="section-wrap">
                 <div class="section-wrap__title">
                     <i class="fa-solid fa-table-list"></i>
-                    Chi Tiết Từng Booking Trong Kỳ
+                    Chi tiết từng đơn trong kỳ
                     <span style="font-size:13px;font-weight:400;color:#6b7280;">
-                        (<span th:text="${#lists.size(breakdown)}">0</span> booking)
+                        (<span th:text="${#lists.size(breakdown)}">0</span> đơn)
                     </span>
                 </div>
 
                 <div th:if="${#lists.isEmpty(breakdown)}" class="empty-state">
                     <i class="fa-solid fa-inbox" style="font-size:36px;opacity:.2;margin-bottom:8px;"></i>
-                    <p>Không tìm thấy booking nào trong kỳ quyết toán này.</p>
+                    <p>Không tìm thấy đơn nào trong kỳ quyết toán này.</p>
                 </div>
 
                 <div th:if="${!#lists.isEmpty(breakdown)}" style="overflow-x:auto;">
@@ -196,20 +194,20 @@
                         <thead>
                             <tr>
                                 <th>#</th>
-                                <th>Mã booking</th>
+                                <th>Mã đơn</th>
                                 <th>Cơ sở lưu trú</th>
                                 <th>Phòng</th>
                                 <th>Check-in</th>
                                 <th>Check-out</th>
-                                <th>Tổng đơn (đ)</th>
-                                <th>TM đã thu (đ)</th>
-                                <th>Tại cơ sở (đ)</th>
-                                <th>Tỷ lệ HH</th>
-                                <th>Hoa hồng (đ)</th>
+                                <th>Tổng đơn</th>
+                                <th>Đã thu</th>
+                                <th>Tại cơ sở</th>
+                                <th>Tỷ lệ</th>
+                                <th>Hoa hồng</th>
                                 <th>Voucher</th>
-                                <th>Voucher trừ (đ)</th>
-                                <th>Đối tác nhận (đ)</th>
-                                <th>Trạng thái thanh toán</th>
+                                <th>Voucher trừ</th>
+                                <th>Đối tác nhận</th>
+                                <th>Thanh toán</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -244,7 +242,7 @@
                         </tbody>
                         <tfoot>
                             <tr>
-                                <td colspan="6" style="text-align:right;color:#374151;">Tổng cộng:</td>
+                                <td colspan="6" style="text-align:right;color:var(--tm-text);">Tổng cộng:</td>
                                 <td>—</td>
                                 <td th:text="${#numbers.formatDecimal(detailTotals.gross,0,'COMMA',0,'POINT')}">0</td>
                                 <td>—</td>

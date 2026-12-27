@@ -12,15 +12,22 @@
         .acc-stat__lbl { font-size:11.5px;font-weight:500;margin-top:2px; }
         .filter-sep { width:1px;height:24px;background:var(--tm-line);margin:0 4px; }
         .acc-name { font-weight:700;color:var(--tm-text);font-size:13.5px; }
-        .acc-desc { font-size:11.5px;color:var(--tm-muted);margin-top:2px;line-height:1.4; }
         .acc-partner-name { font-weight:600;font-size:13px;color:var(--tm-text); }
-        .acc-partner-email { font-size:11px;color:var(--tm-muted); }
+        .acc-actions { display:flex;gap:6px;flex-wrap:wrap;align-items:center; }
         .modal-overlay { display:none;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;background:var(--tm-scrim);backdrop-filter:blur(4px);padding:16px; }
         .modal-overlay.active { display:flex; }
-        .modal-box { width:min(500px,100%);overflow:hidden; }
-        .modal-actions { display:flex;gap:10px;justify-content:flex-end;margin-top:16px; }
-        .modal-actions .btn-cancel-m { padding:9px 18px;border-radius:10px;border:1px solid var(--tm-line);background:var(--tm-surface-alt);color:var(--tm-muted);font-weight:600;cursor:pointer;font-size:13px; }
-        .modal-actions .btn-reject-m { padding:9px 18px;border-radius:10px;border:none;background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;font-weight:700;cursor:pointer;font-size:13px; }
+        .modal-box { width:min(540px,100%);overflow:hidden; }
+        .modal-box--detail { width:min(660px,100%);max-height:90vh;overflow:auto; }
+        .acc-detail-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0; }
+        .acc-detail-item { border:1px solid var(--tm-line);border-radius:10px;background:var(--tm-surface-alt);padding:10px 12px; }
+        .acc-detail-item--full { grid-column:1 / -1; }
+        .acc-detail-label { font-size:11px;color:var(--tm-muted);margin-bottom:3px;font-weight:600; }
+        .acc-detail-val { font-size:13px;color:var(--tm-text);font-weight:600;line-height:1.45;word-break:break-word; }
+        .modal-actions { display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap; }
+        .modal-actions .btn-cancel-m { padding:9px 16px;border-radius:10px;border:1px solid var(--tm-line);background:var(--tm-surface-alt);color:var(--tm-muted);font-weight:600;cursor:pointer;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px; }
+        .modal-actions .btn-reject-m { padding:9px 16px;border-radius:10px;border:none;background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;font-weight:700;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:6px; }
+        .modal-actions .btn-approve-m { padding:9px 16px;border-radius:10px;border:none;background:#16a34a;color:#fff;font-weight:700;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:6px; }
+        @media (max-width:600px) { .acc-detail-grid { grid-template-columns:1fr; } }
     </style>
 </head>
 
@@ -36,11 +43,7 @@
 
                 <div class="tm-page-head">
                     <div>
-                        <h1 class="tm-page-title">Quản lý &amp; Duyệt Nơi Lưu Trú</h1>
-                        <p class="tm-page-subtitle">Duyệt hoặc từ chối listing do Partner gửi lên và cấu hình tọa độ AR Navigation.</p>
-                    </div>
-                    <div class="tm-head-actions">
-                        <a href="/accommodations" target="_blank" rel="noopener" class="tm-btn tm-btn--sm">Xem trang người dùng</a>
+                        <h1 class="tm-page-title">Quản lý cơ sở lưu trú</h1>
                     </div>
                 </div>
 
@@ -92,10 +95,11 @@
                     <button class="filter-tab" data-acc-filter="REJECTED" onclick="filterAcc()"><i class="fa-solid fa-xmark"></i> Từ chối</button>
                     <div class="filter-sep"></div>
                     <button class="filter-tab" data-acc-type="all" onclick="filterAcc()"><i class="fa-solid fa-building"></i> Tất cả loại</button>
-                    <button class="filter-tab" data-acc-type="HOTEL" onclick="filterAcc()"><i class="fa-solid fa-hotel"></i> Hotel</button>
+                    <button class="filter-tab" data-acc-type="HOTEL" onclick="filterAcc()"><i class="fa-solid fa-hotel"></i> Khách sạn</button>
                     <button class="filter-tab" data-acc-type="VILLA" onclick="filterAcc()"><i class="fa-solid fa-tree"></i> Villa</button>
                     <button class="filter-tab" data-acc-type="HOMESTAY" onclick="filterAcc()"><i class="fa-solid fa-house"></i> Homestay</button>
                     <button class="filter-tab" data-acc-type="RESORT" onclick="filterAcc()"><i class="fa-solid fa-umbrella-beach"></i> Resort</button>
+                    <input type="text" id="acc-search" class="form-control" placeholder="Tìm cơ sở, thành phố..." style="width:210px;" />
                     <span style="margin-left:auto;font-size:12px;color:#94a3b8;" id="acc-count"></span>
                 </div>
 
@@ -104,118 +108,114 @@
                     <table class="table data-table">
                         <thead>
                             <tr>
-                                <th>Tên nơi lưu trú</th>
-                                <th>Partner đăng</th>
-                                <th>Loại</th>
-                                <th>Địa chỉ / Thành phố</th>
-                                <th>Điểm đánh giá</th>
+                                <th>Tên cơ sở</th>
+                                <th>Đối tác</th>
+                                <th>Loại hình</th>
+                                <th>Thành phố</th>
+                                <th>Đánh giá</th>
                                 <th>Trạng thái</th>
                                 <th>Ngày tạo</th>
                                 <th>Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <!-- Không có data -->
                             <tr th:if="${#lists.isEmpty(accommodations)}">
                                 <td colspan="8" style="text-align:center;padding:32px;color:var(--color-text-muted);">
-                                    <div style="font-size:32px;margin-bottom:8px;">📭</div>
+                                    <div style="font-size:24px;margin-bottom:8px;opacity:.45;"><i class="fa-solid fa-hotel"></i></div>
                                     Chưa có nơi lưu trú nào trong hệ thống.
                                 </td>
                             </tr>
-                            <!-- Render từng row từ MySQL -->
                             <tr th:each="acc : ${accommodations}"
-                                th:attr="data-acc-status=${acc.approvalStatus.name()},data-acc-type=${acc.propertyType.name()}">
+                                th:with="typeLabel=${@businessLabelUtil.propertyTypeVi(acc.propertyType)},
+                                         statusLabel=${@businessLabelUtil.approvalStatusShortVi(acc.approvalStatus)}"
+                                th:attr="data-acc-status=${acc.approvalStatus.name()},
+                                         data-acc-type=${acc.propertyType.name()},
+                                         data-acc-search=${(acc.name ?: '') + ' ' + (acc.city ?: '') + ' ' + (acc.owner != null and acc.owner.name != null ? acc.owner.name : '')}">
                                 <td>
-                                    <div style="font-weight:600;" th:text="${acc.name}">Tên</div>
-                                    <div style="font-size:11px;color:var(--color-text-muted);"
-                                         th:text="${acc.description != null ? #strings.abbreviate(acc.description, 60) : '--'}">Mô tả</div>
+                                    <div class="acc-name" th:text="${acc.name}">Tên</div>
                                 </td>
                                 <td>
-                                    <div th:if="${acc.owner != null}">
-                                        <div style="font-weight:500;" th:text="${acc.owner.name}">Partner</div>
-                                        <div style="font-size:11px;color:var(--color-text-muted);" th:text="${acc.owner.email}">email</div>
-                                    </div>
-                                    <span th:if="${acc.owner == null}" class="badge badge--warning">Chưa có owner</span>
+                                    <div th:if="${acc.owner != null}" class="acc-partner-name" th:text="${acc.owner.name}">Đối tác</div>
+                                    <span th:if="${acc.owner == null}" class="badge badge--warning">Chưa gán</span>
                                 </td>
                                 <td>
                                     <span class="badge"
                                           th:classappend="${acc.propertyType.name() == 'HOTEL' ? 'badge--blue' :
                                                           acc.propertyType.name() == 'VILLA' ? 'badge--success' :
                                                           acc.propertyType.name() == 'HOMESTAY' ? 'badge--warning' : 'badge--primary'}"
-                                          th:text="${acc.propertyType.name() == 'HOTEL' ? '🏨 Hotel' :
-                                                    acc.propertyType.name() == 'VILLA' ? '⛰ Villa' :
-                                                    acc.propertyType.name() == 'HOMESTAY' ? '🏠 Homestay' : '🌴 Resort'}">
-                                        Loại
+                                          th:text="${typeLabel}">
+                                        Khách sạn
                                     </span>
                                 </td>
+                                <td th:text="${acc.city ?: '—'}">TP</td>
                                 <td>
-                                    <div th:text="${acc.address ?: '--'}">Địa chỉ</div>
-                                    <div style="font-size:12px;color:var(--color-text-muted);" th:text="${acc.city}">TP</div>
-                                    <div style="margin-top:4px;font-size:11px;">
-                                        <span th:if="${acc.hasUsableCoordinates()}" class="badge badge--success"
-                                              th:text="'📍 AR: ' + ${#numbers.formatDecimal(acc.resolveNavigationLatitude(), 1, 5)} + ', ' + ${#numbers.formatDecimal(acc.resolveNavigationLongitude(), 1, 5)}">📍 AR</span>
-                                        <span th:unless="${acc.hasUsableCoordinates()}" class="badge badge--warning">📍 Chưa xác thực GPS</span>
-                                    </div>
-                                </td>
-                                <td>
-                                    <div th:if="${acc.reviewCount != null and acc.reviewCount > 0}">
-                                        <strong th:text="${#numbers.formatDecimal(acc.rating != null ? acc.rating : 0, 1, 1)} + ' ★ / 5.0'">4.3 ★ / 5.0</strong>
-                                        <div style="font-size:11px;color:var(--color-text-muted);" th:text="${acc.reviewCount} + ' đánh giá'">0 đánh giá</div>
-                                    </div>
-                                    <span th:if="${acc.reviewCount == null or acc.reviewCount == 0}">Chưa có đánh giá</span>
+                                    <span th:if="${acc.reviewCount != null and acc.reviewCount > 0}"
+                                          style="font-weight:700;color:var(--tm-text);white-space:nowrap;">
+                                        <span th:text="${#numbers.formatDecimal(acc.rating != null ? acc.rating : 0, 1, 1)}">4.3</span>
+                                        <i class="fa-solid fa-star" style="color:#d97706;font-size:11px;"></i>
+                                    </span>
+                                    <span th:if="${acc.reviewCount == null or acc.reviewCount == 0}"
+                                          style="color:var(--tm-muted);font-size:12px;">Chưa có</span>
                                 </td>
                                 <td>
                                     <span class="badge"
                                           th:classappend="${acc.approvalStatus.name() == 'PENDING' ? 'badge--warning' :
                                                           acc.approvalStatus.name() == 'APPROVED' ? 'badge--success' : 'badge--danger'}"
-                                          th:text="${acc.approvalStatus.name() == 'PENDING' ? '⏳ Chờ duyệt' :
-                                                    acc.approvalStatus.name() == 'APPROVED' ? '✅ Đã duyệt' : '❌ Từ chối'}">
+                                          th:text="${statusLabel}">
                                         Trạng thái
                                     </span>
                                 </td>
-                                <td style="font-size:12px;color:var(--color-text-muted);">
-                                    <span th:if="${acc.createdAt != null}" th:text="${#temporals.format(acc.createdAt, 'dd/MM/yyyy')}">--</span>
-                                    <span th:if="${acc.createdAt == null}">--</span>
+                                <td style="font-size:12px;color:var(--color-text-muted);white-space:nowrap;">
+                                    <span th:if="${acc.createdAt != null}" th:text="${#temporals.format(acc.createdAt, 'dd/MM/yyyy')}">—</span>
+                                    <span th:if="${acc.createdAt == null}">—</span>
                                 </td>
                                 <td>
-                                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                                        <!-- Nút Duyệt — chỉ hiện khi PENDING hoặc REJECTED -->
+                                    <div class="acc-actions">
+                                        <button type="button" class="btn btn--primary btn--sm"
+                                                onclick="openAccDetailModal(this)"
+                                                th:attr="data-id=${acc.id},
+                                                         data-name=${acc.name},
+                                                         data-type-label=${typeLabel},
+                                                         data-status-code=${acc.approvalStatus.name()},
+                                                         data-status-label=${statusLabel},
+                                                         data-desc=${acc.description ?: ''},
+                                                         data-address=${acc.address ?: ''},
+                                                         data-city=${acc.city ?: ''},
+                                                         data-partner-name=${acc.owner != null ? acc.owner.name : ''},
+                                                         data-partner-email=${acc.owner != null ? acc.owner.email : ''},
+                                                         data-rating=${acc.rating != null ? #numbers.formatDecimal(acc.rating, 1, 1) : ''},
+                                                         data-review-count=${acc.reviewCount ?: 0},
+                                                         data-star-rating=${acc.starRating ?: ''},
+                                                         data-created=${acc.createdAt != null ? #temporals.format(acc.createdAt, 'dd/MM/yyyy HH:mm') : ''},
+                                                         data-lat=${acc.latitude ?: ''},
+                                                         data-lng=${acc.longitude ?: ''},
+                                                         data-elat=${acc.entranceLatitude ?: ''},
+                                                         data-elng=${acc.entranceLongitude ?: ''},
+                                                         data-verified=${acc.coordinateVerified},
+                                                         data-has-coords=${acc.hasUsableCoordinates()},
+                                                         data-nav-lat=${acc.resolveNavigationLatitude() != null ? #numbers.formatDecimal(acc.resolveNavigationLatitude(), 1, 5) : ''},
+                                                         data-nav-lng=${acc.resolveNavigationLongitude() != null ? #numbers.formatDecimal(acc.resolveNavigationLongitude(), 1, 5) : ''}">
+                                            Chi tiết
+                                        </button>
                                         <form th:if="${acc.approvalStatus.name() != 'APPROVED'}"
                                               th:action="@{/admin/accommodations/{id}/approve(id=${acc.id})}"
                                               method="post" style="display:inline;">
                                             <button type="submit" class="btn btn--sm"
-                                                    style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer;">
-                                                ✅ Duyệt
+                                                    style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;">
+                                                Duyệt
                                             </button>
                                         </form>
-                                        <!-- Nút Từ chối — chỉ hiện khi PENDING, nhập lý do -->
                                         <button th:if="${acc.approvalStatus.name() == 'PENDING'}"
                                                 type="button" class="btn btn--sm"
-                                                style="background:#dc2626;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:12px;cursor:pointer;"
+                                                style="background:#dc2626;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;"
                                                 th:onclick="'openAccRejectModal(' + ${acc.id} + ')'">
-                                            ❌ Từ chối
+                                            Từ chối
                                         </button>
-                                        <!-- APPROVED: chỉ hiện Xem + label trạng thái -->
-                                        <a th:if="${acc.approvalStatus.name() == 'APPROVED'}"
-                                           th:href="@{/accommodations/{id}(id=${acc.id})}"
-                                           target="_blank" class="btn btn--ghost btn--sm"
-                                           style="font-size:12px;padding:5px 10px;">
-                                            🔗 Xem
-                                        </a>
-                                        <span th:if="${acc.approvalStatus.name() == 'APPROVED'}"
-                                              style="font-size:11px;color:#059669;align-self:center;white-space:nowrap;">
-                                            Đang hiển thị
-                                        </span>
-                                        <!-- REJECTED: nút Duyệt lại đã có ở trên, không thêm Từ chối -->
-                                        <span th:if="${acc.approvalStatus.name() == 'REJECTED'}"
-                                              style="font-size:11px;color:#dc2626;align-self:center;white-space:nowrap;">
-                                            Đã từ chối
-                                        </span>
-                                        <button type="button" class="btn btn--sm"
-                                                style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;cursor:pointer;"
+                                        <button type="button" class="btn btn--ghost btn--sm"
+                                                title="Cập nhật tọa độ AR"
                                                 th:attr="data-id=${acc.id},data-name=${acc.name},data-address=${acc.address ?: ''},data-city=${acc.city ?: ''},data-lat=${acc.latitude},data-lng=${acc.longitude},data-elat=${acc.entranceLatitude},data-elng=${acc.entranceLongitude},data-verified=${acc.coordinateVerified}"
                                                 onclick="openAccCoordModal(this)">
-                                            📍 Tọa độ AR
+                                            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
                                         </button>
                                     </div>
                                 </td>
@@ -227,15 +227,67 @@
         </div>
     </div>
 
+    <!-- Modal chi tiết cơ sở lưu trú -->
+    <div id="acc-detail-modal" class="modal-overlay">
+        <div class="modal-box modal-box--detail">
+            <div class="modal-header">
+                <h4 id="detail-acc-name">Chi tiết cơ sở lưu trú</h4>
+                <button type="button" onclick="closeAccDetailModal()" class="modal-close-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+                    <span id="detail-acc-type" class="badge badge--blue"></span>
+                    <span id="detail-acc-status" class="badge"></span>
+                    <span id="detail-acc-gps-badge" class="badge"></span>
+                </div>
+                <div class="acc-detail-grid">
+                    <div class="acc-detail-item">
+                        <div class="acc-detail-label">Đối tác quản lý</div>
+                        <div class="acc-detail-val" id="detail-acc-partner">—</div>
+                        <div style="font-size:12px;color:var(--tm-muted);margin-top:2px;" id="detail-acc-email"></div>
+                    </div>
+                    <div class="acc-detail-item">
+                        <div class="acc-detail-label">Đánh giá &amp; Ngày tạo</div>
+                        <div class="acc-detail-val" id="detail-acc-rating">—</div>
+                        <div style="font-size:12px;color:var(--tm-muted);margin-top:2px;" id="detail-acc-created"></div>
+                    </div>
+                    <div class="acc-detail-item acc-detail-item--full">
+                        <div class="acc-detail-label">Địa chỉ &amp; Tọa độ AR</div>
+                        <div class="acc-detail-val" id="detail-acc-address">—</div>
+                        <div style="font-size:12px;color:var(--tm-muted);margin-top:3px;" id="detail-acc-coords"></div>
+                    </div>
+                    <div class="acc-detail-item acc-detail-item--full">
+                        <div class="acc-detail-label">Mô tả</div>
+                        <div class="acc-detail-val" style="font-weight:400;" id="detail-acc-desc">Chưa có mô tả.</div>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <a id="detail-acc-public-link" href="/accommodations" target="_blank" rel="noopener" class="btn-cancel-m">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Xem trang khách
+                    </a>
+                    <button type="button" id="detail-acc-coord-btn" class="btn-cancel-m">
+                        <i class="fa-solid fa-location-dot"></i> Tọa độ AR
+                    </button>
+                    <form id="detail-acc-approve-form" method="post" style="display:none;">
+                        <button type="submit" class="btn-approve-m">Duyệt</button>
+                    </form>
+                    <button type="button" id="detail-acc-reject-btn" class="btn-reject-m" style="display:none;">
+                        Từ chối
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal từ chối cơ sở lưu trú -->
     <div id="acc-reject-modal" class="modal-overlay">
         <div class="modal-box">
             <div class="modal-header">
                 <h4><i class="fa-solid fa-ban" style="color:#ef4444;margin-right:8px;"></i> Từ chối cơ sở lưu trú</h4>
-                <button onclick="closeAccRejectModal()" class="modal-close-btn">✕</button>
+                <button onclick="closeAccRejectModal()" class="modal-close-btn"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="modal-body">
-                <div style="margin-bottom:10px;font-size:13.5px;color:#374151;font-weight:500;">Nhập lý do từ chối để Partner biết cần chỉnh sửa gì:</div>
+                <div style="margin-bottom:10px;font-size:13.5px;color:var(--tm-text);font-weight:500;">Nhập lý do từ chối để Partner biết cần chỉnh sửa gì:</div>
                 <form id="acc-reject-form" method="post" th:action="@{/admin/accommodations/0/reject}">
                     <textarea name="rejectReason" rows="4"
                               placeholder="VD: Hình ảnh chưa đủ, thiếu thông tin giấy phép kinh doanh..." required></textarea>
@@ -253,47 +305,47 @@
         <div class="modal-box">
             <div class="modal-header">
                 <h4><i class="fa-solid fa-location-dot" style="color:#0284c7;margin-right:8px;"></i> Tọa độ GPS Dẫn đường AR</h4>
-                <button onclick="closeAccCoordModal()" class="modal-close-btn">✕</button>
+                <button onclick="closeAccCoordModal()" class="modal-close-btn"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="modal-body">
-                <div id="coord-acc-title" style="font-weight:700;color:#0f172a;font-size:14px;"></div>
-                <div id="coord-acc-addr" style="font-size:12px;color:#64748b;margin-bottom:10px;"></div>
+                <div id="coord-acc-title" style="font-weight:700;color:var(--tm-text);font-size:14px;"></div>
+                <div id="coord-acc-addr" style="font-size:12px;color:var(--tm-muted);margin-bottom:10px;"></div>
                 <a id="coord-gmaps-link" href="https://www.google.com/maps" target="_blank" rel="noopener"
-                   style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#0284c7;text-decoration:none;margin-bottom:12px;">
-                    <i class="fa-solid fa-map-location-dot"></i> Mở trên Google Maps để lấy tọa độ thực (chuột phải vào điểm đón) ↗
+                   style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--tm-primary);text-decoration:none;margin-bottom:12px;">
+                    <i class="fa-solid fa-map-location-dot"></i> Mở trên Google Maps để lấy tọa độ thực <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;"></i>
                 </a>
                 <form id="acc-coord-form" method="post" th:action="@{/admin/accommodations/0/coordinates}">
                     <div style="margin-bottom:10px;">
-                        <label style="font-size:12px;font-weight:600;color:#475569;display:block;margin-bottom:4px;">Dán nhanh từ Google Maps (VD: 11.940419, 108.458313)</label>
+                        <label style="font-size:12px;font-weight:600;color:var(--tm-muted);display:block;margin-bottom:4px;">Dán nhanh từ Google Maps (VD: 11.940419, 108.458313)</label>
                         <input id="coord-quick-paste" type="text" placeholder="Dán chuỗi 'lat, lng' vào đây để tự tách..."
                                oninput="parseQuickCoord(this.value)"
-                               style="width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;box-sizing:border-box;" />
+                               style="width:100%;padding:8px 12px;border:1px solid var(--tm-line);background:var(--tm-surface-alt);color:var(--tm-text);border-radius:8px;font-size:13px;box-sizing:border-box;" />
                     </div>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
                         <div>
-                            <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Vĩ độ (Latitude)</label>
+                            <label style="font-size:12px;font-weight:600;color:var(--tm-text);display:block;margin-bottom:4px;">Vĩ độ (Latitude)</label>
                             <input id="coord-lat" name="latitude" type="number" step="any" min="-90" max="90"
-                                   style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;box-sizing:border-box;" />
+                                   style="width:100%;padding:8px 10px;border:1px solid var(--tm-line);background:var(--tm-surface-alt);color:var(--tm-text);border-radius:8px;font-size:13px;box-sizing:border-box;" />
                         </div>
                         <div>
-                            <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Kinh độ (Longitude)</label>
+                            <label style="font-size:12px;font-weight:600;color:var(--tm-text);display:block;margin-bottom:4px;">Kinh độ (Longitude)</label>
                             <input id="coord-lng" name="longitude" type="number" step="any" min="-180" max="180"
-                                   style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;box-sizing:border-box;" />
+                                   style="width:100%;padding:8px 10px;border:1px solid var(--tm-line);background:var(--tm-surface-alt);color:var(--tm-text);border-radius:8px;font-size:13px;box-sizing:border-box;" />
                         </div>
                     </div>
                     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
                         <div>
-                            <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Vĩ độ cổng đón (tùy chọn)</label>
+                            <label style="font-size:12px;font-weight:600;color:var(--tm-text);display:block;margin-bottom:4px;">Vĩ độ cổng đón (tùy chọn)</label>
                             <input id="coord-elat" name="entranceLatitude" type="number" step="any" min="-90" max="90"
-                                   style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;box-sizing:border-box;" />
+                                   style="width:100%;padding:8px 10px;border:1px solid var(--tm-line);background:var(--tm-surface-alt);color:var(--tm-text);border-radius:8px;font-size:13px;box-sizing:border-box;" />
                         </div>
                         <div>
-                            <label style="font-size:12px;font-weight:600;color:#334155;display:block;margin-bottom:4px;">Kinh độ cổng đón (tùy chọn)</label>
+                            <label style="font-size:12px;font-weight:600;color:var(--tm-text);display:block;margin-bottom:4px;">Kinh độ cổng đón (tùy chọn)</label>
                             <input id="coord-elng" name="entranceLongitude" type="number" step="any" min="-180" max="180"
-                                   style="width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;box-sizing:border-box;" />
+                                   style="width:100%;padding:8px 10px;border:1px solid var(--tm-line);background:var(--tm-surface-alt);color:var(--tm-text);border-radius:8px;font-size:13px;box-sizing:border-box;" />
                         </div>
                     </div>
-                    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#0f172a;font-weight:600;cursor:pointer;margin-bottom:8px;">
+                    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--tm-text);font-weight:600;cursor:pointer;margin-bottom:8px;">
                         <input id="coord-verified" name="verified" type="checkbox" value="true" />
                         Xác nhận tọa độ thực tế đạt chuẩn cho AR Navigation
                     </label>
@@ -320,16 +372,85 @@
             document.querySelectorAll('[data-acc-type]').forEach(function(btn){
                 if (btn.classList.contains('active')) accTypeFilter = btn.dataset.accType;
             });
+            var q = ((document.getElementById('acc-search') || {}).value || '').toLowerCase().trim();
             var visible = 0;
             document.querySelectorAll('tr[data-acc-status]').forEach(function(row){
                 var s = row.dataset.accStatus, t = row.dataset.accType;
+                var search = (row.dataset.accSearch || '').toLowerCase();
                 var show = (accStatusFilter === 'all' || s === accStatusFilter) &&
-                           (accTypeFilter === 'all' || t === accTypeFilter);
+                           (accTypeFilter === 'all' || t === accTypeFilter) &&
+                           (!q || search.includes(q));
                 row.style.display = show ? '' : 'none';
                 if (show) visible++;
             });
             var countEl = document.getElementById('acc-count');
             if (countEl) countEl.textContent = visible + ' kết quả';
+        }
+
+        function openAccDetailModal(btn) {
+            var d = btn.dataset;
+            document.getElementById('detail-acc-name').textContent = d.name || 'Chi tiết cơ sở lưu trú';
+            document.getElementById('detail-acc-type').textContent = d.typeLabel || 'Cơ sở lưu trú';
+            var stEl = document.getElementById('detail-acc-status');
+            stEl.textContent = d.statusLabel || '';
+            stEl.className = 'badge ' + (d.statusCode === 'APPROVED' ? 'badge--success' : (d.statusCode === 'REJECTED' ? 'badge--danger' : 'badge--warning'));
+
+            var gpsEl = document.getElementById('detail-acc-gps-badge');
+            var hasCoords = d.hasCoords === 'true';
+            gpsEl.textContent = hasCoords ? ('AR: ' + d.navLat + ', ' + d.navLng) : 'Chưa xác thực GPS';
+            gpsEl.className = 'badge ' + (hasCoords ? 'badge--success' : 'badge--warning');
+
+            document.getElementById('detail-acc-partner').textContent = d.partnerName || 'Chưa gán đối tác';
+            document.getElementById('detail-acc-email').textContent = d.partnerEmail || '';
+
+            var reviews = parseInt(d.reviewCount || '0', 10);
+            document.getElementById('detail-acc-rating').textContent = reviews > 0
+                ? (d.rating + ' / 5.0 (' + reviews + ' đánh giá)')
+                : 'Chưa có đánh giá';
+            document.getElementById('detail-acc-created').textContent = d.created ? ('Ngày tạo: ' + d.created) : '';
+
+            var addrText = [d.address, d.city].filter(Boolean).join(', ');
+            document.getElementById('detail-acc-address').textContent = addrText || 'Chưa cập nhật địa chỉ';
+            document.getElementById('detail-acc-coords').textContent = hasCoords
+                ? ('Tọa độ dẫn đường AR: ' + d.navLat + ', ' + d.navLng + (d.verified === 'true' ? ' (Đã xác thực)' : ' (Chưa xác thực thủ công)'))
+                : 'Chưa có tọa độ dẫn đường AR hợp lệ.';
+            document.getElementById('detail-acc-desc').textContent = d.desc || 'Chưa có mô tả chi tiết.';
+
+            var pubLink = document.getElementById('detail-acc-public-link');
+            pubLink.href = '/accommodations/' + d.id;
+            pubLink.style.display = d.statusCode === 'APPROVED' ? 'inline-flex' : 'none';
+
+            var coordBtn = document.getElementById('detail-acc-coord-btn');
+            coordBtn.onclick = function() {
+                closeAccDetailModal();
+                openAccCoordModal(btn);
+            };
+
+            var approveForm = document.getElementById('detail-acc-approve-form');
+            if (d.statusCode !== 'APPROVED') {
+                approveForm.action = '/admin/accommodations/' + d.id + '/approve';
+                approveForm.style.display = 'inline';
+            } else {
+                approveForm.style.display = 'none';
+            }
+
+            var rejectBtn = document.getElementById('detail-acc-reject-btn');
+            if (d.statusCode === 'PENDING') {
+                rejectBtn.style.display = 'inline-flex';
+                rejectBtn.onclick = function() {
+                    closeAccDetailModal();
+                    openAccRejectModal(d.id);
+                };
+            } else {
+                rejectBtn.style.display = 'none';
+            }
+
+            document.getElementById('acc-detail-modal').classList.add('active');
+        }
+
+        function closeAccDetailModal() {
+            var modal = document.getElementById('acc-detail-modal');
+            if (modal) modal.classList.remove('active');
         }
 
         function openAccRejectModal(id) {
@@ -411,6 +532,16 @@
                 coordModal.addEventListener('click', function(e){
                     if (e.target === this) closeAccCoordModal();
                 });
+            }
+            var detailModal = document.getElementById('acc-detail-modal');
+            if (detailModal) {
+                detailModal.addEventListener('click', function(e){
+                    if (e.target === this) closeAccDetailModal();
+                });
+            }
+            var searchEl = document.getElementById('acc-search');
+            if (searchEl) {
+                searchEl.addEventListener('input', filterAcc);
             }
 
             // Auto-activate tab từ URL query param

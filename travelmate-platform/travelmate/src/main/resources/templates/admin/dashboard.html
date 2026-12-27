@@ -15,7 +15,6 @@
             <div class="tm-page-head">
                 <div>
                     <h1 class="tm-page-title">Tổng quan vận hành</h1>
-                    <p class="tm-page-subtitle">Theo dõi doanh thu, cơ cấu dịch vụ và các hạng mục cần xử lý trên toàn hệ thống TravelMate.</p>
                 </div>
                 <div class="tm-head-actions">
                     <span th:if="${dash != null and dash.sandboxMode}" class="tm-badge tm-badge--neutral">Cổng VNPAY Sandbox</span>
@@ -37,10 +36,7 @@
                      th:classappend="${alert.tone == 'danger' ? ' tm-alert--danger' : (alert.tone == 'warning' ? ' tm-alert--warning' : ' tm-alert--info')}">
                     <div class="tm-alert-main">
                         <th:block th:replace="~{fragments/admin-icons :: icon('alert', 18)}"></th:block>
-                        <div>
-                            <strong th:text="${alert.title}">Cảnh báo vận hành</strong>
-                            <span th:text="${alert.detail}">Chi tiết cảnh báo</span>
-                        </div>
+                        <strong th:text="${alert.title}">Cảnh báo vận hành</strong>
                     </div>
                     <a th:if="${alert.url != null}" th:href="${alert.url}" class="tm-btn tm-btn--sm" th:text="${alert.actionLabel}">Xem chi tiết</a>
                 </div>
@@ -59,8 +55,6 @@
                     <div class="tm-kpi-value"
                          data-tm-counter="true"
                          th:text="${#numbers.formatDecimal(dash.totalOnlineRevenue, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</div>
-                    <div class="tm-kpi-sub"
-                         th:text="${dash.totalRevenueTransactions} + ' giao dịch đã ghi nhận trên 3 luồng dịch vụ'">0 giao dịch</div>
                 </a>
 
                 <!-- 2. Doanh thu nền tảng -->
@@ -74,8 +68,6 @@
                     <div class="tm-kpi-value"
                          data-tm-counter="true"
                          th:text="${#numbers.formatDecimal(dash.platformRevenue, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</div>
-                    <div class="tm-kpi-sub"
-                         th:text="'Hoa hồng phòng: ' + ${#numbers.formatDecimal(dash.standaloneRoomCommission.add(dash.tourStayCommission), 1, 'POINT', 0, 'COMMA')} + 'đ · Tour: ' + ${#numbers.formatDecimal(dash.tourNetRevenue, 1, 'POINT', 0, 'COMMA')} + 'đ'">Hoa hồng + Tour</div>
                 </a>
 
                 <!-- 3. Tiền chờ quyết toán -->
@@ -89,8 +81,6 @@
                     <div class="tm-kpi-value"
                          data-tm-counter="true"
                          th:text="${#numbers.formatDecimal(dash.pendingSettlementAmount, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</div>
-                    <div class="tm-kpi-sub"
-                         th:text="'Gồm ' + ${dash.pendingSettlementBatchCount} + ' kỳ chờ chi (' + ${#numbers.formatDecimal(dash.pendingSettlementBatchAmount, 1, 'POINT', 0, 'COMMA')} + 'đ) · ' + ${dash.paidSettlementBatchCount} + ' kỳ đã chi'">0 kỳ chờ chi</div>
                 </a>
 
                 <!-- 4. Đơn đặt hệ sinh thái -->
@@ -104,8 +94,6 @@
                     <div class="tm-kpi-value"
                          data-tm-counter="true"
                          th:text="${dash.totalEcosystemOrders}">0</div>
-                    <div class="tm-kpi-sub"
-                         th:text="${dash.standaloneOrderCount} + ' đơn phòng lẻ · ' + ${dash.tripOrderCount} + ' đơn Tour & Combo'">0 phòng lẻ · 0 Tour</div>
                 </a>
             </section>
 
@@ -116,9 +104,6 @@
                     <div class="tm-card-head">
                         <div>
                             <h2 class="tm-card-title">Diễn biến doanh thu và đơn đặt</h2>
-                            <p class="tm-card-desc">
-                                Thống kê theo thời gian (<span id="tm-chart-period-label">14 ngày qua</span>), tách bạch giữa phòng lẻ và Tour &amp; Combo.
-                            </p>
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                             <div class="tm-seg-pills" role="group" aria-label="Loại số liệu">
@@ -164,7 +149,6 @@
                     <div class="tm-card-head">
                         <div>
                             <h2 class="tm-card-title">Cơ cấu dịch vụ</h2>
-                            <p class="tm-card-desc">Tách bạch tiền phòng lẻ, chặng lưu trú Tour và dịch vụ Tour.</p>
                         </div>
                     </div>
 
@@ -213,43 +197,31 @@
                     <div class="tm-stream-list">
                         <div class="tm-stream-row">
                             <div class="tm-stream-left">
-                                <span class="tm-legend-dot" style="background: var(--tm-primary); margin-top: 6px;"></span>
-                                <div>
-                                    <strong>Phòng đặt lẻ</strong>
-                                    <small th:text="${dash.standaloneRoomPaidCount} + ' đơn · HH ' + ${#numbers.formatDecimal(dash.standaloneRoomCommission, 1, 'POINT', 0, 'COMMA')} + 'đ'">0 đơn</small>
-                                </div>
+                                <span class="tm-legend-dot" style="background: var(--tm-primary);"></span>
+                                <strong>Phòng đặt lẻ</strong>
                             </div>
                             <div class="tm-stream-right">
                                 <strong th:text="${#numbers.formatDecimal(dash.standaloneRoomGross, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</strong>
-                                <small th:text="'Đối tác: ' + ${#numbers.formatDecimal(dash.standaloneRoomPayout, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</small>
                             </div>
                         </div>
 
                         <div class="tm-stream-row">
                             <div class="tm-stream-left">
-                                <span class="tm-legend-dot" style="background: var(--tm-ocean); margin-top: 6px;"></span>
-                                <div>
-                                    <strong>Lưu trú Tour &amp; Combo</strong>
-                                    <small th:text="${dash.tourStayPaidCount} + ' chặng · HH ' + ${#numbers.formatDecimal(dash.tourStayCommission, 1, 'POINT', 0, 'COMMA')} + 'đ'">0 chặng</small>
-                                </div>
+                                <span class="tm-legend-dot" style="background: var(--tm-ocean);"></span>
+                                <strong>Lưu trú Tour &amp; Combo</strong>
                             </div>
                             <div class="tm-stream-right">
                                 <strong th:text="${#numbers.formatDecimal(dash.tourStayGross, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</strong>
-                                <small th:text="'Đối tác: ' + ${#numbers.formatDecimal(dash.tourStayPayout, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</small>
                             </div>
                         </div>
 
                         <div class="tm-stream-row">
                             <div class="tm-stream-left">
-                                <span class="tm-legend-dot" style="background: var(--tm-navy); margin-top: 6px;"></span>
-                                <div>
-                                    <strong>Dịch vụ Tour du lịch</strong>
-                                    <small th:text="${dash.tourPaidOrderCount} + ' đơn tổng · Đã tách phòng'">0 đơn</small>
-                                </div>
+                                <span class="tm-legend-dot" style="background: var(--tm-navy);"></span>
+                                <strong>Dịch vụ Tour du lịch</strong>
                             </div>
                             <div class="tm-stream-right">
                                 <strong th:text="${#numbers.formatDecimal(dash.tourNetRevenue, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</strong>
-                                <small th:text="${dash.tourAdminVoucherCost > 0} ? ('Ưu đãi: ' + ${#numbers.formatDecimal(dash.tourAdminVoucherCost, 1, 'POINT', 0, 'COMMA')} + 'đ') : 'Doanh thu ròng'">Doanh thu ròng</small>
                             </div>
                         </div>
                     </div>
@@ -263,7 +235,6 @@
                     <div class="tm-card-head" style="padding: 18px 20px 14px; margin-bottom: 0; border-bottom: 1px solid var(--tm-line);">
                         <div>
                             <h2 class="tm-card-title">Đơn đặt gần đây</h2>
-                            <p class="tm-card-desc">Gộp đơn phòng lẻ và đơn tổng Tour &amp; Combo mới nhất.</p>
                         </div>
                         <div style="display: flex; gap: 8px;">
                             <a href="/admin/bookings" class="tm-btn tm-btn--sm">Đặt phòng</a>
@@ -326,7 +297,6 @@
                     <div class="tm-card-head">
                         <div>
                             <h2 class="tm-card-title">Công việc cần xử lý</h2>
-                            <p class="tm-card-desc">Chọn từng mục để xử lý nghiệp vụ tồn đọng.</p>
                         </div>
                     </div>
 
@@ -345,7 +315,6 @@
                                 </span>
                                 <div class="tm-queue-copy">
                                     <strong th:text="${q.title}">Mục xử lý</strong>
-                                    <small th:text="${q.subtitle}">Mô tả</small>
                                 </div>
                             </div>
                             <span class="tm-badge"

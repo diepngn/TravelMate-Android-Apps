@@ -4,12 +4,23 @@
 <head>
     <th:block th:replace="~{fragments/admin-layout :: adminHeadTags('Quản lý đánh giá')}"></th:block>
     <style>
-        .review-score { display:inline-flex;align-items:center;justify-content:center;min-width:48px;padding:4px 9px;border-radius:999px;background:var(--tm-warning-bg);color:var(--tm-warning);font-size:0.82rem;font-weight:800;border:1px solid var(--tm-warning-border); }
-        .review-comment { font-size: 13px; color: var(--tm-text); max-width: 350px; line-height: 1.5; }
-        .badge-hidden { display:inline-block;margin-top:3px;background:var(--tm-danger-bg);color:var(--tm-danger);font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px; }
+        .review-score { display:inline-flex;align-items:center;gap:4px;justify-content:center;min-width:52px;padding:4px 10px;border-radius:999px;background:var(--tm-warning-bg);color:var(--tm-warning);font-size:0.8rem;font-weight:800;border:1px solid var(--tm-warning-border);white-space:nowrap; }
+        .r-status { display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap; }
+        .r-status--visible { background:var(--tm-success-bg);color:var(--tm-success); }
+        .r-status--hidden { background:var(--tm-danger-bg);color:var(--tm-danger); }
         .admin-reviews-table-wrap { margin-bottom: 20px; }
-        .admin-reviews-table { min-width: 1200px; width: 100%; border-collapse: separate; border-spacing: 0; }
+        .admin-reviews-table { width: 100%; border-collapse: separate; border-spacing: 0; }
         .admin-reviews-table th, .admin-reviews-table td { padding: 10px 12px; vertical-align: middle; }
+        .review-actions { display:flex;gap:6px;flex-wrap:wrap;align-items:center; }
+        .modal-overlay { display:none;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;background:var(--tm-scrim);backdrop-filter:blur(4px);padding:16px; }
+        .modal-overlay.active { display:flex; }
+        .modal-box--review { width:min(580px,100%);max-height:90vh;overflow:auto; }
+        .review-detail-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0; }
+        .review-detail-item { border:1px solid var(--tm-line);border-radius:10px;background:var(--tm-surface-alt);padding:10px 12px; }
+        .review-detail-item--full { grid-column:1 / -1; }
+        .review-detail-label { font-size:11px;color:var(--tm-muted);margin-bottom:3px;font-weight:600; }
+        .review-detail-val { font-size:13px;color:var(--tm-text);font-weight:600;line-height:1.45;word-break:break-word; }
+        @media (max-width:600px) { .review-detail-grid { grid-template-columns:1fr; } }
     </style>
 </head>
 
@@ -26,7 +37,6 @@
                 <div class="tm-page-head">
                     <div>
                         <h1 class="tm-page-title">Quản lý đánh giá</h1>
-                        <p class="tm-page-subtitle">Kiểm duyệt đánh giá cơ sở lưu trú và đồng bộ điểm trung bình hiển thị trên hệ thống.</p>
                     </div>
                 </div>
                 <!-- Flash messages -->
@@ -40,30 +50,30 @@
                 <!-- Stats -->
                 <div class="stats-grid" style="margin-bottom: var(--space-5);">
                     <div class="stats-card">
-                        <div class="stats-card__icon" style="background:#fef3c7;color:#d97706;">⭐</div>
+                        <div class="stats-card__icon" style="background:#fef3c7;color:#d97706;"><i class="fa-solid fa-star"></i></div>
                         <div>
                             <div class="stats-card__value" th:text="${totalCount}">0</div>
                             <div class="stats-card__label">Tổng đánh giá</div>
                         </div>
                     </div>
                     <div class="stats-card">
-                        <div class="stats-card__icon" style="background:#dcfce7;color:#15803d;">👁</div>
+                        <div class="stats-card__icon" style="background:#dcfce7;color:#15803d;"><i class="fa-solid fa-eye"></i></div>
                         <div>
                             <div class="stats-card__value" th:text="${visibleCount}">0</div>
                             <div class="stats-card__label">Đang hiển thị</div>
                         </div>
                     </div>
                     <div class="stats-card">
-                        <div class="stats-card__icon" style="background:#fce7f3;color:#9d174d;">🙈</div>
+                        <div class="stats-card__icon" style="background:#fee2e2;color:#b91c1c;"><i class="fa-solid fa-eye-slash"></i></div>
                         <div>
                             <div class="stats-card__value" th:text="${hiddenCount}">0</div>
                             <div class="stats-card__label">Đã ẩn</div>
                         </div>
                     </div>
                     <div class="stats-card">
-                        <div class="stats-card__icon" style="background:#dbeafe;color:#2563eb;">📊</div>
+                        <div class="stats-card__icon" style="background:#dbeafe;color:#2563eb;"><i class="fa-solid fa-chart-simple"></i></div>
                         <div>
-                            <div class="stats-card__value" th:text="${avgRating} + ' / 5.0 ★'">0.0 / 5.0 ★</div>
+                            <div class="stats-card__value" th:text="${avgRating} + ' / 5.0'">0.0 / 5.0</div>
                             <div class="stats-card__label">Điểm trung bình</div>
                         </div>
                     </div>
@@ -76,7 +86,7 @@
                     <button class="filter-tab" data-score-filter="4">4 sao</button>
                     <button class="filter-tab" data-score-filter="3">3 sao</button>
                     <button class="filter-tab" data-score-filter="low">1–2 sao</button>
-                    <input type="text" id="review-search" class="form-control" placeholder="🔍 Tìm theo khách, cơ sở..." style="width:220px;" />
+                    <input type="text" id="review-search" class="form-control" placeholder="Tìm khách, cơ sở, mã đơn..." style="width:230px;" />
                     <span style="margin-left:auto;font-size:13px;color:#6b7280;" id="review-count"></span>
                 </div>
 
@@ -88,85 +98,127 @@
                                 <th>#</th>
                                 <th>Khách hàng</th>
                                 <th>Cơ sở lưu trú</th>
-                                <th>Mã booking</th>
                                 <th>Đánh giá</th>
-                                <th>Nội dung</th>
+                                <th>Trạng thái</th>
                                 <th>Ngày</th>
-                                <th>Hành động</th>
+                                <th>Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr th:if="${#lists.isEmpty(reviews)}">
-                                <td colspan="8" style="text-align:center;padding:32px;color:var(--color-text-muted);">
-                                    <div style="font-size:32px;margin-bottom:8px;">📭</div>
+                                <td colspan="7" style="text-align:center;padding:32px;color:var(--color-text-muted);">
+                                    <div style="font-size:24px;margin-bottom:8px;opacity:.45;"><i class="fa-solid fa-star"></i></div>
                                     Chưa có đánh giá nào trong hệ thống.
                                 </td>
                             </tr>
                             <tr th:each="r, stat : ${reviews}"
-                                th:attr="data-score=${r.rating},data-review-search=${r.user.name + ' ' + r.accommodation.name}"
-                                th:style="${r.isHidden} ? 'opacity:0.55;background:#fafafa;' : ''">
+                                th:attr="data-score=${r.rating},
+                                         data-review-search=${(r.user != null ? r.user.name : '') + ' ' + (r.accommodation != null ? r.accommodation.name : '') + ' ' + (r.booking != null ? r.booking.bookingCode : '') + ' ' + (r.comment ?: '')}"
+                                th:style="${r.isHidden} ? 'opacity:0.6;background:var(--tm-surface-alt);' : ''">
                                 <td th:text="${stat.index + 1}" style="color:var(--color-text-muted);">1</td>
-                                <!-- Khách hàng -->
                                 <td>
-                                    <div style="font-weight:600;" th:text="${r.user.name}">User</div>
-                                    <div style="font-size:11px;color:var(--color-text-muted);" th:text="${r.user.email}">email</div>
+                                    <div style="font-weight:600;" th:text="${r.user != null ? r.user.name : '—'}">Khách hàng</div>
                                 </td>
-                                <!-- Cơ sở lưu trú -->
                                 <td>
-                                    <div style="font-weight:500;" th:text="${r.accommodation.name}">Khách sạn</div>
-                                    <div style="font-size:12px;color:var(--color-text-muted);" th:text="${r.accommodation.city}">Thành phố</div>
+                                    <div style="font-weight:500;" th:text="${r.accommodation != null ? r.accommodation.name : '—'}">Cơ sở</div>
                                 </td>
-                                <!-- Mã booking -->
-                                <td style="font-family:monospace;font-size:12px;color:var(--color-primary);font-weight:600;"
-                                    th:text="${r.booking.bookingCode}">BK-XXX</td>
-                                <!-- Rating -->
                                 <td>
-                                    <div class="review-score" th:text="${r.rating} + ' ★'">5 ★</div>
-                                    <span th:if="${r.isHidden}" class="badge-hidden">🙈 Đã ẩn</span>
+                                    <div class="review-score">
+                                        <span th:text="${r.rating}">5</span>
+                                        <i class="fa-solid fa-star" style="font-size:11px;"></i>
+                                    </div>
                                 </td>
-                                <!-- Comment -->
                                 <td>
-                                    <div class="review-comment" th:text="${r.comment}">Nội dung</div>
+                                    <span class="r-status"
+                                          th:classappend="${r.isHidden ? 'r-status--hidden' : 'r-status--visible'}"
+                                          th:text="${r.isHidden ? 'Đã ẩn' : 'Hiển thị'}">Hiển thị</span>
                                 </td>
-                                <!-- Ngày -->
                                 <td style="font-size:12px;color:var(--color-text-muted);white-space:nowrap;"
-                                    th:text="${#temporals.format(r.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
-                                <!-- Hành động -->
+                                    th:text="${r.createdAt != null ? #temporals.format(r.createdAt, 'dd/MM/yyyy') : '—'}">01/01/2026</td>
                                 <td>
-                                    <!-- Nếu chưa ẩn: nút Ẩn khỏi trang User -->
-                                    <form th:if="${!r.isHidden}"
-                                          th:action="@{/admin/reviews/{id}/delete(id=${r.id})}"
-                                          method="post" style="display:inline;">
-                                        <button type="submit"
-                                                style="background:#6b7280;color:#fff;border:none;border-radius:7px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;"
-                                                onclick="return confirm('Ẩn đánh giá này khỏi trang User? Rating cơ sở sẽ được tính lại. Admin có thể hiện lại bất kỳ lúc nào.')">
-                                            🙈 Ẩn khỏi User
+                                    <div class="review-actions">
+                                        <button type="button" class="btn btn--primary btn--sm"
+                                                onclick="openReviewDetailModal(this)"
+                                                th:attr="data-id=${r.id},
+                                                         data-user-name=${r.user != null ? r.user.name : '—'},
+                                                         data-user-email=${r.user != null ? r.user.email : ''},
+                                                         data-acc-name=${r.accommodation != null ? r.accommodation.name : '—'},
+                                                         data-acc-city=${r.accommodation != null ? r.accommodation.city : ''},
+                                                         data-booking-code=${r.booking != null ? r.booking.bookingCode : '—'},
+                                                         data-rating=${r.rating},
+                                                         data-comment=${r.comment ?: ''},
+                                                         data-hidden=${r.isHidden},
+                                                         data-created=${r.createdAt != null ? #temporals.format(r.createdAt, 'dd/MM/yyyy HH:mm') : '—'}">
+                                            Chi tiết
                                         </button>
-                                    </form>
-                                    <!-- Nếu đã ẩn: nút Hiện lại -->
-                                    <form th:if="${r.isHidden}"
-                                          th:action="@{/admin/reviews/{id}/unhide(id=${r.id})}"
-                                          method="post" style="display:inline;">
-                                        <button type="submit"
-                                                style="background:#059669;color:#fff;border:none;border-radius:7px;padding:5px 11px;font-size:12px;font-weight:600;cursor:pointer;"
-                                                onclick="return confirm('Hiện lại đánh giá này? Rating cơ sở lưu trú sẽ được cập nhật.')">
-                                            👁 Hiện lại
-                                        </button>
-                                    </form>
+                                        <form th:if="${!r.isHidden}"
+                                              th:action="@{/admin/reviews/{id}/delete(id=${r.id})}"
+                                              method="post" style="display:inline;">
+                                            <button type="submit"
+                                                    style="background:#6b7280;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;"
+                                                    onclick="return confirm('Ẩn đánh giá này khỏi trang người dùng?')">
+                                                Ẩn
+                                            </button>
+                                        </form>
+                                        <form th:if="${r.isHidden}"
+                                              th:action="@{/admin/reviews/{id}/unhide(id=${r.id})}"
+                                              method="post" style="display:inline;">
+                                            <button type="submit"
+                                                    style="background:#059669;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;"
+                                                    onclick="return confirm('Hiện lại đánh giá này?')">
+                                                Hiện lại
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
-
-                <!-- Note -->
-                <div style="margin-top:var(--space-4);padding:12px 16px;background:#f0f9ff;border-radius:8px;font-size:12px;color:#0369a1;border:1px solid #bae6fd;">
-                    <strong>📌 Lưu ý:</strong>
-                    Ẩn đánh giá <strong>không xóa vật lý</strong> — admin có thể hiện lại bất kỳ lúc nào.
-                    Khi ẩn/hiện, hệ thống tự động <strong>tính lại rating</strong> cho cơ sở lưu trú.
-                    User chỉ có thể đánh giá booking đã <strong>COMPLETED</strong>, mỗi booking chỉ được đánh giá 1 lần.
-                </div>
             </main>
+        </div>
+    </div>
+
+    <!-- Modal chi tiết đánh giá -->
+    <div id="review-detail-modal" class="modal-overlay">
+        <div class="modal-box modal-box--review">
+            <div class="modal-header">
+                <h4>Chi tiết đánh giá</h4>
+                <button type="button" onclick="closeReviewDetailModal()" class="modal-close-btn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body">
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+                    <span class="review-score"><span id="rd-rating">5</span> <i class="fa-solid fa-star" style="font-size:11px;"></i></span>
+                    <span id="rd-status" class="r-status"></span>
+                    <span style="font-size:12px;color:var(--tm-muted);margin-left:auto;" id="rd-created"></span>
+                </div>
+                <div class="review-detail-grid">
+                    <div class="review-detail-item">
+                        <div class="review-detail-label">Khách hàng</div>
+                        <div class="review-detail-val" id="rd-user-name">—</div>
+                        <div style="font-size:12px;color:var(--tm-muted);margin-top:2px;" id="rd-user-email"></div>
+                    </div>
+                    <div class="review-detail-item">
+                        <div class="review-detail-label">Cơ sở lưu trú</div>
+                        <div class="review-detail-val" id="rd-acc-name">—</div>
+                        <div style="font-size:12px;color:var(--tm-muted);margin-top:2px;" id="rd-acc-city"></div>
+                    </div>
+                    <div class="review-detail-item review-detail-item--full">
+                        <div class="review-detail-label">Mã đơn đặt phòng</div>
+                        <div class="review-detail-val" style="font-family:monospace;" id="rd-booking-code">—</div>
+                    </div>
+                    <div class="review-detail-item review-detail-item--full">
+                        <div class="review-detail-label">Nội dung đánh giá</div>
+                        <div class="review-detail-val" style="font-weight:400;" id="rd-comment">Không có nhận xét.</div>
+                    </div>
+                </div>
+                <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+                    <button type="button" onclick="closeReviewDetailModal()" class="btn btn--ghost btn--sm">Đóng</button>
+                    <form id="rd-toggle-form" method="post" style="display:inline;">
+                        <button type="submit" id="rd-toggle-btn" class="btn btn--primary btn--sm"></button>
+                    </form>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -206,7 +258,42 @@
         document.addEventListener('DOMContentLoaded', function(){
             filterReviews();
             document.getElementById('review-search').addEventListener('input', filterReviews);
+            var modal = document.getElementById('review-detail-modal');
+            if (modal) {
+                modal.addEventListener('click', function(e){
+                    if (e.target === modal) closeReviewDetailModal();
+                });
+            }
         });
+
+        function openReviewDetailModal(btn) {
+            var d = btn.dataset;
+            var isHidden = d.hidden === 'true';
+            document.getElementById('rd-rating').textContent = (d.rating || '0') + ' / 5';
+            var stEl = document.getElementById('rd-status');
+            stEl.textContent = isHidden ? 'Đã ẩn' : 'Hiển thị';
+            stEl.className = 'r-status ' + (isHidden ? 'r-status--hidden' : 'r-status--visible');
+            document.getElementById('rd-created').textContent = d.created || '';
+            document.getElementById('rd-user-name').textContent = d.userName || '—';
+            document.getElementById('rd-user-email').textContent = d.userEmail || '';
+            document.getElementById('rd-acc-name').textContent = d.accName || '—';
+            document.getElementById('rd-acc-city').textContent = d.accCity || '';
+            document.getElementById('rd-booking-code').textContent = d.bookingCode || '—';
+            document.getElementById('rd-comment').textContent = d.comment || 'Không có nội dung nhận xét.';
+
+            var form = document.getElementById('rd-toggle-form');
+            var toggleBtn = document.getElementById('rd-toggle-btn');
+            form.action = '/admin/reviews/' + d.id + (isHidden ? '/unhide' : '/delete');
+            toggleBtn.textContent = isHidden ? 'Hiện lại đánh giá' : 'Ẩn đánh giá';
+            toggleBtn.style.background = isHidden ? '#059669' : '#6b7280';
+
+            document.getElementById('review-detail-modal').classList.add('active');
+        }
+
+        function closeReviewDetailModal() {
+            var modal = document.getElementById('review-detail-modal');
+            if (modal) modal.classList.remove('active');
+        }
     </script>
 </body>
 

@@ -35,7 +35,7 @@
         .badge-hotel    { background:var(--tm-info-bg);color:var(--tm-info); }
         .badge-villa    { background:#fae8ff;color:#7e22ce; }
         .badge-homestay { background:var(--tm-success-bg);color:var(--tm-success); }
-        .badge-resort   { background:#fff7ed;color:#c2410c; }
+        .badge-resort   { background:var(--tm-warning-bg);color:var(--tm-warning); }
         .prog-wrap { display:flex;align-items:center;gap:8px; }
         .prog-bar  { flex:1;height:8px;border-radius:4px;background:var(--tm-well);overflow:hidden;min-width:60px; }
         .prog-fill { height:100%;border-radius:4px;transition:width .3s; }
@@ -46,25 +46,25 @@
 
         /* ── Table ── */
         .admin-content { overflow-x: hidden; }
-        .avail-table-wrap { background:#fff;border-radius:16px;border:1px solid #f1f5f9;box-shadow:0 1px 4px rgba(0,0,0,.05);overflow:hidden; }
+        .avail-table-wrap { background:var(--tm-surface);border-radius:16px;border:1px solid var(--tm-line);box-shadow:var(--tm-card-shadow);overflow:hidden; }
         .admin-availability-table-wrap {
             overflow-x: auto;
         }
-        .avail-table-head { display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #f8fafc; }
-        .avail-table-head h2 { margin:0;font-size:14px;font-weight:700;color:#0f172a; }
-        .table-count { font-size:12px;color:#64748b;background:#f8fafc;padding:3px 10px;border-radius:20px;font-weight:600; }
+        .avail-table-head { display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--tm-line); }
+        .avail-table-head h2 { margin:0;font-size:14px;font-weight:700;color:var(--tm-text); }
+        .table-count { font-size:12px;color:var(--tm-muted);background:var(--tm-surface-alt);border:1px solid var(--tm-line);padding:3px 10px;border-radius:20px;font-weight:600; }
         table.avail-tbl { width:100%;min-width:1200px;border-collapse:collapse; }
-        table.avail-tbl th { padding:10px 14px;font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;background:#fafafa;text-align:left;border-bottom:1px solid #f1f5f9;white-space:nowrap; }
-        table.avail-tbl td { padding:12px 14px;font-size:13px;color:#374151;border-bottom:1px solid #fafafa;vertical-align:middle; }
+        table.avail-tbl th { padding:10px 14px;font-size:11px;font-weight:700;color:var(--tm-muted);text-transform:uppercase;letter-spacing:.05em;background:var(--tm-surface-alt);text-align:left;border-bottom:1px solid var(--tm-line);white-space:nowrap; }
+        table.avail-tbl td { padding:12px 14px;font-size:13px;color:var(--tm-text);border-bottom:1px solid var(--tm-line);vertical-align:middle; }
         table.avail-tbl tr:last-child td { border-bottom:none; }
-        table.avail-tbl tbody tr:hover td { background:#fafbff; }
-        .acc-name { font-weight:700;color:#0f172a;font-size:13px;white-space:nowrap !important; }
-        .room-name { color:#374151;font-size:12.5px; }
-        .room-code { font-family:'JetBrains Mono',monospace;font-size:11px;color:#6366f1;background:#f0f0ff;padding:2px 6px;border-radius:4px;margin-left:4px; }
-        .city-text { font-size:12px;color:#64748b; }
-        .price-text { font-weight:600;color:#0f172a;font-size:12.5px;white-space:nowrap; }
+        table.avail-tbl tbody tr:hover td { background:var(--tm-hover); }
+        .acc-name { font-weight:700;color:var(--tm-text);font-size:13px;white-space:nowrap !important; }
+        .room-name { color:var(--tm-text);font-size:12.5px; }
+        .room-code { font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--tm-primary);background:var(--tm-primary-soft);padding:2px 6px;border-radius:4px;margin-left:4px; }
+        .city-text { font-size:12px;color:var(--tm-muted); }
+        .price-text { font-weight:600;color:var(--tm-text);font-size:12.5px;white-space:nowrap; }
         .qty-num { font-size:14px;font-weight:700; }
-        .qty-total   { color:#64748b; }
+        .qty-total   { color:var(--tm-muted); }
         .qty-occupied{ color:#f59e0b; }
         .qty-avail   { color:#16a34a; }
         .qty-zero    { color:#ef4444; }
@@ -72,8 +72,8 @@
         /* ── Empty / no-search states ── */
         .state-box { text-align:center;padding:60px 24px; }
         .state-box .state-icon { font-size:52px;margin-bottom:16px;opacity:.4; }
-        .state-box h3 { margin:0 0 8px;font-size:17px;font-weight:700;color:#1e293b; }
-        .state-box p  { margin:0;font-size:13px;color:#94a3b8;max-width:340px;margin:0 auto; }
+        .state-box h3 { margin:0 0 8px;font-size:17px;font-weight:700;color:var(--tm-text); }
+        .state-box p  { margin:0;font-size:13px;color:var(--tm-muted);max-width:340px;margin:0 auto; }
 
         /* ── Row highlight by status ── */
         tr.row-full td:first-child { border-left:3px solid #ef4444; }
@@ -81,10 +81,10 @@
         tr.row-available td:first-child { border-left:3px solid #22c55e; }
 
         /* ── Tooltip ── */
-        .owner-chip { display:inline-flex;align-items:center;gap:5px;padding:3px 9px;background:#f1f5f9;border-radius:20px;font-size:11px;color:#475569;font-weight:500;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+        .owner-chip { display:inline-flex;align-items:center;gap:5px;padding:3px 9px;background:var(--tm-surface-alt);border:1px solid var(--tm-line);border-radius:20px;font-size:11px;color:var(--tm-muted);font-weight:500;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 
         /* ── Legend ── */
-        .legend { display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:12px 20px;background:#fafafa;border-top:1px solid #f1f5f9;font-size:12px;color:#64748b; }
+        .legend { display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:12px 20px;background:var(--tm-surface-alt);border-top:1px solid var(--tm-line);font-size:12px;color:var(--tm-muted); }
         .legend-item { display:flex;align-items:center;gap:6px; }
         .legend-dot { width:10px;height:10px;border-radius:50%; }
     </style>
@@ -327,14 +327,14 @@
                                     <!-- Liên kết nhanh -->
                                     <td style="text-align:center;white-space:nowrap;">
                                         <a th:href="@{/admin/bookings}"
-                                           style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:700;background:#eff6ff;color:#2563eb;text-decoration:none;border:1px solid #bfdbfe;"
+                                           style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:700;background:var(--tm-info-bg);color:var(--tm-info);text-decoration:none;border:1px solid var(--tm-info-border);"
                                            title="Xem danh sách đơn đặt phòng">
-                                            📋 Đơn đặt
+                                            Đơn đặt
                                         </a>
                                         <a th:href="@{/accommodations/{id}(id=${r.accommodationId})}"
-                                           style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:700;background:#f0fdf4;color:#16a34a;text-decoration:none;border:1px solid #bbf7d0;margin-top:4px;"
-                                           title="Xem trang cơ sở lưu trú (user view)">
-                                            🏨 Cơ sở
+                                           style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:700;background:var(--tm-success-bg);color:var(--tm-success);text-decoration:none;border:1px solid var(--tm-success-border);margin-top:4px;"
+                                           title="Xem trang cơ sở lưu trú">
+                                            Cơ sở
                                         </a>
                                     </td>
                                 </tr>
@@ -343,11 +343,11 @@
                     </div>
                     <!-- Legend -->
                     <div class="legend">
-                        <span style="font-weight:600;color:#374151;">Chú thích:</span>
+                        <span style="font-weight:600;color:var(--tm-text);">Chú thích:</span>
                         <span class="legend-item"><span class="legend-dot" style="background:#22c55e;"></span> Còn phòng (trống &gt; 30%)</span>
                         <span class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span> Sắp hết (trống ≤ 30%)</span>
                         <span class="legend-item"><span class="legend-dot" style="background:#ef4444;"></span> Hết phòng (0 phòng trống)</span>
-                        <span style="margin-left:auto;font-size:11px;color:#94a3b8;">
+                        <span style="margin-left:auto;font-size:11px;color:var(--tm-muted);">
                             Tính cả đơn chờ duyệt, đã xác nhận và đang check-in
                         </span>
                     </div>

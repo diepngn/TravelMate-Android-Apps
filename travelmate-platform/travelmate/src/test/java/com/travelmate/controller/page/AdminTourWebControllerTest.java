@@ -49,7 +49,12 @@ class AdminTourWebControllerTest {
         mockMvc.perform(get("/admin/tours").with(user(new CustomUserDetails(admin))))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("TOUR-DLNT-4N3D")))
-                .andExpect(content().string(containsString("Danh mục Tour")));
+                .andExpect(content().string(containsString("Danh mục Tour")))
+                .andExpect(content().string(containsString("Đang mở bán")))
+                .andExpect(content().string(not(containsString("(Categories)"))))
+                .andExpect(content().string(not(containsString("Trang Tour Public"))))
+                .andExpect(content().string(not(containsString("DAY_DISCOVERY"))))
+                .andExpect(content().string(not(containsString(">ACTIVE<"))));
 
         mockMvc.perform(get("/admin/tours/{id}", sample.getId()).with(user(new CustomUserDetails(admin))))
                 .andExpect(status().isOk())
@@ -64,7 +69,15 @@ class AdminTourWebControllerTest {
 
         mockMvc.perform(get("/admin/trip-orders").with(user(new CustomUserDetails(admin))))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("TripOrder")));
+                .andExpect(content().string(containsString("Đơn Tour &amp; Combo")))
+                .andExpect(content().string(containsString("Đã xác nhận")))
+                .andExpect(content().string(not(containsString(">COMBO_TOUR_STAY<"))))
+                .andExpect(content().string(not(containsString(">TOUR_ONLY<"))))
+                .andExpect(content().string(not(containsString(">FULL_PAYMENT<"))))
+                .andExpect(content().string(not(containsString(">APPROVED<"))))
+                .andExpect(content().string(not(containsString(">CONFIRMED<"))))
+                .andExpect(content().string(not(containsString(">CANCELLED<"))))
+                .andExpect(content().string(not(containsString(">EXPIRED<"))));
 
         mockMvc.perform(get("/admin/tour-reviews").with(user(new CustomUserDetails(admin))))
                 .andExpect(status().isOk())
@@ -72,7 +85,7 @@ class AdminTourWebControllerTest {
 
         mockMvc.perform(get("/admin/revenue").with(user(new CustomUserDetails(admin))))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Tổng Hợp Hệ Sinh Thái")));
+                .andExpect(content().string(containsString("Tổng hợp doanh thu theo nguồn")));
     }
 
     @Test

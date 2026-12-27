@@ -359,7 +359,11 @@
 .tm-content .tm-table-wrap,
 .tm-content .user-table-wrap,
 .tm-content .admin-bookings-table-wrap,
-.tm-content .admin-reviews-table-wrap {
+.tm-content .admin-reviews-table-wrap,
+.tm-content .avail-table-wrap,
+.tm-content .rev-table-wrap,
+.tm-content .vtable-wrap,
+.tm-content .table-container {
   background: var(--tm-surface) !important;
   border: 1px solid var(--tm-line) !important;
   border-radius: var(--tm-radius-lg) !important;
@@ -371,7 +375,11 @@
 .tm-content .admin-table,
 .tm-content .user-table,
 .tm-content .breakdown-table,
-.tm-content .tm-table {
+.tm-content .tm-table,
+.tm-content table.avail-tbl,
+.tm-content .rev-table,
+.tm-content .vtable,
+.tm-content .table-container table {
   width: 100%;
   border-collapse: collapse;
   color: var(--tm-text);
@@ -382,7 +390,11 @@
 .tm-content .admin-table th,
 .tm-content .user-table th,
 .tm-content .breakdown-table th,
-.tm-content .tm-table th {
+.tm-content .tm-table th,
+.tm-content table.avail-tbl th,
+.tm-content .rev-table th,
+.tm-content .vtable th,
+.tm-content .table-container table th {
   height: 46px;
   padding: 10px 14px;
   text-align: left;
@@ -398,10 +410,14 @@
 .tm-content .admin-table td,
 .tm-content .user-table td,
 .tm-content .breakdown-table td,
-.tm-content .tm-table td {
+.tm-content .tm-table td,
+.tm-content table.avail-tbl td,
+.tm-content .rev-table td,
+.tm-content .vtable td,
+.tm-content .table-container table td {
   padding: 12px 14px;
   border-bottom: 1px solid var(--tm-line) !important;
-  color: var(--tm-text);
+  color: var(--tm-text) !important;
   vertical-align: middle;
 }
 
@@ -409,7 +425,11 @@
 .tm-content .admin-table tbody tr:last-child td,
 .tm-content .user-table tbody tr:last-child td,
 .tm-content .breakdown-table tbody tr:last-child td,
-.tm-content .tm-table tbody tr:last-child td {
+.tm-content .tm-table tbody tr:last-child td,
+.tm-content table.avail-tbl tbody tr:last-child td,
+.tm-content .rev-table tbody tr:last-child td,
+.tm-content .vtable tbody tr:last-child td,
+.tm-content .table-container table tbody tr:last-child td {
   border-bottom: 0 !important;
 }
 
@@ -417,7 +437,11 @@
 .tm-content .admin-table tbody tr:hover td,
 .tm-content .user-table tbody tr:hover td,
 .tm-content .breakdown-table tbody tr:hover td,
-.tm-content .tm-table tbody tr:hover td {
+.tm-content .tm-table tbody tr:hover td,
+.tm-content table.avail-tbl tbody tr:hover td,
+.tm-content .rev-table tbody tr:hover td,
+.tm-content .vtable tbody tr:hover td,
+.tm-content .table-container table tbody tr:hover td {
   background: var(--tm-hover) !important;
 }
 
@@ -712,31 +736,91 @@
 :root[data-theme="dark"] .tm-content [style*="background:#f8fafc"],
 :root[data-theme="dark"] .tm-content [style*="background: #f8fafc"],
 :root[data-theme="dark"] .tm-content [style*="background:#f1f5f9"],
-:root[data-theme="dark"] .tm-content [style*="background: #f1f5f9"] {
+:root[data-theme="dark"] .tm-content [style*="background: #f1f5f9"],
+:root[data-theme="dark"] .tm-content [style*="background:#fafafa"],
+:root[data-theme="dark"] .tm-content [style*="background: #fafafa"],
+:root[data-theme="dark"] .tm-content [style*="background:#f9fafb"],
+:root[data-theme="dark"] .tm-content [style*="background: #f9fafb"],
+:root[data-theme="dark"] .tm-content [style*="background:#fafbff"],
+:root[data-theme="dark"] .tm-content [style*="background:#eef2ff"],
+:root[data-theme="dark"] .tm-content [style*="background:#eaf4ff"],
+:root[data-theme="dark"] .tm-content [style*="background:#ecfeff"],
+:root[data-theme="dark"] .modal-overlay [style*="background:#fff"],
+:root[data-theme="dark"] .modal-overlay [style*="background:#f8fafc"],
+:root[data-theme="dark"] .modal-overlay [style*="background:#f1f5f9"],
+:root[data-theme="dark"] .wd-modal-overlay [style*="background:#fff"],
+:root[data-theme="dark"] .wd-modal-overlay [style*="background:#f8fafc"] {
   background: var(--tm-surface-alt) !important;
   color: var(--tm-text) !important;
+  border-color: var(--tm-line) !important;
+}
+
+:root[data-theme="dark"] .tm-content [style*="color:#0f172a"],
+:root[data-theme="dark"] .tm-content [style*="color: #0f172a"],
+:root[data-theme="dark"] .tm-content [style*="color:#111827"],
+:root[data-theme="dark"] .tm-content [style*="color: #111827"],
+:root[data-theme="dark"] .tm-content [style*="color:#1e293b"],
+:root[data-theme="dark"] .tm-content [style*="color: #1e293b"],
+:root[data-theme="dark"] .tm-content [style*="color:#1f2937"],
+:root[data-theme="dark"] .tm-content [style*="color: #1f2937"],
+:root[data-theme="dark"] .tm-content [style*="color:#334155"],
+:root[data-theme="dark"] .tm-content [style*="color: #334155"],
+:root[data-theme="dark"] .tm-content [style*="color:#374151"],
+:root[data-theme="dark"] .tm-content [style*="color: #374151"],
+:root[data-theme="dark"] .tm-content [style*="color:#475569"],
+:root[data-theme="dark"] .tm-content [style*="color: #475569"],
+:root[data-theme="dark"] .tm-content [style*="color:#1e3a8a"],
+:root[data-theme="dark"] .tm-content [style*="color:#0f3d75"],
+:root[data-theme="dark"] .modal-overlay [style*="color:#0f172a"],
+:root[data-theme="dark"] .modal-overlay [style*="color:#334155"],
+:root[data-theme="dark"] .modal-overlay [style*="color:#374151"],
+:root[data-theme="dark"] .modal-overlay [style*="color:#475569"],
+:root[data-theme="dark"] .wd-modal-overlay [style*="color:#0f172a"],
+:root[data-theme="dark"] .wd-modal-overlay [style*="color:#374151"] {
+  color: var(--tm-text) !important;
+}
+
+:root[data-theme="dark"] .tm-content [style*="color:#64748b"],
+:root[data-theme="dark"] .tm-content [style*="color: #64748b"],
+:root[data-theme="dark"] .tm-content [style*="color:#6b7280"],
+:root[data-theme="dark"] .tm-content [style*="color: #6b7280"],
+:root[data-theme="dark"] .tm-content [style*="color:#94a3b8"],
+:root[data-theme="dark"] .tm-content [style*="color:#9ca3af"],
+:root[data-theme="dark"] .modal-overlay [style*="color:#64748b"],
+:root[data-theme="dark"] .modal-overlay [style*="color:#6b7280"],
+:root[data-theme="dark"] .wd-modal-overlay [style*="color:#64748b"] {
+  color: var(--tm-muted) !important;
 }
 
 :root[data-theme="dark"] .tm-content .tp-card,
 :root[data-theme="dark"] .tm-content .room-detail-admin-fact,
-:root[data-theme="dark"] .tm-content .room-image-preview {
+:root[data-theme="dark"] .tm-content .room-image-preview,
+:root[data-theme="dark"] .tm-content .discount-card,
+:root[data-theme="dark"] .tm-content .create-form,
+:root[data-theme="dark"] .wd-modal-card,
+:root[data-theme="dark"] .wd-detail-item {
   background: var(--tm-surface-alt) !important;
   border-color: var(--tm-line) !important;
   color: var(--tm-text) !important;
 }
 
 :root[data-theme="dark"] .tm-content .avail-header-text h1,
+:root[data-theme="dark"] .tm-content .avail-table-head h2,
 :root[data-theme="dark"] .tm-content .filter-card h2,
 :root[data-theme="dark"] .tm-content .acc-name,
 :root[data-theme="dark"] .tm-content .acc-partner-name,
+:root[data-theme="dark"] .tm-content .room-name,
+:root[data-theme="dark"] .tm-content .price-text,
 :root[data-theme="dark"] .tm-content .room-detail-admin-fact strong,
 :root[data-theme="dark"] .tm-content .room-detail-admin-section h4,
-:root[data-theme="dark"] .tm-content .review-comment {
+:root[data-theme="dark"] .tm-content .review-comment,
+:root[data-theme="dark"] .wd-detail-val {
   color: var(--tm-text) !important;
 }
 
 :root[data-theme="dark"] .tm-content .owner-chip,
 :root[data-theme="dark"] .tm-content .legend,
+:root[data-theme="dark"] .tm-content .table-count,
 :root[data-theme="dark"] .tm-content .review-meta-card {
   background: var(--tm-surface-alt) !important;
   border-color: var(--tm-line) !important;

@@ -9,28 +9,17 @@
         .rstatus--approved { background:var(--tm-success-bg); color:var(--tm-success); }
         .rstatus--rejected { background:var(--tm-danger-bg); color:var(--tm-danger); }
         .room-img { width:48px; height:36px; border-radius:6px; object-fit:cover; background:var(--tm-surface-alt); display:block; }
-        .room-img-placeholder { width:48px; height:36px; border-radius:6px; background:var(--tm-well); display:flex; align-items:center; justify-content:center; font-size:18px; }
+        .room-img-placeholder { width:48px; height:36px; border-radius:6px; background:var(--tm-well); display:flex; align-items:center; justify-content:center; font-size:15px; color:var(--tm-muted); }
         .room-thumb-button { padding:0;border:0;background:transparent;border-radius:8px;cursor:pointer;display:inline-flex;position:relative;outline:none; }
         .room-thumb-button::after { content:"";position:absolute;inset:0;border-radius:8px;border:2px solid transparent;transition:border-color .15s, box-shadow .15s; }
         .room-thumb-button:hover::after, .room-thumb-button:focus-visible::after { border-color:var(--tm-primary);box-shadow:0 0 0 3px var(--tm-focus-ring); }
-        .room-code-link { font-family:monospace;font-size:12px;color:var(--tm-primary);font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:5px;padding:4px 0; }
+        .room-code-link { font-family:monospace;font-size:12px;color:var(--tm-primary);font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:5px;padding:4px 0; white-space:nowrap; }
         .room-code-link:hover { text-decoration:underline;text-underline-offset:3px; }
         .room-code-link i { font-size:10px;color:var(--tm-muted); }
-        .room-actions { display:flex;flex-direction:column;gap:6px;align-items:flex-start; }
-        .room-approval-actions { display:flex;gap:6px;flex-wrap:wrap;align-items:center; }
-        .room-secondary-actions { display:flex;gap:6px;align-items:center; }
-        .room-action-icon { width:30px;height:30px;border-radius:9px;border:1px solid var(--tm-info-border);background:var(--tm-info-bg);color:var(--tm-primary);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;transition:transform .15s; }
+        .room-actions { display:flex;flex-wrap:wrap;gap:6px;align-items:center; }
+        .room-action-icon { width:30px;height:30px;border-radius:8px;border:1px solid var(--tm-info-border);background:var(--tm-info-bg);color:var(--tm-primary);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;text-decoration:none;transition:transform .15s; }
         .room-action-icon--images { background:var(--tm-success-bg);border-color:var(--tm-success-border);color:var(--tm-success); }
         .room-action-icon i { font-size:13px; }
-        .room-commission-cell { min-width:74px; }
-        .room-commission-chip { display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:70px;padding:5px 7px;border-radius:12px;background:var(--tm-warning-bg);border:1px solid var(--tm-warning-border);color:var(--tm-warning);line-height:1.1;white-space:nowrap; }
-        .room-commission-chip__rate { display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800; }
-        .room-commission-chip__label { font-size:9.5px;font-weight:700; }
-        .room-commission-default { display:inline-flex;align-items:center;gap:4px;color:var(--tm-muted);font-size:11px;font-weight:600;white-space:normal;line-height:1.25; }
-        .tm-content .data-table th,
-        .tm-content .data-table td { padding:7px 5px; font-size:12px; }
-        .tm-content .data-table td[style*="min-width:160px"] { min-width:105px !important; max-width:155px !important; }
-        .tm-content .room-actions span[style*="white-space:nowrap"] { white-space:normal !important; line-height:1.25; }
         .modal-overlay { display:none;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;background:var(--tm-scrim);padding:16px; }
         .modal-overlay.active { display:flex; }
         .modal-box { width:min(500px,100%); }
@@ -81,10 +70,6 @@
                 <div class="tm-page-head">
                     <div>
                         <h1 class="tm-page-title">Quản lý duyệt phòng</h1>
-                        <p class="tm-page-subtitle">Luồng duyệt phòng: Partner tạo phòng → Chờ duyệt (PENDING) → TravelMate xét duyệt → Đã duyệt (APPROVED) → Hiển thị cho khách.</p>
-                    </div>
-                    <div class="tm-head-actions">
-                        <a href="/" target="_blank" rel="noopener" class="tm-btn tm-btn--sm">Xem trang người dùng</a>
                     </div>
                 </div>
 
@@ -99,28 +84,28 @@
                 <!-- Stats -->
                 <div class="stats-grid" style="margin-bottom: var(--space-5);">
                     <div class="stats-card">
-                        <div class="stats-card__icon stats-card__icon--blue">🛏</div>
+                        <div class="stats-card__icon stats-card__icon--blue"><i class="fa-solid fa-bed"></i></div>
                         <div>
                             <div class="stats-card__value" th:text="${totalCount}">0</div>
                             <div class="stats-card__label">Tổng phòng</div>
                         </div>
                     </div>
                     <div class="stats-card">
-                        <div class="stats-card__icon" style="background:#fef3c7;color:#b45309;">⏳</div>
+                        <div class="stats-card__icon" style="background:#fef3c7;color:#b45309;"><i class="fa-solid fa-hourglass-half"></i></div>
                         <div>
                             <div class="stats-card__value" th:text="${pendingCount}" style="color:#b45309;">0</div>
                             <div class="stats-card__label">Chờ duyệt</div>
                         </div>
                     </div>
                     <div class="stats-card">
-                        <div class="stats-card__icon stats-card__icon--green">✅</div>
+                        <div class="stats-card__icon stats-card__icon--green"><i class="fa-solid fa-circle-check"></i></div>
                         <div>
                             <div class="stats-card__value" th:text="${approvedCount}">0</div>
                             <div class="stats-card__label">Đã duyệt</div>
                         </div>
                     </div>
                     <div class="stats-card">
-                        <div class="stats-card__icon" style="background:#fee2e2;color:#991b1b;">❌</div>
+                        <div class="stats-card__icon" style="background:#fee2e2;color:#991b1b;"><i class="fa-solid fa-xmark"></i></div>
                         <div>
                             <div class="stats-card__value" th:text="${rejectedCount}" style="color:#991b1b;">0</div>
                             <div class="stats-card__label">Từ chối</div>
@@ -130,12 +115,12 @@
 
                 <!-- Filter tabs -->
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center;">
-                    <button class="filter-tab active" data-room-filter="all">📋 Tất cả</button>
-                    <button class="filter-tab" data-room-filter="PENDING">⏳ Chờ duyệt</button>
-                    <button class="filter-tab" data-room-filter="APPROVED">✅ Đã duyệt</button>
-                    <button class="filter-tab" data-room-filter="REJECTED">❌ Từ chối</button>
+                    <button class="filter-tab active" data-room-filter="all"><i class="fa-solid fa-list"></i> Tất cả</button>
+                    <button class="filter-tab" data-room-filter="PENDING"><i class="fa-solid fa-hourglass-half"></i> Chờ duyệt</button>
+                    <button class="filter-tab" data-room-filter="APPROVED"><i class="fa-solid fa-circle-check"></i> Đã duyệt</button>
+                    <button class="filter-tab" data-room-filter="REJECTED"><i class="fa-solid fa-xmark"></i> Từ chối</button>
                     <span style="color:#94a3b8;margin:0 4px;">|</span>
-                    <input type="text" id="room-search" class="form-control" placeholder="🔍 Tìm phòng, cơ sở, partner..." style="width:220px;" />
+                    <input type="text" id="room-search" class="form-control" placeholder="Tìm phòng, cơ sở, đối tác..." style="width:220px;" />
                     <span style="margin-left:auto;font-size:13px;color:#6b7280;" id="room-count"></span>
                 </div>
 
@@ -149,19 +134,15 @@
                                 <th>Tên phòng</th>
                                 <th>Cơ sở lưu trú</th>
                                 <th>Loại phòng</th>
-                                <th>Loại giường</th>
-                                <th>Sức chứa</th>
-                                <th>Tiện nghi</th>
                                 <th>Giá/đêm</th>
-                                <th>Commission</th>
                                 <th>Trạng thái</th>
-                                <th>Hành động</th>
+                                <th>Thao tác</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr th:if="${#lists.isEmpty(rooms)}">
-                                <td colspan="12" style="text-align:center;padding:32px;color:var(--color-text-muted);">
-                                    <div style="font-size:32px;margin-bottom:8px;">📭</div>
+                                <td colspan="8" style="text-align:center;padding:32px;color:var(--color-text-muted);">
+                                    <div style="font-size:24px;margin-bottom:8px;opacity:.45;"><i class="fa-solid fa-bed"></i></div>
                                     Chưa có phòng nào trong hệ thống.
                                 </td>
                             </tr>
@@ -178,7 +159,7 @@
                                         <img th:if="${r.imageUrl != null and !#strings.isEmpty(r.imageUrl)}"
                                              th:src="${r.imageUrl}" class="room-img" alt="room" />
                                         <div th:if="${r.imageUrl == null or #strings.isEmpty(r.imageUrl)}"
-                                             class="room-img-placeholder">🛏</div>
+                                             class="room-img-placeholder"><i class="fa-solid fa-bed" aria-hidden="true"></i></div>
                                     </button>
                                 </td>
                                 <!-- Mã phòng -->
@@ -186,7 +167,7 @@
                                     <a class="room-code-link"
                                        target="_blank"
                                        th:href="@{/accommodations/{id}(id=${r.accommodation.id})} + '#room-' + ${r.id}"
-                                       th:title="'Mở phòng ' + ${r.roomCode} + ' trên trang user'">
+                                       th:title="'Mở phòng ' + ${r.roomCode} + ' trên trang người dùng'">
                                         <span th:text="${r.roomCode}">ROOM-CODE</span>
                                         <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                                     </a>
@@ -194,160 +175,64 @@
                                 <!-- Tên phòng -->
                                 <td>
                                     <div style="font-weight:600;" th:text="${r.roomName}">Tên phòng</div>
-                                    <div style="font-size:11px;color:var(--color-text-muted);" th:text="${r.description}"></div>
                                 </td>
                                 <!-- Cơ sở -->
                                 <td>
                                     <div style="font-weight:500;" th:text="${r.accommodation.name}">Khách sạn</div>
-                                    <div style="font-size:12px;color:var(--color-text-muted);" th:text="${r.accommodation.city}">Thành phố</div>
                                 </td>
                                 <!-- Loại phòng -->
                                 <td>
-                                    <span th:text="${r.roomCategory != null ?
-                                        (r.roomCategory.name() == 'STANDARD' ? '🏷 Tiêu chuẩn' :
-                                         r.roomCategory.name() == 'DELUXE'   ? '✨ Deluxe' :
-                                         r.roomCategory.name() == 'FAMILY'   ? '👨‍👩‍👧 Gia đình' :
-                                         r.roomCategory.name() == 'VIP'      ? '💎 VIP' :
-                                         r.roomCategory.name() == 'SUITE'    ? '🌟 Suite' :
-                                                                                '📦 Khác') : '🏷 Tiêu chuẩn'}"
+                                    <span th:text="${@businessLabelUtil.roomCategoryShortVi(r.roomCategory)}"
                                           style="font-size:12px;font-weight:600;">Tiêu chuẩn</span>
                                 </td>
-                                <!-- Loại giường -->
-                                <td style="font-size:13px;" th:text="${r.bedType ?: '--'}">--</td>
-                                <!-- Sức chứa -->
-                                <td style="text-align:center;">
-                                    <span th:text="${r.capacity} + ' người'">2 người</span>
-                                </td>
-                                <!-- Tiện nghi -->
-                                <td style="min-width:160px;max-width:220px;">
-                                    <div th:if="${r.amenities != null and !#lists.isEmpty(r.amenities)}">
-                                        <!-- 3 chip đầu luôn hiển thị -->
-                                        <div style="display:flex;flex-wrap:wrap;gap:4px;">
-                                            <th:block th:each="a,iter : ${r.amenities}">
-                                                <span th:if="${iter.index < 3}"
-                                                      th:text="${a.icon + ' ' + a.name}"
-                                                      style="display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;white-space:nowrap;">
-                                                </span>
-                                            </th:block>
-                                        </div>
-                                        <!-- Phần mở rộng (ẩn mặc định) -->
-                                        <div th:if="${#lists.size(r.amenities) > 3}"
-                                             th:id="'am-more-' + ${r.id}"
-                                             style="display:none;flex-wrap:wrap;gap:4px;margin-top:4px;">
-                                            <th:block th:each="a,iter : ${r.amenities}">
-                                                <span th:if="${iter.index >= 3}"
-                                                      th:text="${a.icon + ' ' + a.name}"
-                                                      style="display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;white-space:nowrap;">
-                                                </span>
-                                            </th:block>
-                                        </div>
-                                        <!-- Nút toggle -->
-                                        <button th:if="${#lists.size(r.amenities) > 3}"
-                                                th:id="'am-btn-' + ${r.id}"
-                                                th:attr="onclick='toggleAmenities(' + ${r.id} + ')'"
-                                                th:text="'+ ' + (${#lists.size(r.amenities)} - 3) + ' tiện nghi'"
-                                                style="margin-top:5px;padding:2px 8px;font-size:10px;border:1px solid #bfdbfe;border-radius:10px;background:#f0f9ff;color:#0369a1;cursor:pointer;font-weight:600;">
-                                        </button>
-                                    </div>
-                                    <span th:if="${r.amenities == null or #lists.isEmpty(r.amenities)}"
-                                          style="font-size:11px;color:#94a3b8;font-style:italic;">Chưa có</span>
-                                </td>
                                 <!-- Giá/đêm -->
-                                <td style="font-weight:600;color:var(--color-primary);"
+                                <td style="font-weight:600;color:var(--color-primary);white-space:nowrap;"
                                     th:text="${#numbers.formatDecimal(r.pricePerNight, 0, 'COMMA', 0, 'POINT')} + 'đ'">0đ</td>
-                                <!-- Commission -->
-                                <td class="room-commission-cell">
-                                    <span th:if="${r.commissionRateOverride != null}"
-                                          class="room-commission-chip">
-                                        <span class="room-commission-chip__rate">
-                                            <i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i>
-                                            <span th:text="${r.commissionRateOverride} + '%'">18%</span>
-                                        </span>
-                                        <span class="room-commission-chip__label">Riêng theo phòng</span>
-                                    </span>
-                                    <span th:if="${r.commissionRateOverride == null}"
-                                          class="room-commission-default">
-                                        Mặc định
-                                        <span th:if="${r.accommodation.propertyType != null}"
-                                              th:text="${'(' +
-                                                        (r.accommodation.propertyType.name() == 'HOTEL'    ? '15%' :
-                                                        (r.accommodation.propertyType.name() == 'VILLA'    ? '12%' :
-                                                        (r.accommodation.propertyType.name() == 'HOMESTAY' ? '10%' :
-                                                        (r.accommodation.propertyType.name() == 'RESORT'   ? '18%' : '15%')))) + ')'}">
-                                        </span>
-                                    </span>
-                                </td>
                                 <!-- Trạng thái -->
                                 <td>
                                     <span class="rstatus"
                                           th:classappend="${r.approvalStatus == null or r.approvalStatus.name() == 'PENDING'   ? 'rstatus--pending'  :
                                                           (r.approvalStatus.name() == 'APPROVED' ? 'rstatus--approved' : 'rstatus--rejected')}"
-                                          th:text="${r.approvalStatus == null or r.approvalStatus.name() == 'PENDING'   ? '⏳ Chờ duyệt'   :
-                                                    (r.approvalStatus.name() == 'APPROVED' ? '✅ Đã duyệt' : '❌ Từ chối')}">
+                                          th:text="${@businessLabelUtil.approvalStatusShortVi(r.approvalStatus)}">
                                         Trạng thái
                                     </span>
                                 </td>
-                                <!-- Hành động -->
+                                <!-- Thao tác -->
                                 <td>
                                     <div class="room-actions">
-                                    <div class="room-approval-actions">
-                                        <!-- Nút Duyệt: chỉ hiện khi PENDING hoặc REJECTED -->
+                                        <button type="button"
+                                                th:onclick="'openAdminRoomDetailModal(' + ${r.id} + ')'"
+                                                class="btn btn--primary btn--sm"
+                                                th:attr="aria-label=|Chi tiết phòng ${r.roomCode}|">
+                                            Chi tiết
+                                        </button>
                                         <form th:if="${r.approvalStatus == null or r.approvalStatus.name() != 'APPROVED'}"
                                               th:action="@{/admin/rooms/{id}/approve(id=${r.id})}"
                                               method="post" style="display:inline;">
                                             <button type="submit"
-                                                    style="background:#16a34a;color:#fff;border:none;border-radius:7px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;"
+                                                    style="background:#16a34a;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;"
                                                     onclick="return confirm('Duyệt phòng này cho khách đặt?')">
-                                                ✅ Duyệt
+                                                Duyệt
                                             </button>
                                         </form>
-                                        <!-- Nút Từ chối: CHỈ hiện khi PENDING, nhập lý do -->
                                         <button th:if="${r.approvalStatus == null or r.approvalStatus.name() == 'PENDING'}"
                                                 type="button"
-                                                style="background:#dc2626;color:#fff;border:none;border-radius:7px;padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;"
+                                                style="background:#dc2626;color:#fff;border:none;border-radius:6px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;"
                                                 th:onclick="'openRoomRejectModal(' + ${r.id} + ')'">
-                                            ❌ Từ chối
-                                        </button>
-                                        <!-- APPROVED: hiện trạng thái — không hiện nút Từ chối -->
-                                        <span th:if="${r.approvalStatus != null and r.approvalStatus.name() == 'APPROVED'}"
-                                              style="font-size:11px;color:#059669;align-self:center;white-space:nowrap;">
-                                            ✅ Khách có thể đặt
-                                        </span>
-                                        <!-- REJECTED: chỉ có nút Duyệt ở trên -->
-                                        <span th:if="${r.approvalStatus != null and r.approvalStatus.name() == 'REJECTED'}"
-                                              style="font-size:11px;color:#dc2626;align-self:center;white-space:nowrap;">
-                                            Đã từ chối
-                                        </span>
-                                    </div>
-                                    <!-- Hàng 2: thao tác nhanh dạng icon để bảng gọn hơn -->
-                                    <div class="room-secondary-actions">
-                                        <button type="button"
-                                                th:onclick="'openAdminRoomDetailModal(' + ${r.id} + ')'"
-                                                class="room-action-icon room-action-icon--detail"
-                                                title="Preview chi tiết trước khi duyệt"
-                                                th:attr="aria-label=|Preview chi tiết phòng ${r.roomCode}|">
-                                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                                            Từ chối
                                         </button>
                                         <button type="button"
                                                 th:onclick="'openRoomImageGallery(' + ${r.id} + ')'"
                                                 class="room-action-icon room-action-icon--images"
-                                                title="Xem và duyệt ảnh phòng/căn"
+                                                title="Quản lý ảnh phòng"
                                                 th:attr="aria-label=|Xem và duyệt ảnh phòng ${r.roomCode}|">
                                             <i class="fa-solid fa-images" aria-hidden="true"></i>
                                         </button>
-                                    </div>
                                     </div>
                                 </td>
                             </tr>
                         </tbody>
                     </table>
-                </div>
-
-                <!-- Note -->
-                <div style="margin-top:var(--space-4);padding:12px 16px;background:#f0f9ff;border-radius:8px;font-size:12px;color:#0369a1;border:1px solid #bae6fd;">
-                    <strong>📌 Lưu ý:</strong>
-                    Phòng phải được <strong>Admin duyệt (APPROVED)</strong> mới hiển thị cho khách hàng tại trang chi tiết cơ sở lưu trú.
-                    Phòng đã có trong dữ liệu hệ thống được tự động đặt APPROVED khi khởi động hệ thống.
                 </div>
             </main>
         </div>
@@ -361,14 +246,14 @@
         <div class="modal-box modal-box--wide">
             <div class="modal-header">
                 <div>
-                    <div style="font-size:16px;font-weight:800;color:#0f172a;">Preview phòng/căn trước khi duyệt</div>
-                    <div style="font-size:12px;color:#64748b;margin-top:2px;">
+                    <div style="font-size:16px;font-weight:800;color:var(--tm-text);">Chi tiết phòng / căn</div>
+                    <div style="font-size:12px;color:var(--tm-muted);margin-top:2px;">
                         <span style="font-family:monospace;" th:text="${r.roomCode}">ROOM</span>
                         · <span th:text="${r.roomName}">Tên phòng</span>
                     </div>
                 </div>
                 <button th:onclick="'closeAdminRoomDetailModal(' + ${r.id} + ')'"
-                        style="background:none;border:none;font-size:22px;cursor:pointer;color:#6b7280;">✕</button>
+                        style="background:none;border:none;font-size:18px;cursor:pointer;color:#6b7280;"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="modal-body">
                 <div class="room-detail-admin-grid">
@@ -405,24 +290,23 @@
                         <span class="rstatus"
                               th:classappend="${r.approvalStatus == null or r.approvalStatus.name() == 'PENDING'   ? 'rstatus--pending'  :
                                               (r.approvalStatus.name() == 'APPROVED' ? 'rstatus--approved' : 'rstatus--rejected')}"
-                              th:text="${r.approvalStatus == null or r.approvalStatus.name() == 'PENDING'   ? '⏳ Chờ duyệt'   :
-                                        (r.approvalStatus.name() == 'APPROVED' ? '✅ Đã duyệt' : '❌ Từ chối')}">
+                              th:text="${@businessLabelUtil.approvalStatusShortVi(r.approvalStatus)}">
                             Trạng thái
                         </span>
-                        <h3 style="margin:10px 0 4px;font-size:21px;color:#0f172a;" th:text="${r.roomName}">Tên phòng</h3>
-                        <div style="color:#64748b;font-size:13px;line-height:1.5;">
+                        <h3 style="margin:10px 0 4px;font-size:21px;color:var(--tm-text);" th:text="${r.roomName}">Tên phòng</h3>
+                        <div style="color:var(--tm-muted);font-size:13px;line-height:1.5;">
                             <strong th:text="${r.accommodation.name}">Cơ sở</strong>
                             · <span th:text="${r.accommodation.city}">Thành phố</span>
-                            · <span th:text="${r.accommodation.propertyType != null ? r.accommodation.propertyType.name() : 'HOTEL'}">HOTEL</span>
+                            · <span th:text="${@businessLabelUtil.propertyTypeVi(r.accommodation.propertyType)}">Khách sạn</span>
                         </div>
 
                         <div class="room-detail-admin-facts">
                             <div class="room-detail-admin-fact">
-                                <span>Partner sở hữu</span>
-                                <strong th:text="${r.accommodation.owner != null ? r.accommodation.owner.name : 'Chưa gắn partner'}">Partner</strong>
+                                <span>Đối tác sở hữu</span>
+                                <strong th:text="${r.accommodation.owner != null ? r.accommodation.owner.name : 'Chưa gán đối tác'}">Đối tác</strong>
                             </div>
                             <div class="room-detail-admin-fact">
-                                <span>Email partner</span>
+                                <span>Email đối tác</span>
                                 <strong th:text="${r.accommodation.owner != null ? r.accommodation.owner.email : '--'}">partner@email.com</strong>
                             </div>
                             <div class="room-detail-admin-fact">
@@ -439,10 +323,10 @@
                             </div>
                             <div class="room-detail-admin-fact">
                                 <span>Loại phòng/căn</span>
-                                <strong th:text="${r.roomCategory != null ? r.roomCategory.name() : 'STANDARD'}">STANDARD</strong>
+                                <strong th:text="${@businessLabelUtil.roomCategoryShortVi(r.roomCategory)}">Tiêu chuẩn</strong>
                             </div>
                             <div class="room-detail-admin-fact">
-                                <span>Commission</span>
+                                <span>Hoa hồng</span>
                                 <strong th:if="${r.commissionRateOverride != null}">
                                     Theo phòng <span th:text="${r.commissionRateOverride} + '%'">20%</span>
                                 </strong>
@@ -456,35 +340,35 @@
                                 </strong>
                             </div>
                             <div class="room-detail-admin-fact">
-                                <span>Mở bán online</span>
+                                <span>Mở bán trực tuyến</span>
                                 <strong th:text="${r.availableForBooking != null and r.availableForBooking ? 'Đang mở' : 'Tạm ẩn'}">Đang mở</strong>
                             </div>
                         </div>
 
                         <div class="room-detail-admin-section">
                             <h4><i class="fa-solid fa-align-left"></i> Mô tả</h4>
-                            <div style="font-size:13px;color:#475569;line-height:1.55;"
+                            <div style="font-size:13px;color:var(--tm-text);line-height:1.55;"
                                  th:text="${r.description != null and !#strings.isEmpty(r.description) ? r.description : 'Chưa có mô tả chi tiết.'}">
                                 Mô tả phòng
                             </div>
                         </div>
 
                         <div class="room-detail-admin-section">
-                            <h4><i class="fa-solid fa-list-check"></i> Tiện nghi đã khai báo</h4>
+                            <h4><i class="fa-solid fa-list-check"></i> Tiện nghi</h4>
                             <div class="room-detail-admin-amenities" th:if="${r.amenities != null and !#lists.isEmpty(r.amenities)}">
-                                <span class="room-detail-admin-chip" th:each="a : ${r.amenities}" th:text="${a.icon + ' ' + a.name}">WiFi</span>
+                                <span class="room-detail-admin-chip" th:each="a : ${r.amenities}" th:text="${a.name}">WiFi</span>
                             </div>
                             <div th:if="${r.amenities == null or #lists.isEmpty(r.amenities)}"
                                  style="font-size:13px;color:#dc2626;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px;">
-                                Phòng/căn chưa khai báo tiện nghi. Nên yêu cầu partner bổ sung trước khi duyệt.
+                                Phòng chưa khai báo tiện nghi.
                             </div>
                         </div>
 
                         <div class="room-detail-admin-actions">
                             <a th:href="@{/accommodations/{id}(id=${r.accommodation.id})} + '#room-' + ${r.id}" target="_blank"
-                               class="btn btn--ghost btn--sm">Xem trang khách</a>
+                               class="btn btn--ghost btn--sm">Xem trang người dùng</a>
                             <button type="button" th:onclick="'openRoomImageGallery(' + ${r.id} + ')'"
-                                    class="btn btn--ghost btn--sm">Ảnh phòng/căn</button>
+                                    class="btn btn--ghost btn--sm">Ảnh phòng</button>
                             <form th:if="${r.approvalStatus == null or r.approvalStatus.name() != 'APPROVED'}"
                                   th:action="@{/admin/rooms/{id}/approve(id=${r.id})}"
                                   method="post" style="display:inline;">
@@ -517,12 +401,12 @@
                     </div>
                 </div>
                 <button th:onclick="'closeRoomImageModal(' + ${r.id} + ')'"
-                        style="background:none;border:none;font-size:22px;cursor:pointer;color:#6b7280;">✕</button>
+                        style="background:none;border:none;font-size:18px;cursor:pointer;color:#6b7280;"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="modal-body">
                 <div class="room-image-preview-note">
-                    <strong>Preview bộ ảnh bên user</strong>
-                    <span>3 ảnh đầu tiên sẽ hiện trong modal “Xem chi tiết phòng”.</span>
+                    <strong>Xem trước bộ ảnh</strong>
+                    <span>Hiển thị tối đa 3 ảnh đầu tiên.</span>
                 </div>
                 <div class="room-image-preview-grid">
                     <div class="room-image-preview"
@@ -536,68 +420,68 @@
                         <span>Ảnh đại diện hiện tại</span>
                     </div>
                     <div th:if="${(imgs == null or #lists.isEmpty(imgs)) and (r.imageUrl == null or #strings.isEmpty(r.imageUrl))}"
-                         style="grid-column:1/-1;text-align:center;padding:24px;border:1px dashed #cbd5e1;border-radius:10px;color:#64748b;background:#f8fafc;">
+                         style="grid-column:1/-1;text-align:center;padding:24px;border:1px dashed var(--tm-line);border-radius:10px;color:var(--tm-muted);background:var(--tm-surface-alt);">
                         Chưa có ảnh. Thêm URL hoặc upload ảnh để khách xem được phòng/căn trực quan hơn.
                     </div>
                 </div>
 
                 <form th:action="@{/admin/rooms/{id}/images(id=${r.id})}" method="post" enctype="multipart/form-data">
-                    <div style="font-size:13px;font-weight:700;margin-bottom:8px;color:#0f172a;">Danh sách URL ảnh đã duyệt</div>
+                    <div style="font-size:13px;font-weight:700;margin-bottom:8px;color:var(--tm-text);">Danh sách URL ảnh đã duyệt</div>
                     <div th:if="${imgs != null and !#lists.isEmpty(imgs)}">
                         <div class="room-image-row" th:each="img,iter : ${imgs}" th:if="${iter.index lt 3}">
-                            <label style="font-size:12px;color:#475569;display:flex;align-items:center;gap:4px;">
+                            <label style="font-size:12px;color:var(--tm-muted);display:flex;align-items:center;gap:4px;">
                                 <input type="radio" name="primaryIndex" th:value="${iter.index}" th:checked="${img.primaryImage or iter.first}" />
                                 Chính
                             </label>
-                            <input type="url" name="imageUrls" class="form-control" th:value="${img.imageUrl}" placeholder="https://... hoặc /media/rooms/uploads/..." />
+                            <input type="text" name="imageUrls" class="form-control" th:value="${img.imageUrl}" placeholder="https://... hoặc /media/rooms/uploads/..." />
                             <input type="text" name="captions" class="form-control" th:value="${img.caption}" placeholder="Chú thích ảnh" />
                         </div>
                     </div>
                     <div th:if="${(imgs == null or #lists.isEmpty(imgs)) and r.imageUrl != null and !#strings.isEmpty(r.imageUrl)}">
                         <div class="room-image-row">
-                            <label style="font-size:12px;color:#475569;display:flex;align-items:center;gap:4px;">
+                            <label style="font-size:12px;color:var(--tm-muted);display:flex;align-items:center;gap:4px;">
                                 <input type="radio" name="primaryIndex" value="0" checked />
                                 Chính
                             </label>
-                            <input type="url" name="imageUrls" class="form-control" th:value="${r.imageUrl}" placeholder="https://... hoặc /media/rooms/uploads/..." />
+                            <input type="text" name="imageUrls" class="form-control" th:value="${r.imageUrl}" placeholder="https://... hoặc /media/rooms/uploads/..." />
                             <input type="text" name="captions" class="form-control" th:value="${r.roomName + ' - ảnh đại diện'}" placeholder="Chú thích ảnh" />
                         </div>
                     </div>
                     <div th:if="${(imgs == null or #lists.isEmpty(imgs)) and (r.imageUrl == null or #strings.isEmpty(r.imageUrl))}">
                         <div class="room-image-row">
-                            <label style="font-size:12px;color:#475569;display:flex;align-items:center;gap:4px;">
+                            <label style="font-size:12px;color:var(--tm-muted);display:flex;align-items:center;gap:4px;">
                                 <input type="radio" name="primaryIndex" value="0" checked />
                                 Chính
                             </label>
-                            <input type="url" name="imageUrls" class="form-control" placeholder="https://... hoặc /media/rooms/uploads/..." />
+                            <input type="text" name="imageUrls" class="form-control" placeholder="https://... hoặc /media/rooms/uploads/..." />
                             <input type="text" name="captions" class="form-control" th:value="${r.roomName + ' - ảnh đại diện'}" placeholder="Chú thích ảnh" />
                         </div>
                     </div>
                     <div class="room-image-row" th:if="${currentImageCount lt 3}">
                         <span></span>
-                        <input type="url" name="imageUrls" class="form-control" placeholder="Thêm URL ảnh khác" />
+                        <input type="text" name="imageUrls" class="form-control" placeholder="Thêm URL ảnh khác" />
                         <input type="text" name="captions" class="form-control" placeholder="Chú thích ảnh" />
                     </div>
                     <div class="room-image-row" th:if="${currentImageCount lt 2}">
                         <span></span>
-                        <input type="url" name="imageUrls" class="form-control" placeholder="Thêm URL ảnh khác" />
+                        <input type="text" name="imageUrls" class="form-control" placeholder="Thêm URL ảnh khác" />
                         <input type="text" name="captions" class="form-control" placeholder="Chú thích ảnh" />
                     </div>
                     <div class="room-image-form-note">
                         Sau khi bấm lưu, bộ ảnh này được xem như ảnh đã duyệt và trang user sẽ dùng ngay. Nên giữ đủ 3 ảnh rõ mặt phòng/căn.
                     </div>
 
-                    <div style="margin-top:14px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;">
-                        <label style="display:block;font-size:13px;font-weight:700;margin-bottom:6px;color:#0f172a;">Upload ảnh từ máy</label>
+                    <div style="margin-top:14px;padding:12px;border:1px solid var(--tm-line);border-radius:10px;background:var(--tm-surface-alt);">
+                        <label style="display:block;font-size:13px;font-weight:700;margin-bottom:6px;color:var(--tm-text);">Upload ảnh từ máy</label>
                         <input type="file" name="imageFiles" accept="image/png,image/jpeg,image/webp" multiple class="form-control"
                                th:attr="onchange=|refreshUploadedImagePreview(this,${r.id})|,data-current-count=${currentImageCount}" />
                         <div th:id="'uploaded-preview-' + ${r.id}" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"></div>
-                        <div style="font-size:11px;color:#64748b;margin-top:6px;">Chỉ hỗ trợ JPG, PNG, WEBP. Tối đa 3 ảnh hiển thị cho mỗi phòng/căn.</div>
+                        <div style="font-size:11px;color:var(--tm-muted);margin-top:6px;">Chỉ hỗ trợ JPG, PNG, WEBP. Tối đa 3 ảnh hiển thị cho mỗi phòng/căn.</div>
                     </div>
 
                     <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
                         <button type="button" th:onclick="'closeRoomImageModal(' + ${r.id} + ')'" class="btn btn--ghost">Hủy</button>
-                        <button type="submit" class="btn btn--primary">💾 Duyệt & lưu ảnh</button>
+                        <button type="submit" class="btn btn--primary">Duyệt &amp; lưu ảnh</button>
                     </div>
                 </form>
             </div>
@@ -608,18 +492,18 @@
     <div id="room-reject-modal" class="modal-overlay">
         <div class="modal-box">
             <div class="modal-header">
-                <div style="font-size:16px;font-weight:700;">❌ Từ chối phòng</div>
-                <button onclick="closeRoomRejectModal()" style="background:none;border:none;font-size:22px;cursor:pointer;color:#6b7280;">✕</button>
+                <div style="font-size:16px;font-weight:700;"><i class="fa-solid fa-ban" style="color:#dc2626;margin-right:6px;"></i> Từ chối phòng</div>
+                <button onclick="closeRoomRejectModal()" style="background:none;border:none;font-size:18px;cursor:pointer;color:#6b7280;"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="modal-body">
-                <div style="margin-bottom:12px;font-size:14px;color:#374151;">Nhập lý do từ chối để Partner biết cần điều chỉnh:</div>
+                <div style="margin-bottom:12px;font-size:14px;color:var(--tm-text);">Nhập lý do từ chối để Đối tác biết cần điều chỉnh:</div>
                 <form id="room-reject-form" method="post" th:action="@{/admin/rooms/0/reject}">
                     <textarea name="rejectReason" class="form-control" rows="4"
                               placeholder="VD: Hình ảnh phòng chưa đủ, thiếu thông tin tiện nghi..." required
                               style="width:100%;resize:vertical;"></textarea>
                     <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
                         <button type="button" onclick="closeRoomRejectModal()" class="btn btn--ghost">Hủy</button>
-                        <button type="submit" style="background:#dc2626;color:#fff;border:none;padding:8px 20px;border-radius:8px;font-weight:600;cursor:pointer;">❌ Xác nhận từ chối</button>
+                        <button type="submit" style="background:#dc2626;color:#fff;border:none;padding:8px 20px;border-radius:8px;font-weight:600;cursor:pointer;">Xác nhận từ chối</button>
                     </div>
                 </form>
             </div>
@@ -782,15 +666,6 @@
             }
         });
 
-        function toggleAmenities(roomId) {
-            var more = document.getElementById('am-more-' + roomId);
-            var btn  = document.getElementById('am-btn-'  + roomId);
-            if (!more || !btn) return;
-            var expanded = more.style.display === 'flex';
-            more.style.display = expanded ? 'none' : 'flex';
-            var count = more.querySelectorAll('span').length;
-            btn.textContent = expanded ? ('+ ' + count + ' tiện nghi') : '▲ Thu gọn';
-        }
     </script>
 </body>
 
