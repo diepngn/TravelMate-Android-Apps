@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 110" fill="none">
+  <defs>
+    <radialGradient id="frostGlow" cx="95%" cy="8%" r="92%" fx="92%" fy="10%">
+      <stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.46" />
+      <stop offset="42%" stop-color="#E0F2FE" stop-opacity="0.28" />
+      <stop offset="78%" stop-color="#F0F9FF" stop-opacity="0.1" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="crystalFade" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.48" />
+      <stop offset="55%" stop-color="#7DD3FC" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#BAE6FD" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <!-- Soft frosty radial mist on top-right corner -->
+  <rect x="0" y="0" width="260" height="110" fill="url(#frostGlow)" />
+
+  <!-- Crystalline frost fern branches fanning from top-right edge -->
+  <g stroke="url(#crystalFade)" stroke-linecap="round">
+    <path d="M 256 6 L 210 26 L 170 30 M 234 15 L 224 4 M 224 20 L 216 35 M 196 27 L 188 14 M 184 28 L 175 40" stroke-width="1.15" />
+    <path d="M 254 22 L 226 48 L 194 64 M 240 35 L 226 30 M 234 40 L 244 54 M 212 55 L 198 48 M 204 59 L 207 74" stroke-width="1" />
+    <path d="M 256 44 L 236 70 L 212 92 M 245 58 L 232 54 M 238 68 L 250 78 M 223 81 L 210 78" stroke-width="0.9" />
+    <path d="M 220 4 L 184 14 L 146 12 M 202 9 L 194 2 M 184 14 L 176 24 M 164 13 L 154 4" stroke-width="0.9" />
+  </g>
+
+  <!-- Tiny sharp frost stars & ice glints -->
+  <g stroke="#38BDF8" stroke-width="0.9" stroke-linecap="round" opacity="0.45">
+    <path d="M 232 22 L 232 30 M 228.5 24 L 235.5 28 M 235.5 24 L 228.5 28" />
+    <path d="M 196 42 L 196 48 M 193.4 43.5 L 198.6 46.5 M 198.6 43.5 L 193.4 46.5" />
+    <path d="M 244 62 L 244 68 M 241.4 63.5 L 246.6 66.5 M 246.6 63.5 L 241.4 66.5" />
+  </g>
+  <g fill="#FFFFFF" opacity="0.82">
+    <circle cx="242" cy="14" r="1.4" />
+    <circle cx="215" cy="24" r="1.1" />
+    <circle cx="176" cy="18" r="1.2" />
+    <circle cx="248" cy="48" r="1.3" />
+    <circle cx="222" cy="66" r="1" />
+  </g>
+</svg>

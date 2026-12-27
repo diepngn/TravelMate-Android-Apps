@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html th:lang="${@tmI18n.lang()}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TravelMate - Khởi đầu mọi hành trình</title>
+    <title th:text="#{home.pageTitle}">TravelMate - Khởi đầu mọi hành trình</title>
 
     <!-- Font Google -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -95,10 +95,11 @@
 
         <div class="hero-overlay"></div>
 
+        <canvas id="heroSnowCanvas" class="hero-snow-canvas" aria-hidden="true"></canvas>
+
         <div class="container relative-z">
             <div class="hero-content">
-                <h1>KHỞI ĐẦU MỌI HÀNH TRÌNH <br><span class="text-gradient">KHÁM PHÁ VÀ TẬN HƯỞNG KỲ NGHỈ TRỌN
-                        VẸN</span></h1>
+                <h1><span th:text="#{home.heroTitleLine1}">KHỞI ĐẦU MỌI HÀNH TRÌNH</span> <br><span class="text-gradient" th:text="#{home.heroTitleLine2}">KHÁM PHÁ VÀ TẬN HƯỞNG KỲ NGHỈ TRỌN VẸN</span></h1>
             </div>
         </div>
 
@@ -110,19 +111,25 @@
     <section class="search-section">
         <div class="container">
             <div class="search-card">
+                <div class="search-snowmen" aria-hidden="true">
+                    <img src="/assets/images/snowman-4.png" alt="" class="snowman snowman-4" loading="eager" decoding="async" />
+                    <img src="/assets/images/snowman-2.png" alt="" class="snowman snowman-2" loading="eager" decoding="async" />
+                    <img src="/assets/images/snowman-1.png" alt="" class="snowman snowman-1" loading="eager" decoding="async" />
+                    <img src="/assets/images/snowman-3.png" alt="" class="snowman snowman-3" loading="eager" decoding="async" />
+                </div>
                 <div class="search-tabs">
                     <button type="button" class="tab active" data-type="hotel"><i class="fa-solid fa-hotel"></i>
-                        Khách sạn</button>
+                        <span th:text="#{home.tab.hotel}">Khách sạn</span></button>
                     <button type="button" class="tab" data-type="villa"><i class="fa-solid fa-mountain"></i>
-                        Villa</button>
+                        <span th:text="#{home.tab.villa}">Villa</span></button>
                     <button type="button" class="tab" data-type="homestay"><i class="fa-solid fa-house-chimney"></i>
-                        Homestay</button>
+                        <span th:text="#{home.tab.homestay}">Homestay</span></button>
                     <button type="button" class="tab" data-type="resort"><i class="fa-solid fa-umbrella-beach"></i>
-                        Resort</button>
+                        <span th:text="#{home.tab.resort}">Resort</span></button>
                     <button type="button" class="tab" data-type="tour"><i class="fa-solid fa-compass"></i>
-                        Tour du lịch</button>
+                        <span th:text="#{home.tab.tour}">Tour du lịch</span></button>
                     <button type="button" class="tab" data-type="travel"><i class="fa-solid fa-map-location-dot"></i>
-                        Gợi ý du lịch</button>
+                        <span th:text="#{home.tab.travel}">Gợi ý du lịch</span></button>
                 </div>
                 <form class="search-form" id="mainSearchForm" action="/accommodations" method="get">
                     <div class="stay-search-fields" id="staySearchFields" style="display:contents;">
@@ -135,27 +142,27 @@
                     <input type="hidden" name="rooms" id="hiddenRooms" value="1" />
 
                     <div class="field">
-                        <label>Thành phố, điểm đến</label>
+                        <label th:text="#{home.destLabel}">Thành phố, điểm đến</label>
                         <div class="input-wrap">
                             <i class="fa-solid fa-location-dot"></i>
-                            <input type="text" id="destInput" name="keyword" placeholder="VD: Đà Lạt, Nha Trang, Hội An, Phú Quốc..." />
+                            <input type="text" id="destInput" name="keyword" th:placeholder="#{home.destPlaceholder}" placeholder="VD: Đà Lạt, Nha Trang, Hội An, Phú Quốc..." />
                         </div>
                     </div>
 
                     <div class="field">
-                        <label>Ngày nhận - Trả phòng</label>
+                        <label th:text="#{home.datesLabel}">Ngày nhận - Trả phòng</label>
                         <div class="input-wrap home-date-inline">
                             <div class="home-date-item">
                                 <i class="fa-regular fa-calendar-check"></i>
                                 <label class="home-date-copy" for="homeCheckInPicker">
-                                    <span>Nhận phòng</span>
+                                    <span th:text="#{home.checkIn}">Nhận phòng</span>
                                     <input type="date" id="homeCheckInPicker" name="checkIn" />
                                 </label>
                             </div>
                             <div class="home-date-item">
                                 <i class="fa-regular fa-calendar-xmark"></i>
                                 <label class="home-date-copy" for="homeCheckOutPicker">
-                                    <span>Trả phòng</span>
+                                    <span th:text="#{home.checkOut}">Trả phòng</span>
                                     <input type="date" id="homeCheckOutPicker" name="checkOut" />
                                 </label>
                             </div>
@@ -163,17 +170,17 @@
                     </div>
 
                     <div class="field">
-                        <label>Khách & Phòng</label>
+                        <label th:text="#{home.guestsLabel}">Khách &amp; Phòng</label>
                         <div class="input-wrap guest-input" tabindex="0">
                             <i class="fa-solid fa-user"></i>
-                            <div class="fake-input" id="guestDisplay">2 Khách, 1 Phòng</div>
+                            <div class="fake-input" id="guestDisplay" th:text="#{home.guestsDefault}">2 Khách, 1 Phòng</div>
 
                             <!-- Popup Khách -->
                             <div class="popup-box guest-popup">
                                 <div class="guest-row">
                                     <div class="guest-info">
-                                        <p class="g-title">Người lớn</p>
-                                        <p class="g-desc">Từ 16 tuổi</p>
+                                        <p class="g-title" th:text="#{home.adults}">Người lớn</p>
+                                        <p class="g-desc" th:text="#{home.adultsSub}">Từ 16 tuổi</p>
                                     </div>
                                     <div class="guest-controls">
                                         <button type="button" class="guest-btn decrement"
@@ -186,8 +193,8 @@
 
                                 <div class="guest-row">
                                     <div class="guest-info">
-                                        <p class="g-title">Trẻ em</p>
-                                        <p class="g-desc">Dưới 16 tuổi</p>
+                                        <p class="g-title" th:text="#{home.children}">Trẻ em</p>
+                                        <p class="g-desc" th:text="#{home.childrenSub}">Dưới 16 tuổi</p>
                                     </div>
                                     <div class="guest-controls">
                                         <button type="button" class="guest-btn decrement"
@@ -200,7 +207,7 @@
 
                                 <div class="guest-row border-top">
                                     <div class="guest-info">
-                                        <p class="g-title">Số phòng</p>
+                                        <p class="g-title" th:text="#{home.rooms}">Số phòng</p>
                                     </div>
                                     <div class="guest-controls">
                                         <button type="button" class="guest-btn decrement" data-target="rooms">-</button>
@@ -209,7 +216,7 @@
                                     </div>
                                 </div>
                                 <div id="homeHiddenAgesHost"></div>
-                                <button type="button" class="btn-apply close-popup">Xong</button>
+                                <button type="button" class="btn-apply close-popup" th:text="#{home.done}">Xong</button>
                             </div>
                         </div>
                     </div>
@@ -217,81 +224,78 @@
 
                     <div class="tour-home-search-fields" id="tourSearchFields" hidden>
                         <div class="field" style="flex:1.25; min-width:170px;">
-                            <label for="tourHomeDestInput">Điểm đến Tour</label>
+                            <label for="tourHomeDestInput" th:text="#{home.tourDestLabel}">Điểm đến Tour</label>
                             <div class="input-wrap">
                                 <i class="fa-solid fa-location-dot"></i>
                                 <input type="text" id="tourHomeDestInput" name="destination" disabled
-                                       placeholder="VD: Đà Lạt, Nha Trang, Phú Quốc..." />
+                                       th:placeholder="#{home.tourDestPlaceholder}" placeholder="VD: Đà Lạt, Nha Trang, Phú Quốc..." />
                             </div>
                         </div>
                         <div class="field" style="flex:1; min-width:165px;">
-                            <label for="tourHomeDepLocInput">Điểm khởi hành</label>
+                            <label for="tourHomeDepLocInput" th:text="#{tours.filter.departure}">Điểm khởi hành</label>
                             <div class="input-wrap">
                                 <i class="fa-solid fa-bus"></i>
                                 <select id="tourHomeDepLocInput" name="departureLocation" disabled
                                         style="width:100%; min-width:0; border:0; outline:none; background:transparent; font-family:inherit; font-size:0.9rem; font-weight:600; color:#0f172a;">
-                                    <option value="">Tất cả điểm đi</option>
-                                    <option th:each="loc : ${tourDepartureLocations}" th:value="${loc}" th:text="${loc}">TP. Hồ Chí Minh</option>
+                                    <option value="" th:text="#{tours.filter.allDepartures}">Tất cả điểm đi</option>
+                                    <option th:each="loc : ${tourDepartureLocations}" th:value="${loc}" th:text="${@tmI18n.city(loc)}">TP. Hồ Chí Minh</option>
                                 </select>
                             </div>
                         </div>
                         <div class="field" style="flex:1; min-width:160px;">
-                            <label for="tourHomeDateInput">Ngày khởi hành</label>
+                            <label for="tourHomeDateInput" th:text="#{tours.filter.fromDate}">Ngày khởi hành</label>
                             <div class="input-wrap">
                                 <input type="date" id="tourHomeDateInput" name="departureDate" disabled
                                        style="border:0; outline:none; background:transparent; font-family:inherit; font-size:0.88rem; font-weight:650; color:#0f172a; width:100%; min-width:0;" />
                             </div>
                         </div>
                         <div class="field" style="flex:0.85; min-width:145px;">
-                            <label for="tourHomeAdultsInput">Người lớn / Trẻ em</label>
+                            <label for="tourHomeAdultsInput" th:text="#{home.tourPaxLabel}">Người lớn / Trẻ em</label>
                             <div class="input-wrap" style="gap:6px;">
                                 <input type="number" id="tourHomeAdultsInput" name="adults" min="1" max="30" value="2" disabled
-                                       title="Người lớn" aria-label="Số người lớn"
+                                       th:title="#{home.adults}" th:attr="aria-label=#{home.adults}"
                                        style="width:52px; border:1px solid #e2e8f0; border-radius:7px; padding:4px 6px; font-weight:700; text-align:center;" />
-                                <span style="font-size:0.78rem; color:#64748b;">NL</span>
+                                <span style="font-size:0.78rem; color:#64748b;" th:text="#{home.tourShortAdults}">NL</span>
                                 <input type="number" id="tourHomeChildrenInput" name="children" min="0" max="20" value="0" disabled
-                                       title="Trẻ em" aria-label="Số trẻ em"
+                                       th:title="#{home.children}" th:attr="aria-label=#{home.children}"
                                        style="width:52px; border:1px solid #e2e8f0; border-radius:7px; padding:4px 6px; font-weight:700; text-align:center;" />
-                                <span style="font-size:0.78rem; color:#64748b;">TE</span>
+                                <span style="font-size:0.78rem; color:#64748b;" th:text="#{home.tourShortChildren}">TE</span>
                             </div>
                         </div>
                     </div>
 
                     <button type="submit" class="search-btn">
                         <i class="fa-solid fa-magnifying-glass"></i>
-                        <span class="btn-text">TÌM KIẾM</span>
+                        <span class="btn-text" th:text="#{home.searchBtnUpper}">TÌM KIẾM</span>
                     </button>
                 </form>
-                <div id="homeSearchHint" style="margin-top:10px;font-size:0.78rem;color:#64748B;text-align:left;font-weight:500;">
-                    <i class="fa-solid fa-circle-info"></i> Nếu chưa nhập điểm đến, TravelMate mặc định gợi ý <strong>Đà Lạt</strong>.
-                </div>
             </div>
         </div>
     </section>
     <!-- ===== PROMO BANNER ===== -->
     <section class="promo-section" th:if="${heroVoucher != null}">
         <div class="container">
-            <div class="promo-card" th:with="heroDiscount=${heroVoucher.discountType.name() == 'PERCENT' ? #numbers.formatDecimal(heroVoucher.discountValue, 1, 'POINT', 0, 'COMMA') + '%' : #numbers.formatDecimal(heroVoucher.discountValue, 1, 'POINT', 0, 'COMMA') + 'đ'}">
+            <div class="promo-card" th:with="heroDiscount=${heroVoucher.discountType.name() == 'PERCENT' ? #numbers.formatDecimal(heroVoucher.discountValue, 1, 'NONE', 0, 'POINT') + '%' : @tmI18n.formatMoney(heroVoucher.discountValue)}">
                 <div class="promo-left">
-                    <img src="/media/accommodations/demo/resort.jpg" alt="Ưu đãi TravelMate" class="promo-img" />
+                    <img src="/media/accommodations/demo/resort.jpg" th:alt="#{home.promoAlt}" class="promo-img" />
                     <div class="promo-img-overlay"></div>
-                    <div class="promo-badge"><i class="fa-solid fa-tag"></i> Voucher nổi bật từ TravelMate</div>
+                    <div class="promo-badge"><i class="fa-solid fa-tag"></i> <span th:text="#{home.promoBadge}">Voucher nổi bật từ TravelMate</span></div>
                     <div class="promo-title">
-                        <p th:text="${heroVoucher.name}">Ưu đãi TravelMate</p>
-                        <h2>Nhập mã <span th:text="${heroVoucher.code}">SUMMER10</span></h2>
+                        <p th:text="${@tmI18n.voucherName(heroVoucher)}">Ưu đãi TravelMate</p>
+                        <h2><span th:text="#{home.promoCodePrefix}">Nhập mã</span> <span th:text="${heroVoucher.code}">SUMMER10</span></h2>
                     </div>
                 </div>
 
                 <div class="promo-right">
                     <div class="promo-ticket">
-                        <div class="ticket-label">DEAL CÓ HẠN</div>
+                        <div class="ticket-label" th:text="#{home.promoDealTag}">DEAL CÓ HẠN</div>
                         <div class="ticket-value">
                             <span class="ticket-percent" th:text="${heroDiscount}">10%</span>
-                            <span class="ticket-text">GIẢM</span>
+                            <span class="ticket-text" th:text="#{home.promoPercentOff}">GIẢM</span>
                         </div>
-                        <div class="ticket-note" th:text="${heroVoucher.description}">Điều kiện áp dụng</div>
+                        <div class="ticket-note" th:text="${@tmI18n.voucherDesc(heroVoucher)}">Điều kiện áp dụng</div>
                     </div>
-                    <a th:href="@{/vouchers}" class="promo-btn">Nhận deal ngay</a>
+                    <a th:href="@{/vouchers}" class="promo-btn" th:text="#{home.promoBtn}">Nhận deal ngay</a>
                 </div>
             </div>
         </div>
@@ -303,8 +307,8 @@
             <div class="section-header voucher-header">
                 <div class="header-icon bg-amber-light text-amber"><i class="fa-solid fa-gift"></i></div>
                 <div>
-                    <h2>Phiếu giảm giá đang áp dụng</h2>
-                    <p>Mã ưu đãi nổi bật dành cho khách đặt phòng trên TravelMate.</p>
+                    <h2 th:text="#{home.voucherHeading}">Phiếu giảm giá đang áp dụng</h2>
+                    <p th:text="#{home.voucherSub}">Mã ưu đãi nổi bật dành cho khách đặt phòng trên TravelMate.</p>
                 </div>
             </div>
 
@@ -316,15 +320,15 @@
                             <i class="fa-solid fa-ticket"></i>
                         </div>
                         <div class="v-info">
-                            <h3 th:text="${v.discountType.name() == 'PERCENT' ? 'Giảm ' + #numbers.formatDecimal(v.discountValue, 1, 'POINT', 0, 'COMMA') + '%' : 'Giảm ' + #numbers.formatDecimal(v.discountValue, 1, 'POINT', 0, 'COMMA') + 'đ'}">Giảm giá</h3>
-                            <p th:text="${v.name}">Tên voucher</p>
+                            <h3 th:text="${v.discountType.name() == 'PERCENT' ? (#messages.msg('home.voucherSave') + ' ' + #numbers.formatDecimal(v.discountValue, 1, 'NONE', 0, 'POINT') + '%') : (#messages.msg('home.voucherSave') + ' ' + @tmI18n.formatMoney(v.discountValue))}">Giảm giá</h3>
+                            <p th:text="${@tmI18n.voucherName(v)}">Tên voucher</p>
                         </div>
                     </div>
-                    <div class="v-note" th:text="${v.description}">Mô tả voucher</div>
+                    <div class="v-note" th:text="${@tmI18n.voucherDesc(v)}">Mô tả voucher</div>
                     <div class="v-divider"></div>
                     <div class="v-action">
                         <span class="v-code" th:text="${v.code}">CODE</span>
-                        <button type="button" class="copy-btn">Copy</button>
+                        <button type="button" class="copy-btn" th:text="#{home.voucherCopy}">Copy</button>
                     </div>
                 </div>
             </div>
@@ -338,12 +342,12 @@
                 <div class="section-header-left">
                     <div class="header-icon bg-sky-light text-sky"><i class="fa-solid fa-compass"></i></div>
                     <div>
-                        <h2 style="margin:0 0 4px;">Tour &amp; Combo nổi bật</h2>
-                        <p style="margin:0; color:#64748B; font-size:0.92rem;">Khởi hành liên tục, giữ suất trực tiếp và đồng bộ ưu đãi lưu trú.</p>
+                        <h2 style="margin:0 0 4px;" th:text="#{home.tourSectionTitle}">Tour &amp; Combo nổi bật</h2>
+                        <p style="margin:0; color:#64748B; font-size:0.92rem;" th:text="#{home.tourSectionSub}">Khởi hành liên tục, giữ suất trực tiếp và đồng bộ ưu đãi lưu trú.</p>
                     </div>
                 </div>
                 <a th:href="@{/tours}" class="tm-btn tm-btn--secondary">
-                    Xem tất cả <i class="fa-solid fa-arrow-right"></i>
+                    <span th:text="#{common.viewAll}">Xem tất cả</span> <i class="fa-solid fa-arrow-right"></i>
                 </a>
             </div>
 
@@ -357,9 +361,10 @@
                             <span class="tm-badge tm-badge--dark" th:text="${t.tourTypeLabel()}">Loại tour</span>
                             <span class="tm-badge tm-badge--success"
                                   th:if="${t.availableDeparturesCount() > 0}"
-                                  th:text="${'Còn ' + t.totalRemainingSlots() + ' suất'}">Còn chỗ</span>
+                                  th:text="#{home.tourSlotsLeft(${t.totalRemainingSlots()})}">Còn chỗ</span>
                             <span class="tm-badge tm-badge--danger"
-                                  th:if="${t.availableDeparturesCount() <= 0}">Hết chỗ</span>
+                                  th:if="${t.availableDeparturesCount() <= 0}"
+                                  th:text="#{home.tourSoldOut}">Hết chỗ</span>
                         </div>
                     </a>
 
@@ -371,26 +376,26 @@
                         <div class="tour-card__facts">
                             <div class="tour-card__fact">
                                 <i class="fa-solid fa-location-dot"></i>
-                                <span th:text="${'Khởi hành: ' + (!#strings.isEmpty(t.departureLocation()) ? t.departureLocation() : 'Đang cập nhật')}">Khởi hành</span>
+                                <span th:text="|#{home.tourDepPrefix} ${!#strings.isEmpty(t.departureLocation()) ? @tmI18n.city(t.departureLocation()) : #messages.msg('home.tourDeptUpdating')}|">Khởi hành</span>
                             </div>
                             <div class="tour-card__fact">
                                 <i class="fa-regular fa-clock"></i>
-                                <span th:text="${'Thời lượng: ' + (!#strings.isEmpty(t.durationLabel()) ? t.durationLabel() : (t.days() + ' ngày'))}">Thời lượng</span>
+                                <span th:text="|#{home.tourDurationPrefix} ${!#strings.isEmpty(t.durationLabel()) ? t.durationLabel() : (t.days() + ' ' + #messages.msg('home.tourDaysSuffix'))}|">Thời lượng</span>
                             </div>
                             <div class="tour-card__fact" th:if="${t.nextDepartureDate() != null}">
                                 <i class="fa-regular fa-calendar"></i>
-                                <span th:text="${'Ngày gần nhất: ' + #temporals.format(t.nextDepartureDate(), 'dd/MM/yyyy')}">Ngày</span>
+                                <span th:text="|#{home.tourLatestDate} ${#temporals.format(t.nextDepartureDate(), 'dd/MM/yyyy')}|">Ngày</span>
                             </div>
                         </div>
 
                         <div class="tour-card__footer">
                             <div>
-                                <div class="tour-card__price-label">Giá người lớn từ</div>
+                                <div class="tour-card__price-label" th:text="#{home.tourAdultFrom}">Giá người lớn từ</div>
                                 <div class="tour-card__price-val tm-vnd"
-                                     th:text="${#numbers.formatDecimal(t.startingAdultPrice(), 1, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</div>
+                                     th:text="${@tmI18n.formatMoney(t.startingAdultPrice())}">0 đ</div>
                             </div>
                             <a th:href="@{/tours/{id}(id=${t.id()})}" class="tm-btn tm-btn--primary tm-btn--sm">
-                                Đặt ngay <i class="fa-solid fa-arrow-right"></i>
+                                <span th:text="#{home.tourBookNow}">Đặt ngay</span> <i class="fa-solid fa-arrow-right"></i>
                             </a>
                         </div>
                     </div>
@@ -404,28 +409,28 @@
         <div class="container">
             <div class="section-header dest-header center">
                 <div class="header-icon bg-sky-light text-sky mx-auto mb-4"><i class="fa-solid fa-map"></i></div>
-                <h2>ĐIỂM ĐẾN YÊU THÍCH</h2>
-                <p>Chọn một điểm đến để tìm nơi lưu trú phù hợp và xem gợi ý du lịch liên quan.</p>
+                <h2 th:text="#{home.destGridHeading}">ĐIỂM ĐẾN YÊU THÍCH</h2>
+                <p th:text="#{home.destGridSub}">Chọn một điểm đến để tìm nơi lưu trú phù hợp và xem gợi ý du lịch liên quan.</p>
             </div>
 
             <div class="destinations-tabs">
-                <button type="button" class="dest-tab active" data-region="north">Miền Bắc</button>
-                <button type="button" class="dest-tab" data-region="central">Miền Trung</button>
-                <button type="button" class="dest-tab" data-region="south">Miền Nam</button>
+                <button type="button" class="dest-tab active" data-region="north" th:text="#{home.region.north}">Miền Bắc</button>
+                <button type="button" class="dest-tab" data-region="central" th:text="#{home.region.central}">Miền Trung</button>
+                <button type="button" class="dest-tab" data-region="south" th:text="#{home.region.south}">Miền Nam</button>
             </div>
 
             <div class="dest-panel active" id="panel-north">
-                <div class="dest-empty" th:if="${#lists.isEmpty(northDestinations)}">Chưa có điểm đến miền Bắc đang hiển thị.</div>
+                <div class="dest-empty" th:if="${#lists.isEmpty(northDestinations)}" th:text="#{home.destEmptyNorth}">Chưa có điểm đến miền Bắc đang hiển thị.</div>
                 <div class="dest-grid dest-grid-north" th:unless="${#lists.isEmpty(northDestinations)}">
                     <a th:each="d, stat : ${northDestinations}"
                        th:href="@{/accommodations(type='HOTEL',keyword=${d.name})}"
                        class="dest-item di-animate"
                        th:classappend="${stat.index == 0} ? ' span-2 row-2' : (${stat.index == 6} ? ' span-2' : '')"
-                       th:title="${d.shortDescription}">
-                        <img th:src="${#strings.isEmpty(d.imageUrl) ? '/media/accommodations/demo/resort.jpg' : d.imageUrl}" th:alt="${d.name}" />
+                       th:title="${@tmI18n.text(d.shortDescription)}">
+                        <img th:src="${#strings.isEmpty(d.imageUrl) ? '/media/accommodations/demo/resort.jpg' : d.imageUrl}" th:alt="${@tmI18n.city(d.name)}" />
                         <div class="dest-overlay"></div>
                         <div class="dest-content">
-                            <h3 th:text="${d.name}">Điểm đến</h3>
+                            <h3 th:text="${@tmI18n.city(d.name)}">Điểm đến</h3>
                             <div class="dest-icon"><i class="fa-solid fa-arrow-right"></i></div>
                         </div>
                     </a>
@@ -433,17 +438,17 @@
             </div>
 
             <div class="dest-panel" id="panel-central">
-                <div class="dest-empty" th:if="${#lists.isEmpty(centralDestinations)}">Chưa có điểm đến miền Trung đang hiển thị.</div>
+                <div class="dest-empty" th:if="${#lists.isEmpty(centralDestinations)}" th:text="#{home.destEmptyCentral}">Chưa có điểm đến miền Trung đang hiển thị.</div>
                 <div class="dest-grid dest-grid-central" th:unless="${#lists.isEmpty(centralDestinations)}">
                     <a th:each="d, stat : ${centralDestinations}"
                        th:href="@{/accommodations(type='HOTEL',keyword=${d.name})}"
                        class="dest-item di-animate"
                        th:classappend="${stat.index == 1} ? ' row-2' : (${stat.index == 5} ? ' span-2' : '')"
-                       th:title="${d.shortDescription}">
-                        <img th:src="${#strings.isEmpty(d.imageUrl) ? '/media/accommodations/demo/resort.jpg' : d.imageUrl}" th:alt="${d.name}" />
+                       th:title="${@tmI18n.text(d.shortDescription)}">
+                        <img th:src="${#strings.isEmpty(d.imageUrl) ? '/media/accommodations/demo/resort.jpg' : d.imageUrl}" th:alt="${@tmI18n.city(d.name)}" />
                         <div class="dest-overlay"></div>
                         <div class="dest-content">
-                            <h3 th:text="${d.name}">Điểm đến</h3>
+                            <h3 th:text="${@tmI18n.city(d.name)}">Điểm đến</h3>
                             <div class="dest-icon"><i class="fa-solid fa-arrow-right"></i></div>
                         </div>
                     </a>
@@ -451,17 +456,17 @@
             </div>
 
             <div class="dest-panel" id="panel-south">
-                <div class="dest-empty" th:if="${#lists.isEmpty(southDestinations)}">Chưa có điểm đến miền Nam đang hiển thị.</div>
+                <div class="dest-empty" th:if="${#lists.isEmpty(southDestinations)}" th:text="#{home.destEmptySouth}">Chưa có điểm đến miền Nam đang hiển thị.</div>
                 <div class="dest-grid dest-grid-south" th:unless="${#lists.isEmpty(southDestinations)}">
                     <a th:each="d, stat : ${southDestinations}"
                        th:href="@{/accommodations(type='HOTEL',keyword=${d.name})}"
                        class="dest-item di-animate"
                        th:classappend="${stat.index == 2} ? ' span-2 row-2' : (${stat.index > 4} ? ' span-2' : '')"
-                       th:title="${d.shortDescription}">
-                        <img th:src="${#strings.isEmpty(d.imageUrl) ? '/media/accommodations/demo/resort.jpg' : d.imageUrl}" th:alt="${d.name}" />
+                       th:title="${@tmI18n.text(d.shortDescription)}">
+                        <img th:src="${#strings.isEmpty(d.imageUrl) ? '/media/accommodations/demo/resort.jpg' : d.imageUrl}" th:alt="${@tmI18n.city(d.name)}" />
                         <div class="dest-overlay"></div>
                         <div class="dest-content">
-                            <h3 th:text="${d.name}">Điểm đến</h3>
+                            <h3 th:text="${@tmI18n.city(d.name)}">Điểm đến</h3>
                             <div class="dest-icon"><i class="fa-solid fa-arrow-right"></i></div>
                         </div>
                     </a>
@@ -486,13 +491,15 @@
         const destInput = document.getElementById('destInput');
         const hiddenType = document.getElementById('hiddenType');
 
+        const tHome = (key, fallback, vars) => (typeof window.tmT === 'function' ? window.tmT(key, fallback, vars) : fallback);
+
         const placeholders = {
-            hotel:     'Ví dụ: Khách sạn Mường Thanh',
-            villa:     'Ví dụ: Villa ven biển Nha Trang',
-            homestay:  'Ví dụ: Homestay cổ Hội An',
-            resort:    'Ví dụ: Resort cao cấp Phú Quốc',
-            tour:      'VD: Đà Lạt, Nha Trang, Phú Quốc...',
-            travel:    'Ví dụ: Đà Lạt, Nha Trang, Hội An...'
+            hotel:     tHome('homePhHotel', 'Ví dụ: Khách sạn Mường Thanh'),
+            villa:     tHome('homePhVilla', 'Ví dụ: Villa ven biển Nha Trang'),
+            homestay:  tHome('homePhHomestay', 'Ví dụ: Homestay cổ Hội An'),
+            resort:    tHome('homePhResort', 'Ví dụ: Resort cao cấp Phú Quốc'),
+            tour:      tHome('homePhTour', 'VD: Đà Lạt, Nha Trang, Phú Quốc...'),
+            travel:    tHome('homePhTravel', 'Ví dụ: Đà Lạt, Nha Trang, Hội An...')
         };
 
         const typeMap = {
@@ -505,17 +512,16 @@
         };
 
         const searchBtnLabels = {
-            hotel:     'TÌM KHÁCH SẠN',
-            villa:     'TÌM VILLA',
-            homestay:  'TÌM HOMESTAY',
-            resort:    'TÌM RESORT',
-            tour:      'TÌM TOUR',
-            travel:    'XEM GỢI Ý'
+            hotel:     tHome('homeBtnHotel', 'TÌM KHÁCH SẠN'),
+            villa:     tHome('homeBtnVilla', 'TÌM VILLA'),
+            homestay:  tHome('homeBtnHomestay', 'TÌM HOMESTAY'),
+            resort:    tHome('homeBtnResort', 'TÌM RESORT'),
+            tour:      tHome('homeBtnTour', 'TÌM TOUR'),
+            travel:    tHome('homeBtnTravel', 'XEM GỢI Ý')
         };
 
         const staySearchFields = document.getElementById('staySearchFields');
         const tourSearchFields = document.getElementById('tourSearchFields');
-        const homeSearchHint   = document.getElementById('homeSearchHint');
         const tourDateInput    = document.getElementById('tourHomeDateInput');
 
         function toggleSearchMode(tabType) {
@@ -528,9 +534,6 @@
                 tourSearchFields.hidden = !isTour;
                 tourSearchFields.querySelectorAll('input, select').forEach(el => { el.disabled = !isTour; });
             }
-            if (homeSearchHint) {
-                homeSearchHint.style.display = isTour ? 'none' : '';
-            }
             const formEl = document.getElementById('mainSearchForm');
             if (formEl) {
                 formEl.action = isTour ? '/tours' : (tabType === 'travel' ? '/travel' : '/accommodations');
@@ -541,8 +544,11 @@
         const initActiveTab = document.querySelector('.search-tabs .tab.active');
         if (initActiveTab) {
             const btnText = document.querySelector('.search-btn .btn-text');
-            if (btnText) btnText.textContent = searchBtnLabels[initActiveTab.dataset.type] || 'TÌM KIẾM';
+            if (btnText) btnText.textContent = searchBtnLabels[initActiveTab.dataset.type] || tHome('homeSearchDefaultBtn', 'TÌM KIẾM');
             toggleSearchMode(initActiveTab.dataset.type);
+            if (destInput && placeholders[initActiveTab.dataset.type]) {
+                destInput.placeholder = placeholders[initActiveTab.dataset.type];
+            }
         }
 
         searchTabs.forEach(tab => {
@@ -555,7 +561,7 @@
                 hiddenType.value = typeMap[tab.dataset.type] || 'HOTEL';
                 toggleSearchMode(tab.dataset.type);
                 const btnText = document.querySelector('.search-btn .btn-text');
-                if (btnText) btnText.textContent = searchBtnLabels[tab.dataset.type] || 'TÌM KIẾM';
+                if (btnText) btnText.textContent = searchBtnLabels[tab.dataset.type] || tHome('homeSearchDefaultBtn', 'TÌM KIẾM');
             });
         });
 
@@ -615,7 +621,7 @@
                     const pickedDep = new Date(tourDateInput.value + 'T00:00:00');
                     if (pickedDep < todayNorm) {
                         e.preventDefault();
-                        showSearchError('Ngày khởi hành không được ở trong quá khứ.');
+                        showSearchError(tHome('homeErrDepPast', 'Ngày khởi hành không được ở trong quá khứ.'));
                         return;
                     }
                 }
@@ -641,17 +647,17 @@
             const checkOutDate = new Date(checkOutPicker.value + 'T00:00:00');
             if (!checkInPicker.value || !checkOutPicker.value) {
                 e.preventDefault();
-                showSearchError('Vui lòng chọn ngày nhận phòng và ngày trả phòng.');
+                showSearchError(tHome('homeErrDatesReq', 'Vui lòng chọn ngày nhận phòng và ngày trả phòng.'));
                 return;
             }
             if (checkInDate < todayNorm) {
                 e.preventDefault();
-                showSearchError('Ngày nhận phòng không được là ngày trong quá khứ. Vui lòng chọn lại.');
+                showSearchError(tHome('homeErrCiPast', 'Ngày nhận phòng không được là ngày trong quá khứ. Vui lòng chọn lại.'));
                 return;
             }
             if (checkOutDate <= checkInDate) {
                 e.preventDefault();
-                showSearchError('Ngày trả phòng phải sau ngày nhận phòng. Vui lòng chọn lại.');
+                showSearchError(tHome('homeErrCoAfterCi', 'Ngày trả phòng phải sau ngày nhận phòng. Vui lòng chọn lại.'));
                 return;
             }
         });
@@ -706,7 +712,10 @@
         }
 
         function updateGuestDisplay() {
-            guestDisplay.textContent = `${state.adults + state.children} Khách, ${state.rooms} Phòng`;
+            guestDisplay.textContent = tHome('guestsSummaryFmt', `${state.adults + state.children} Khách, ${state.rooms} Phòng`, {
+                guests: state.adults + state.children,
+                rooms: state.rooms
+            });
             document.getElementById('count-adults').textContent   = state.adults;
             document.getElementById('count-children').textContent = state.children;
             document.getElementById('count-rooms').textContent    = state.rooms;
@@ -745,7 +754,7 @@
                 navigator.clipboard.writeText(code);
 
                 const originalText = this.textContent;
-                this.textContent = 'Đã copy!';
+                this.textContent = tHome('copied', 'Đã copy!');
                 this.style.backgroundColor = '#d1fae5';
                 this.style.color = '#059669';
 
@@ -866,6 +875,7 @@
 
     </script>
     <div th:replace="~{fragments/user-footer :: footer}"></div>
+    <script defer src="/assets/js/hero-snow.js"></script>
 </body>
 
 </html>

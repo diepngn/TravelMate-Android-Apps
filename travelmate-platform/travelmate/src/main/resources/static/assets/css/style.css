@@ -873,6 +873,7 @@ header[style*="background:#fff"] .language-switch a:hover,
 }
 
 .slide-track {
+    --slide-blend: clamp(64px, 11vw, 160px);
     display: flex;
     width: 400%;
     height: 100%;
@@ -880,10 +881,36 @@ header[style*="background:#fff"] .language-switch a:hover,
 }
 
 .slide {
-    width: 100%;
+    position: relative;
+    flex: 0 0 calc(100% / 12);
+    width: calc(100% / 12);
     height: 100%;
     background-size: cover;
     background-position: center;
+}
+
+.slide + .slide {
+    flex: 0 0 calc(100% / 12 + var(--slide-blend));
+    width: calc(100% / 12 + var(--slide-blend));
+    margin-left: calc(var(--slide-blend) * -1);
+    -webkit-mask-image: linear-gradient(
+        to right,
+        transparent 0,
+        rgba(0, 0, 0, 0.12) calc(var(--slide-blend) * 0.22),
+        rgba(0, 0, 0, 0.46) calc(var(--slide-blend) * 0.48),
+        rgba(0, 0, 0, 0.84) calc(var(--slide-blend) * 0.76),
+        #000 var(--slide-blend),
+        #000 100%
+    );
+    mask-image: linear-gradient(
+        to right,
+        transparent 0,
+        rgba(0, 0, 0, 0.12) calc(var(--slide-blend) * 0.22),
+        rgba(0, 0, 0, 0.46) calc(var(--slide-blend) * 0.48),
+        rgba(0, 0, 0, 0.84) calc(var(--slide-blend) * 0.76),
+        #000 var(--slide-blend),
+        #000 100%
+    );
 }
 
 @keyframes slideShow {
@@ -994,6 +1021,18 @@ header[style*="background:#fff"] .language-switch a:hover,
     z-index: 3;
 }
 
+.hero-snow-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 6;
+    display: block;
+    mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0, 0, 0, 0.42) 88%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, rgba(0, 0, 0, 0.42) 88%, transparent 100%);
+}
+
 .news-hero-content {
     position: relative;
     z-index: 2;
@@ -1064,14 +1103,108 @@ header[style*="background:#fff"] .language-switch a:hover,
 }
 
 .search-card {
-    background: var(--bg-white);
+    position: relative;
+    background-color: var(--bg-white);
+    background-image: url('/assets/images/search-frost-corner.svg');
+    background-repeat: no-repeat;
+    background-position: top right;
+    background-size: 250px 104px;
     border-radius: var(--radius-xl);
     padding: 30px;
     box-shadow: var(--shadow-lg);
     border: 1px solid var(--border-color);
 }
 
+.search-card::before {
+    content: '';
+    position: absolute;
+    top: -15px;
+    left: 44px;
+    right: 24px;
+    height: 22px;
+    background: url('/assets/images/search-snow-drift.svg') no-repeat center bottom / 100% 100%;
+    filter: drop-shadow(0 -2px 5px rgba(15, 61, 117, 0.14)) drop-shadow(0 2px 4px rgba(56, 189, 248, 0.18));
+    pointer-events: none;
+    z-index: 3;
+}
+
+.search-card::after {
+    content: '';
+    position: absolute;
+    top: -29px;
+    left: -15px;
+    width: 74px;
+    height: 70px;
+    background: url('/assets/images/search-santa-hat.svg') no-repeat center / contain;
+    filter: drop-shadow(0 5px 10px rgba(15, 23, 42, 0.24));
+    transform: rotate(-8deg);
+    transform-origin: 70% 70%;
+    pointer-events: none;
+    z-index: 4;
+}
+
+.search-snowmen {
+    position: absolute;
+    right: 26px;
+    bottom: calc(100% - 4px);
+    display: flex;
+    align-items: flex-end;
+    pointer-events: none;
+    user-select: none;
+    z-index: 2;
+}
+
+.search-snowmen .snowman {
+    display: block;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    transform-origin: bottom center;
+    filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.22));
+    animation: snowmanSway 4.8s ease-in-out infinite;
+}
+
+.search-snowmen .snowman-4 {
+    height: 54px;
+    animation-delay: -0.6s;
+}
+
+.search-snowmen .snowman-2 {
+    height: 82px;
+    margin-left: -10px;
+    animation-delay: -1.8s;
+}
+
+.search-snowmen .snowman-1 {
+    height: 70px;
+    margin-left: -12px;
+    animation-delay: -0.2s;
+}
+
+.search-snowmen .snowman-3 {
+    height: 64px;
+    margin-left: -10px;
+    animation-delay: -2.9s;
+}
+
+@keyframes snowmanSway {
+    0%, 100% {
+        transform: rotate(-1.5deg);
+    }
+    50% {
+        transform: rotate(1.5deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .search-snowmen .snowman {
+        animation: none;
+    }
+}
+
 .search-tabs {
+    position: relative;
+    z-index: 2;
     display: flex;
     gap: 30px;
     border-bottom: 1px solid var(--border-color);
@@ -1110,6 +1243,8 @@ header[style*="background:#fff"] .language-switch a:hover,
 }
 
 .search-form {
+    position: relative;
+    z-index: 5;
     display: flex;
     gap: 16px;
     align-items: end;
@@ -2409,7 +2544,32 @@ header[style*="background:#fff"] .language-switch a:hover,
     .search-card {
         padding: 20px;
         border-radius: 24px;
+        background-size: 190px 80px;
     }
+
+    .search-card::before {
+        top: -11px;
+        left: 36px;
+        right: 18px;
+        height: 17px;
+    }
+
+    .search-card::after {
+        top: -22px;
+        left: -10px;
+        width: 58px;
+        height: 55px;
+    }
+
+    .search-snowmen {
+        right: 20px;
+        bottom: calc(100% - 3px);
+    }
+
+    .search-snowmen .snowman-4 { height: 40px; }
+    .search-snowmen .snowman-2 { height: 60px; margin-left: -8px; }
+    .search-snowmen .snowman-1 { height: 52px; margin-left: -9px; }
+    .search-snowmen .snowman-3 { height: 46px; margin-left: -8px; }
 
     .search-tabs {
         gap: 16px;
@@ -2551,7 +2711,32 @@ header[style*="background:#fff"] .language-switch a:hover,
 
     .search-card {
         padding: 16px;
+        background-size: 150px 64px;
     }
+
+    .search-card::before {
+        top: -9px;
+        left: 29px;
+        right: 15px;
+        height: 14px;
+    }
+
+    .search-card::after {
+        top: -18px;
+        left: -7px;
+        width: 48px;
+        height: 45px;
+    }
+
+    .search-snowmen {
+        right: 16px;
+        bottom: calc(100% - 2px);
+    }
+
+    .search-snowmen .snowman-4 { display: none; }
+    .search-snowmen .snowman-2 { height: 46px; margin-left: 0; }
+    .search-snowmen .snowman-1 { height: 40px; margin-left: -7px; }
+    .search-snowmen .snowman-3 { height: 36px; margin-left: -6px; }
 
     .tab {
         font-size: 13px;

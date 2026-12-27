@@ -4,6 +4,7 @@ import { apiFetch, formatDateInput, resolveAssetUrl } from '../api/client';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import ChatbotWidget from '../components/ChatbotWidget';
+import HeroSnowCanvas from '../components/HeroSnowCanvas';
 
 const TAB_CONFIG = [
   { key: 'hotel', type: 'HOTEL', icon: 'fa-solid fa-hotel', label: 'Khách sạn', placeholder: 'Ví dụ: Khách sạn Mường Thanh', btnLabel: 'TÌM KHÁCH SẠN' },
@@ -114,6 +115,7 @@ export default function HomePage() {
           </div>
         </div>
         <div className="hero-overlay" />
+        <HeroSnowCanvas />
         <div className="container relative-z">
           <div className="hero-content">
             <h1>
@@ -253,10 +255,6 @@ export default function HomePage() {
                 <span className="btn-text">{activeTab.btnLabel}</span>
               </button>
             </form>
-
-            <div style={{ marginTop: 10, fontSize: '0.78rem', color: '#e2e8f0', textAlign: 'left' }}>
-              <i className="fa-solid fa-circle-info" /> Nếu chưa nhập điểm đến, TravelMate mặc định gợi ý <strong>Đà Lạt</strong>.
-            </div>
           </div>
         </div>
       </section>
