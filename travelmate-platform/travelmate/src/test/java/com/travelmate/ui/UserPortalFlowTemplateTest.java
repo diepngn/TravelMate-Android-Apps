@@ -20,7 +20,7 @@ class UserPortalFlowTemplateTest {
         String index = read("user/index.html");
         String footer = read("fragments/user-footer.html");
 
-        assertThat(index).contains("mặc định gợi ý <strong>Đà Lạt</strong>");
+        assertThat(index).doesNotContain("id=\"homeSearchHint\"");
         assertThat(index).contains("destInput.value = 'Đà Lạt'");
         assertThat(footer).contains("type='HOTEL',keyword='Đà Lạt'");
         assertThat(footer).contains("Khách sạn Đà Lạt");
